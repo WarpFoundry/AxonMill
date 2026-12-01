@@ -1,0 +1,21 @@
+"""Package the cached text entry for verified position, decoder and logits contracts."""
+
+import ast
+import hashlib
+from pathlib import Path
+import shutil
+
+
+def apply(root, stage):
+    source = ast.parse((root / "architecture.py").read_text())
+    contracts = {hashlib.sha256(ast.dump(node).encode()).hexdigest()
+                 for node in source.body if isinstance(node, ast.ClassDef)}
+    needed = {
+        "eb5f1f4c4b06e3a7d3241f2d8d7cd99785f51de04944deb71dd930558f4c2fbc",
+        "99862f3bb111cbc6ed438517b351aa69415513c6d34177980d41b3980a5cff81",
+        "a47af8e88fb5f3331e898c1d76c9ee639589155a98e625ae0e63d3333d8faeed",
+    }
+    if not needed <= contracts or not (root / "stack_graph.py").is_file():
+        raise ValueError("text step requires the verified rotary, multimodal, logits and stack contracts")
+    shutil.copyfile(Path(__file__).parents[1] / "runtime/text_step.py", root / "text_step.py")
+    return [dict(module="text_step")]

@@ -483,6 +483,9 @@
       "live_tiles": true,
       "compact": true,
       "fused_rope": true
+    },
+    "text-step": {
+      "plugin": "text_step"
     }
   },
   "requirements": {
@@ -1301,6 +1304,22 @@
       "reserved-kv",
       "rotary-stack-graph",
       "last-query-prefill"
+    ],
+    "text-step-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "text-step"
     ]
   }
 }
