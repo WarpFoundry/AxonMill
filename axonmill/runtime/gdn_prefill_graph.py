@@ -8,7 +8,7 @@ from .fp8 import _encode, _swiglu_encode
 from .norm import _rms
 
 
-def wrap(decoder, width):
+def wrap(decoder, width, capture_recurrence=False):
     original = decoder.forward
     layer = decoder.linear_attn
     layer_idx = layer.layer_idx
@@ -18,7 +18,8 @@ def wrap(decoder, width):
     def capture(x):
         dtype = x.dtype
         static = x.new_zeros(1, width, x.shape[-1])
-        static[:, -x.size(1):].copy_(x)
+        section = slice(0, x.size(1)) if capture_recurrence else slice(-x.size(1), None)
+        static[:, section].copy_(x)
         hidden = torch.empty_like(static)
         gain_in = 1 + decoder.input_layernorm.weight.float()
         gain_post = 1 + decoder.post_attention_layernorm.weight.float()
@@ -71,16 +72,27 @@ def wrap(decoder, width):
 
         # Triton's driver inspects pointers during capture. Every tensor passed
         # to a Triton launch has a physical address before either graph starts.
+        middle = None
+        if capture_recurrence:
+            from .gdn_prefill_middle import PrefixRecurrence
+
+            middle = PrefixRecurrence(layer, qkv, z, gated)
+
+        def finish():
+            if middle is not None:
+                middle.run()
+            back()
+
         front()
-        back()
+        finish()
         before = torch.cuda.CUDAGraph()
         after = torch.cuda.CUDAGraph()
         with torch.cuda.graph(before):
             front()
         with torch.cuda.graph(after):
-            back()
+            finish()
         # The callables keep every external scratch allocation alive.
-        return static, hidden, qkv, z, gated, y, before, after, (front, back)
+        return static, hidden, qkv, z, gated, y, before, after, middle, (front, finish)
 
     def forward(
         hidden_states,
@@ -111,7 +123,21 @@ def wrap(decoder, width):
 
         if captured is None:
             captured = capture(x)
-        static, hidden, qkv, z, gated, output, before, after, _ = captured
+        static, hidden, qkv, z, gated, output, before, after, middle, _ = captured
+        if middle is not None:
+            static[:, :length].copy_(x)
+            before.replay()
+            # Evaluate the two BF16 projections with the real row count. The
+            # native recurrence reads only [0, length) from the padded buffers.
+            actual = hidden[:, :length]
+            middle.beta[:length].copy_(layer.in_proj_b(actual).sigmoid()[0])
+            middle.gate[:length].copy_((decay * F.softplus(layer.in_proj_a(actual).float() + layer.dt_bias))[0])
+            middle.offsets[1:].fill_(length)
+            after.replay()
+            conv = qkv[:, length - layer.conv_kernel_size:length].transpose(1, 2)
+            past_key_values.update_conv_state(conv.clone(), layer_idx)
+            past_key_values.update_recurrent_state(middle.state.transpose(-2, -1).contiguous(), layer_idx)
+            return output[:, :length].clone()
         static[:, :width - length].zero_()
         static[:, -length:].copy_(x)
         before.replay()
@@ -174,7 +200,7 @@ def bind(model, root, stage):
             or any(getattr(p, "bias", None) is not None for p in inputs)
         ):
             raise ValueError("prefill padding requires a verified bias-free DeltaNet")
-        decoder.forward = wrap(decoder, width)
+        decoder.forward = wrap(decoder, width, stage.get("capture_recurrence", False))
         count += 1
     if not count:
         raise ValueError("no compatible linear-attention decoder layers")

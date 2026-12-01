@@ -1,0 +1,338 @@
+{
+  "identity": {
+    "base": {
+      "muxrt_model.json": "040660dbd9471f9f747b3a0d7d4373f5670842b5bcc8c2ec572a143fe5319aca",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c220adb6b839bc6b07b8c65a6a19fa157b328d51cd8c8701a2c1f3788fb0fd65",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_decode_kernels.py": "806276e9c3b8512e6ad118e4d870ab82c3de80baa5d1dc3d22c5c29b406fbe62",
+      "gdn_indirect.py": "266d2924df9386ba02c48bedb386210c5d3751e9999117966f8029638456829a",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "7c71b4b41213c0321d6350cf3eedaae63e1ff23beef418706d41c6f51ca9c850",
+      "gdn_prefill_middle.py": "87d32579eb3332d9a5c2d9e8bfa82bad3b9007db35bb992ed67a71c44e919529",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "47092b7009b5adbc5447bcdf288d2878fe5c467a19c077fe8045c24e92f6dcd7",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "mxfp8.py": "3ea5109cd0b8e349340a267cf805bec17af66e6c5cfe77fa1b06f5b05b6dd0ee",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "4189f4cc8e6bfd9bdade440e5c6c0e6666c966186f46061b3d80e0266939ce64",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "cached_worker.py": "3b3727fb71c88613c2ac8d7f6d6a2ad66b484754146a3a7544c9cf5d4834a4cd"
+    },
+    "disabled_base_binding": {
+      "module": "gdn_prefill_graph",
+      "classes": [
+        "Qwen3_5GatedDeltaNet"
+      ],
+      "batches": [],
+      "capture_recurrence": true,
+      "decoder_classes": [
+        "Qwen3_5DecoderLayer"
+      ],
+      "prefill_width": 384
+    },
+    "candidate": {
+      "muxrt_model.json": "040660dbd9471f9f747b3a0d7d4373f5670842b5bcc8c2ec572a143fe5319aca",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c220adb6b839bc6b07b8c65a6a19fa157b328d51cd8c8701a2c1f3788fb0fd65",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_decode_kernels.py": "806276e9c3b8512e6ad118e4d870ab82c3de80baa5d1dc3d22c5c29b406fbe62",
+      "gdn_indirect.py": "266d2924df9386ba02c48bedb386210c5d3751e9999117966f8029638456829a",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "7c71b4b41213c0321d6350cf3eedaae63e1ff23beef418706d41c6f51ca9c850",
+      "gdn_prefill_middle.py": "87d32579eb3332d9a5c2d9e8bfa82bad3b9007db35bb992ed67a71c44e919529",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "47092b7009b5adbc5447bcdf288d2878fe5c467a19c077fe8045c24e92f6dcd7",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "mxfp8.py": "3ea5109cd0b8e349340a267cf805bec17af66e6c5cfe77fa1b06f5b05b6dd0ee",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "4189f4cc8e6bfd9bdade440e5c6c0e6666c966186f46061b3d80e0266939ce64",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "cached_worker.py": "3b3727fb71c88613c2ac8d7f6d6a2ad66b484754146a3a7544c9cf5d4834a4cd"
+    }
+  },
+  "cases": {
+    "flat": {
+      "panel_sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff",
+      "requests": 6,
+      "mean_prefill_kl": 0.004475161488076687,
+      "max_prefill_kl": 0.014295747920833105,
+      "mean_cached_kl": 0.008128987741361416,
+      "max_cached_kl": 0.042466443887300226,
+      "repeat_logits_match": true,
+      "cases": [
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.011884110746991694,
+          "cached_kl": [
+            0.024821892663194914,
+            0.029850963625734403,
+            0.0055137277650649935,
+            0.015507670617176658,
+            0.024617485075075222,
+            0.01685868994105694,
+            0.042466443887300226,
+            0.009317540467578662
+          ],
+          "logits_sha256": "456e9e51c12155fe4c8a43118ec14d10128755a94300890afe2630a2af743442"
+        },
+        {
+          "id": "CrossWOZ/9956",
+          "length": 384,
+          "prefill_kl": 0.000578790589518163,
+          "cached_kl": [
+            0.00030880437871731503,
+            0.002819534134674528,
+            0.002232452325976858,
+            0.011761739124329276,
+            0.008211804932602965,
+            0.009388489343027955,
+            0.0008389488082258371,
+            0.003348167112207646
+          ],
+          "logits_sha256": "d83b4e11d70c4a0392f0988fbaa04e07fb529597bbe6e9a6c44bead8380ce24d"
+        },
+        {
+          "id": "Dolly15k/8850",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "fffad9f81c84a10c785f9ed1ac4160c18997865b0744afab4137d33616303df4"
+        },
+        {
+          "id": "HumanEval+/HumanEval/129",
+          "length": 383,
+          "prefill_kl": 9.231967111715707e-05,
+          "cached_kl": [
+            0.00017716055113704994,
+            7.469588514870595e-05,
+            0.00019323587372698978,
+            0.00331076289890893,
+            0.025688767739497454,
+            0.002266919924509066,
+            0.0024404759788680917,
+            0.0015599833451518418
+          ],
+          "logits_sha256": "a12bf454d6c63e468be91e654387a5f7c19213b161b68ddee3990d1e92cd4bf7"
+        },
+        {
+          "id": "LogiQA-zh/159",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "76f247cc229544868c6faf5d69e3d960a9a55827bdf3e341d212fa63f398c620"
+        },
+        {
+          "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+          "length": 193,
+          "prefill_kl": 0.014295747920833105,
+          "cached_kl": [
+            0.0036699935441037255,
+            0.02443051288315727,
+            0.019957655731295987,
+            0.01915265311633543,
+            0.0143296640070923,
+            0.008617708928486172,
+            0.024220488844179627,
+            0.03223637813180486
+          ],
+          "logits_sha256": "b42c3356e68b94201443982c332323e056610a6b10a857c7c1f42bc598f34732"
+        },
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.011884110746991694,
+          "cached_kl": [
+            0.024821892663194914,
+            0.029850963625734403,
+            0.0055137277650649935,
+            0.015507670617176658,
+            0.024617485075075222,
+            0.01685868994105694,
+            0.042466443887300226,
+            0.009317540467578662
+          ],
+          "logits_sha256": "456e9e51c12155fe4c8a43118ec14d10128755a94300890afe2630a2af743442"
+        }
+      ]
+    },
+    "agent": {
+      "panel_sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+      "requests": 6,
+      "mean_prefill_kl": 0.7929946007137781,
+      "max_prefill_kl": 2.749851820849109,
+      "mean_cached_kl": 0.41947446239366115,
+      "max_cached_kl": 4.958307595837732,
+      "repeat_logits_match": true,
+      "cases": [
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 2.0017446508872347,
+          "cached_kl": [
+            0.04410759884199039,
+            1.5213615542101837,
+            0.2084825426276588,
+            0.0029467238453858968,
+            1.625384822066679,
+            4.958307595837732,
+            1.6890747698388597,
+            3.45732281468856
+          ],
+          "logits_sha256": "2101043dcbb26eca5659a5b275d8ba04a289632aefc7a3aa40522d6f9c7552c3"
+        },
+        {
+          "id": "PC-workflow/batch/3@4/full",
+          "length": 384,
+          "prefill_kl": 1.0436191058358668e-07,
+          "cached_kl": [
+            5.215934081500692e-07,
+            9.336943835350196e-07,
+            3.341496798346936e-06,
+            1.6617824043363134e-07,
+            4.68069918789663e-08,
+            2.607731052819859e-07,
+            1.7148432611744267e-07,
+            5.959451135290549e-06
+          ],
+          "logits_sha256": "783fe482666adca3aa387697124e0bc45d51b8fcea273bf5a06c3f340560fcd6"
+        },
+        {
+          "id": "SGD/train/53_00114@25/compact",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "55731990f94b5bc011b51cb182bab816536e5d5457b3ffd20b18dc72ec896c61"
+        },
+        {
+          "id": "SGD/test/22_00001@47/full",
+          "length": 383,
+          "prefill_kl": 0.006371028184414163,
+          "cached_kl": [
+            0.003528819470172075,
+            0.0010831040499822006,
+            0.0037751859087976794,
+            0.0010869013581243075,
+            5.461812297386243e-07,
+            1.2236163964143796e-05,
+            3.5675356362245824e-05,
+            0.01672700014014849
+          ],
+          "logits_sha256": "9f6bb6afabf8fba4861c8a367f3cec0fc3590398edee0eac607694bbbd1c7cf8"
+        },
+        {
+          "id": "SGD/train/91_00029@5/full",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "46fb229df31fe639799b3b2db68940573dc60bc6436df4785fecddd9cb0695e8"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "length": 193,
+          "prefill_kl": 2.749851820849109,
+          "cached_kl": [
+            1.603893875090777,
+            0.7594956701730818,
+            0.3473389537902597,
+            0.017825991484909365,
+            2.4323989115347837,
+            1.244694406776189,
+            0.1387511329333888,
+            0.057125961048126686
+          ],
+          "logits_sha256": "d3421bd65b4a64f64bdba3c2e3f910b371f12e50e4e55f2ad3a0c7bc1c59a8a3"
+        },
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 2.0017446508872347,
+          "cached_kl": [
+            0.04410759884199039,
+            1.5213615542101837,
+            0.2084825426276588,
+            0.0029467238453858968,
+            1.625384822066679,
+            4.958307595837732,
+            1.6890747698388597,
+            3.45732281468856
+          ],
+          "logits_sha256": "2101043dcbb26eca5659a5b275d8ba04a289632aefc7a3aa40522d6f9c7552c3"
+        }
+      ]
+    }
+  }
+}

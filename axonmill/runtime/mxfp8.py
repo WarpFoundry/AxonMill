@@ -16,6 +16,7 @@ def bind(model, root, stage):
     if not layers:
         raise ValueError("no packaged E4M3 projections fit the block-scaled layout")
     maximum = stage["maximum_rows"]
+    minimum = stage.get("minimum_rows", 17)
     def scale_bytes(rows, width):
         return triton.cdiv(rows, 128) * 128 * triton.cdiv(width // 32, 4) * 4
 
@@ -29,7 +30,7 @@ def bind(model, root, stage):
         def run(a, rows, prefix, dtype):
             physical = a.size(0)
             if (dtype != torch.bfloat16 or a.dtype != layer.w.dtype or not a.is_contiguous()
-                    or physical > maximum or physical % 16 or physical <= 16):
+                    or physical > maximum or physical % 16 or physical < minimum):
                 return original(a, rows, prefix, dtype)
             out = torch.empty((physical, layer.out_features), device=a.device, dtype=dtype)
             matmul.project(a, layer.w, scales, scales, alpha, layer.in_features, out)

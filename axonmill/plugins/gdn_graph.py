@@ -64,6 +64,11 @@ def apply(root, stage):
         shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_indirect.py",
                         root / "gdn_indirect.py")
         binding["direct_recurrent"] = True
+    if stage.get("capture_recurrence"):
+        if module != "gdn_prefill_graph":
+            raise ValueError("prefill recurrence capture requires a fixed-width decoder graph")
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_prefill_middle.py", root / "gdn_prefill_middle.py")
+        binding["capture_recurrence"] = True
     if decoder_classes:
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:

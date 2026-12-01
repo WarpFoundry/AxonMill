@@ -15,4 +15,7 @@ def apply(root, stage):
     runtime = Path(__file__).resolve().parents[1] / "runtime"
     for name in ("mxfp8.py", "blockscaled_matmul.py"):
         shutil.copyfile(runtime / name, root / name)
-    return [dict(module="mxfp8", maximum_rows=stage["maximum_rows"])]
+    binding = dict(module="mxfp8", maximum_rows=stage["maximum_rows"])
+    if "minimum_rows" in stage:
+        binding["minimum_rows"] = stage["minimum_rows"]
+    return [binding]

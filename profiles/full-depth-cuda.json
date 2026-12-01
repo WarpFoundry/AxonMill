@@ -260,10 +260,21 @@
         4
       ]
     },
+    "short-recurrence-graph": {
+      "plugin": "gdn_graph",
+      "decoder_layer": true,
+      "prefill_width": 384,
+      "capture_recurrence": true
+    },
     "split-decode-attention": {
       "plugin": "varlen_attention",
       "decode_attention": true,
       "packed_prefill": false
+    },
+    "wide-native-mxfp8": {
+      "plugin": "mxfp8",
+      "maximum_rows": 32768,
+      "minimum_rows": 512
     }
   },
   "requirements": {
@@ -428,9 +439,19 @@
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
     },
+    "short-recurrence-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
     "split-decode-attention": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
+    },
+    "wide-native-mxfp8": {
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
     }
   },
   "strategies": {
@@ -666,6 +687,16 @@
       "native-mxfp8",
       "cached-attention-graphs"
     ],
+    "prefix-recurrence-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "native-mxfp8"
+    ],
     "split-decode-mxfp8": [
       "fp8-packed-swiglu",
       "small-w4a8",
@@ -675,6 +706,17 @@
       "fi-prefill",
       "short-prefill-graph",
       "native-mxfp8",
+      "split-decode-attention"
+    ],
+    "gated-prefill-split-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
       "split-decode-attention"
     ]
   }

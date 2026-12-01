@@ -1,0 +1,331 @@
+{
+  "identity": {
+    "base": {
+      "muxrt_model.json": "7e4d3aa78f438b62871a988d92949d215f429857b420517771f77f948501dd37",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c220adb6b839bc6b07b8c65a6a19fa157b328d51cd8c8701a2c1f3788fb0fd65",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_indirect.py": "266d2924df9386ba02c48bedb386210c5d3751e9999117966f8029638456829a",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "18e29fb59b85611ad85b952ab61eb78867cadeb9d8b970e067c92821643d0b41",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "6a074bf103a33569db84f67bca6724a8e662d5b97e3b2d556be5c5380e42cb98",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "mxfp8.py": "3ea5109cd0b8e349340a267cf805bec17af66e6c5cfe77fa1b06f5b05b6dd0ee",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "6f04da32bd19e7b4dadb335206d40ddf4661f983b789cb09bc59dfc634036db2",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    "disabled_base_binding": {
+      "module": "gdn_prefill_graph",
+      "classes": [
+        "Qwen3_5GatedDeltaNet"
+      ],
+      "batches": [],
+      "decoder_classes": [
+        "Qwen3_5DecoderLayer"
+      ],
+      "prefill_width": 384
+    },
+    "candidate": {
+      "muxrt_model.json": "7e4d3aa78f438b62871a988d92949d215f429857b420517771f77f948501dd37",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c220adb6b839bc6b07b8c65a6a19fa157b328d51cd8c8701a2c1f3788fb0fd65",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_indirect.py": "266d2924df9386ba02c48bedb386210c5d3751e9999117966f8029638456829a",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "18e29fb59b85611ad85b952ab61eb78867cadeb9d8b970e067c92821643d0b41",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "6a074bf103a33569db84f67bca6724a8e662d5b97e3b2d556be5c5380e42cb98",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "mxfp8.py": "3ea5109cd0b8e349340a267cf805bec17af66e6c5cfe77fa1b06f5b05b6dd0ee",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "6f04da32bd19e7b4dadb335206d40ddf4661f983b789cb09bc59dfc634036db2",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    }
+  },
+  "cases": {
+    "flat": {
+      "panel_sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff",
+      "requests": 6,
+      "mean_prefill_kl": 0.00464343998217723,
+      "max_prefill_kl": 0.015864520238738508,
+      "mean_cached_kl": 0.007469902745309227,
+      "max_cached_kl": 0.04270621897059788,
+      "repeat_logits_match": true,
+      "cases": [
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.011996119654324875,
+          "cached_kl": [
+            0.028007825164187556,
+            0.027932089848073,
+            0.003591058605614754,
+            0.01584171739956438,
+            0.019013657585750673,
+            0.022386692912055316,
+            0.042321019861311315,
+            0.0030181934167827834
+          ],
+          "logits_sha256": "4811cd34473eb05f5ebce0a933e892b87964c0af3c367897841cd7594e174b67"
+        },
+        {
+          "id": "CrossWOZ/9956",
+          "length": 384,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "ef13449d572f3dbe2950c425da335bfe41c48f2e842e0af686c302c90513c1a3"
+        },
+        {
+          "id": "Dolly15k/8850",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "fffad9f81c84a10c785f9ed1ac4160c18997865b0744afab4137d33616303df4"
+        },
+        {
+          "id": "HumanEval+/HumanEval/129",
+          "length": 383,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "b787a6f2d174a98fe2105f5315f44f07d2d734dcfb11097af1e0252cb875ee08"
+        },
+        {
+          "id": "LogiQA-zh/159",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "76f247cc229544868c6faf5d69e3d960a9a55827bdf3e341d212fa63f398c620"
+        },
+        {
+          "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+          "length": 193,
+          "prefill_kl": 0.015864520238738508,
+          "cached_kl": [
+            0.0016949293341039463,
+            0.02191809251155032,
+            0.025738688754521406,
+            0.025117007648557448,
+            0.04270621897059788,
+            0.028503060980016485,
+            0.03409086400858878,
+            0.01667421477356687
+          ],
+          "logits_sha256": "b372735acdcc28f8c99eeaf2d6095010d4b48f2ccd3b4c79bb65ccc4528eb016"
+        },
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.011996119654324875,
+          "cached_kl": [
+            0.028007825164187556,
+            0.027932089848073,
+            0.003591058605614754,
+            0.01584171739956438,
+            0.019013657585750673,
+            0.022386692912055316,
+            0.042321019861311315,
+            0.0030181934167827834
+          ],
+          "logits_sha256": "4811cd34473eb05f5ebce0a933e892b87964c0af3c367897841cd7594e174b67"
+        }
+      ]
+    },
+    "agent": {
+      "panel_sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+      "requests": 6,
+      "mean_prefill_kl": 0.45907942451974276,
+      "max_prefill_kl": 1.9561163022138035,
+      "mean_cached_kl": 0.3856181510783062,
+      "max_cached_kl": 3.2584268896864104,
+      "repeat_logits_match": true,
+      "cases": [
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 0.798360244904653,
+          "cached_kl": [
+            0.027368650209263167,
+            3.2584268896864104,
+            0.1532521190058695,
+            0.000942607823261426,
+            1.6398071418364748,
+            2.549728740569866,
+            0.6368884849032972,
+            2.5787386025725625
+          ],
+          "logits_sha256": "0aa5f4ed2f7a78d10a2596193fff89d6f2aa846fd68d64f25276b59f17862215"
+        },
+        {
+          "id": "PC-workflow/batch/3@4/full",
+          "length": 384,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "aa9fb320764ae4d53d5f5e7041180032db3fbc24df952c150d8c54bfb1a489bb"
+        },
+        {
+          "id": "SGD/train/53_00114@25/compact",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "55731990f94b5bc011b51cb182bab816536e5d5457b3ffd20b18dc72ec896c61"
+        },
+        {
+          "id": "SGD/test/22_00001@47/full",
+          "length": 383,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "53ea024674096422b68b53e94bcc97f4e8c0e9dc13b6b9cb2a2d277da89eb3f5"
+        },
+        {
+          "id": "SGD/train/91_00029@5/full",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "46fb229df31fe639799b3b2db68940573dc60bc6436df4785fecddd9cb0695e8"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "length": 193,
+          "prefill_kl": 1.9561163022138035,
+          "cached_kl": [
+            3.1722053197632665,
+            0.032254152206416566,
+            0.3058248926015311,
+            0.012379024176470934,
+            2.100155159872333,
+            0.3792794305374917,
+            1.1587382029266142,
+            0.5036818330675712
+          ],
+          "logits_sha256": "d6c8b720d328af59d93b73067aeb287dc849770cdd7890a16593e482f62e51d9"
+        },
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 0.798360244904653,
+          "cached_kl": [
+            0.027368650209263167,
+            3.2584268896864104,
+            0.1532521190058695,
+            0.000942607823261426,
+            1.6398071418364748,
+            2.549728740569866,
+            0.6368884849032972,
+            2.5787386025725625
+          ],
+          "logits_sha256": "0aa5f4ed2f7a78d10a2596193fff89d6f2aa846fd68d64f25276b59f17862215"
+        }
+      ]
+    }
+  }
+}

@@ -14,6 +14,14 @@ On the original 24-layer checkpoint, `native-mxfp8-w4` measured **2.551× prefil
 
 The grouped confirmation took 96.9 seconds. Its sample-level P95 was 0.73383 and its maximum was 1.47713. The 0.5 policy applies separately to the two bank means. The catalog release gate still rejects the candidate on speed. Use `--only native-mxfp8-w4` with the replay commands below to rebuild it. [Standard timings](results/native-mxfp8-official.json) · [Independent timings and cached KL](results/native-mxfp8-confirm.json) · [512-record confirmation](results/native-mxfp8-independent.json) · [Batch-four cached KL](results/native-mxfp8-b4.json)
 
+## Capturing short prefill without changing the recurrent state
+
+The first recurrence graph used a custom gated RMS kernel and dispatched native MXFP8 at all row counts. The search screen reached 2.758× prefill. A same-package graph-on/off replay exposed 0.793 mean agent prefill KL around the shape boundaries, with one cached position at 4.958. Even the segmented MXFP8 control changed outputs when its 384-row graph replaced smaller GEMMs. [First timing](results/prefix-recurrence-search.json) · [Failed boundary test](results/prefix-recurrence-boundaries.json) · [MXFP8 control](results/native-mxfp8-boundaries.json)
+
+The corrected graph keeps scalar-scaled FP8 below 512 physical rows, evaluates the small BF16 gate projections at the true length, runs the original FLA gated RMS kernel, and passes the exact sequence end to FlashInfer through device memory. The recurrence uses fixed-capacity buffers. Only real prefix positions enter the request cache. On twelve independent cases at 191–193 and 383–385 tokens, graph-on/off full-vocabulary KL was zero at the first prediction and each of eight cached steps. Repeating each bank's first request after the other lengths reproduced its logits digest. [Boundary replay](results/captured-recurrence-boundaries.json)
+
+Combined with split single-query attention, this package reached **2.745× prefill and 3.398× decode** on the standard screen. On independent inputs it scored **0.04686 flat and 0.39472 agent** across all positions and **0.19069 / 0.10269** on the batch-four full-vocabulary cached check. [Timings](results/captured-recurrence-official.json) · [All-position quality](results/captured-recurrence-independent.json) · [Batch-four quality](results/captured-recurrence-b4.json)
+
 ## Previous FP8 graph control
 
 `graph-prefill-decoder-w4` preserves the full 24-layer model. Wide prefill uses FP8, paired gate/up projections and fused SwiGLU-to-FP8 conversion. Short unmasked single-request prefill replays two graph regions around the real-length convolution, recurrence, BF16 gate projections and native gated normalization. Cached decode uses groupwise four-bit weights, INT8 activations and a graph for the full linear-attention decoder layer. The complete 5× target remains open.
