@@ -1,0 +1,3710 @@
+{
+  "cases": [
+    {
+      "layer": "model.language_model.layers.17.mlp",
+      "shape": [
+        320,
+        7168,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.03664000034332275,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.03903999924659729,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.030947199463844298,
+          "relative_l2": 0.6648329496383667,
+          "max_abs": 11.15625
+        },
+        "native_repacked": {
+          "ms": 0.03091840147972107,
+          "relative_l2": 0.001666672178544104,
+          "max_abs": 0.046875
+        },
+        "cute_repacked": {
+          "ms": 0.0329120010137558,
+          "relative_l2": 0.001666672178544104,
+          "max_abs": 0.046875
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.027728000655770302,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.02735999971628189,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.03245599940419197,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.03182400017976761,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.03134400025010109,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.031408000737428665,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.035471998155117035,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.03544799983501434,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.039767999202013016,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.03137600049376488,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.04519199952483177,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.035287998616695404,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.03286400064826012,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.04304800182580948,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.03551200032234192,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.04586400091648102,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 16,
+            "product_ms": 0.05150400102138519,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 17,
+            "product_ms": 0.07926400005817413,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 18,
+            "product_ms": 0.05151199921965599,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 19,
+            "product_ms": 0.07966399937868118,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 20,
+            "product_ms": 0.05385600030422211,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 21,
+            "product_ms": 0.08274400234222412,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 22,
+            "product_ms": 0.05347200110554695,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 23,
+            "product_ms": 0.08259200304746628,
+            "workspace": 11011712,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 24,
+            "product_ms": 0.0684799998998642,
+            "workspace": 14681216,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 25,
+            "product_ms": 0.10168000310659409,
+            "workspace": 14681216,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 26,
+            "product_ms": 0.051816001534461975,
+            "workspace": 11011072,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 27,
+            "product_ms": 0.08075200021266937,
+            "workspace": 11011072,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 28,
+            "product_ms": 0.05074400082230568,
+            "workspace": 11011072,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 29,
+            "product_ms": 0.07858400046825409,
+            "workspace": 11011072,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 30,
+            "product_ms": 0.0679280012845993,
+            "workspace": 14681216,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 31,
+            "product_ms": 0.1008479967713356,
+            "workspace": 14681216,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.027752000838518143,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.0284000001847744,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.028888000175356865,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.02921600081026554,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.02739199995994568,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.027720000594854355,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.028751999139785767,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.02864000014960766,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.03139200061559677,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.03139999881386757,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.03135199844837189,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.03147999942302704,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.031328000128269196,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.0313199982047081,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.03145600110292435,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.031279999762773514,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.03962400183081627,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.041416000574827194,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.04064000025391579,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.040991999208927155,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.03126399964094162,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.03139200061559677,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.03125600144267082,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.03126399964094162,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.03296799957752228,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.033424001187086105,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.033319998532533646,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.033296000212430954,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.043032001703977585,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.042768001556396484,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.043111998587846756,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.043568000197410583,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.026200000196695328,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03699199855327606
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.029791999608278275,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 66,
+            "product_ms": 0.04978400096297264,
+            "workspace": 9177600,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 67,
+            "product_ms": 0.07838399708271027,
+            "workspace": 9177600,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.029400000348687172,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.03351199999451637,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.02524000033736229,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03505280017852783
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.029551999643445015,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.03141599893569946,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 73,
+            "product_ms": 0.053592000156641006,
+            "workspace": 9177600,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 74,
+            "product_ms": 0.08251199871301651,
+            "workspace": 9177600,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.029287999495863914,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.035280000418424606,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.0258799996227026,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03699199855327606
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.039528001099824905,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.040063999593257904,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.04360000044107437,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.03133599832653999,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.025256000459194183,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03495039939880371
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06543578952550888,
+        "swapped_code_matches": 0.999621570110321,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.17.mlp",
+      "shape": [
+        1024,
+        7168,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.06982399821281433,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.07618560194969178,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.07408319711685181,
+          "relative_l2": 0.6671997904777527,
+          "max_abs": 12.3125
+        },
+        "native_repacked": {
+          "ms": 0.07402880191802978,
+          "relative_l2": 0.001605359953828156,
+          "max_abs": 0.0625
+        },
+        "cute_repacked": {
+          "ms": 0.06813120245933532,
+          "relative_l2": 0.001605359953828156,
+          "max_abs": 0.0625
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.06906399875879288,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.06775999814271927,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.07949600368738174,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.07895199954509735,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.07587999850511551,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.07388000190258026,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.08415199816226959,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.0841279998421669,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.07004799693822861,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.06812000274658203,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.07625599950551987,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.07636799663305283,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.07215999811887741,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.07380799949169159,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.07898399978876114,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.0780399963259697,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.06757599860429764,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.07595840096473694
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.06857600063085556,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.06825599819421768,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.06824000179767609,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.06725600361824036,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.0759552001953125
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.06703999638557434,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.07590720057487488
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.06772000342607498,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.07782719731330871
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.06778399646282196,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.07488799840211868,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.07520800083875656,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.0759200006723404,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.0759119987487793,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.07383999973535538,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.0737600028514862,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.07475999742746353,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.07423199713230133,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.06943199783563614,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.0692719966173172,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.06964799761772156,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.07010400295257568,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.068743996322155,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.06866399943828583,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.07008799910545349,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.07015199959278107,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.07339199632406235,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.07332800328731537,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.07373599708080292,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.07337599992752075,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.07414399832487106,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.07383999973535538,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.07418400049209595,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.07395199686288834,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.07367999851703644,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.08617600053548813,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.07983999699354172,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.09839999675750732,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.07375200092792511,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.08565600216388702,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.09225600212812424,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.08033599704504013,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.09731999784708023,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.07277599722146988,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.11512800306081772,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.11622399836778641,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.1295280009508133,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.07023999840021133,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.07015199959278107,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06612205505371094,
+        "swapped_code_matches": 0.9996681213378906,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.17.mlp",
+      "shape": [
+        1208,
+        7168,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.08888000249862671,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.09809280037879944,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.0922976016998291,
+          "relative_l2": 0.6691787838935852,
+          "max_abs": 12.3125
+        },
+        "native_repacked": {
+          "ms": 0.0923200011253357,
+          "relative_l2": 0.0016238839598372579,
+          "max_abs": 0.0625
+        },
+        "cute_repacked": {
+          "ms": 0.08397120237350464,
+          "relative_l2": 0.0016238839598372579,
+          "max_abs": 0.0625
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.08355999737977982,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.0833280012011528,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.09724800288677216,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.0963279977440834,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.09229599684476852,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.09037599712610245,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.10400000214576721,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.10302399843931198,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.08003199845552444,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.07983999699354172,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.09445440173149108
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.08753599971532822,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.08716800063848495,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.08510400354862213,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.08612799644470215,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.09113600105047226,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.08959999680519104,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.08338399976491928,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.08397600054740906,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.08454400300979614,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.08435200154781342,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.08243999630212784,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.08235999941825867,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.08371199667453766,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.08354400098323822,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.09158399701118469,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.09223199635744095,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.09265600144863129,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.09227199852466583,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.08962400257587433,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.0902400016784668,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.09082400053739548,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.0910400003194809,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.07931199669837952,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.09459840059280396
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.08002399653196335,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.07983999699354172,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.08034399896860123,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.07929600030183792,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.0948095977306366
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.07940799742937088,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.09479039907455444
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.08008000254631042,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.08027199655771255,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.08506400138139725,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.08596000075340271,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.08601599931716919,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.08602400124073029,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.08703199774026871,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.08646400272846222,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.08696000277996063,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.08654399961233139,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.08924800157546997,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.10343199968338013,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.09699200093746185,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.11827199906110764,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.08708799630403519,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.1008640006184578,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.10938400030136108,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.09663999825716019,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.11772000044584274,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.08718399703502655,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.13781599700450897,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.13874399662017822,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.15373599529266357,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.08051999658346176,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.08139199763536453,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06574658304452896,
+        "swapped_code_matches": 0.999670147895813,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.17.mlp",
+      "shape": [
+        4096,
+        7168,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.26837759017944335,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.29405760765075684,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.2907776117324829,
+          "relative_l2": 0.6674230694770813,
+          "max_abs": 14.0
+        },
+        "native_repacked": {
+          "ms": 0.29093759059906005,
+          "relative_l2": 0.0015354068018496037,
+          "max_abs": 0.078125
+        },
+        "cute_repacked": {
+          "ms": 0.2683135986328125,
+          "relative_l2": 0.0015354068018496037,
+          "max_abs": 0.078125
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.25602400302886963,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.2547999918460846,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.2956719994544983,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.2932479977607727,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.2832399904727936,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.27930399775505066,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.31783199310302734,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.315095990896225,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.2417600005865097,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.23933599889278412,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.2670080065727234,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.266400009393692,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.26371198892593384,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.26475200057029724,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.27906399965286255,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.2726159989833832,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.2600800096988678,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.25887998938560486,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.2622720003128052,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.2624239921569824,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.25459998846054077,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.2571200132369995,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.25920799374580383,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.2584879994392395,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.2832320034503937,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.28261598944664,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.2855519950389862,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.28518399596214294,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.2757599949836731,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.27811199426651,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.280784010887146,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.2786239981651306,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.23851999640464783,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.27911040782928465
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.23812000453472137,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.28079679012298586
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.24031199514865875,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.23980799317359924,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.23689599335193634,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.2787775993347168
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.23732000589370728,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.278873610496521
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.23890399932861328,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.23880000412464142,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.2597840130329132,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.26024800539016724,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.2611039876937866,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.2608720064163208,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.2613759934902191,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.262719988822937,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.26417601108551025,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.26394400000572205,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.28748801350593567,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.335752010345459,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.3118799924850464,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.3912560045719147,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.2848159968852997,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.33140799403190613,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.3566479980945587,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.31547999382019043,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.39163199067115784,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.2873759865760803,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.45339998602867126,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.45319199562072754,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.5090000033378601,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.24249599874019623,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.26635199785232544,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06580686569213867,
+        "swapped_code_matches": 0.9996919631958008,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.16.linear_attn",
+      "shape": [
+        320,
+        8192,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.03992320001125336,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.04315840005874634,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.03701759874820709,
+          "relative_l2": 0.523734450340271,
+          "max_abs": 14.296875
+        },
+        "native_repacked": {
+          "ms": 0.03700799942016601,
+          "relative_l2": 0.0021836727391928434,
+          "max_abs": 0.15625
+        },
+        "cute_repacked": {
+          "ms": 0.0369951993227005,
+          "relative_l2": 0.0021836727391928434,
+          "max_abs": 0.15625
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.032871998846530914,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.033319998532533646,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.03752800077199936,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.03744800016283989,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.03546399995684624,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.035392001271247864,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.04108799993991852,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.03963200002908707,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.04105599969625473,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.0313120000064373,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.04552000015974045,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.03538399934768677,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.03339200094342232,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.043568000197410583,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.03579200059175491,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.04577599838376045,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 16,
+            "product_ms": 0.05761599913239479,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 17,
+            "product_ms": 0.0907839983701706,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 18,
+            "product_ms": 0.05742400139570236,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 19,
+            "product_ms": 0.08984000235795975,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 20,
+            "product_ms": 0.06019200012087822,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 21,
+            "product_ms": 0.09404800087213516,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 22,
+            "product_ms": 0.06015999987721443,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 23,
+            "product_ms": 0.09171199798583984,
+            "workspace": 12584704,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 26,
+            "product_ms": 0.05824799835681915,
+            "workspace": 12583936,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 27,
+            "product_ms": 0.08885599672794342,
+            "workspace": 12583936,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 28,
+            "product_ms": 0.05804799869656563,
+            "workspace": 12583936,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 29,
+            "product_ms": 0.08632799983024597,
+            "workspace": 12583936,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.03319999948143959,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.033271998167037964,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.03307199850678444,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.033319998532533646,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.031383998692035675,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.033376000821590424,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.03346399962902069,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.03345600143074989,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.03544799983501434,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.03551200032234192,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.03678400069475174,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.03731999918818474,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.03546399995684624,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.035440001636743546,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.03542400151491165,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.03545600175857544,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.04058400169014931,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.04148799926042557,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.04110400006175041,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.04094399884343147,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.03174399957060814,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.03128800168633461,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.03178400173783302,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.03145600110292435,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.033319998532533646,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.03330399841070175,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.03336799889802933,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.03340800106525421,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.04358400031924248,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.043455999344587326,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.04363999888300896,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.04370399937033653,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.029343999922275543,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.039043200016021726
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.03349599987268448,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 66,
+            "product_ms": 0.056464001536369324,
+            "workspace": 10488576,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 67,
+            "product_ms": 0.08973599970340729,
+            "workspace": 10488576,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.03139999881386757,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.03758399933576584,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.02913600020110607,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03903999924659729
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.03323199972510338,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.03561599925160408,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 73,
+            "product_ms": 0.059703998267650604,
+            "workspace": 10488576,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 74,
+            "product_ms": 0.09424000233411789,
+            "workspace": 10488576,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.031752001494169235,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.0379519984126091,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.0291920006275177,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.03910079896450043
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.04365599900484085,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.045152001082897186,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.04972799867391586,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.03125600144267082,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.029152000322937965,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.039087998867034915
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06650390475988388,
+        "swapped_code_matches": 0.999407947063446,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.16.linear_attn",
+      "shape": [
+        1024,
+        8192,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.0788096010684967,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.08655679821968079,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.08407999873161316,
+          "relative_l2": 0.5211271047592163,
+          "max_abs": 14.5859375
+        },
+        "native_repacked": {
+          "ms": 0.08409280180931092,
+          "relative_l2": 0.0021331256721168756,
+          "max_abs": 0.16015625
+        },
+        "cute_repacked": {
+          "ms": 0.07754240036010743,
+          "relative_l2": 0.0021331256721168756,
+          "max_abs": 0.16015625
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.07805600017309189,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.07793600112199783,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.08616639971733094
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.09039200097322464,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.09029600024223328,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.0862559974193573,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.08472800254821777,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.09696800261735916,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.09666399657726288,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.07810399681329727,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.0780239999294281,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.08821439743041992
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.08667200058698654,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.08673600107431412,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.08349599689245224,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.0841279998421669,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.09063199907541275,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.08882399648427963,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.07844799757003784,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.07942400127649307,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.08011200278997421,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.07951200008392334,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.07821600139141083,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.07788799703121185,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.08620479702949524
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.07915200293064117,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.07894399762153625,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.08605600148439407,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.08607999980449677,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.08720800280570984,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.0867680013179779,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.08460800349712372,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.08452799916267395,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.0857120007276535,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.08568800240755081,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.0780080035328865,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.08824639916419982
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.07823199778795242,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.07846400141716003,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.0783040001988411,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.07821600139141083,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.0780399963259697,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.07836800068616867,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.07841599732637405,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.08265600353479385,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.08266399800777435,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.08357600122690201,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.08316799998283386,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.08432800322771072,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.0841199979186058,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.08477599918842316,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.0841120034456253,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.08663199841976166,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.09964799880981445,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.09391999989748001,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.11485599726438522,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.08371199667453766,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.09743999689817429,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.10639999806880951,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.09434399753808975,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.11277599632740021,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.0849360004067421,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.13277600705623627,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.132192000746727,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.1481200009584427,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.08046399801969528,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.08115199953317642,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06693458557128906,
+        "swapped_code_matches": 0.9994106292724609,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.16.linear_attn",
+      "shape": [
+        1208,
+        8192,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.09833920001983643,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.10774719715118408,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.10221760272979737,
+          "relative_l2": 0.5238363146781921,
+          "max_abs": 14.5859375
+        },
+        "native_repacked": {
+          "ms": 0.10251200199127197,
+          "relative_l2": 0.002234840765595436,
+          "max_abs": 0.1875
+        },
+        "cute_repacked": {
+          "ms": 0.09221760034561158,
+          "relative_l2": 0.002234840765595436,
+          "max_abs": 0.1875
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.09291999787092209,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.09250400215387344,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.10799200087785721,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.10779199749231339,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.10305599868297577,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.10133600234985352,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.1157120019197464,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.11585599929094315,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.08895199745893478,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.10459840297698975
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.0891600027680397,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.09782399982213974,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.09747999906539917,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.09637600183486938,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.09777600318193436,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.10257600247859955,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.10092800110578537,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.09485600143671036,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.09486400336027145,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.09587199985980988,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.09543199837207794,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.09428799897432327,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.09484799951314926,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.09471999853849411,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.09481599926948547,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.1034879982471466,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.10385599732398987,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.10503199696540833,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.10463999956846237,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.1016319990158081,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.10229600220918655,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.10303200036287308,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.10260000079870224,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.08853600174188614,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.10483200550079345
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.08979199826717377,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.08988799899816513,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.08924800157546997,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.08818399906158447,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.10464639663696289
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.08818399906158447,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.10495359897613525
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.08964800089597702,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.08922400325536728,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.09480000287294388,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.09492799639701843,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.0952880010008812,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.09504000097513199,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.09676799923181534,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.09640000015497208,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.0968799963593483,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.09691999852657318,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.09998399764299393,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.11629600077867508,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.10922399908304214,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.1348000019788742,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.09825599938631058,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.11481600254774094,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.12409599870443344,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.10970400273799896,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.13360799849033356,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.09948000311851501,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.15678399801254272,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.1589840054512024,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.17508000135421753,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.09007199853658676,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.09323199838399887,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06704004853963852,
+        "swapped_code_matches": 0.9994001388549805,
+        "scale_matches": 1.0
+      }
+    },
+    {
+      "layer": "model.language_model.layers.16.linear_attn",
+      "shape": [
+        4096,
+        8192,
+        1024,
+        32
+      ],
+      "methods": {
+        "deployed": {
+          "ms": 0.3016000032424927,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_gemm": {
+          "ms": 0.330678391456604,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "native_raw": {
+          "ms": 0.32652161121368406,
+          "relative_l2": 0.5198276042938232,
+          "max_abs": 15.6875
+        },
+        "native_repacked": {
+          "ms": 0.32619199752807615,
+          "relative_l2": 0.0021240476053208113,
+          "max_abs": 0.25
+        },
+        "cute_repacked": {
+          "ms": 0.29954240322113035,
+          "relative_l2": 0.0021240476053208113,
+          "max_abs": 0.25
+        }
+      },
+      "native_tactics": {
+        "workspace_budget": 16777216,
+        "candidates": [
+          {
+            "tactic": 0,
+            "product_ms": 0.2902640104293823,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 1,
+            "product_ms": 0.2900960147380829,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 2,
+            "product_ms": 0.3352400064468384,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 3,
+            "product_ms": 0.33322399854660034,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 4,
+            "product_ms": 0.31884801387786865,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 5,
+            "product_ms": 0.31541600823402405,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 6,
+            "product_ms": 0.358024001121521,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 7,
+            "product_ms": 0.35730400681495667,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 8,
+            "product_ms": 0.27640798687934875,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 9,
+            "product_ms": 0.27453601360321045,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.3165855884552002
+          },
+          {
+            "tactic": 10,
+            "product_ms": 0.3066079914569855,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 11,
+            "product_ms": 0.3062320053577423,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 12,
+            "product_ms": 0.2975040078163147,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 13,
+            "product_ms": 0.30111199617385864,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 14,
+            "product_ms": 0.32099199295043945,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 15,
+            "product_ms": 0.31546398997306824,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 32,
+            "product_ms": 0.29500800371170044,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 33,
+            "product_ms": 0.2949039936065674,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 34,
+            "product_ms": 0.2975200116634369,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 35,
+            "product_ms": 0.29708799719810486,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 36,
+            "product_ms": 0.29156801104545593,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 37,
+            "product_ms": 0.29502400755882263,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 38,
+            "product_ms": 0.2994399964809418,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 39,
+            "product_ms": 0.298088014125824,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 40,
+            "product_ms": 0.32471200823783875,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 41,
+            "product_ms": 0.32308799028396606,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 42,
+            "product_ms": 0.3267199993133545,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 43,
+            "product_ms": 0.32631999254226685,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 44,
+            "product_ms": 0.31748801469802856,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 45,
+            "product_ms": 0.3194800019264221,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 46,
+            "product_ms": 0.3217040002346039,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 47,
+            "product_ms": 0.32152798771858215,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 48,
+            "product_ms": 0.27717599272727966,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 49,
+            "product_ms": 0.27663999795913696,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 50,
+            "product_ms": 0.2791999876499176,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 51,
+            "product_ms": 0.2779119908809662,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 52,
+            "product_ms": 0.27397599816322327,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.3168256044387817
+          },
+          {
+            "tactic": 53,
+            "product_ms": 0.2755039930343628,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.31617600917816163
+          },
+          {
+            "tactic": 54,
+            "product_ms": 0.2763519883155823,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 55,
+            "product_ms": 0.27483999729156494,
+            "workspace": 256,
+            "relative_l2": 0.0,
+            "chain_ms": 0.31863040924072267
+          },
+          {
+            "tactic": 56,
+            "product_ms": 0.2963919937610626,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 57,
+            "product_ms": 0.29548799991607666,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 58,
+            "product_ms": 0.29681599140167236,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 59,
+            "product_ms": 0.2963840067386627,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 60,
+            "product_ms": 0.2980400025844574,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 61,
+            "product_ms": 0.29892799258232117,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 62,
+            "product_ms": 0.2996000051498413,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 63,
+            "product_ms": 0.2999359965324402,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 64,
+            "product_ms": 0.3272959887981415,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 65,
+            "product_ms": 0.3805919885635376,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 68,
+            "product_ms": 0.35704800486564636,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 69,
+            "product_ms": 0.44268798828125,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 70,
+            "product_ms": 0.3245280086994171,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 71,
+            "product_ms": 0.37517601251602173,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 72,
+            "product_ms": 0.4034079909324646,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 75,
+            "product_ms": 0.3599280118942261,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 76,
+            "product_ms": 0.44468000531196594,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 77,
+            "product_ms": 0.3251599967479706,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 78,
+            "product_ms": 0.5179039835929871,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 79,
+            "product_ms": 0.5217919945716858,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 80,
+            "product_ms": 0.5806480050086975,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 81,
+            "product_ms": 0.28271201252937317,
+            "workspace": 256,
+            "relative_l2": 0.0
+          },
+          {
+            "tactic": 82,
+            "product_ms": 0.3066079914569855,
+            "workspace": 256,
+            "relative_l2": 0.0
+          }
+        ]
+      },
+      "encoding": {
+        "direct_code_matches": 0.06674003601074219,
+        "swapped_code_matches": 0.9994258880615234,
+        "scale_matches": 1.0
+      }
+    }
+  ],
+  "package": {
+    "muxrt_model.json": "bd78ee7bd2412600dd13d8affff7a0de32656123a7fd11d37ae75fbf1bad2939",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "eec26b31a1cb962c3ce0194d41d8b3a98067f48391786d0c57a82a3fe4dd2219",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "recipe.json": "efed2b0d844ae758654e2e311c313fc467fc7cb99a001d1caf721ae836ef432b",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "svd_gate.py": "2f238f0637ee70f3c223079cad6e390dcbc6e5195a5b419b9e94fcc60fb51ff7",
+    "svd_gate.safetensors": "7716ccae9ba4a2b21650c30334b5876e776c36a95d19d410ead68fcd217639e0",
+    "svd_gdn_pair.safetensors": "250f07af63ce463f3531d3e6734138df78a9c0927110e3036fed61ffa40699c4",
+    "text_prefill.py": "0469adfdef3924a6dabded73a5cd3594f09fa16e0b435305da81dc338de127c6",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "c3dcdf4c6169fb5370dc023b8695c21016030d495b78a0c4e5da5e91ac449c51",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+  "ids": [
+    "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+    "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+    "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+    "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+  ],
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "native_tactic_count": 83,
+  "versions": {
+    "flashinfer-python": "0.7.3",
+    "nvidia-cutlass-dsl": "4.8.1",
+    "torch": "2.8.0+cu128"
+  }
+}

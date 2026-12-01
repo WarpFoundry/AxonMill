@@ -71,6 +71,16 @@ panel="$RUN/panels/search-long.jsonl"
   --preparation mlp.json gdn.json --parent "$parent" --minimum 1.03
 ```
 
+### Native CUTLASS ABI and FP4 byte order
+
+A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)
+
+The native activation producer stores each adjacent FP4 pair in the opposite nibble order from the deployed TorchAO producer. Only 6.5–6.7% of unmodified activation bytes matched. Exchanging the two nibbles raised this to 99.94–99.97%, with exact agreement for the scale bytes. Exchanging nibbles once in the immutable weight matrix lets the native producer run directly. For the 320-row MLP, this reduced relative output L2 from 0.665 to about 0.0016. The native chain then ran 1.19× as fast as the six/six parent on that operation. At 4,096 rows it ran at 0.92×. The retained package uses its existing activation format. To repeat, build FlashInfer's SM120 rank-32 native module with its matching CUDA runtime available to the worker and run the following command. [Encoding checks and output drift](results/native-fp4-chain.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.native_fp4_chain "$PACKAGE" "$RUN/panels/search-long.jsonl" native.json
+```
+
 ### Prefill controls on the six/six package
 
 Three independent experiments tested alternative ways to reduce the cost of prefill while keeping decode intact.
