@@ -1,0 +1,112 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "fp8_sha256": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "seed": 1802,
+  "layer": 0,
+  "rows": {
+    "1024": {
+      "1024": {
+        "graph_ms": 0.17118079662323,
+        "eager_ms": 0.17167999744415283,
+        "temporary_bytes": 18350080,
+        "relative_rms": 0.0,
+        "max_absolute": 0.0
+      },
+      "768": {
+        "graph_ms": 0.1965791940689087,
+        "eager_ms": 0.19695039987564086,
+        "temporary_bytes": 13762560,
+        "relative_rms": 1.7063341147149913e-05,
+        "max_absolute": 0.00048828125
+      },
+      "512": {
+        "graph_ms": 0.17826880216598512,
+        "eager_ms": 0.18133120536804198,
+        "temporary_bytes": 9175040,
+        "relative_rms": 1.9524130038917065e-05,
+        "max_absolute": 0.000244140625
+      },
+      "256": {
+        "graph_ms": 0.24007680416107177,
+        "eager_ms": 0.24563519954681395,
+        "temporary_bytes": 4587520,
+        "relative_rms": 2.534108170948457e-05,
+        "max_absolute": 0.00048828125
+      }
+    },
+    "1208": {
+      "1216": {
+        "graph_ms": 0.20766079425811768,
+        "eager_ms": 0.21087040901184081,
+        "temporary_bytes": 21790720,
+        "relative_rms": 0.0,
+        "max_absolute": 0.0
+      },
+      "1024": {
+        "graph_ms": 0.22668800354003907,
+        "eager_ms": 0.22675518989562987,
+        "temporary_bytes": 18350080,
+        "relative_rms": 8.96608253242448e-06,
+        "max_absolute": 0.000244140625
+      },
+      "768": {
+        "graph_ms": 0.2215519905090332,
+        "eager_ms": 0.22421760559082032,
+        "temporary_bytes": 13762560,
+        "relative_rms": 8.867648830346297e-06,
+        "max_absolute": 0.000244140625
+      },
+      "512": {
+        "graph_ms": 0.2379296064376831,
+        "eager_ms": 0.2406399965286255,
+        "temporary_bytes": 9175040,
+        "relative_rms": 1.0470407687535044e-05,
+        "max_absolute": 0.000244140625
+      },
+      "256": {
+        "graph_ms": 0.2973344087600708,
+        "eager_ms": 0.30370240211486815,
+        "temporary_bytes": 4587520,
+        "relative_rms": 9.656401743995957e-06,
+        "max_absolute": 0.000244140625
+      }
+    },
+    "4096": {
+      "4096": {
+        "graph_ms": 0.7480607986450195,
+        "eager_ms": 0.7534143924713135,
+        "temporary_bytes": 73400320,
+        "relative_rms": 0.0,
+        "max_absolute": 0.0
+      },
+      "1024": {
+        "graph_ms": 0.6726560115814209,
+        "eager_ms": 0.6812416076660156,
+        "temporary_bytes": 18350080,
+        "relative_rms": 7.500856554543134e-06,
+        "max_absolute": 0.000244140625
+      },
+      "768": {
+        "graph_ms": 0.7277472019195557,
+        "eager_ms": 0.7357344150543212,
+        "temporary_bytes": 13762560,
+        "relative_rms": 3.3136029742308892e-06,
+        "max_absolute": 0.0001220703125
+      },
+      "512": {
+        "graph_ms": 0.716761589050293,
+        "eager_ms": 0.7308256149291992,
+        "temporary_bytes": 9175040,
+        "relative_rms": 1.3649375432578381e-05,
+        "max_absolute": 0.00048828125
+      },
+      "256": {
+        "graph_ms": 0.9817791938781738,
+        "eager_ms": 0.9844415664672852,
+        "temporary_bytes": 4587520,
+        "relative_rms": 1.7676135030342266e-05,
+        "max_absolute": 0.00048828125
+      }
+    }
+  }
+}
