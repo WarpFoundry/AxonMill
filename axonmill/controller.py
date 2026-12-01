@@ -148,6 +148,10 @@ def locked(settings, weights, hub, revision, work, output, prepared):
             settings.get("rendered_speed"),
         )
     )
+    if "catalog_plan" in settings:
+        from .hardware_profile import collect
+
+        settings["hardware_profile"] = collect(work, settings, source, panels)
     panel_hashes = {
         phase: {k: digest(v["path"]) for k, v in panel["datasets"].items()}
         for phase, panel in panels.items()

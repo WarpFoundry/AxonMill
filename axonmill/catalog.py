@@ -124,9 +124,12 @@ def plan(source, target, spec, include_pruning=False, only=None, check_tools=Fal
 
 
 def proposals(incumbent, evaluated, settings):
+    rows = settings["catalog_plan"]["strategies"]
+    order = settings.get("hardware_profile", {}).get("order", rows)
+    ordered = (rows[name] for name in order)
     return [
         r["recipe"]
-        for r in settings["catalog_plan"]["strategies"].values()
+        for r in ordered
         if r["status"] == "pending" and r["recipe_id"] not in evaluated
     ]
 

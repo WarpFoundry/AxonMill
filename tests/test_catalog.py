@@ -72,6 +72,29 @@ class CatalogTest(unittest.TestCase):
                 [enabled["strategies"]["prune-16"]["recipe"]],
             )
 
+    def test_probe_order_preserves_slow_and_unprofiled_candidates(self):
+        from axonmill.hardware_profile import family
+
+        spec = json.loads(DEFAULT.read_text())
+        name = "model.layers.0.mlp.gate_proj.weight"
+        self.assertEqual(family([spec["operators"]["nvfp4-gate"]], name), "nvfp4")
+        self.assertIsNone(family([spec["operators"]["ao4mixed"]], name))
+        plan_rows = {
+            key: dict(recipe=[spec["operators"][key]], status="pending", recipe_id=key)
+            for key in ("nvfp4-gate", "graphs", "ao4")
+        }
+        order = ["ao4", "graphs", "nvfp4-gate"]
+        settings = dict(
+            catalog_plan={"strategies": plan_rows}, hardware_profile={"order": order}
+        )
+        self.assertEqual(
+            proposals([], set(), settings), [plan_rows[n]["recipe"] for n in order]
+        )
+        self.assertEqual(
+            proposals([], {"ao4"}, settings),
+            [plan_rows[n]["recipe"] for n in order[1:]],
+        )
+
     def test_historical_recipes_are_still_executable_catalog_entries(self):
         spec = json.loads(DEFAULT.read_text())
         history = json.loads(
