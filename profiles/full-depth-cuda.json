@@ -555,6 +555,11 @@
         1,
         4
       ]
+    },
+    "native-medium-prefill": {
+      "plugin": "mxfp8",
+      "maximum_rows": 32768,
+      "minimum_rows": 192
     }
   },
   "requirements": {
@@ -1531,6 +1536,22 @@
       "rotary-stack-graph",
       "last-query-prefill",
       "batch-prefix"
+    ],
+    "native-prefix-text-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "native-medium-prefill",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "grouped-prefix",
+      "tiled-long-mlp"
     ]
   }
 }
