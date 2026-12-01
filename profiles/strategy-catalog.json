@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "operators": {
+    "attention": {
+      "plugin": "lowering",
+      "kind": "attention"
+    },
+    "grouped": {
+      "plugin": "lowering",
+      "kind": "grouped"
+    },
+    "projections": {
+      "plugin": "lowering",
+      "kind": "projections"
+    },
+    "norm": {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": true
+    },
+    "graphs": {
+      "plugin": "lowering",
+      "kind": "graphs"
+    },
+    "conv": {
+      "plugin": "lowering",
+      "kind": "conv"
+    },
+    "triton": {
+      "plugin": "swiglu",
+      "compiler": "triton"
+    },
+    "tvm": {
+      "plugin": "swiglu",
+      "compiler": "tvm"
+    },
+    "fp8": {
+      "plugin": "weights",
+      "mode": "fp8"
+    },
+    "int8": {
+      "plugin": "weights",
+      "mode": "int8"
+    },
+    "ao8": {
+      "plugin": "torchao",
+      "bits": 8,
+      "selector": "(?:.*\\.)?layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "ao4": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "(?:.*\\.)?layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "ao4mixed": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "(?:.*\\.)?layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    },
+    "affine": {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": false
+    },
+    "prune-16": {
+      "plugin": "weights",
+      "mode": "prune",
+      "remove_channels": 16
+    },
+    "gdn-gates": {
+      "plugin": "gdn_gates"
+    },
+    "projection-region": {
+      "plugin": "lowering",
+      "kind": "gate_up_region"
+    },
+    "rms-affine-default": {
+      "plugin": "lowering",
+      "kind": "norm"
+    },
+    "qwen35-fp8": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model."
+    },
+    "qwen35-prune-32": {
+      "plugin": "weights",
+      "mode": "prune",
+      "prefix": "model.language_model.",
+      "remove_channels": 32
+    },
+    "qwen35-int8": {
+      "plugin": "weights",
+      "mode": "int8",
+      "prefix": "model.language_model."
+    },
+    "qwen35-w8": {
+      "plugin": "torchao",
+      "bits": 8,
+      "selector": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-w4": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-w4-selected": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    }
+  },
+  "requirements": {
+    "int8": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "fp8": {
+      "weight_suffix": ".mlp.gate_proj.weight",
+      "minimum_cc": 89
+    },
+    "ao4": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "ao8": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "ao4mixed": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "prune-16": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "triton": {
+      "weight_suffix": ".mlp.gate_proj.weight",
+      "gate_dtype": "BF16"
+    },
+    "tvm": {
+      "weight_suffix": ".mlp.gate_proj.weight",
+      "gate_dtype": "BF16"
+    },
+    "projection-region": {
+      "weight_suffix": ".mlp.gate_proj.weight",
+      "gate_dtype": "BF16"
+    },
+    "projections": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "graphs": {
+      "weight_suffix": ".mlp.gate_proj.weight"
+    },
+    "norm": {
+      "source_contains": "class Qwen3_5RMSNorm("
+    },
+    "affine": {
+      "source_contains": "class Qwen3_5RMSNorm("
+    },
+    "conv": {
+      "source_contains": "causal_conv1d_update"
+    },
+    "gdn-gates": {
+      "source_contains": "self.A_log.float().exp()"
+    },
+    "rms-affine-default": {
+      "source_contains": "class Qwen3_5RMSNorm("
+    },
+    "qwen35-fp8": {
+      "weight_pattern": "model\\.language_model\\..*\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-prune-32": {
+      "weight_pattern": "model\\.language_model\\..*\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-int8": {
+      "weight_pattern": "model\\.language_model\\..*\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-w8": {
+      "weight_pattern": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-w4": {
+      "weight_pattern": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "qwen35-w4-selected": {
+      "weight_pattern": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    }
+  },
+  "strategies": {
+    "attention": [
+      "attention"
+    ],
+    "grouped": [
+      "grouped"
+    ],
+    "projections": [
+      "projections"
+    ],
+    "norm": [
+      "norm"
+    ],
+    "graphs": [
+      "graphs"
+    ],
+    "conv": [
+      "conv"
+    ],
+    "triton": [
+      "triton"
+    ],
+    "tvm": [
+      "tvm"
+    ],
+    "fp8": [
+      "fp8"
+    ],
+    "int8": [
+      "int8"
+    ],
+    "ao8": [
+      "ao8"
+    ],
+    "ao4": [
+      "ao4"
+    ],
+    "ao4mixed": [
+      "ao4mixed"
+    ],
+    "affine": [
+      "affine"
+    ],
+    "prune-16": [
+      "prune-16"
+    ],
+    "gdn-gates": [
+      "gdn-gates"
+    ],
+    "projection-region": [
+      "projection-region"
+    ],
+    "ao8+norm+grouped": [
+      "ao8",
+      "norm",
+      "grouped"
+    ],
+    "ao4+norm+grouped": [
+      "ao4",
+      "norm",
+      "grouped"
+    ],
+    "ao4mixed+norm+grouped": [
+      "ao4mixed",
+      "norm",
+      "grouped"
+    ],
+    "projections+norm+grouped": [
+      "projections",
+      "norm",
+      "grouped"
+    ],
+    "tvm+norm+grouped": [
+      "tvm",
+      "norm",
+      "grouped"
+    ],
+    "triton+norm+grouped": [
+      "triton",
+      "norm",
+      "grouped"
+    ],
+    "triton+affine": [
+      "triton",
+      "affine"
+    ],
+    "tvm+affine": [
+      "tvm",
+      "affine"
+    ],
+    "ao8+affine": [
+      "ao8",
+      "affine"
+    ],
+    "projection-region+affine": [
+      "projection-region",
+      "affine"
+    ],
+    "gdn-gates+affine": [
+      "gdn-gates",
+      "affine"
+    ],
+    "attention+grouped+projections+rms-affine-default": [
+      "attention",
+      "grouped",
+      "projections",
+      "rms-affine-default"
+    ],
+    "qwen35-fp8+attention+grouped+rms-affine-default": [
+      "qwen35-fp8",
+      "attention",
+      "grouped",
+      "rms-affine-default"
+    ],
+    "qwen35-prune-32+attention+grouped+projections+rms-affine-default": [
+      "qwen35-prune-32",
+      "attention",
+      "grouped",
+      "projections",
+      "rms-affine-default"
+    ],
+    "qwen35-int8+attention": [
+      "qwen35-int8",
+      "attention"
+    ],
+    "tvm+attention+grouped+rms-affine-default": [
+      "tvm",
+      "attention",
+      "grouped",
+      "rms-affine-default"
+    ],
+    "triton+attention+grouped+rms-affine-default": [
+      "triton",
+      "attention",
+      "grouped",
+      "rms-affine-default"
+    ],
+    "tvm+attention+grouped+rms-affine-default+graphs": [
+      "tvm",
+      "attention",
+      "grouped",
+      "rms-affine-default",
+      "graphs"
+    ],
+    "tvm+attention+grouped+rms-affine-default+conv": [
+      "tvm",
+      "attention",
+      "grouped",
+      "rms-affine-default",
+      "conv"
+    ],
+    "tvm+attention+grouped": [
+      "tvm",
+      "attention",
+      "grouped"
+    ],
+    "tvm+attention+rms-affine-default": [
+      "tvm",
+      "attention",
+      "rms-affine-default"
+    ],
+    "tvm+grouped+rms-affine-default": [
+      "tvm",
+      "grouped",
+      "rms-affine-default"
+    ],
+    "qwen35-w8+norm+grouped": [
+      "qwen35-w8",
+      "norm",
+      "grouped"
+    ],
+    "qwen35-w4+norm+grouped": [
+      "qwen35-w4",
+      "norm",
+      "grouped"
+    ],
+    "qwen35-w4-selected+norm+grouped": [
+      "qwen35-w4-selected",
+      "norm",
+      "grouped"
+    ],
+    "triton+norm+grouped+graphs": [
+      "triton",
+      "norm",
+      "grouped",
+      "graphs"
+    ],
+    "triton+grouped": [
+      "triton",
+      "grouped"
+    ],
+    "triton+norm": [
+      "triton",
+      "norm"
+    ],
+    "qwen35-w8+affine": [
+      "qwen35-w8",
+      "affine"
+    ]
+  },
+  "optional": {
+    "pruning": [
+      "prune-16",
+      "qwen35-prune-32"
+    ]
+  },
+  "reference_only": {
+    "sgl-nvidia-mega-qwen3.5": "The upstream NVIDIA plugin has no AxonMill/MuxRT binding; see docs/kernel-strategies.md."
+  }
+}

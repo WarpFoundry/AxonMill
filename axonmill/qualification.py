@@ -149,21 +149,37 @@ def publish(work, output, bank):
 
     with (work / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if result["qualified"] or any(t["eligible"] for t in load(work / "trials.json").values()):
+
+        def prepare_bank():
             render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
-        return qualify_candidates(work, output, bank, experiment, result)
+
+        return qualify_candidates(work, output, bank, experiment, result, prepare_bank)
 
 
-def qualify_candidates(work, output, bank, experiment, result):
+def qualify_candidates(work, output, bank, experiment, result, prepare_bank=None):
     """Share the rendered data, but keep each recipe's scores and timings separate."""
     settings = experiment["settings"]
     base = work / "packages/base"
     files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
     first = result["search_winner"]
     trials = load(work / "trials.json")
+    confirmations = result.get("confirmations")
     alternatives = sorted(
-        (row for row in trials.values() if row["eligible"] and row["recipe"] != first),
-        key=lambda row: (-row["metrics"]["objective"], identity(row["recipe"])),
+        (
+            row
+            for k, row in trials.items()
+            if row["eligible"]
+            and row["recipe"] != first
+            and (confirmations is None or confirmations.get(k, {}).get("eligible"))
+        ),
+        key=lambda row: (
+            -(
+                row["metrics"]
+                if confirmations is None
+                else confirmations[identity(row["recipe"])]["metrics"]
+            )["objective"],
+            identity(row["recipe"]),
+        ),
     )
     attempts = []
     receipt = dict(
@@ -210,6 +226,9 @@ def qualify_candidates(work, output, bank, experiment, result):
             save(case / "assessment.json", receipt)
             attempts.append(dict(candidate=key, status="rejected_at_throughput"))
             continue
+        if prepare_bank is not None:
+            prepare_bank()
+            prepare_bank = None
         run_quality(experiment, base, candidate, files, case / "quality-results")
         receipt = assess_recipe(
             result, settings, case, files, recipe, confirmed, output

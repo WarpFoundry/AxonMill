@@ -1,0 +1,30 @@
+# Reuse the strategy catalog
+
+A model, a checkpoint revision, a device and an evaluation protocol identify an experiment. A strategy remains available after any experimental outcome. AxonMill never reads prior rejection decisions to suppress a future candidate.
+
+## Run on a new model or GPU
+
+The bundled execution profile targets NVIDIA CUDA and autoregressive Hugging Face models with a usable chat template, generation cache and causal logits. The model supplies its tokenizer and architecture. MuxRT and RSI execute every measurement. Install the [worker and compiler dependencies](workflow.md) and set `RSI_ROOT`, `MUXRT_BIN` and `WORKER_PYTHON`. Define `CUDA_HOME`, `AXONMILL_TRITON_PYTHON` and `AXONMILL_TVM_PYTHON` to enable the corresponding AOT candidates. Run the CLI with the worker Python environment. The example paths are placeholders.
+
+```sh
+python -m axonmill catalog
+python -m axonmill run /models/checkpoint --hub organization/model \
+  --device 0 --runs /experiments/axonmill
+python -m axonmill history /experiments/axonmill
+```
+
+`run` pins the Hub revision, pairs the architecture source with the local safetensors, selects the GPU by UUID and creates a fresh run directory. Use `--revision` for an exact Hub commit, `--prepared` for an existing pinned source tree, and `--settings` for device grants and benchmark bounds. The default paired and dedicated grants scale with device capacity. Weights and runtime buffers for both workers must fit for paired timing. A changed GPU requires another measurement. CUDA results do not establish compatibility on an NPU, AMD GPU, or CPU.
+
+The default sweep considers all catalog entries. Structured pruning is opt-in with `--include-pruning`. Repeat `--only NAME` to restrict an integration check. Use `--screen-only` to export a provisional comparison. The default path confirms all screen-eligible candidates and attempts full release qualification in confirmation rank order. The objective is the smaller of the prefill and decode geometric mean speedups, subject to the KL and per-shape gates. If every candidate fails, the run exports its baseline and records `qualified: false`.
+
+## Add or inspect a scheme
+
+The [catalog](../profiles/strategy-catalog.json) names atomic transforms and ordered compositions. Each transform specifies a registered plugin or a Python `module:callable`, its parameters, and any static capability constraints. `catalog --prepared /path/to/source --device 0` inspects checkpoint headers, architecture source and target capabilities without loading weights onto the GPU. Runtime binding and measured execution verify provisional matches. The upstream SGLang NVIDIA megakernel remains a reference-only entry pending a compatible MuxRT binding.
+
+Use `--catalog path/to/catalog.json` to try additional strategies without editing the built-in library. Keep previous recipes when introducing a new implementation and assign a distinct recipe name or parameter version. The [pilot archive](../evidence/catalog-pilots.json) preserves original recipe IDs, target, baseline, policy and measured outcomes from earlier searches.
+
+## Inspect a decision
+
+Each run writes `strategy-results.json` next to its measurements. It contains the target UUID, driver, compute capability, checkpoint hashes, catalog and experiment digests, per-strategy status, available timings and KL metrics, confirmation results and rankings. Cases can be inapplicable, disabled by policy, outside the selected subset, missing a compiler, measured and rejected, or failed during execution. The run preserves each case and its reason. The release receipt and package hashes describe the artifact that actually shipped.
+
+The repository ships the frozen throughput messages for 256 test and 32 warmup records together with their tool schemas and source metadata. The catalog runner renders them with the new model's own chat template. The fixed 96- and 512-sample quality fixtures also use the target tokenizer. A general causal scorer calls the model's public forward method, including architecture-specific output transforms. The existing Qwen3.5 adapter retains the verified tiled projection path. Models with different output contracts can supply a `score_worker` adapter. Long samples must fit the target model's actual context and the worker's memory grant.

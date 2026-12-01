@@ -119,6 +119,24 @@ def locked(settings, weights, hub, revision, work, output, prepared):
             raise ValueError(f"requested weight digest differs: {name}")
         if digest(source / "checkpoint" / name) != sha:
             raise ValueError(f"source weight digest changed: {name}")
+    if "catalog_file" in settings:
+        from .catalog import plan
+        from .portable_speed import render
+
+        settings = dict(settings)
+        settings["catalog_plan"] = plan(
+            source,
+            settings["target"],
+            Path(settings["catalog_file"]),
+            settings.get("include_pruning", False),
+            settings.get("only_strategies"),
+            check_tools=True,
+        )
+        settings["proposer"] = "axonmill.catalog:proposals"
+        settings["max_trials"] = len(settings["catalog_plan"]["strategies"])
+        settings["rendered_speed"] = list(
+            render(source / "checkpoint", work / "panels")
+        )
     panels = (
         json.loads(Path(settings["panels_file"]).read_text())
         if settings.get("panels_file")
@@ -127,6 +145,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
             work / "panels",
             settings.get("speed_offset", 0),
             settings.get("speed_batches"),
+            settings.get("rendered_speed"),
         )
     )
     panel_hashes = {
@@ -139,6 +158,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                 "nvidia-smi",
                 "--query-gpu=uuid,name,driver_version,compute_cap,memory.total",
                 "--format=csv,noheader,nounits",
+                *(["-i", settings["target"]["uuid"]] if "target" in settings else []),
             ],
             text=True,
         ).strip(),
@@ -170,6 +190,14 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     if stamp.exists() and json.loads(stamp.read_text()) != identity_data:
         raise ValueError("run inputs or tools changed; use a fresh workspace")
     save(stamp, identity_data)
+
+    def record(trials, result=None):
+        if "catalog_plan" in settings:
+            from .catalog import record as record_catalog
+
+            record_catalog(work, trials, result)
+
+    record({})
     policy = settings.get("policy", {})
     space = propose
     if plugin := settings.get("proposer"):
@@ -228,6 +256,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                 measured = measure(key, candidate, "search")
             except (
                 subprocess.CalledProcessError,
+                ImportError,
                 RuntimeError,
                 ValueError,
                 OSError,
@@ -236,10 +265,12 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                     recipe=recipe, error=str(exc), eligible=False, round=rounds
                 )
                 save(work / "trials.json", done)
+                record(done)
                 continue
             ok = accepts(measured, baseline, policy)
             done[key] = dict(recipe=recipe, metrics=measured, eligible=ok, round=rounds)
             save(work / "trials.json", done)
+            record(done)
             if (
                 ok
                 and measured["objective"] > score
@@ -262,12 +293,50 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                 break
     if any("error" in row for row in done.values()):
         reason = "incomplete_trials"
-    final_base = measure("self", self_model, "confirm")
-    if final_base["mean_kl"] > policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL):
+    if "catalog_plan" in settings and reason == "neighborhood_exhausted":
+        reason = "catalog_exhausted"
+    final_base = (
+        measure("self", self_model, "confirm")
+        if "catalog_plan" not in settings or any(v["eligible"] for v in done.values())
+        else None
+    )
+    if final_base and final_base["mean_kl"] > policy.get(
+        "max_mean_kl", DEFAULT_MAX_MEAN_KL
+    ):
         raise RuntimeError("confirmation self-replay exceeds the quality ceiling")
-    key = identity(winner)
-    final = measure(key, package(key, winner), "confirm") if winner else final_base
-    qualified = bool(winner) and accepts(final, final_base, policy)
+    confirmations = {}
+    if "catalog_plan" in settings:
+        eligible = sorted(
+            (v for v in done.values() if v["eligible"]),
+            key=lambda v: (-v["metrics"]["objective"], identity(v["recipe"])),
+        )
+        finalists = []
+        for trial in eligible:
+            recipe = trial["recipe"]
+            key = identity(recipe)
+            try:
+                measured = measure(key, package(key, recipe), "confirm")
+                passed = accepts(measured, final_base, policy)
+                confirmations[key] = dict(metrics=measured, eligible=passed)
+                if passed:
+                    finalists.append((measured["objective"], key, recipe, measured))
+            except (
+                subprocess.CalledProcessError,
+                RuntimeError,
+                ValueError,
+                OSError,
+            ) as exc:
+                confirmations[key] = dict(error=str(exc), eligible=False)
+        finalists.sort(key=lambda v: (-v[0], v[1]))
+        qualified = bool(finalists)
+        winner, final = (
+            (finalists[0][2], finalists[0][3]) if finalists else ([], final_base)
+        )
+        key = identity(winner)
+    else:
+        key = identity(winner)
+        final = measure(key, package(key, winner), "confirm") if winner else final_base
+        qualified = bool(winner) and accepts(final, final_base, policy)
     selected = package(key, winner) if qualified else base
     result = dict(
         model=settings.get("model", info["hub"].split("/")[-1]),
@@ -282,6 +351,10 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         policy=policy,
         output=str(output),
     )
+    if "catalog_plan" in settings:
+        result["confirmations"] = confirmations
+        record(done, result)
+        save(work / "trials.json", done)
     if output.exists() and (work / "result.json").exists():
         old = json.loads((work / "result.json").read_text())
         if all(old.get(k) == v for k, v in result.items()) and all(

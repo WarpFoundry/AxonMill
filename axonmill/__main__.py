@@ -7,6 +7,9 @@ from .search import DEFAULT_MAX_MEAN_KL
 def main():
     parser = argparse.ArgumentParser(prog="axonmill")
     commands = parser.add_subparsers(dest="command", required=True)
+    from . import catalog_cli
+
+    catalog_cli.register(commands)
     p = commands.add_parser("acquire")
     p.add_argument("weights", type=Path)
     p.add_argument("--hub", required=True)
@@ -39,6 +42,8 @@ def main():
     study.add_argument("workspace", type=Path)
     study.add_argument("--prepared", type=Path, required=True)
     args = parser.parse_args()
+    if args.command in ("catalog", "history", "run"):
+        return catalog_cli.dispatch(args)
     if args.command == "kernel-study":
         import json
         from .kernel_study import compare

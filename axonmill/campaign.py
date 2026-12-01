@@ -180,7 +180,7 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling
                 p,
                 directory / s,
                 s,
-                7040,
+                settings.get("score_pair_grant_mib", 7040),
                 32,
                 262144,
                 True,
@@ -195,7 +195,7 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling
                 settings["worker_python"],
                 Path(settings["cache"]),
                 directory,
-                1280,
+                settings.get("outside_pool_mib", 1280),
                 native=True,
                 worker_env={"AXONMILL_SCORE_TRANSFER": transfer},
             )

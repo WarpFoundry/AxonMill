@@ -44,6 +44,7 @@ def compare_locked(work, source):
             "nvidia-smi",
             "--query-gpu=uuid,name,driver_version,compute_cap,memory.total",
             "--format=csv,noheader,nounits",
+            *(["-i", settings["target"]["uuid"]] if "target" in settings else []),
         ],
         text=True,
     ).strip()

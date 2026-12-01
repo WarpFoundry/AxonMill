@@ -1,0 +1,698 @@
+[
+  {
+    "run": "qualification",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "baseline_attention": "eager",
+    "fixture_identity": "f38627099785df7a1cddb4613d50092cedeb5555ef01f5003bcd10c64c8c576a",
+    "policy": {
+      "max_mean_kl": 0.05,
+      "min_speedup": 1.01,
+      "shape_floor": 1,
+      "min_increment": 0.02
+    },
+    "strategies": {
+      "attention+grouped+projections+rms-affine-default": {
+        "recipe_id": "d608f088ffbd2f41",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 1.072095436982237,
+            "decode": 1.0870012697078626
+          },
+          "worst_shape_speedup": 1.0363576665585308,
+          "objective": 1.072095436982237
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "qwen35-fp8+attention+grouped+rms-affine-default": {
+        "recipe_id": "c80bc2a48daf673e",
+        "metrics": {
+          "mean_kl": 0.023829705119949692,
+          "max_kl": 0.2993305302014138,
+          "p95_kl": 0.05309133246176265,
+          "rates": {
+            "prefill": 1.0886725844968381,
+            "decode": 0.9895350458206393
+          },
+          "worst_shape_speedup": 0.9126749656961846,
+          "objective": 0.9895350458206393
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-prune-32+attention+grouped+projections+rms-affine-default": {
+        "recipe_id": "7672a3509826536a",
+        "metrics": {
+          "mean_kl": 0.4353894203990637,
+          "max_kl": 1.8687021555878423,
+          "p95_kl": 0.6852224424011577,
+          "rates": {
+            "prefill": 1.067558139314503,
+            "decode": 1.0696362639430732
+          },
+          "worst_shape_speedup": 1.0305185083514494,
+          "objective": 1.067558139314503
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-int8+attention": {
+        "recipe_id": "c7da12d091be4d7e",
+        "metrics": {
+          "mean_kl": 0.004935496025391012,
+          "max_kl": 0.054554282512420074,
+          "p95_kl": 0.011988711856528153,
+          "rates": {
+            "prefill": 0.981059191093293,
+            "decode": 0.8600869458147068
+          },
+          "worst_shape_speedup": 0.8575172585081161,
+          "objective": 0.8600869458147068
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "tvm+attention+grouped+rms-affine-default": {
+        "recipe_id": "c1a489135e6a50b5",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 1.0728496336338034,
+            "decode": 1.0725635587796942
+          },
+          "worst_shape_speedup": 1.047607297675963,
+          "objective": 1.0725635587796942
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "triton+attention+grouped+rms-affine-default": {
+        "recipe_id": "11a9a56aec5e5b01",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 1.0607793309276317,
+            "decode": 1.0552319980964124
+          },
+          "worst_shape_speedup": 1.010720496729287,
+          "objective": 1.0552319980964124
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "tvm+attention+grouped+rms-affine-default+graphs": {
+        "recipe_id": "8075aed37e0a06e1",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 1.0635417279373265,
+            "decode": 1.1019692763270934
+          },
+          "worst_shape_speedup": 1.02794069130244,
+          "objective": 1.0635417279373265
+        },
+        "eligible": true,
+        "round": 2
+      },
+      "tvm+attention+grouped+rms-affine-default+conv": {
+        "recipe_id": "0807fe1395f8c2ab",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 0.6117480738315973,
+            "decode": 1.026033936748349
+          },
+          "worst_shape_speedup": 0.40610421272763436,
+          "objective": 0.6117480738315973
+        },
+        "eligible": false,
+        "round": 2
+      },
+      "tvm+attention+grouped": {
+        "recipe_id": "f072ccaf1015e6f2",
+        "metrics": {
+          "mean_kl": 0.0014386629684693133,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.00293919261920013,
+          "rates": {
+            "prefill": 1.0437108530528327,
+            "decode": 1.0423167755845495
+          },
+          "worst_shape_speedup": 1.0109842662883506,
+          "objective": 1.0423167755845495
+        },
+        "eligible": true,
+        "round": 2
+      },
+      "tvm+attention+rms-affine-default": {
+        "recipe_id": "2cbcf317d9521012",
+        "metrics": {
+          "mean_kl": 0.0013930675703965572,
+          "max_kl": 0.013960585806974561,
+          "p95_kl": 0.002867929555201568,
+          "rates": {
+            "prefill": 1.0656352178643067,
+            "decode": 1.0157259652941313
+          },
+          "worst_shape_speedup": 1.0034201480565608,
+          "objective": 1.0157259652941313
+        },
+        "eligible": true,
+        "round": 2
+      },
+      "tvm+grouped+rms-affine-default": {
+        "recipe_id": "087ef447771fc76b",
+        "metrics": {
+          "mean_kl": 0.00042547935047990387,
+          "max_kl": 0.0009899525295433856,
+          "p95_kl": 0.0009680706256818556,
+          "rates": {
+            "prefill": 1.004434037183941,
+            "decode": 1.0202348585667937
+          },
+          "worst_shape_speedup": 0.9994930569063617,
+          "objective": 1.004434037183941
+        },
+        "eligible": false,
+        "round": 2
+      }
+    }
+  },
+  {
+    "run": "stock-qualification",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "baseline_attention": "auto",
+    "fixture_identity": "20598f43cee6377f593b64ce757ee02758f9f73109e0f6cd357b69a2bafbf551",
+    "policy": {
+      "max_mean_kl": 0.005,
+      "min_speedup": 1.01,
+      "shape_floor": 1,
+      "min_increment": 0.02
+    },
+    "strategies": {
+      "qwen35-w8+norm+grouped": {
+        "recipe_id": "9402e52944589ef7",
+        "error": "Command '['/home/deepin/Documents/Codex/2026-11-25/new-chat/outputs/muxrt/target/release/muxrt', 'start', '/tmp/axonmill-luppvn_q/mux.sock', '9402e52944589ef7@e8deb7169340802c01230b2fe898f419a68e5984e88c9455b6b66c3a165cca7c@cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b']' returned non-zero exit status 1.",
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-w4+norm+grouped": {
+        "recipe_id": "0bb36affca1971e2",
+        "error": "Command '['/home/deepin/Documents/Codex/2026-11-25/new-chat/outputs/muxrt/target/release/muxrt', 'start', '/tmp/axonmill-rmyl86bf/mux.sock', '0bb36affca1971e2@a5eb9d720bea8f7277e9df5130215e93fa1c3b69abb5125a6afe9508631180c5@cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b']' returned non-zero exit status 1.",
+        "eligible": false,
+        "round": 1
+      }
+    }
+  },
+  {
+    "run": "quant-qualification",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "baseline_attention": "auto",
+    "fixture_identity": "6e2ed6505e2e3bf9d9633fc265a8a597ca1bb932801ed882f5eee96316f76a11",
+    "policy": {
+      "max_mean_kl": 0.005,
+      "min_speedup": 1.01,
+      "shape_floor": 1,
+      "min_increment": 0.02
+    },
+    "strategies": {
+      "qwen35-w8+norm+grouped": {
+        "recipe_id": "9402e52944589ef7",
+        "metrics": {
+          "mean_kl": 0.0021814968411569937,
+          "max_kl": 0.020203806402830066,
+          "p95_kl": 0.005930260232684788,
+          "rates": {
+            "prefill": 1.024391387732833,
+            "decode": 1.0993520975894178
+          },
+          "worst_shape_speedup": 1.0122483397324347,
+          "objective": 1.024391387732833
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "qwen35-w4+norm+grouped": {
+        "recipe_id": "0bb36affca1971e2",
+        "metrics": {
+          "mean_kl": 0.03713927559462962,
+          "max_kl": 0.48322660833574255,
+          "p95_kl": 0.08661133247541032,
+          "rates": {
+            "prefill": 0.8628022393343036,
+            "decode": 1.0689640142607317
+          },
+          "worst_shape_speedup": 0.8310620744064823,
+          "objective": 0.8628022393343036
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-w4-selected+norm+grouped": {
+        "recipe_id": "b3dc7eac0b9db678",
+        "metrics": {
+          "mean_kl": 0.010871102316689698,
+          "max_kl": 0.15142675276862774,
+          "p95_kl": 0.027473681089374376,
+          "rates": {
+            "prefill": 1.0126516275477406,
+            "decode": 1.147205358270147
+          },
+          "worst_shape_speedup": 0.9940381765708594,
+          "objective": 1.0126516275477406
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "projections+norm+grouped": {
+        "recipe_id": "3e9800a0340b6eb9",
+        "metrics": {
+          "mean_kl": 0.0014769224012550067,
+          "max_kl": 0.01595093650224571,
+          "p95_kl": 0.003257982789012631,
+          "rates": {
+            "prefill": 1.0559236303468225,
+            "decode": 1.220819933319705
+          },
+          "worst_shape_speedup": 1.0286342061941898,
+          "objective": 1.0559236303468225
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "tvm+norm+grouped": {
+        "recipe_id": "d29787988dfa0134",
+        "metrics": {
+          "mean_kl": 0.0014769224012550067,
+          "max_kl": 0.01595093650224571,
+          "p95_kl": 0.003257982789012631,
+          "rates": {
+            "prefill": 1.0590961720014869,
+            "decode": 1.197668147294137
+          },
+          "worst_shape_speedup": 1.03739131735959,
+          "objective": 1.0590961720014869
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "triton+norm+grouped": {
+        "recipe_id": "a1348ca43f8192fa",
+        "metrics": {
+          "mean_kl": 0.0014769224012550067,
+          "max_kl": 0.01595093650224571,
+          "p95_kl": 0.003257982789012631,
+          "rates": {
+            "prefill": 1.063004024054977,
+            "decode": 1.1575661689190855
+          },
+          "worst_shape_speedup": 1.031538419056513,
+          "objective": 1.063004024054977
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "triton+norm+grouped+graphs": {
+        "recipe_id": "08cdcbcf99020edf",
+        "metrics": {
+          "mean_kl": 0.0014769224012550067,
+          "max_kl": 0.01595093650224571,
+          "p95_kl": 0.003257982789012631,
+          "rates": {
+            "prefill": 1.069922115765248,
+            "decode": 1.1925291512552667
+          },
+          "worst_shape_speedup": 1.0510654768261218,
+          "objective": 1.069922115765248
+        },
+        "eligible": true,
+        "round": 2
+      },
+      "triton+grouped": {
+        "recipe_id": "edc4e5ecef569820",
+        "metrics": {
+          "mean_kl": 0.0003550366512643378,
+          "max_kl": 0.0008819877448418748,
+          "p95_kl": 0.0008498962985127932,
+          "rates": {
+            "prefill": 0.9988897492386265,
+            "decode": 1.0014769154368008
+          },
+          "worst_shape_speedup": 0.976423472225132,
+          "objective": 0.9988897492386265
+        },
+        "eligible": false,
+        "round": 2
+      },
+      "triton+norm": {
+        "recipe_id": "a825de9ed1db65fe",
+        "metrics": {
+          "mean_kl": 0.001398095609209498,
+          "max_kl": 0.01595093650224571,
+          "p95_kl": 0.0030424132344117867,
+          "rates": {
+            "prefill": 1.0672514401498645,
+            "decode": 1.1687707953254072
+          },
+          "worst_shape_speedup": 1.0480946637365376,
+          "objective": 1.0672514401498645
+        },
+        "eligible": true,
+        "round": 2
+      }
+    }
+  },
+  {
+    "run": "fixed-search",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "baseline_attention": "auto",
+    "fixture_identity": "d68fc765a5dd33a63bac8c819b898a0709b7d722e259b2fc7c0b5380c76776ba",
+    "policy": {
+      "max_mean_kl": 0.005,
+      "min_speedup": 1.01,
+      "shape_floor": 1,
+      "min_increment": 0.02
+    },
+    "strategies": {
+      "qwen35-w8+norm+grouped": {
+        "recipe_id": "9402e52944589ef7",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0027916677983866292,
+            "agent": 0.014885110861745595
+          },
+          "mean_kl": 0.006822815486172951,
+          "max_kl": 0.06966471062802854,
+          "p95_kl": 0.023864226537918434,
+          "rates": {
+            "prefill": 1.0299616135662946,
+            "decode": 1.13208004450324
+          },
+          "worst_shape_speedup": 1.0154062137977524,
+          "objective": 1.0299616135662946
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-w4+norm+grouped": {
+        "recipe_id": "0bb36affca1971e2",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.04670864504095007,
+            "agent": 0.32736336952251605
+          },
+          "mean_kl": 0.14026021986813872,
+          "max_kl": 1.2842470169306055,
+          "p95_kl": 0.4828724981788639,
+          "rates": {
+            "prefill": 0.8629678169295587,
+            "decode": 1.0585091891838743
+          },
+          "worst_shape_speedup": 0.8303904881725688,
+          "objective": 0.8629678169295587
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-w4-selected+norm+grouped": {
+        "recipe_id": "b3dc7eac0b9db678",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.013151970926625683,
+            "agent": 0.10033723146512147
+          },
+          "mean_kl": 0.04221372443945761,
+          "max_kl": 0.43298527289548533,
+          "p95_kl": 0.14815987578850082,
+          "rates": {
+            "prefill": 1.0055313592237387,
+            "decode": 1.1527963488961568
+          },
+          "worst_shape_speedup": 0.9877004944957207,
+          "objective": 1.0055313592237387
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "projections+norm+grouped": {
+        "recipe_id": "3e9800a0340b6eb9",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0015907903673238741,
+            "agent": 0.009526769346272812
+          },
+          "mean_kl": 0.004236116693640187,
+          "max_kl": 0.04931301557615944,
+          "p95_kl": 0.014681890751336621,
+          "rates": {
+            "prefill": 1.0575669240155325,
+            "decode": 1.2176076870022947
+          },
+          "worst_shape_speedup": 1.0257624734023805,
+          "objective": 1.0575669240155325
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "tvm+norm+grouped": {
+        "recipe_id": "d29787988dfa0134",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0015907903673238741,
+            "agent": 0.009526769346272812
+          },
+          "mean_kl": 0.004236116693640187,
+          "max_kl": 0.04931301557615944,
+          "p95_kl": 0.014681890751336621,
+          "rates": {
+            "prefill": 1.058370153262127,
+            "decode": 1.179708270516118
+          },
+          "worst_shape_speedup": 1.039379550341813,
+          "objective": 1.058370153262127
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "triton+norm+grouped": {
+        "recipe_id": "a1348ca43f8192fa",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0015907903673238741,
+            "agent": 0.009526769346272812
+          },
+          "mean_kl": 0.004236116693640187,
+          "max_kl": 0.04931301557615944,
+          "p95_kl": 0.014681890751336621,
+          "rates": {
+            "prefill": 1.0677504012700794,
+            "decode": 1.1582508580840216
+          },
+          "worst_shape_speedup": 1.0482781182622871,
+          "objective": 1.0677504012700794
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "triton+affine": {
+        "recipe_id": "6a30062d8e194f01",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 1.0052339356821849,
+            "decode": 0.977977831701641
+          },
+          "worst_shape_speedup": 0.946627343804821,
+          "objective": 0.977977831701641
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "tvm+affine": {
+        "recipe_id": "1de56b6bd14ec852",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 0.9887940166808359,
+            "decode": 0.9546812706652882
+          },
+          "worst_shape_speedup": 0.92027196473573,
+          "objective": 0.9546812706652882
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "affine": {
+        "recipe_id": "e5bc2f0be6d0905a",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 1.0190297494014613,
+            "decode": 1.0123462193694377
+          },
+          "worst_shape_speedup": 1.0037171232981161,
+          "objective": 1.0123462193694377
+        },
+        "eligible": true,
+        "round": 1
+      },
+      "triton": {
+        "recipe_id": "315ccdcd1b04ae38",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 0.9974391305384451,
+            "decode": 0.9656703660901554
+          },
+          "worst_shape_speedup": 0.9501563813683495,
+          "objective": 0.9656703660901554
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "qwen35-w8+affine": {
+        "recipe_id": "753d12e8428f1056",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0026872311370718083,
+            "agent": 0.015592432801393696
+          },
+          "mean_kl": 0.006988965025179104,
+          "max_kl": 0.0729461582244007,
+          "p95_kl": 0.024656861249211258,
+          "rates": {
+            "prefill": 0.9829767882754462,
+            "decode": 0.9410193175764846
+          },
+          "worst_shape_speedup": 0.9352668021314336,
+          "objective": 0.9410193175764846
+        },
+        "eligible": false,
+        "round": 1
+      },
+      "graphs": {
+        "recipe_id": "4a946df6b0500034",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 0.9999323613587144,
+            "decode": 0.9919797776218205
+          },
+          "worst_shape_speedup": 0.9404078093208703,
+          "objective": 0.9919797776218205
+        },
+        "eligible": false,
+        "round": 2
+      },
+      "norm": {
+        "recipe_id": "ceac997f8609a62e",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0015907903673238741,
+            "agent": 0.009526769346272812
+          },
+          "mean_kl": 0.004236116693640187,
+          "max_kl": 0.04931301557615944,
+          "p95_kl": 0.014681890751336621,
+          "rates": {
+            "prefill": 1.0527501976311213,
+            "decode": 1.138678026891333
+          },
+          "worst_shape_speedup": 1.047015951588733,
+          "objective": 1.0527501976311213
+        },
+        "eligible": false,
+        "round": 2
+      },
+      "grouped": {
+        "recipe_id": "247b6c5ea54774b2",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 0.9962979314407525,
+            "decode": 1.0131943001439578
+          },
+          "worst_shape_speedup": 0.9792822047448141,
+          "objective": 0.9962979314407525
+        },
+        "eligible": false,
+        "round": 2
+      },
+      "projections": {
+        "recipe_id": "8badadde8ebfaf5f",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "mean_kl": 0.0,
+          "max_kl": 0.0,
+          "p95_kl": 0.0,
+          "rates": {
+            "prefill": 0.9892918877267288,
+            "decode": 0.9982465824600096
+          },
+          "worst_shape_speedup": 0.9750477545229571,
+          "objective": 0.9892918877267288
+        },
+        "eligible": false,
+        "round": 2
+      }
+    }
+  }
+]
