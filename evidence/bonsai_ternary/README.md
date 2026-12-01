@@ -19,6 +19,21 @@ The two warm workers used 3,448,576,512 and 465,617,568 bytes of their respectiv
 
 Both packages answered three chat checks identically. Cached teacher forcing on the fixed 64 ordinary and 32 agent samples scored the first eight available target tokens per sample, 730 positions in total. Mean sample-weighted full-vocabulary KL was 0.0001995 for ordinary samples and 0.0002221 for agent traces. This was a compatibility and throughput experiment on one GPU. [Timing pairs, samples, outputs and receipts](results.json)
 
+### BF16 decode comparison
+
+The BF16 reference expands the same published ternary checkpoint and casts all model parameters to BF16. The packed worker keeps its FP16 activation input and the same compiled Prism operators as in the FP16 run. Both workers received the same prompts on the same RTX 5060 Ti. After one warmup, six timed repeats alternated execution order. Each repeat covers four fixed prompts and 64 decoded tokens per worker per shape. The reported time per step advances all sequences in the batch by one token.
+
+| Input tokens | Batch | BF16 tok/s | Packed tok/s | Throughput change | BF16 ms/step | Packed ms/step |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 296–325 | 1 | 89.1 | 83.3 | −6.5% | 11.23 | 12.01 |
+| 296–325 | 4 | 265.6 | 299.7 | +12.8% | 15.06 | 13.35 |
+| 1,024 | 1 | 86.3 | 84.2 | −2.4% | 11.59 | 11.88 |
+| 1,024 | 4 | 275.9 | 333.6 | +20.9% | 14.50 | 11.99 |
+
+All six paired repeats agreed on the direction of each change. At the warmup boundary the BF16 worker used 3,448,576,512 bytes of its pool and the packed worker used 465,617,568 bytes. Both grants remained at 6,306 MiB. The sample-averaged full-vocabulary KL from BF16 to packed was 0.000459 for ordinary samples and 0.000463 for agent traces.
+
+This adapter quantizes the input to Q8 separately for each of the seven projections per decoder layer and the output head, then casts each projection output from FP32 to FP16. Across 28 layers, this gives 197 activation packing calls per decode step, including repeated packing of the shared Q/K/V input and the shared gate/up input. The timings include attention, cache handling and token selection. They do not attribute elapsed time to individual operators. [Raw BF16 timing pairs, sample IDs, fidelity and memory receipts](bf16-results.json)
+
 ## Reproduce
 
 Run from the AxonMill root with the MuxRT and RSI worker environment from the project workflow. Set the following paths to a checkout of the pinned Prism revision, a local snapshot of the pinned model, a new experiment directory, and a CUDA toolkit with SM120 support. The model snapshot must include its tokenizer, chat template, config, weights and applicable license files. Keep the workspace on the same filesystem as the snapshot for hardlink-based package staging.
@@ -31,5 +46,7 @@ ggml="$PRISM_CHECKOUT/ggml"
   "$study/decode.cu" -o "$KERNEL_OUTPUT"
 "$WORKER_PYTHON" -m evidence.bonsai_ternary.run "$BONSAI_SNAPSHOT" "$KERNEL_OUTPUT" "$NEW_RUN"
 ```
+
+To reproduce the BF16 comparison, append `--reference-dtype bfloat16 --timed-repeats 6` and use a fresh run directory.
 
 The study writes chat outputs, per-repeat speed measurements and per-sample KL to the run directory. It retains the warmup grant receipts in `instances.json`. The model and the locally compiled shared library are outside Git.

@@ -1,0 +1,2987 @@
+{
+  "model": "prism-ml/Ternary-Bonsai-1.7B-mlx-2bit",
+  "revision": "5f3e306330f636cfc6c6241b4850fae6711c5985",
+  "reference_dtype": "bfloat16",
+  "timed_repeats": 6,
+  "kernel_commit": "43f31f400c66dd44ce52a044119db77c271fed06",
+  "chat": {
+    "Give only the number. What is 23 + 19?": {
+      "dense": "42",
+      "packed": "42"
+    },
+    "What is the capital of France? Give just the city.": {
+      "dense": "Paris",
+      "packed": "Paris"
+    },
+    "\u8bf7\u53ea\u7528\u4e2d\u6587\u5199\u51fa\u6c34\u7684\u5316\u5b66\u5f0f\u3002": {
+      "dense": "\u6c34\u7684\u5316\u5b66\u5f0f\u662f **H\u2082O**\u3002",
+      "packed": "\u6c34\u7684\u5316\u5b66\u5f0f\u662f **H\u2082O**\u3002"
+    }
+  },
+  "speed": [
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 0,
+      "warmup": true,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.14672398700167832,
+          "decode_s": 0.734017261003828
+        },
+        "packed": {
+          "prefill_s": 0.08923742299884907,
+          "decode_s": 0.7624093589984113
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 1,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.14136823400076537,
+          "decode_s": 0.7154606040057843
+        },
+        "packed": {
+          "prefill_s": 0.08901333199901273,
+          "decode_s": 0.762454968999009
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 2,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.14134810099858441,
+          "decode_s": 0.7155743720049941
+        },
+        "packed": {
+          "prefill_s": 0.08982605400160537,
+          "decode_s": 0.7493615140010661
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 3,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.1417129780002142,
+          "decode_s": 0.717688476010153
+        },
+        "packed": {
+          "prefill_s": 0.08921441999882518,
+          "decode_s": 0.7575996479954483
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 4,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.1414019139992888,
+          "decode_s": 0.7147118629964098
+        },
+        "packed": {
+          "prefill_s": 0.08946528599881276,
+          "decode_s": 0.7511086590002378
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 5,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.14134311999987403,
+          "decode_s": 0.7195845800051757
+        },
+        "packed": {
+          "prefill_s": 0.08929576199989242,
+          "decode_s": 0.7529134009928384
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 6,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 60,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.14185671400082356,
+          "decode_s": 0.7288021139956982
+        },
+        "packed": {
+          "prefill_s": 0.0898144679977122,
+          "decode_s": 0.8365137629953097
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 0,
+      "warmup": true,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.13306917499903648,
+          "decode_s": 0.24668447300064145
+        },
+        "packed": {
+          "prefill_s": 0.10527790500054834,
+          "decode_s": 0.2053079999950569
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 1,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11522110300029453,
+          "decode_s": 0.24038942999504798
+        },
+        "packed": {
+          "prefill_s": 0.08467050599938375,
+          "decode_s": 0.21698464299515763
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 2,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11532014600015827,
+          "decode_s": 0.24109966500509472
+        },
+        "packed": {
+          "prefill_s": 0.08499904199925368,
+          "decode_s": 0.21682014900216018
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 3,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11532838600032846,
+          "decode_s": 0.2428698869953223
+        },
+        "packed": {
+          "prefill_s": 0.08466251700156135,
+          "decode_s": 0.21701857799780555
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 4,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11523531000057119,
+          "decode_s": 0.24149777899765468
+        },
+        "packed": {
+          "prefill_s": 0.08494519299893,
+          "decode_s": 0.21140331100650656
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 5,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11530085499907727,
+          "decode_s": 0.24079033399721084
+        },
+        "packed": {
+          "prefill_s": 0.0846473010005866,
+          "decode_s": 0.21413406500141718
+        }
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 6,
+      "warmup": false,
+      "input_tokens": 1242,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.11507119199995941,
+          "decode_s": 0.23923160999220272
+        },
+        "packed": {
+          "prefill_s": 0.08478914100123802,
+          "decode_s": 0.20489172199813765
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 0,
+      "warmup": true,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3302493810024316,
+          "decode_s": 0.738266291009495
+        },
+        "packed": {
+          "prefill_s": 0.2420660570005566,
+          "decode_s": 0.7469337989932683
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 1,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.33005149899872777,
+          "decode_s": 0.7400836589949904
+        },
+        "packed": {
+          "prefill_s": 0.24176515699946322,
+          "decode_s": 0.7511036090108973
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 2,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.33028946699778317,
+          "decode_s": 0.7387576519959111
+        },
+        "packed": {
+          "prefill_s": 0.24240782500055502,
+          "decode_s": 0.7455318169959355
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 3,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.33014807700055826,
+          "decode_s": 0.7383908679894375
+        },
+        "packed": {
+          "prefill_s": 0.2421209980002459,
+          "decode_s": 0.7483043189931777
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 4,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3304302770029608,
+          "decode_s": 0.7423460879963386
+        },
+        "packed": {
+          "prefill_s": 0.24223169300057634,
+          "decode_s": 0.7715198779987986
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 5,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3309806950001075,
+          "decode_s": 0.7476866740107653
+        },
+        "packed": {
+          "prefill_s": 0.2454568819994165,
+          "decode_s": 0.7833325370011153
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 6,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3308915529996739,
+          "decode_s": 0.7428509740038862
+        },
+        "packed": {
+          "prefill_s": 0.24234838099800982,
+          "decode_s": 0.7620320559908578
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 0,
+      "warmup": true,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3693970409985923,
+          "decode_s": 0.23127673999988474
+        },
+        "packed": {
+          "prefill_s": 0.29915610600073705,
+          "decode_s": 0.19078492799962987
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 1,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3674709200004145,
+          "decode_s": 0.2325600080021104
+        },
+        "packed": {
+          "prefill_s": 0.2992274739990535,
+          "decode_s": 0.19024854999952368
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 2,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.36750478300018585,
+          "decode_s": 0.23238064299948746
+        },
+        "packed": {
+          "prefill_s": 0.299297227000352,
+          "decode_s": 0.1990117509958509
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 3,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.3677071150013944,
+          "decode_s": 0.23238918599599856
+        },
+        "packed": {
+          "prefill_s": 0.29994929500026046,
+          "decode_s": 0.19692752499577182
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 4,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.36748838999847067,
+          "decode_s": 0.2312945259964181
+        },
+        "packed": {
+          "prefill_s": 0.299591741999393,
+          "decode_s": 0.18746147300407756
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 5,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.36774157599938917,
+          "decode_s": 0.2315524000023288
+        },
+        "packed": {
+          "prefill_s": 0.2990959130002011,
+          "decode_s": 0.1883924539979489
+        }
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 6,
+      "warmup": false,
+      "input_tokens": 4096,
+      "decode_tokens": 64,
+      "equal_generated_tokens": 68,
+      "generated_tokens": 68,
+      "times": {
+        "dense": {
+          "prefill_s": 0.36751659299989115,
+          "decode_s": 0.2314438620032888
+        },
+        "packed": {
+          "prefill_s": 0.29949546399984683,
+          "decode_s": 0.18902550300117582
+        }
+      }
+    }
+  ],
+  "quality": [
+    {
+      "equal_logits": [
+        false,
+        false
+      ],
+      "kl": [
+        0.0005696029118991607,
+        9.942197681721945e-06
+      ],
+      "positions": 2
+    },
+    {
+      "equal_logits": [
+        false
+      ],
+      "kl": [
+        1.6338348280369144e-06
+      ],
+      "positions": 1
+    },
+    {
+      "equal_logits": [
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006458171266018075,
+        2.2529740889100854e-05,
+        1.1721155800643831e-06
+      ],
+      "positions": 3
+    }
+  ],
+  "sample_ids": {
+    "short": [
+      "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+      "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+      "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+      "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+    ],
+    "long": [
+      "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+      "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+      "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+      "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+    ]
+  },
+  "cached_fidelity": [
+    {
+      "id": "BoolQ/boolq-train.pq/2295",
+      "bank": "flat",
+      "equal_logits": [
+        false
+      ],
+      "kl": [
+        0.0002382563730353706
+      ],
+      "positions": 1
+    },
+    {
+      "id": "CMRC2018/TRAIN_1734_QUERY_4",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.000519735917726612,
+        2.8611945089283818e-05,
+        3.0342449557784853e-06,
+        1.673493956276705e-05,
+        7.894425223592355e-07,
+        0.0004762686444109204,
+        0.0010920011866085528,
+        1.7841635789420302e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "CrossWOZ/9033",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0011122977492415542,
+        7.773080945748673e-06,
+        0.0006538875182301993,
+        0.0008029017480017039,
+        0.0004525940431758678,
+        0.0005267302035605784,
+        0.0001234243957481431,
+        0.0005084534136096179
+      ],
+      "positions": 8
+    },
+    {
+      "id": "QMSum/qms-train/9/4",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0008428697003006959,
+        8.500356037440087e-06,
+        8.398456633280476e-07,
+        0.0010611305184629162,
+        0.0002721493416485017,
+        0.00031680189033508584,
+        0.0015087228800671469,
+        2.8328841634728013e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "GSM8K/gsm-train/4300",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0002560352008906528,
+        4.645275852799938e-05,
+        3.2333745219772952e-06,
+        6.890866542082981e-06,
+        0.00020378649133617036,
+        2.2448697354087546e-08,
+        0.00042266675506523916,
+        9.009650959374645e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "HumanEval+/HumanEval/124",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0003834211677201661,
+        6.607887442744174e-07,
+        1.4743482236419657e-08,
+        1.146981441369196e-08,
+        1.4542235873000569e-06,
+        3.0287631706653354e-07,
+        1.761743417896726e-05,
+        0.0011648907786069372
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LogiQA-zh/279",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0005608313180065958,
+        0.0005953743894552394,
+        0.0008562158311390287,
+        1.717591409840004e-05,
+        2.1333335436990777e-08,
+        5.9132125788234626e-08,
+        4.841591873464128e-08,
+        6.395262761316452e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LongBench/multi_news/0c21154627a66c4d1637d693dd17d1faabac04bc69badcd0",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        6.34613596422917e-05,
+        2.122261700008587e-05,
+        0.0007660515875001606,
+        7.435264101582933e-05,
+        0.00014536155279201555,
+        0.0011931982356151436,
+        0.00018685858338372813,
+        0.0003141222471617403
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MBPP/539",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00015284062689197345,
+        4.04718975596086e-06,
+        0.00012500013108810142,
+        7.47187092477287e-05,
+        1.313511456549693e-05,
+        1.26166045348615e-07,
+        1.2989214144163148e-07,
+        2.445710532796514e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MMLU-Pro/409",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006554026245995613,
+        0.00032331592894433044,
+        0.0001710770377946195,
+        3.8551956834028235e-07,
+        4.092472756621285e-08,
+        1.5031922805734805e-09,
+        4.631309014491664e-07,
+        6.937667086215919e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/1456",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        3.8102714087483543e-05,
+        0.0004746292398616434,
+        0.000998298725940025,
+        0.0006569383512253406,
+        0.0014930649093017842,
+        3.997299669572625e-05,
+        5.629589716919567e-05,
+        3.9419301186113205e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-events/timeout/2/retry",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00034966785069200914,
+        1.4512256429878212e-05,
+        0.0014951811180264841,
+        1.4621534080506461e-07,
+        7.1603846865115656e-09,
+        1.065719920279838e-09,
+        4.644530588315419e-09,
+        2.41669406976895e-09
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0003882829873177256,
+        1.875471434423671e-05,
+        1.1146521370293616e-06,
+        9.964650704227078e-07,
+        1.192155086249621e-05,
+        0.0010875743487517159
+      ],
+      "positions": 6
+    },
+    {
+      "id": "Dolly15k/10236",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00016664359612832968,
+        0.001972878618553612,
+        9.308576695755382e-06,
+        2.5343306008307606e-05,
+        0.00012292098167820912,
+        5.74319479583032e-06,
+        9.009098385088128e-05,
+        0.0005534292436141161
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Spider/spider-train.pq/3461",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00022693930625789744,
+        0.0010701053925963038,
+        0.0038542083864080254,
+        0.001293247980770292,
+        0.0001256608978405999,
+        2.409724081984975e-05,
+        4.266078561459514e-06,
+        8.227301747560411e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        5.1671345115281365e-05,
+        2.6777234659974165e-06,
+        4.3167824496565e-05,
+        3.6486232061383043e-07,
+        0.00010522063926342167,
+        0.003754630142431143,
+        0.00018549959817761854,
+        0.004201923505301485
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Dolly15k/10350",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        1.4974551026668775e-05,
+        0.00013826431816520504,
+        0.000817180791329245,
+        1.6967592243843013e-05,
+        0.0006434462603771677,
+        0.0006228785939388676,
+        0.0003080488695238524,
+        0.00010198183956996892
+      ],
+      "positions": 8
+    },
+    {
+      "id": "CMRC2018/DEV_58_QUERY_1",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.000211796984357388,
+        4.51835507684694e-05,
+        1.15546691906751e-06
+      ],
+      "positions": 3
+    },
+    {
+      "id": "CrossWOZ/11200",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.003241269932608662,
+        0.001601208812498249,
+        0.0012805160526329737,
+        0.0018996404078472423,
+        0.0012541051352099085,
+        0.001445004231608865,
+        0.0015019734080933926,
+        0.0010406063427982298
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Dolly15k/11295",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0005295579493059793,
+        7.147209491278035e-06,
+        7.824008649814248e-06,
+        0.0008295798796189647,
+        2.241575550472611e-06,
+        4.6508156505269244e-10,
+        7.213350936865917e-09,
+        5.670086980870101e-09
+      ],
+      "positions": 8
+    },
+    {
+      "id": "GSM8K/gsm-train/310",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007820595997681881,
+        9.361739975302305e-08,
+        4.976602418321768e-07,
+        0.0001761487536954634,
+        7.148754455537113e-07,
+        0.0010161179126752585,
+        9.747434636562234e-05,
+        0.0007646766223334971
+      ],
+      "positions": 8
+    },
+    {
+      "id": "HumanEval+/HumanEval/32",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00046834214463149543,
+        3.691599860819533e-08,
+        0.00452137480686596,
+        3.371484169736121e-08,
+        4.40346600104023e-05,
+        4.610832500875119e-09,
+        5.502882880967279e-08,
+        2.8497402601506782e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LogiQA-zh/43",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.001464028168731299,
+        3.246984160205988e-05,
+        0.0037607700697614294,
+        0.003940673580628887,
+        0.004275786357256325,
+        0.0008249582313778945,
+        6.243438943114021e-05,
+        8.119472010898322e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LongBench/multi_news/6dd06d4eee78cfbf3ce2fe6413c681ad6937079daf8a7169",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0001423393269502606,
+        0.00043303000878282326,
+        2.809731317234358e-07,
+        0.0006330118434838663,
+        4.852625083325315e-06,
+        0.00039364446981837806,
+        0.0005205811760764164,
+        5.6776363637211344e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MBPP/462",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        3.3626085896313255e-05,
+        3.5047506417852515e-08,
+        1.621280350409091e-07,
+        0.0011817806473809805,
+        0.0006643665298392103,
+        5.1863464953488315e-06,
+        4.764077452523274e-08,
+        0.0011528149861899605
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MMLU-Pro/1504",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0008423789391111929,
+        0.00011161615954235032,
+        8.34509938322145e-05,
+        3.508721088849296e-07,
+        1.0371402720154202e-07,
+        1.1814659730927767e-07,
+        5.379660065260196e-07,
+        2.2233011398061676e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/24",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0008852138660717795,
+        9.827726625483301e-06,
+        0.0004810305562966688,
+        0.0004900312246660732,
+        1.0676195154927882e-05,
+        0.00017171545381211562,
+        0.00022169607803048785,
+        0.0015922973415836983
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-events/timeout/0/retry",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006432282110130055,
+        6.641848843889065e-06,
+        0.0002741310359030838,
+        2.9810003382102116e-07,
+        1.7393090705107283e-09,
+        2.006690782002818e-10,
+        2.27371803609471e-08,
+        2.9555482487551738e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/54_00126",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00019841358096005826,
+        7.450013620470784e-08,
+        3.431836996702136e-06,
+        2.2331926351525893e-09,
+        4.369938148826178e-10,
+        3.103427410713943e-10,
+        1.949565013399648e-08,
+        2.8684976945556895e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/test/13_00088",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00028392027919543034,
+        3.2536697162473583e-06,
+        2.6039649674036354e-06,
+        7.763376279568051e-07,
+        1.234347659695475e-09,
+        1.255694239604169e-07,
+        8.022275012593746e-06,
+        7.265301419238967e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Spider/spider-train.pq/5140",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0014379617040489625,
+        1.1383224051355149e-05,
+        0.0030012786840108146,
+        0.0024870069203297737,
+        0.0011760188885935538,
+        0.00038095141898167057,
+        1.5247409771984012e-07,
+        3.2300271279432252e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Taskmaster-2/dlg-cf3b5051-3aa7-4bab-9a5e-74fda66093ea",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0003379820630302899,
+        0.0023927125741271833,
+        0.00023238462848120702,
+        1.419976225429312e-05,
+        0.0010888980665060435,
+        0.001076151222858368,
+        0.0003012356108935708,
+        0.00010685187152341371
+      ],
+      "positions": 8
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/3547",
+      "bank": "flat",
+      "equal_logits": [
+        false
+      ],
+      "kl": [
+        0.0007088201078849773
+      ],
+      "positions": 1
+    },
+    {
+      "id": "CMRC2018/TRAIN_1092_QUERY_0",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0005241025915864563,
+        3.778984000180553e-07,
+        0.0010677641601114455,
+        0.001049287053273436,
+        0.00044528390044132034,
+        2.733011041080666e-05,
+        0.00018664339662456675,
+        2.6555040709263047e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "CrossWOZ/9694",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.001848292513098754,
+        0.0011128023989585099,
+        0.00019713338764136814,
+        0.0005848618488639917,
+        0.00012203825161313494,
+        0.0017298737609116634,
+        0.0011048080012428154,
+        0.0010851769325144669
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Dolly15k/2035",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        8.743090575938736e-05,
+        0.00015970787304300712,
+        2.9356021024199547e-05,
+        4.172416489221508e-07,
+        1.644343583193062e-07,
+        0.00025054102000747274,
+        0.0012593640814955451,
+        0.0007944503725307401
+      ],
+      "positions": 8
+    },
+    {
+      "id": "GSM8K/gsm-train/4483",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006140443645629821,
+        2.0417524601940635e-05,
+        0.0021327457215645144,
+        0.0003997668365642653,
+        0.0011308817188166189,
+        9.463868011307273e-06,
+        0.0002616637911982571,
+        0.0001472960962171095
+      ],
+      "positions": 8
+    },
+    {
+      "id": "HumanEval+/HumanEval/143",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0009916423694237243,
+        1.111115156644585e-07,
+        1.7912897214387652e-08,
+        1.1949199169409473e-06,
+        3.1836374011064343e-09,
+        2.308068036846215e-07,
+        3.0270372688701947e-06,
+        0.0006353517875743935
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LogiQA-zh/48",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006122439108910357,
+        0.00028566155562379826,
+        0.0010249200237198042,
+        4.0716572387993205e-05,
+        0.0002604750868796914,
+        0.0001461648559911224,
+        4.987865071482456e-06,
+        4.224582269292692e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LongBench/multi_news/cf88a8491dd60e29cc2556f7b7083eb1e90e7023afa242a2",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        6.903167796881642e-05,
+        2.2412740603861632e-05,
+        2.3047263323166425e-08,
+        2.6323360658830908e-09,
+        0.00028074214741385565,
+        0.0006459517568346959,
+        0.0006238820162165408,
+        0.01253428826732093
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MBPP/342",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0004692404724921176,
+        0.0010753933162414957,
+        1.4946066806383182e-08,
+        0.00012349038006514426,
+        8.471374008446234e-07,
+        0.0006386498375739527,
+        2.5030278779458366e-05,
+        4.211505904843865e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MMLU-Pro/7721",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        3.5545810064241156e-05,
+        7.3800498970468e-05,
+        0.00016392654477685988,
+        0.00013078821473226683,
+        2.147755233635627e-07,
+        1.0106764578988866e-06,
+        3.3549242675570466e-09,
+        1.6368608451866325e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/1858",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0008618420811847202,
+        8.660181581833737e-05,
+        0.0016114683016698467,
+        0.0002366653504088914,
+        0.00032398641398265004,
+        6.733127888573216e-05,
+        0.00024152139686824386,
+        0.00025211358748431206
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-events/timeout/4/retry",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0001765384701583109,
+        9.060357027064798e-06,
+        3.103760276821317e-05,
+        7.56163685076766e-08,
+        1.3696907678019069e-09,
+        9.747059262324288e-11,
+        1.878585787586242e-08,
+        1.2153591912009094e-10
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Taskmaster-2/dlg-04d82b51-5788-48a3-aa71-f3da71caf5dd",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0002450411416251284,
+        0.0004483009116245373,
+        6.049912182353351e-07,
+        3.0336244077411516e-05,
+        7.948581711429817e-05,
+        0.0008356474337948352,
+        4.2058933505151146e-05,
+        0.0004706936561149856
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/dev/1_00125",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007493967213715667,
+        1.8566884366031404e-07,
+        2.8532898646061524e-06,
+        2.8030744818080477e-08,
+        2.3975210840280714e-09,
+        1.0906142625523913e-09,
+        6.361383603426907e-09,
+        3.194804300537143e-10
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Spider/spider-train.pq/3637",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        7.492245450090693e-05,
+        0.0014192192208277374,
+        3.561494202881931e-05,
+        4.709414734500466e-05,
+        0.00020445232343980048,
+        2.049516626081722e-05,
+        7.95971536413447e-05,
+        0.00014050555551938385
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Taskmaster-2/dlg-f39503f8-e2a9-4e75-9954-7aca6bd24e83",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0013104377450650442,
+        9.291405843842415e-08,
+        0.00013492983862261628,
+        0.0005148026939767718,
+        0.0009021468548353279,
+        0.002377835299269349,
+        2.691275370144521e-05,
+        9.293506910380905e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/8983",
+      "bank": "flat",
+      "equal_logits": [
+        false
+      ],
+      "kl": [
+        0.0011891405984155595
+      ],
+      "positions": 1
+    },
+    {
+      "id": "Dolly15k/10243",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0001544900634806595,
+        0.0006799190584477113,
+        0.00029700362910459476,
+        2.361640246415712e-05,
+        4.800822914576648e-05,
+        0.0003553700277246925,
+        0.00043174785811586397,
+        0.0006543511091621762
+      ],
+      "positions": 8
+    },
+    {
+      "id": "CrossWOZ/8907",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0013014195139754627,
+        8.981098502188059e-05,
+        0.0001646822354705109,
+        0.0032985959430729336,
+        4.9416212869405956e-05,
+        0.0041432901159138905,
+        0.00013265275170488218,
+        0.0005926197846237765
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Dolly15k/8882",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        9.469021281499114e-05,
+        1.3312851455032806e-05,
+        2.1879155632844533e-07,
+        0.0004331638183370675,
+        0.00025011238458198456,
+        1.5962114576306138e-07,
+        5.505236881383981e-05,
+        1.8419924745688014e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "GSM8K/gsm-train/6677",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00018841647065176963,
+        6.819512548413573e-05,
+        4.0422670114094965e-05,
+        0.002869232738220217,
+        6.248616324073382e-05,
+        5.471677757322749e-07,
+        2.4227012824281007e-08,
+        0.0010663944910293329
+      ],
+      "positions": 8
+    },
+    {
+      "id": "HumanEval+/HumanEval/68",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007319972660240747,
+        8.959207399028785e-09,
+        1.708758960313501e-07,
+        2.2541404264894456e-08,
+        7.70533117504172e-07,
+        3.8533520206478446e-07,
+        0.0007080465714429281,
+        1.0553467022058526e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LogiQA-zh/14",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0016990892582543595,
+        0.0002831492733661109,
+        0.0007775098752524608,
+        8.797823222515008e-06,
+        2.1310161575277798e-07,
+        0.000853103659759367,
+        7.316949514597489e-07,
+        1.917174621463472e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "LongBench/multi_news/01932b64e57168c97287e2ac84b4097f0f56099a0c67abb2",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00012331296124423873,
+        6.762157832919754e-05,
+        1.0422936012514698e-05,
+        0.0003119687613049868,
+        0.0002991115181027338,
+        0.00016526293720615392,
+        1.1414456444699294e-05,
+        0.0015418274212670785
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MBPP/923",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006190961048599444,
+        8.219393931904615e-08,
+        2.2362118546565063e-06,
+        0.0003507129057329938,
+        8.868468916126438e-07,
+        1.3074347435026855e-07,
+        2.99032729602626e-07,
+        0.0013699891962157835
+      ],
+      "positions": 8
+    },
+    {
+      "id": "MMLU-Pro/1390",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007470180584701496,
+        0.0004944331208497062,
+        0.0024431543784794708,
+        4.12675713587794e-06,
+        5.826442076849624e-07,
+        1.4231720270203555e-07,
+        0.0002370757480511616,
+        3.7574481359313174e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/933",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007385790407965485,
+        5.464563928425688e-05,
+        0.0007960205209336718,
+        0.0019798263087091187,
+        0.0013725219808914373,
+        0.000282945237106516,
+        0.00028720532137989087,
+        9.95133056174064e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-events/timeout/5/retry",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0003888299842312614,
+        2.0892830343317774e-06,
+        3.258067319483489e-05,
+        6.549038706875484e-08,
+        6.978589365366419e-09,
+        3.143213373908388e-10,
+        5.978875433274821e-08,
+        2.977332825927478e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/test/32_00056",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        8.553622942060463e-06,
+        1.1017261760043804e-08,
+        6.053698233011096e-07,
+        2.595006525275532e-08,
+        7.355022360809591e-10,
+        3.5191007815340595e-10,
+        4.9021013558075426e-06,
+        3.841589770415315e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/16_00024",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0005474491557214368,
+        0.00046347845278637184,
+        0.0013922528975485653,
+        0.0014303192091675771,
+        0.00011856635501032165,
+        2.29443228553511e-08,
+        0.00035614904511428085,
+        0.0011054805632196478
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Spider/spider-train.pq/5146",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        6.429277785263328e-05,
+        0.0039707978100924106,
+        0.0007986949213774526,
+        4.917668680211253e-05,
+        2.2591999518604067e-05,
+        0.0009022244213728586,
+        0.000862638014527387,
+        0.0005739970483420094
+      ],
+      "positions": 8
+    },
+    {
+      "id": "Taskmaster-2/dlg-7ad55052-6463-4e74-917e-452646dc52e9",
+      "bank": "flat",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00023828759080236125,
+        0.00023434755891187355,
+        0.0010450009996065177,
+        0.0006587705452708319,
+        8.586844907508437e-05,
+        0.00037086789698101766,
+        0.0004132450527822688,
+        0.0005260069451297554
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/release/3@14/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00233950648725529,
+        5.799635897951858e-07,
+        1.1047978829346075e-07,
+        3.826109939453596e-09,
+        2.5083215151368844e-09,
+        0.00029286578510089034,
+        0.003384635207955143,
+        4.175029691961295e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/batch/5@4/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0018158847112119438,
+        0.005325262326797794,
+        0.0038099337320308085,
+        0.0016926779455046664,
+        0.0019535324357808775,
+        0.00010427926785949089,
+        0.0009552472715435588,
+        4.8879446748896195e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/dev/8_00072@29/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00018657791406567572,
+        0.00021611551468273338,
+        0.003529381501859454,
+        0.00030721162507793857,
+        5.667811459835576e-05,
+        1.0366938151727037e-06,
+        2.1733661617627367e-08,
+        0.00024488434249109615
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/72_00068@41/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.000147944513409998,
+        4.102118185854413e-07,
+        2.5336405015958187e-07,
+        1.410179645095329e-10,
+        1.9922195834879685e-09,
+        1.1019730253618938e-10,
+        0.0006604432646511077,
+        1.654559387996815e-09
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/109_00121@1/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0011164504408186122,
+        8.662935416766412e-05,
+        0.0001371448542164563,
+        0.00043654765929792265
+      ],
+      "positions": 4
+    },
+    {
+      "id": "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0001000623305978448,
+        3.16587080053931e-05,
+        3.021627563995767e-05,
+        2.518365882982865e-06,
+        1.1906159769411103e-08,
+        1.7069115036985817e-07,
+        3.914187603825931e-05,
+        1.0195015457993498e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/media/10@10/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00040513518169045304,
+        0.00019015334609018297,
+        0.002156907983016623,
+        0.00180883068692975,
+        6.84367626456295e-09,
+        2.6487313218702555e-10,
+        5.208891850034757e-10,
+        4.27429938088441e-10
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/release/9@14/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.001625840145079698,
+        1.0071770816162894e-07,
+        1.6871480211238543e-08,
+        3.4281285604010474e-10,
+        3.4913232126856435e-10,
+        0.00022408139660752124,
+        0.005301199467121133,
+        3.4545414907236216e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/74_00053@33/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.000302379742546129,
+        2.2436309878644804e-06,
+        4.4797855169616955e-07,
+        1.9743935254294035e-08,
+        3.4300156845345346e-08,
+        1.4957468380248618e-09,
+        3.348874171179768e-05,
+        1.6680893167155558e-10
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/98_00102@1/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00017119402429568664,
+        4.258000353250685e-06,
+        3.308031162376244e-05,
+        2.8388755225737772e-05,
+        0.00027202272336683124,
+        0.0008862438638166999
+      ],
+      "positions": 6
+    },
+    {
+      "id": "SGD/test/31_00047@21/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        1.3314793862198172e-05,
+        1.1406865845580825e-06,
+        2.200384635927789e-07,
+        2.705521675487493e-09,
+        7.490719617018668e-09,
+        1.7843434137603782e-10,
+        9.561157966363142e-07,
+        2.0726568927993444e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/88_00089@17/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0004256572740669639,
+        4.245183407478982e-07,
+        5.683692299624861e-06,
+        3.15907355025854e-08,
+        1.2438823224501905e-09,
+        9.260613071988167e-11,
+        0.0005335249562449412,
+        6.119049598698917e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/planning/9@14/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007738720754833285,
+        4.876566713673547e-07,
+        1.6102231410025292e-08,
+        9.025414317791592e-09,
+        7.059501980110034e-10,
+        0.0026591988145792805,
+        0.0024198428865289286,
+        1.595885738129003e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/media/3@14/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0017120139841349648,
+        1.5757509769047914e-07,
+        4.778273119320494e-09,
+        4.852302041396683e-11,
+        2.401281560178483e-10,
+        0.0034079994325704847,
+        0.006014736456323191,
+        2.0797174892839048e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/7_00125@19/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0005519790214575805,
+        9.347832457457638e-07,
+        2.2602459916963282e-07,
+        5.0221355739601457e-08,
+        3.477767188247211e-08,
+        2.5319261444248313e-08,
+        2.2844241371170304e-08,
+        7.537443758885918e-12
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/dev/17_00052@19/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        2.196193588944927e-05,
+        4.51992656272169e-06,
+        2.0155870543257526e-05,
+        0.0013450577060168248,
+        0.00044881507209981194
+      ],
+      "positions": 5
+    },
+    {
+      "id": "SGD/train/17_00005@19/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        3.056555263533538e-06,
+        3.3685470510771297e-06,
+        8.602030722643905e-06,
+        2.2644461460444144e-06,
+        3.6239151084441415e-05,
+        7.40125532295852e-08,
+        0.00011838176446705318,
+        0.00014014144922511139
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/97_00045@21/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0012649211273594468,
+        3.001746518422085e-07,
+        1.248055322133787e-07,
+        0.00018417797586604476,
+        1.3197260888143767e-07,
+        0.0002692887526029782,
+        7.478631225672317e-09,
+        8.655328857771292e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/docs/3@14/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0006710438539019466,
+        7.108149845842006e-08,
+        2.9068216725488424e-09,
+        1.3901076017811007e-09,
+        3.520269988242564e-09,
+        0.003617855707238063,
+        0.002889774989530155,
+        1.542986261587857e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/release/1@14/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00047568278058980097,
+        4.387555081838489e-09,
+        1.863168869822595e-10,
+        1.0161571576123341e-10,
+        1.4854950472299934e-09,
+        2.612439848564518e-05,
+        0.0003610948625638405,
+        0.002039978322448996
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/70_00072@27/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        9.49659244954339e-06,
+        0.0007424472572044557,
+        0.0008188012225131366,
+        1.7978206341915947e-06,
+        0.0001244968712655656,
+        0.0008053212473811686,
+        0.0011459278244631,
+        0.0009787298447670042
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/dev/14_00100@15/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00012376185855297124,
+        9.400235384320495e-08,
+        6.338446492746685e-08,
+        4.670586286295686e-09,
+        2.176437107896989e-09,
+        1.4792641362550735e-09,
+        1.6229721713774938e-05,
+        2.990419209196978e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/test/33_00020@13/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        8.603275206738919e-06,
+        0.0001620263439376336,
+        0.0009163758972066331,
+        1.660209023403351e-08,
+        0.0005308555952399621,
+        0.002246695413260408,
+        0.0002628312390590316,
+        7.403808470556443e-05
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/dev/3_00058@3/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0001970770463013861,
+        1.4258741086816166e-08,
+        8.837038864714795e-08,
+        5.3221616047818234e-08,
+        1.788255066357501e-10,
+        1.5512284700460038e-08,
+        7.118597866684745e-06,
+        1.3649116502832506e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/storage/0@12/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0018780835938219213,
+        1.6595365036881136e-07,
+        6.643534436400414e-08,
+        3.1274119516131323e-09,
+        7.955305478722293e-09,
+        0.0005539737939376753,
+        0.004082194778035186,
+        1.8024218937354664e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/batch/9@14/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0007282527541030211,
+        6.775994448374039e-08,
+        3.266376982664978e-09,
+        2.8523514502321133e-10,
+        1.3057516039862154e-10,
+        0.004346809214369269,
+        0.0020096959205001645,
+        1.8857148110782875e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/test/21_00124@43/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.00010882915951266486,
+        8.763732811300714e-07,
+        8.083306185772964e-05,
+        6.173070049282848e-05,
+        0.0002498086602634265,
+        0.000867446441618079,
+        8.843163927012642e-06
+      ],
+      "positions": 7
+    },
+    {
+      "id": "SGD/train/59_00053@3/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        1.5392306562698686e-05,
+        0.0003101489628353845,
+        1.0324369281101339e-05,
+        5.505982491032325e-06,
+        0.0001680782169548872,
+        0.00041238381507266816,
+        0.0008993163117326912,
+        0.00067171686149157
+      ],
+      "positions": 8
+    },
+    {
+      "id": "SGD/train/29_00020@3/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        1.9034621275900687e-05,
+        1.1932888929303602e-08,
+        2.89302044706509e-07,
+        1.8688378673923158e-09,
+        5.279103750238163e-11,
+        7.500008066242453e-09,
+        6.982604575626685e-07,
+        4.6120631682751726e-08
+      ],
+      "positions": 8
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-53118/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@4/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0013133849552953596,
+        8.99713631211038e-06,
+        4.858952703321619e-06,
+        4.2017704140837814e-08,
+        1.945488042736536e-09,
+        1.3010394648781642e-08,
+        1.949450305695279e-05,
+        1.968467900836212e-06
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/l10n/9@14/compact",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.0016991587751318399,
+        1.689978424534109e-08,
+        1.0856833166617153e-08,
+        2.0872541360582894e-10,
+        1.2488033575863124e-09,
+        0.0019484209143176764,
+        0.0036188974836212535,
+        3.400160452338351e-07
+      ],
+      "positions": 8
+    },
+    {
+      "id": "PC-workflow/planning/3@14/full",
+      "bank": "agent",
+      "equal_logits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kl": [
+        0.001431630390811912,
+        1.1832339206716541e-07,
+        2.7268103496409955e-08,
+        1.1410553122000994e-08,
+        1.1869350765673465e-08,
+        0.0008460973095787928,
+        0.0023618554894056787,
+        2.996409158045154e-07
+      ],
+      "positions": 8
+    }
+  ],
+  "weights_sha256": "1945a52c46cdce6daa921fa292da6a54e466ab55e7e984f5cba8e68ec6b7eeb5",
+  "cuda_library_sha256": "80342e79e8b00871cadd07bff1fec00d86b062cb77a9dc845348ee8fbdc25ca1",
+  "ready": {
+    "dense": {
+      "backed_bytes": 5268045824,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "tokens": 2
+      },
+      "driver_mib": 5254,
+      "peak_mib": 6306,
+      "pool_limit_bytes": 5268045824,
+      "used_bytes": 3448576512
+    },
+    "packed": {
+      "backed_bytes": 5268045824,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "tokens": 2
+      },
+      "driver_mib": 5254,
+      "peak_mib": 6306,
+      "pool_limit_bytes": 5268045824,
+      "used_bytes": 465617568
+    }
+  },
+  "cuda_driver": "595.112.07",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "architecture_sha256": "ba11d244170ece6096cdad0c6d0d16f3744379937fab12e4e9a1eb699b2734e6"
+}

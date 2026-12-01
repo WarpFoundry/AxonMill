@@ -20,7 +20,11 @@ here = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 for name in ("snapshot", "kernel", "work"):
     parser.add_argument(name, type=Path)
+parser.add_argument("--reference-dtype", choices=("float16", "bfloat16"), default="float16")
+parser.add_argument("--timed-repeats", type=int, default=2)
 args = parser.parse_args()
+if args.timed_repeats < 1:
+    parser.error("--timed-repeats must be positive")
 work = args.work.resolve()
 work.mkdir(parents=True, exist_ok=False)
 source = work / "source"
@@ -38,7 +42,7 @@ sha = hashlib.sha256((source / "architecture.py").read_bytes()).hexdigest()
 )))
 packages = []
 for name in ("dense", "packed"):
-    (source / "study.json").write_text(json.dumps(dict(packed=name == "packed")))
+    (source / "study.json").write_text(json.dumps(dict(packed=name == "packed", reference_dtype=args.reference_dtype)))
     if name == "packed":
         shutil.copyfile(args.kernel, source / "decode.so")
     out = work / name
@@ -60,6 +64,7 @@ rendered = render(checkpoint, panels)
 emit_panel(Path(os.environ["RSI_ROOT"]), panels, batches=[1, 4], rendered=rendered)
 tok = AutoTokenizer.from_pretrained(checkpoint)
 result = dict(model="prism-ml/Ternary-Bonsai-1.7B-mlx-2bit", revision=args.snapshot.name,
+              reference_dtype=args.reference_dtype, timed_repeats=args.timed_repeats,
               kernel_commit="43f31f400c66dd44ce52a044119db77c271fed06", chat={}, speed=[], quality=[])
 with endpoints(os.environ["MUXRT_BIN"], packages, os.environ["WORKER_PYTHON"],
                work / "cache", work, 1152, native=True,
@@ -86,7 +91,7 @@ with endpoints(os.environ["MUXRT_BIN"], packages, os.environ["WORKER_PYTHON"],
         rows = [json.loads(line) for line in (panels/f"search-{panel}.jsonl").read_text().splitlines()]
         result.setdefault("sample_ids", {})[panel] = [r["id"] for r in rows]
         for batch in (1,4):
-            for repeat in range(3):
+            for repeat in range(1 + args.timed_repeats):
                 totals = {n: dict(prefill_s=0, decode_s=0) for n in ("dense","packed")}
                 equal = count = 0
                 for start in range(0,len(rows),batch):

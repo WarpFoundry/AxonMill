@@ -1,4 +1,4 @@
-"""Load Prism's MLX affine checkpoint as dense FP16 or as packed PQ2_0 projections."""
+"""Load Prism's MLX affine checkpoint as dense floating-point or as packed PQ2_0 projections."""
 
 import ctypes
 import json
@@ -85,7 +85,9 @@ class StudyModel:
     def from_pretrained(path, **kwargs):
         settings = json.loads((path.parent / "study.json").read_text())
         packed = settings["packed"]
+        dtype = torch.float16 if packed else getattr(torch, settings.get("reference_dtype", "float16"))
         config = Qwen3Config.from_pretrained(path, local_files_only=True)
+        config.dtype = dtype
         config._attn_implementation = "sdpa"
         if not config.tie_word_embeddings:
             raise ValueError("expected tied embedding and output projection")
@@ -107,7 +109,7 @@ class StudyModel:
                 parent, field = name.rsplit(".", 1)
                 owner = model.get_submodule(parent)
                 if name + ".scales" not in f.keys():
-                    model.get_submodule(name).weight = nn.Parameter(torch.from_numpy(f.get_tensor(key)), False)
+                    model.get_submodule(name).weight = nn.Parameter(torch.from_numpy(f.get_tensor(key)).to(dtype), False)
                     continue
                 words = f.get_tensor(key)
                 scales = f.get_tensor(name + ".scales")
@@ -131,10 +133,12 @@ class StudyModel:
                         c = ((words[sl, :, None] >> shifts) & 3).reshape(len(words[sl]), -1, 128)
                         weight[sl] = (c * scales[sl, :, None].astype(np.float32)
                                       + biases[sl, :, None]).reshape(len(c), -1)
-                    parameter = nn.Parameter(torch.from_numpy(weight), False)
+                    parameter = nn.Parameter(torch.from_numpy(weight).to(dtype), False)
                     model.get_submodule(name).weight = parameter
                     if name == "model.embed_tokens":
                         model.lm_head.weight = parameter
         if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
             raise ValueError("incomplete Bonsai checkpoint")
+        if not packed and any(p.dtype != dtype for p in model.parameters()):
+            raise ValueError("dense reference parameter dtype mismatch")
         return model
