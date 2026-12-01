@@ -1,0 +1,54 @@
+{
+  "status": "rendered",
+  "inference_status": "reported separately",
+  "banks": {
+    "flat": {
+      "samples": 47042,
+      "positions": 24289806,
+      "max_length": 37293
+    },
+    "agent": {
+      "samples": 29666,
+      "positions": 68295775,
+      "max_length": 54600
+    }
+  },
+  "panels": {
+    "flat/anchor": {
+      "samples": 64,
+      "positions": 51977
+    },
+    "flat/confirmation": {
+      "samples": 512,
+      "positions": 739026
+    },
+    "flat/holdout": {
+      "samples": 1536,
+      "positions": 1899332
+    },
+    "flat/long": {
+      "samples": 48,
+      "positions": 691669
+    },
+    "flat/quick": {
+      "samples": 96,
+      "positions": 78145
+    },
+    "agent/quick": {
+      "samples": 24,
+      "positions": 46223
+    },
+    "agent/confirmation": {
+      "samples": 122,
+      "positions": 282640
+    },
+    "agent/holdout": {
+      "samples": 140,
+      "positions": 456176
+    }
+  },
+  "files_sha256": {
+    "flat": "cda780f4ab27e2f393b0abb955d35dbe6f46d8d0f052294687afb39532b0332b",
+    "agent": "d3dfa7276f25f2be3cc253263b1da3dc22cf00556f1621c4409ef1d5ba7d8b07"
+  }
+}
