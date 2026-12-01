@@ -60,13 +60,13 @@ def measure(run, output):
                 with torch.cuda.graph(fg):
                     fused()
                 fg.replay()
-                error = [(ref.float() - value.float()) for ref, value in zip(refs, result)]
+                error = [ref.float() - value.float() for ref, value in zip(refs, result, strict=True)]
                 trials.append(dict(bt=bt, bc=bc, warps=warps, ms=milliseconds(fg.replay),
                                    max_abs=[e.abs().max().item() for e in error],
-                                   relative_l2=[(e.norm()/r.float().norm()).item() for e,r in zip(error, refs)]))
+                                   relative_l2=[(e.norm() / r.float().norm()).item() for e, r in zip(error, refs, strict=True)]))
             case = dict(panel_sha256=digest(path), ids=[r["id"] for r in selected], length=length,
                         reference_ms=prior_ms, trials=trials)
-            print(panel, batch, prior_ms, min(trials, key=lambda r:r["ms"]), flush=True)
+            print(panel, batch, prior_ms, min(trials, key=lambda trial: trial["ms"]), flush=True)
             report["cases"][f"{panel}/b{batch}"] = case
     output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 

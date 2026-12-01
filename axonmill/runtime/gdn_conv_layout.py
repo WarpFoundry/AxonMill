@@ -1,5 +1,6 @@
 """Tile depthwise convolution across time and write separate contiguous Q/K/V planes."""
 
+import json
 from functools import partial
 from types import MethodType
 
@@ -74,6 +75,7 @@ def convolve(x, weights, tune_tiles=False):
 
 def bind(model, root, stage):
     count = 0
+    prepared = {}
     for layer in model.modules():
         cls = type(layer)
         if cls.__name__ not in stage["classes"]:
@@ -91,10 +93,15 @@ def bind(model, root, stage):
         ):
             raise ValueError("unsupported prefill convolution geometry")
         if stage.get("normalize_qk"):
-            from .gdn_conv_norm import normalized_convolve
+            from .gdn_conv_norm import normalized_convolve, prepare_convolution
             if (layer.head_k_dim != 128 or layer.head_v_dim != 128 or conv.weight.size(-1) != 4
                     or layer.num_k_heads != layer.num_v_heads or torch.cuda.get_device_capability(conv.weight.device) != (12, 0)):
                 raise ValueError("fused Q/K normalization requires the calibrated SM120 DeltaNet head layout")
+            geometry = (conv.weight.device, layer.key_dim)
+            if geometry not in prepared:
+                max_batch = json.loads((root / "runtime.json").read_text())["max_batch"]
+                context = json.loads((root / "muxrt_model.json").read_text())["targets"]["cuda"]["context"]
+                prepared[geometry] = prepare_convolution(conv.weight, max_batch, context)
             layer.normalized_qkv_prefill = normalized_convolve
         if stage.get("share_encoding"):
             from .gdn_prefill_precision import input_pair, project_output
@@ -114,4 +121,7 @@ def bind(model, root, stage):
         count += 1
     if not count:
         raise ValueError("no matching convolution blocks")
-    return dict(operator="gdn-prefill-conv-layout", bound_layers=count)
+    report = dict(operator="gdn-prefill-conv-layout", bound_layers=count)
+    if prepared:
+        report["prepared_conv_variants"] = sum(prepared.values())
+    return report

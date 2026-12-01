@@ -5,7 +5,7 @@ import triton
 import triton.language as tl
 
 
-@triton.jit
+@triton.jit(do_not_specialize=["T"])
 def _conv_norm(X, W, Out, T, C: tl.constexpr, B: tl.constexpr,
                K: tl.constexpr, D: tl.constexpr, BT: tl.constexpr, BC: tl.constexpr):
     time = tl.program_id(0) * BT + tl.arange(0, BT)
@@ -30,19 +30,46 @@ def _conv_norm(X, W, Out, T, C: tl.constexpr, B: tl.constexpr,
              (time[:, None] < T) & (channels[None, :] < C))
 
 
+def tile_for(batch, length):
+    if batch * length >= 3072:
+        return 8, 512, 8
+    if batch == 1 and length <= 384:
+        return 16, 256, 8
+    return 16, 128, 4
+
+
+def launch(mixed, weights, out, tile):
+    batch, length, channels = mixed.shape
+    width = channels // 3
+    bt, bc, warps = tile
+    _conv_norm[(triton.cdiv(length, bt), triton.cdiv(width, bc), batch * 3)](
+        mixed, weights, out, length, width, batch, weights.size(-1), 128, bt, bc, num_warps=warps)
+
+
+def prepare_convolution(weights, max_batch, context):
+    # Length is a runtime argument. Two tokens suffice to compile and load
+    # the very same specialization used by a long request.
+    width = weights.size(0) // 3
+    variants = 0
+    for batch in range(1, max_batch + 1):
+        lengths = {64, 385, triton.cdiv(3072, batch)}
+        tiles = {tile_for(batch, n) for n in lengths if 64 <= n <= context}
+        if not tiles:
+            continue
+        sample = weights.new_zeros((batch, 2, 3 * width))
+        out = weights.new_empty((3, batch, 2, width))
+        for tile in sorted(tiles):
+            launch(sample, weights, out, tile)
+        variants += len(tiles)
+    return variants
+
+
 def normalized_convolve(x, weights, out=None):
     batch, channels, length = x.shape
-    width = channels // 3
     # The projection produces time-major contiguous rows. A strided caller
     # can use the same kernel with its logically identical row layout.
     mixed = x.transpose(1, 2).contiguous()
     if out is None:
-        out = torch.empty((3, batch, length, width), device=x.device, dtype=x.dtype)
-    bt, bc, warps = 16, 128, 4
-    if batch * length >= 3072:
-        bt, bc, warps = 8, 512, 8
-    elif batch == 1 and length <= 384:
-        bt, bc, warps = 16, 256, 8
-    _conv_norm[(triton.cdiv(length, bt), triton.cdiv(width, bc), batch * 3)](
-        mixed, weights, out, length, width, batch, weights.size(-1), 128, bt, bc, num_warps=warps)
+        out = torch.empty((3, batch, length, channels // 3), device=x.device, dtype=x.dtype)
+    launch(mixed, weights, out, tile_for(batch, length))
     return out.unbind(0)

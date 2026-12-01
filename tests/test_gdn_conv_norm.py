@@ -11,12 +11,15 @@ class NormalizedConvolutionTest(unittest.TestCase):
             self.skipTest("requires an SM120 GPU")
         from flashinfer.gdn_kernels.qk_l2norm import normalize_qk
         from axonmill.runtime.gdn_conv_layout import convolve
-        from axonmill.runtime.gdn_conv_norm import normalized_convolve
+        from axonmill.runtime.gdn_conv_norm import _conv_norm, normalized_convolve, prepare_convolution
 
         generator = torch.Generator(device="cuda").manual_seed(103)
         width = 384
         w = torch.randn(3 * width, 1, 4, device="cuda", generator=generator).bfloat16()
-        for batch, length in ((1, 67), (4, 129)):
+        prepare_convolution(w, 4, 1024)
+        cache = _conv_norm.device_caches[torch.cuda.current_device()][0]
+        prepared = set(cache)
+        for batch, length in ((1, 67), (4, 129), (4, 769)):
             storage = torch.randn(batch, length + 5, 3 * width, device="cuda", generator=generator).bfloat16()
             x = storage[:, 3:3 + length].transpose(1, 2)
             dst = x.new_empty(3, batch, length, width)
@@ -24,6 +27,7 @@ class NormalizedConvolutionTest(unittest.TestCase):
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph):
                 normalized_convolve(x, w, dst)
+            self.assertEqual(set(cache), prepared)
             for gain in (1., -1.5):
                 x.mul_(gain)
                 graph.replay()

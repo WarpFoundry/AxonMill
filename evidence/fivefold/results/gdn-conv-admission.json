@@ -1,0 +1,56 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "triton": "3.4.0",
+  "prepared": 9,
+  "cold_admission_ms": 1671.582078000938,
+  "cases": [
+    {
+      "batch": 1,
+      "length": 297,
+      "first_call_ms": 0.21154500427655876,
+      "loaded": 9
+    },
+    {
+      "batch": 1,
+      "length": 1024,
+      "first_call_ms": 0.12286799756111577,
+      "loaded": 9
+    },
+    {
+      "batch": 2,
+      "length": 1537,
+      "first_call_ms": 0.2885799985961057,
+      "loaded": 9
+    },
+    {
+      "batch": 3,
+      "length": 1023,
+      "first_call_ms": 0.2056299999821931,
+      "loaded": 9
+    },
+    {
+      "batch": 3,
+      "length": 1024,
+      "first_call_ms": 0.20457700156839564,
+      "loaded": 9
+    },
+    {
+      "batch": 4,
+      "length": 301,
+      "first_call_ms": 0.061666003603022546,
+      "loaded": 9
+    },
+    {
+      "batch": 4,
+      "length": 1024,
+      "first_call_ms": 0.33547099883435294,
+      "loaded": 9
+    },
+    {
+      "batch": 1,
+      "length": 3073,
+      "first_call_ms": 0.1987430005101487,
+      "loaded": 9
+    }
+  ]
+}
