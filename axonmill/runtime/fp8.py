@@ -18,6 +18,20 @@ def _encode(X, Y, n, total, B: tl.constexpr):
 
 
 @triton.jit
+def _swiglu_encode(Pair, Encoded, rows, width: tl.constexpr, B: tl.constexpr):
+    row = tl.program_id(0)
+    col = tl.program_id(1) * B + tl.arange(0, B)
+    valid = (row < rows) & (col < width)
+    offset = row * (2 * width) + col
+    gate = tl.load(Pair + offset, valid, 0).to(tl.float32)
+    up = tl.load(Pair + offset + width, valid, 0).to(tl.float32)
+    activated = (gate * tl.sigmoid(gate)).to(tl.bfloat16).to(tl.float32)
+    product = (activated * up).to(tl.bfloat16).to(tl.float32)
+    code = tl.maximum(-448.0, tl.minimum(448.0, product * 4.0)).to(tl.float8e4nv)
+    tl.store(Encoded + row * width + col, code.to(tl.uint8, bitcast=True), col < width)
+
+
+@triton.jit
 def _gemv(
     X, W, S, Y, N: tl.constexpr, K: tl.constexpr, BR: tl.constexpr, BK: tl.constexpr
 ):
@@ -86,15 +100,18 @@ class FP8Linear(nn.Module):
             _encode[(triton.cdiv(a.numel(), 512),)](
                 x.contiguous(), a.view(torch.uint8), rows * k, a.numel(), 512
             )
+        return self.project_encoded(a, rows, x.shape[:-1], x.dtype)
+
+    def project_encoded(self, a, rows, prefix, dtype):
         y = torch._scaled_mm(
             a,
             self.w.T,
             scale_a=self.x_scale,
             scale_b=self.s,
-            out_dtype=x.dtype,
+            out_dtype=dtype,
             use_fast_accum=True,
         )
-        return y[:rows].view(*x.shape[:-1], self.out_features)
+        return y[:rows].view(*prefix, self.out_features)
 
 
 def bind(model, root, stage):
@@ -104,7 +121,18 @@ def bind(model, root, stage):
         from .mlp_contract import plain_call, standard_mlp
 
         def forward(layer, hidden):
-            gate, up = layer.gate_up(hidden).chunk(2, dim=-1)
+            pair = layer.gate_up(hidden)
+            rows = hidden.numel() // hidden.shape[-1]
+            if stage.get("fuse_swiglu_encode") and rows > 16:
+                down = layer.down_proj
+                width = down.in_features
+                padded = triton.cdiv(rows, 16) * 16
+                encoded = torch.empty((padded, width), device=pair.device, dtype=down.w.dtype)
+                _swiglu_encode[(padded, triton.cdiv(width, 256))](
+                    pair, encoded.view(torch.uint8), rows, width, 256
+                )
+                return down.project_encoded(encoded, rows, hidden.shape[:-1], hidden.dtype)
+            gate, up = pair.chunk(2, dim=-1)
             return layer.down_proj(layer.act_fn(gate) * up)
 
         for gate in stage["names"]:
@@ -119,6 +147,15 @@ def bind(model, root, stage):
                 for p in pair
             ):
                 raise ValueError(f"unsupported packed FP8 MLP at {parent}")
+            if stage.get("fuse_swiglu_encode"):
+                from transformers.activations import ACT2FN
+
+                if (
+                    type(layer.act_fn) not in (nn.SiLU, type(ACT2FN["silu"]))
+                    or not plain_call(layer.act_fn)
+                    or parent + ".down_proj.weight" not in stage["names"]
+                ):
+                    raise ValueError("fused FP8 activation requires SiLU and a packed down projection")
             if not torch.equal(weights[gate + ".scale"], weights[up + ".scale"]):
                 raise ValueError("FP8 gate and up must share one pack scale")
             codes = torch.cat((weights[gate + ".codes"], weights[up + ".codes"]))

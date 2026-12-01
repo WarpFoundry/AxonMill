@@ -186,6 +186,26 @@
         ".self_attn.o_proj.weight"
       ],
       "decode": "bf16-cache"
+    },
+    "fp8-packed-swiglu": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache",
+      "fuse_gate_up": true,
+      "fuse_swiglu_encode": true
     }
   },
   "requirements": {
@@ -297,6 +317,11 @@
       "compute_major": [
         12
       ]
+    },
+    "fp8-packed-swiglu": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
     }
   },
   "strategies": {
@@ -419,6 +444,15 @@
     "nvfp4-prefill-int8-decode": [
       "nvfp4-wide",
       "small-int8-head",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "packed-prefill-w4-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
       "rms",
       "conv-layout",
       "mlp-graph-batches",

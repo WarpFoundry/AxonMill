@@ -167,5 +167,7 @@ def apply(root, stage):
         binding = dict(module=mode, names=sorted(rules), decode=stage.get("decode", "gemv"))
         if shared_scales:
             binding["fuse_gate_up"] = True
+            if stage.get("fuse_swiglu_encode"):
+                binding["fuse_swiglu_encode"] = True
         return [binding]
     return []
