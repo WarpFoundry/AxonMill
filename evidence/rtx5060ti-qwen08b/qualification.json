@@ -1,0 +1,697 @@
+{
+  "optimizer_revision": "68cd05213fa6c4613f56e28977e0b40680950d5e",
+  "environment": {
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "evaluator": "0f78592e21ebe7b9fd4f9dda3ffa99efb3d0c449",
+    "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+    "worker_python_sha256": "12776e83b8679a74d4b2e930be16a9aaa63e8d2e07f0b0b2f11f1e5a219d7ea2"
+  },
+  "source": {
+    "hub": "Qwen/Qwen3.5-0.8B",
+    "hub_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights_sha256": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "module": "transformers.models.qwen3_5.modeling_qwen3_5",
+    "transformers": "5.5.4",
+    "source_url": "https://raw.githubusercontent.com/huggingface/transformers/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/models/qwen3_5/modeling_qwen3_5.py",
+    "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048"
+  },
+  "policy": {
+    "max_mean_kl": 0.05,
+    "min_speedup": 1.01,
+    "shape_floor": 1,
+    "min_increment": 0.02
+  },
+  "panel_hashes": {
+    "search": {
+      "quality": "ccc45fa6de2aed613e85561844a7f424d2756e75154c663cd6e884891e1cb105",
+      "warm": "d9cc493a5c5498ce35916745fdd0cd13bec7a432e896200b9d84360b2547fa9b",
+      "short": "6cfdd04d2dc089ba8e5785befba2a12691d1dd32204868e699a95ff2d92fe14b",
+      "long": "2a30b3f143e2da73e003498a72c2442868d61113181cde107c98f950a9601cdb"
+    },
+    "confirm": {
+      "quality": "6bc90d5a331f20812963133928f544d53cec9da630ead09c025fb63fc460e2f8",
+      "warm": "d9cc493a5c5498ce35916745fdd0cd13bec7a432e896200b9d84360b2547fa9b",
+      "short": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+      "long": "2c0743df025de8ea6b53db887f6ee62a9393688386d2e88e77c36d847b0e7b22"
+    }
+  },
+  "search_rounds": [
+    {
+      "round": 1,
+      "incumbent": [],
+      "selected": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "objective": 1.0725635587796942
+    },
+    {
+      "round": 2,
+      "incumbent": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "selected": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "objective": 1.0725635587796942
+    }
+  ],
+  "search_stop": "neighborhood_exhausted",
+  "trials": {
+    "d608f088ffbd2f41": {
+      "recipe": [
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "projections"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 1.072095436982237,
+          "decode": 1.0870012697078626
+        },
+        "worst_shape_speedup": 1.0363576665585308,
+        "objective": 1.072095436982237
+      },
+      "eligible": true,
+      "round": 1
+    },
+    "c80bc2a48daf673e": {
+      "recipe": [
+        {
+          "plugin": "weights",
+          "mode": "fp8",
+          "prefix": "model.language_model."
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.023829705119949692,
+        "max_kl": 0.2993305302014138,
+        "p95_kl": 0.05309133246176265,
+        "rates": {
+          "prefill": 1.0886725844968381,
+          "decode": 0.9895350458206393
+        },
+        "worst_shape_speedup": 0.9126749656961846,
+        "objective": 0.9895350458206393
+      },
+      "eligible": false,
+      "round": 1
+    },
+    "7672a3509826536a": {
+      "recipe": [
+        {
+          "plugin": "weights",
+          "mode": "prune",
+          "prefix": "model.language_model.",
+          "remove_channels": 32
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "projections"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.4353894203990637,
+        "max_kl": 1.8687021555878423,
+        "p95_kl": 0.6852224424011577,
+        "rates": {
+          "prefill": 1.067558139314503,
+          "decode": 1.0696362639430732
+        },
+        "worst_shape_speedup": 1.0305185083514494,
+        "objective": 1.067558139314503
+      },
+      "eligible": false,
+      "round": 1
+    },
+    "c7da12d091be4d7e": {
+      "recipe": [
+        {
+          "plugin": "weights",
+          "mode": "int8",
+          "prefix": "model.language_model."
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.004935496025391012,
+        "max_kl": 0.054554282512420074,
+        "p95_kl": 0.011988711856528153,
+        "rates": {
+          "prefill": 0.981059191093293,
+          "decode": 0.8600869458147068
+        },
+        "worst_shape_speedup": 0.8575172585081161,
+        "objective": 0.8600869458147068
+      },
+      "eligible": false,
+      "round": 1
+    },
+    "c1a489135e6a50b5": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 1.0728496336338034,
+          "decode": 1.0725635587796942
+        },
+        "worst_shape_speedup": 1.047607297675963,
+        "objective": 1.0725635587796942
+      },
+      "eligible": true,
+      "round": 1
+    },
+    "11a9a56aec5e5b01": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "triton"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 1.0607793309276317,
+          "decode": 1.0552319980964124
+        },
+        "worst_shape_speedup": 1.010720496729287,
+        "objective": 1.0552319980964124
+      },
+      "eligible": true,
+      "round": 1
+    },
+    "8075aed37e0a06e1": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "graphs"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 1.0635417279373265,
+          "decode": 1.1019692763270934
+        },
+        "worst_shape_speedup": 1.02794069130244,
+        "objective": 1.0635417279373265
+      },
+      "eligible": true,
+      "round": 2
+    },
+    "0807fe1395f8c2ab": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "conv"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 0.6117480738315973,
+          "decode": 1.026033936748349
+        },
+        "worst_shape_speedup": 0.40610421272763436,
+        "objective": 0.6117480738315973
+      },
+      "eligible": false,
+      "round": 2
+    },
+    "f072ccaf1015e6f2": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0014386629684693133,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.00293919261920013,
+        "rates": {
+          "prefill": 1.0437108530528327,
+          "decode": 1.0423167755845495
+        },
+        "worst_shape_speedup": 1.0109842662883506,
+        "objective": 1.0423167755845495
+      },
+      "eligible": true,
+      "round": 2
+    },
+    "2cbcf317d9521012": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "attention"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.0013930675703965572,
+        "max_kl": 0.013960585806974561,
+        "p95_kl": 0.002867929555201568,
+        "rates": {
+          "prefill": 1.0656352178643067,
+          "decode": 1.0157259652941313
+        },
+        "worst_shape_speedup": 1.0034201480565608,
+        "objective": 1.0157259652941313
+      },
+      "eligible": true,
+      "round": 2
+    },
+    "087ef447771fc76b": {
+      "recipe": [
+        {
+          "plugin": "swiglu",
+          "compiler": "tvm"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "grouped"
+        },
+        {
+          "plugin": "lowering",
+          "kind": "norm"
+        }
+      ],
+      "metrics": {
+        "mean_kl": 0.00042547935047990387,
+        "max_kl": 0.0009899525295433856,
+        "p95_kl": 0.0009680706256818556,
+        "rates": {
+          "prefill": 1.004434037183941,
+          "decode": 1.0202348585667937
+        },
+        "worst_shape_speedup": 0.9994930569063617,
+        "objective": 1.004434037183941
+      },
+      "eligible": false,
+      "round": 2
+    }
+  },
+  "release_sha256": {
+    "muxrt_model.json": "712577f398d7af06778b287bcc91cf74d137d352292102d6a45eef9d23d8b770",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+    "attention.py": "ef1ed349fa9184688ceef8bdf8ed8207d9d4ce0ba3c3fb0858c345563095bd1f",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "checkpoint/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "grouped.py": "f9fc658946d73a5fc15698556dae2471541a4b62736c341b3375a705d2341ac4",
+    "model.py": "d52eeedf8cfcb3f6c3d6ac750eeed4ef295e9b02f121686b3b73bed82b4b675d",
+    "norm.py": "5a9e5e4cbfcd8c87f12ce5b8a1f6d713d88f41b1f3ff257ad3a0a32b6e387d2c",
+    "operators/launch.so": "c30c650e5404a20a1bf4cda2f099088b07a575919115932b1665f597b7661d67",
+    "operators/op.json": "62c70fd8554e50797df4a27215ef10631a780890e60aa459399417a4a654c373",
+    "operators/swiglu.cubin": "69a3708061109ae519089a759577ac14ed40765de44611a7eb06d82454cf6db3",
+    "recipe.json": "0f2255bf79dd8283e4238831dfd62a6393ad4c54b59c13aefaa31005a39d9194",
+    "runtime.json": "621c799b944f0f6fc4a80edde3c70f564cf51766156491c6274f824bb1dddbe7",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "swiglu.py": "b409eb86d5ca0e0f9abba66f386ad1d2845126ff927bee0734de56d86c56fd39"
+  },
+  "execution": {
+    "eager-b1": {
+      "gpu_request_windows": {
+        "base_batch_1": {
+          "samples": 80,
+          "mean_gpu_busy_percent": 45.3,
+          "max_gpu_busy_percent": 69
+        },
+        "candidate_batch_1": {
+          "samples": 74,
+          "mean_gpu_busy_percent": 44.5,
+          "max_gpu_busy_percent": 64
+        }
+      },
+      "load_reports": {
+        "base": {
+          "fixed_memory": {
+            "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+            "receipt": {
+              "backed_bytes": 3892314112,
+              "backend": "cuda-private-async",
+              "boundary": {
+                "tokens": 2
+              },
+              "driver_mib": 3944,
+              "peak_mib": 5120,
+              "pool_limit_bytes": 3892314112,
+              "used_bytes": 1714491840
+            },
+            "reserved_mib": {
+              "cpu:0": 4096,
+              "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 5120
+            }
+          },
+          "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+          "transforms": []
+        },
+        "c1a489135e6a50b5": {
+          "fixed_memory": {
+            "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+            "receipt": {
+              "backed_bytes": 3892314112,
+              "backend": "cuda-private-async",
+              "boundary": {
+                "tokens": 2
+              },
+              "driver_mib": 3944,
+              "peak_mib": 5120,
+              "pool_limit_bytes": 3892314112,
+              "used_bytes": 1714704832
+            },
+            "reserved_mib": {
+              "cpu:0": 4096,
+              "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 5120
+            }
+          },
+          "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+          "transforms": [
+            {
+              "bound_layers": 24,
+              "compiler": "tvm",
+              "operator": "swiglu"
+            },
+            {
+              "operator": "pytorch-sdpa"
+            },
+            {
+              "bound_groups": 24,
+              "operator": "grouped-projections"
+            },
+            {
+              "backend": "triton",
+              "bound_layers": 61,
+              "operator": "rms-affine"
+            }
+          ]
+        }
+      }
+    },
+    "stock-b1-b4": {
+      "gpu_request_windows": {
+        "base_batch_1": {
+          "samples": 121,
+          "mean_gpu_busy_percent": 47.57,
+          "max_gpu_busy_percent": 71
+        },
+        "base_batch_4": {
+          "samples": 47,
+          "mean_gpu_busy_percent": 52.89,
+          "max_gpu_busy_percent": 100
+        },
+        "candidate_batch_1": {
+          "samples": 122,
+          "mean_gpu_busy_percent": 42.35,
+          "max_gpu_busy_percent": 64
+        },
+        "candidate_batch_4": {
+          "samples": 40,
+          "mean_gpu_busy_percent": 60.35,
+          "max_gpu_busy_percent": 100
+        }
+      },
+      "load_reports": {
+        "AxonMill-Qwen3.5-0.8B": {
+          "fixed_memory": {
+            "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+            "receipt": {
+              "backed_bytes": 3892314112,
+              "backend": "cuda-private-async",
+              "boundary": {
+                "tokens": 2
+              },
+              "driver_mib": 3944,
+              "peak_mib": 5120,
+              "pool_limit_bytes": 3892314112,
+              "used_bytes": 1714704832
+            },
+            "reserved_mib": {
+              "cpu:0": 4096,
+              "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 5120
+            }
+          },
+          "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+          "transforms": [
+            {
+              "bound_layers": 24,
+              "compiler": "tvm",
+              "operator": "swiglu"
+            },
+            {
+              "operator": "pytorch-sdpa"
+            },
+            {
+              "bound_groups": 24,
+              "operator": "grouped-projections"
+            },
+            {
+              "backend": "triton",
+              "bound_layers": 61,
+              "operator": "rms-affine"
+            }
+          ]
+        },
+        "stock-default": {
+          "fixed_memory": {
+            "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+            "receipt": {
+              "backed_bytes": 3892314112,
+              "backend": "cuda-private-async",
+              "boundary": {
+                "tokens": 2
+              },
+              "driver_mib": 3944,
+              "peak_mib": 5120,
+              "pool_limit_bytes": 3892314112,
+              "used_bytes": 1714491840
+            },
+            "reserved_mib": {
+              "cpu:0": 4096,
+              "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 5120
+            }
+          },
+          "initial_attention": "sdpa",
+          "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+          "transforms": []
+        }
+      }
+    }
+  },
+  "chat": {
+    "request": {
+      "id": "smoke",
+      "task": "chat",
+      "model": "AxonMill-Qwen3.5-0.8B",
+      "input": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is six times seven? Reply with the number only."
+          }
+        ],
+        "max_tokens": 10,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      }
+    },
+    "response": {
+      "elapsed_ms": 6319.154782,
+      "first_dispatch_ms": 63.88551100000001,
+      "id": "smoke",
+      "ok": {
+        "text": "42",
+        "token_ids": [
+          19,
+          17,
+          248046
+        ]
+      },
+      "plan": "AxonMill-Qwen3.5-0.8B@19575d118bf0aeba1571b5e2cc278d0b16d9037763aaacce92a669e62694ddbc@cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+      "trace": [],
+      "work_ms": 6254.967107999999
+    }
+  }
+}
