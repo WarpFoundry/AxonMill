@@ -64,6 +64,12 @@ def plan(source, target, spec, include_pruning=False, only=None, check_tools=Fal
         recipe = [catalog["operators"][op] for op in ops]
         for op in ops:
             req = catalog.get("requirements", {}).get(op, {})
+            if (arch := req.get("architecture")) and info.get("architecture") != arch:
+                reasons.append(f"{op} requires {arch}")
+            if check_tools and req.get("tool") == "nvcc":
+                toolkit = os.environ.get("CUDA_HOME")
+                if not toolkit or not (Path(toolkit) / "bin/nvcc").is_file():
+                    unavailable.append(f"{op} needs CUDA_HOME with bin/nvcc")
             if (pattern := req.get("weight_pattern")) and not any(
                 re.fullmatch(pattern, k) for k in fields
             ):

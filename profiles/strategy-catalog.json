@@ -112,6 +112,9 @@
       "bits": 4,
       "group_size": 64,
       "selector": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    },
+    "dense-decode-megakernel": {
+      "plugin": "dense_decode"
     }
   },
   "requirements": {
@@ -184,6 +187,12 @@
     },
     "qwen35-w4-selected": {
       "weight_pattern": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    },
+    "dense-decode-megakernel": {
+      "architecture": "Qwen3ForCausalLM",
+      "gate_dtype": "BF16",
+      "minimum_cc": 80,
+      "tool": "nvcc"
     }
   },
   "strategies": {
@@ -384,6 +393,9 @@
     "qwen35-w8+affine": [
       "qwen35-w8",
       "affine"
+    ],
+    "dense-decode-megakernel": [
+      "dense-decode-megakernel"
     ]
   },
   "optional": {

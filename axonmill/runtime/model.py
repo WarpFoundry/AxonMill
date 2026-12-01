@@ -86,9 +86,22 @@ class Worker:
             "initial_attention": self.model.config.get_text_config()._attn_implementation,
             "transforms": [],
         }
+        self.decoder = None
         for step in self.recipe.get("bindings", []):
             plugin = importlib.import_module("." + step["module"], __package__)
-            self.load_report["transforms"].append(plugin.bind(self.model, root, step))
+            if step.get("phase") == "decode":
+                if len(self.recipe["bindings"]) != 1:
+                    raise ValueError(
+                        "whole-model decode requires an exclusive weight layout"
+                    )
+                self.decoder = plugin.Decoder(self.model, root, step)
+                self.load_report["transforms"].append(
+                    dict(operator=step["module"], phase="decode")
+                )
+            else:
+                self.load_report["transforms"].append(
+                    plugin.bind(self.model, root, step)
+                )
 
     def fixed_warmup(self, plan):
         # Compiler warmup also happens in RSI's separate, untimed generation wave.
@@ -144,10 +157,28 @@ class Worker:
             mask=mask,
             limit=limit,
             cache=None,
+            decoder_steps=0,
             generated=[],
             prefill=0.0,
             decode=0.0,
         )
+
+    def replay_logits(self, ids, start, end):
+        """Score the actual cached decode path using teacher tokens and a stock prefill."""
+        if ids.dtype != torch.long or bool(
+            ((ids < 0) | (ids >= self.model.config.vocab_size)).any()
+        ):
+            raise ValueError("token outside decode vocabulary")
+        prefix = max(1, start)
+        out = self.model(input_ids=ids[:, :prefix], use_cache=True, **self.last_logits)
+        if start == 0:
+            yield out.logits[0, -1:]
+        if prefix == end:
+            return
+        session = self.decoder.prepare(out.past_key_values, end)
+        del out
+        for pos in range(prefix, end):
+            yield self.decoder.advance(ids[:, pos : pos + 1], session)[0]
 
     @torch.inference_mode()
     def score(self, data):
@@ -155,14 +186,18 @@ class Worker:
         if not 0 <= start < end <= len(ids):
             raise ValueError("invalid scoring span")
         forced = data.get("token_ids_by_position")
-        logits = self.model(
-            input_ids=torch.tensor([ids], device="cuda"), use_cache=False
-        ).logits[0]
-        width = logits.shape[-1]
+        tokens_gpu = torch.tensor([ids], device="cuda")
+        if self.decoder:
+            blocks = self.replay_logits(tokens_gpu, start, end)
+        else:
+            logits = self.model(input_ids=tokens_gpu, use_cache=False).logits[0]
+            blocks = logits[start:end].split(16)
         rows = []
-        for begin in range(start, end, 16):
-            stop = min(begin + 16, end)
-            block = logits[begin:stop].float()
+        begin = start
+        for logits_block in blocks:
+            stop = begin + len(logits_block)
+            block = logits_block.float()
+            width = block.shape[-1]
             index = (
                 block.topk(k).indices
                 if forced is None
@@ -197,6 +232,7 @@ class Worker:
                         argmax=argmax[j],
                     )
                 )
+            begin = stop
         return dict(
             vocab_sha256=self.vocab,
             vocab_size=width,
@@ -212,15 +248,24 @@ class Worker:
         prefill = not state.generated
         torch.cuda.synchronize()
         start = time.perf_counter()
-        out = self.model(
-            input_ids=state.ids,
-            attention_mask=state.mask,
-            past_key_values=state.cache,
-            use_cache=True,
-            **self.last_logits,
-        )
-        state.cache = out.past_key_values
-        state.ids = out.logits[:, -1].argmax(-1, keepdim=True)
+        if self.decoder and not prefill and self.decoder.supports(state):
+            if len(state.generated) == 1:
+                state.cache = self.decoder.prepare(
+                    state.cache, state.lengths[0] + state.limit - 1
+                )
+            logits = self.decoder.advance(state.ids, state.cache)
+            state.decoder_steps += 1
+        else:
+            out = self.model(
+                input_ids=state.ids,
+                attention_mask=state.mask,
+                past_key_values=state.cache,
+                use_cache=True,
+                **self.last_logits,
+            )
+            state.cache = out.past_key_values
+            logits = out.logits
+        state.ids = logits[:, -1].argmax(-1, keepdim=True)
         tokens = state.ids.flatten().tolist()
         if state.mask is not None:
             state.mask = torch.cat(
@@ -258,6 +303,8 @@ class Worker:
                     vocab_sha256=self.vocab,
                     token_ids=list(map(list, zip(*state.generated))),
                 )
+        if self.decoder and "output" in report and state.task == "rsi-generate":
+            report["output"]["decode_plugin_steps"] = state.decoder_steps
         return report
 
 

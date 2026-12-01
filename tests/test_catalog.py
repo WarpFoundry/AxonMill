@@ -41,6 +41,23 @@ class CatalogTest(unittest.TestCase):
                 new["strategies"]["sgl-nvidia-mega-qwen3.5"]["status"], "reference_only"
             )
             self.assertEqual(old["strategies"].keys(), new["strategies"].keys())
+            self.assertEqual(
+                new["strategies"]["dense-decode-megakernel"]["status"], "inapplicable"
+            )
+            info = root / "source.json"
+            info.write_text(
+                json.dumps(
+                    dict(
+                        hub="example/text",
+                        hub_revision="rev",
+                        architecture="Qwen3ForCausalLM",
+                    )
+                )
+            )
+            compatible = plan(root, {"compute_cap": "12.0"}, DEFAULT)
+            self.assertEqual(
+                compatible["strategies"]["dense-decode-megakernel"]["status"], "pending"
+            )
             recipe = new["strategies"]["triton"]["recipe"]
             self.assertNotIn(
                 recipe, proposals([], {identity(recipe)}, {"catalog_plan": old})

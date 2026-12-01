@@ -88,6 +88,20 @@ class BankWorker(Worker):
 
     def logit_blocks(self, rows):
         device = self.model.device
+        if getattr(self, "decoder", None):
+            for row in rows:
+                ids = torch.tensor([row], device=device)
+                tile = torch.empty(
+                    (min(32, len(row)), self.model.config.vocab_size),
+                    dtype=torch.bfloat16,
+                    device=device,
+                )
+                for pos, logits in enumerate(self.replay_logits(ids, 0, len(row))):
+                    slot = pos % len(tile)
+                    tile[slot].copy_(logits[0])
+                    if slot + 1 == len(tile) or pos + 1 == len(row):
+                        yield tile[: slot + 1]
+            return
         if self.model.config.model_type == "qwen3_5":
             lengths = [len(r) for r in rows]
             width = max(lengths)

@@ -20,6 +20,8 @@ def emit(
     attention="eager",
 ):
     source, output = Path(source), Path(output)
+    if (source / "muxrt_model.json").exists():
+        raise ValueError("emit requires a prepared source tree, not an emitted package")
     if output.exists():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)

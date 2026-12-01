@@ -41,3 +41,19 @@ The seven measured strategies completed the 96-sample screen on dense Qwen3.5-0.
 | Local projection region with RMS | 0.9659 | 1.0225 | Rejected |
 
 RMS passed the independent 512-sample KL checks and averaged 1.0166× prefill and 1.0175× decode. Its shortest batch-one prefill case measured 0.99949× against the 1.00000× floor. The protocol retained the stock model. The observed 0.05% difference on that case is too small to establish a meaningful slowdown from this run. No candidate advanced to full release evaluation in this study. [Per-shape rates, calibration and qualification decisions](../evidence/stock-quantization/kernel-study-v1.json)
+
+## Whole-model decode
+
+The catalog recipe `dense-decode-megakernel` compiles a CUDA cooperative kernel specialized to the checkpoint dimensions and the selected GPU ISA. Its first binding accepts BF16 dense Qwen3 causal LMs with full grouped-query attention, Q/K RMS normalization, default rotary embeddings, SiLU, and bias-free projections. It checks the live weights when MuxRT opens the package. The recipe owns its weight layout and runs alone. Qwen3.5 hybrid attention and quantized layouts require separate bindings.
+
+For a single sequence, MuxRT runs the package's standard prefill. At the first decode step the binding copies the live KV prefix into request-owned storage sized for the prompt and requested generation limit. The copy is included in decode timing. Peak memory at the transition includes both KV layouts. One cooperative launch per subsequent token covers the embedding lookup, all decoder layers, KV updates, final normalization and vocabulary projection. Greedy token selection stays in the worker. Batched generation uses the original model path. The builder needs a CUDA toolkit with `nvcc` for the selected ISA. The deployed worker loads the compiled library. Cooperative launch support is checked at startup.
+
+To reproduce the frozen screen, use the worker environment described in [the catalog guide](catalog.md) and a prepared source tree from a previous run.
+
+```sh
+python -m axonmill run /path/to/checkpoint --hub Qwen/Qwen3-0.6B \
+  --prepared /path/to/run/source --runs /path/to/experiments \
+  --only dense-decode-megakernel --screen-only
+```
+
+Quality scoring replays the teacher tokens through the cooperative decoder. For the fixed banks the first observed position comes from prefill and each later position comes from the live decode cache. Each request starts with fresh cache state. The reference uses its usual causal forward. Both sides use the existing teacher-aligned top-127 plus tail KL calculation. For directed generation checks the candidate's `rsi-generate` output reports the number of completed plugin calls in `decode_plugin_steps`.
