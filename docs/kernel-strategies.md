@@ -25,3 +25,19 @@ python -m axonmill kernel-study /path/to/search-workspace --prepared /path/to/pi
 The [versioned matrix](../profiles/kernel-study.json) contains seven candidates. The command acquires the same workspace lock as search and release qualification. It verifies the prepared source, checkpoint hashes, evaluator revision, GPU, MuxRT executable and frozen fixtures. It reuses completed per-recipe measurements within that experiment and runs missing cases through MuxRT. New compiler libraries or kernel revisions require a fresh workspace.
 
 Each candidate receives the fixed 96-sample KL screen and paired short/long prefill and decode at batches 1 and 4 on the pilot profile. Both ordinary and agent banks must meet the 0.005 KL ceiling. Both geometric mean speedups must reach 1.01, with a minimum case ratio of 1.00. All passing candidates receive the separate 512-sample confirmation. Rank the confirmed candidates by the weaker of the two geometric mean speedups. The comparison file under `kernel-study/comparison.json` includes per-case throughput, eligibility and any measurement failures. Release qualification also requires the full throughput matrix and full quality banks. Small differences between feasible recipes warrant repeated paired measurements before deployment.
+
+## Pilot result
+
+The seven measured strategies completed the 96-sample screen on dense Qwen3.5-0.8B and the RTX 5060 Ti. The ratios below are geometric means over four MuxRT cases, relative to the paired stock base. A value above 1 favors the candidate.
+
+| Strategy | Prefill | Decode | Screen |
+| --- | ---: | ---: | --- |
+| Triton SwiGLU | 0.9974 | 0.9657 | Rejected |
+| TVM SwiGLU | 0.9896 | 0.9880 | Rejected |
+| Local Triton projection region | 0.8794 | 0.9939 | Rejected |
+| Reference-order RMS | 1.0190 | 1.0123 | Advanced |
+| Triton SwiGLU with RMS | 1.0052 | 0.9780 | Rejected |
+| TVM SwiGLU with RMS | 0.9888 | 0.9547 | Rejected |
+| Local projection region with RMS | 0.9659 | 1.0225 | Rejected |
+
+RMS passed the independent 512-sample KL checks and averaged 1.0166× prefill and 1.0175× decode. Its shortest batch-one prefill case measured 0.99949× against the 1.00000× floor. The protocol retained the stock model. The observed 0.05% difference on that case is too small to establish a meaningful slowdown from this run. No candidate advanced to full release evaluation in this study. [Per-shape rates, calibration and qualification decisions](../evidence/stock-quantization/kernel-study-v1.json)
