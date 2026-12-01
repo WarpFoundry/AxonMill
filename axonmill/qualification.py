@@ -109,8 +109,22 @@ def summarize_speed(directory, names, batches, required):
         else {}
     )
     worst = min((r[p]["speedup"] for r in completed for p in rates), default=0)
+    operating_points = {}
+    for name in names:
+        feasible = [r for r in rows if r["dataset"] == name and r["complete"]]
+        if feasible:
+            operating_points[name] = {}
+            for phase in ("prefill", "decode"):
+                best = max(feasible, key=lambda r: r[phase]["candidate"])
+                operating_points[name][phase] = dict(
+                    batch=best["batch"], tokens_per_second=best[phase]["candidate"]
+                )
     return dict(
-        complete=all_measured, rates=rates, worst_shape_speedup=worst, panels=rows
+        complete=all_measured,
+        rates=rates,
+        worst_shape_speedup=worst,
+        candidate_operating_points=operating_points,
+        panels=rows,
     )
 
 
