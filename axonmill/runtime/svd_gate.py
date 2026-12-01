@@ -18,6 +18,7 @@ class Gate:
         self.quantize = quantize_nvfp4_triton_kernel
         self.minimum_rows = 64
         self.routes = {}
+        self.hardware_pack = None
 
     def __call__(self, x, out=None, scratch=None):
         k = x.size(-1)
@@ -44,9 +45,10 @@ class Gate:
             from .fp4_input_kernel import prepare
             prepare(rows, self.down, self.scale, a, sf.view(torch.uint8), correction, route[0])
         else:
-            self.quantize[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
-                rows, self.scale, a, sf, *rows.stride(), m, k, USE_TENSOR_SCALE=True,
-                MASK_SCALES=(m % 128 != 0 or k % 64 != 0))
+            if self.hardware_pack is None or not self.hardware_pack(rows, a, sf):
+                self.quantize[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
+                    rows, self.scale, a, sf, *rows.stride(), m, k, USE_TENSOR_SCALE=True,
+                    MASK_SCALES=(m % 128 != 0 or k % 64 != 0))
             torch.mm(rows, self.down, out=correction)
         blocks = sf.view(torch.uint8).flatten()
         if route and route[1] is not None:
@@ -89,6 +91,7 @@ def bind(model, root, stage):
                 raise ValueError(f"calibration has incompatible QKV/Z geometry at {name}")
             def input_pair(x, out=None, scratch=None, gate=gate, widths=widths):
                 return gate(x, out, scratch).split(widths, dim=-1)
+            layer._axon_input_pair_gate = gate
             layer.svd_input_pair = layer.prefill_input_pair = input_pair
             if widths not in prepared:
                 import json
