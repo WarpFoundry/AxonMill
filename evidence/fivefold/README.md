@@ -18,6 +18,16 @@ To transfer this experiment, profile the actual encoded input, packed weights an
 
 Use the resulting `-b12x` strategy in the same catalog workflow and repeat the independent speed, KL and service checks before retaining it.
 
+### Prefill controls on the six/six package
+
+Three independent experiments tested alternative ways to reduce the cost of prefill while keeping decode intact.
+
+| Experiment | Measured outcome | Decision |
+| --- | --- | --- |
+| Remove 128, 256 or 512 of 3,584 channels from each of 18 FP8 MLPs | On the 24-record search panel the fitted 256-channel cut moved flat/agent KL from 0.0278/0.3175 to 0.1292/0.4314. Without refitting the remaining down weights the same cut reached 0.1583/0.8875. On one complete MLP the fitted cut saved 5.8–7.2% at 320–1,216 rows, but took 0.717 ms versus 0.702 ms for the deployed tiled path at 4,096 rows. Removing 512 channels raised agent KL to 0.5428. | Preserve full width. The compact prototype used an untiled long-input path. [Widths, layer timings and exact search scores](results/prefill-width-search.json) |
+| Batch-four graphs with fixed capacities of 304, 320 or 1,024 | Each graph had to preserve all four request caches across an intervening replay and eight decode steps. At capacity 1,024 the eager path took approximately 52 ms and the graph approximately 54 ms. An exact-width mixed batch reached per-lane, per-step KL of 7.74 against the eager path. | Keep the production route off for these mixed batches. [All twelve cases](results/batched-bucket-fused-gates.json) |
+| Fuse FP8 QKV multiplication, four-tap convolution, Q/K normalization and convolution-cache export | The fastest Triton tile took 0.111 vs. 0.043 ms on short/b1 and 1.358 vs. 0.583 ms on long/b4. The relative output L2 error of the fastest tiles was below 0.00001. | Keep the separate native GEMM and convolution. [Actual weights and four shape comparisons](results/qkv-conv-product.json) |
+
 ## Retained candidate with fused BF16 gates and calibrated FP8 outputs and inputs
 
 On Qwen3.5-0.8B and SM120, the full-depth package achieved **3.424× prefill and 5.909× decode** in the standard MuxRT run. Independent warm replay reached **3.311× and 5.828×**. All four decode shapes exceed 5×. Prefill still needs a 31.5% aggregate time reduction at the measured BF16 rate. The release selector kept BF16. [Standard timing](results/fused-gates-official.json) · [Sealed warm replay](results/fused-gates-sealed.json)
