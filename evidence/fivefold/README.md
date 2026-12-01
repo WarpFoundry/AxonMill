@@ -2,6 +2,19 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Residual-regression FP4 gate projections
+
+The fastest retained standard prefill result is **3.168×** for the six-gate package `35856ecd9bb73569`. It keeps all 24 layers, heads and feed-forward channels. Six MLPs use NVFP4 gate/up weights with rank-32 BF16 corrections for wide prefill. Decode uses the same W4A8 operators as the prepared FP8 package. Both FP4 variants below passed the independent bank-mean KL policy. All four standard prefill cases remain below 5×, so the release selector kept BF16.
+
+| Compensated MLPs | Standard prefill / decode | Sealed warm prefill / decode | Full-vocabulary KL, flat / agent | Records above 0.5 |
+| ---: | ---: | ---: | ---: | ---: |
+| 6 | 3.168× / 5.762× | 3.274× / 5.924× | 0.05993 / 0.44009 | 9 / 320 flat, 61 / 192 agent |
+| 8 | 3.165× / 5.843× | 3.260× / 5.924× | 0.06488 / 0.46216 | 9 / 320 flat, 70 / 192 agent |
+
+The independent timing alternated the two packages on held-out prompts. Six-gate prefill speedups were 3.411× (short/b1), 3.186× (short/b4), 3.014× (long/b1) and 3.506× (long/b4). The slowest warm decode case reached 5.363×. Each exact quality pass evaluated 498,433 positions over the entire 248,320-token vocabulary in 111 seconds. On 32 separate records per bank with batch-four cached generation, six-gate first-prediction KL was 0.0000263 flat and 0.0000151 agent. The following cached steps averaged 0.17245 and 0.10757. [Six-gate standard](results/svd-regression-6-official.json) · [Sealed timing](results/svd-regression-6-sealed.json) · [Independent grouped KL](results/svd-regression-6-independent.json) · [Exact KL](results/svd-regression-6-exact.json) · [Batch-four cached logits](results/svd-regression-6-b4.json)
+
+The eight-gate package `ea574dcfbff0153a` has a 35.5 MiB overlay, versus 26.6 MiB for six gates. The extra two conversions raised both bank means and gave no measured aggregate prefill advantage. The prepared FP8 package below remains the lower-KL option. [Eight-gate standard](results/svd-regression-8-official.json) · [Sealed timing](results/svd-regression-8-sealed.json) · [Independent grouped KL](results/svd-regression-8-independent.json) · [Exact KL](results/svd-regression-8-exact.json)
+
 ## Prepared singleton graphs with native FP8 prefill
 
 The retained full-depth package is `7c5ff3d5f719a727`, strategy `prepared-native-text-stack`. This package prepares two singleton prefill graphs at worker admission (320 and 1,024 tokens), routes direct GEMM outputs to native MXFP8 from 192 rows and tiles long feed-forward products in 1,024-row blocks. It retains all 24 layers, attention heads and FFN channels. Standard MuxRT throughput was **3.113× prefill and 5.842× decode** relative to original BF16. A separate alternating replay of the sealed package gave **3.231× and 5.905×** on warm requests. Every measured decode shape passed 5×. Every prefill shape fell short and the release gate retained BF16. [Standard token rates](results/prepared-native-official.json) · [Paired sealed timing and package hashes](results/prepared-native-sealed.json)
@@ -50,16 +63,16 @@ The first sealed twelve-gate package (`e74fb460eeffb475`) reached 3.164× prefil
 
 The alternative `--fit-method residual-regression` refits both BF16 factors against the output that remains after applying the actual activation and weight quantizers. The covariance ridge centers the fit on the original subspace in poorly sampled directions. This keeps the same rank, tensor shapes and inference kernels. On the same twelve evaluation episodes per bank it reduced twelve-gate KL to 0.03682 flat and 0.44191 agent. With all gates converted, the agent result remained 0.69692. [Calibration sweep](results/svd-regression-model.json)
 
-To build a measured selection on the recorded model, calibrate the factors against the frozen search panel and set the artifact path only for the offline catalog build. The sealed package contains the selected factors. The worker needs the SM120 FlashInfer, torchao and CuTe DSL versions recorded by the operator binding. The fused kernel in this experiment ran with CUDA 13.0; the standard FP8 recipe still uses its original environment.
+To build a measured selection on the recorded model, calibrate the factors against the frozen search panel and set the artifact path only for the offline catalog build. The sealed package contains the selected factors. The worker needs the SM120 FlashInfer, torchao and CuTe DSL versions recorded by the operator binding. The fused kernel ran with an isolated CUDA 13.0 toolchain. The prepared FP8 recipe uses the original environment. [Toolchain wheel versions and hashes](results/sm120-cuda13-toolkit.json)
 
 ```sh
 "$WORKER_PYTHON" -m evidence.fivefold.svd_model "$RUN" 7c5ff3d5f719a727 \
-  evidence/fivefold/results/kl-layer-sensitivity.json "$SWEEP_JSON" --export "$CALIBRATION"
+  evidence/fivefold/results/kl-layer-sensitivity.json "$SWEEP_JSON" --fit-method residual-regression --export "$CALIBRATION"
 export AXONMILL_SVD_CALIBRATION="$CALIBRATION"
-"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog profiles/full-depth-cuda.json "$CALIBRATION" "$CATALOG"
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog profiles/full-depth-cuda.json "$CALIBRATION" "$CATALOG" --counts 6 8
 ```
 
-Select `--catalog "$CATALOG" --only compensated-gate-12` in the catalog build. The builder checks the calibration fingerprint against the source and FP8 overlay. The runtime uses the compensated gate during ordinary prefill, long tiled MLPs and captured singleton prefill, and preserves the small-row decode path. Select layers independently for another checkpoint and regenerate the calibration artifact and catalog.
+Select `--catalog "$CATALOG" --only compensated-gate-6 --only compensated-gate-8` in the catalog build. The builder checks the calibration fingerprint against the source and FP8 overlay. The runtime uses the compensated gate during ordinary prefill, long tiled MLPs and captured singleton prefill, and preserves the small-row decode path. Select layers independently for another checkpoint and regenerate the calibration artifact and catalog.
 
 On a separate BF16 fake-quantization control covering six search episodes per bank, no measured projection input exceeded the deployed FP8 clamp of ±112. Reducing the encoding gain from 4 to 0.125 changed mean agent KL from 0.2892 to 0.3890. The sample used up to 96 evenly spaced positions per prefix. It does not establish that clipping is absent on other inputs. [Activation peaks and precision ablations](results/precision-attribution.json)
 
