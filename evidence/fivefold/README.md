@@ -97,6 +97,8 @@ python -Bm evidence.fivefold.conv_catalog aligned.json evidence/fivefold/results
 
 An additional calibration panel can be generated with `python -m evidence.fivefold.calibration_panel "$RSI_ROOT" "$ADAPTIVE_RUN" training-panel --count 128` and passed to the fit as `--extra-panel training-panel`. It uses development records, excludes the frozen panels and their entire source groups, checks token-sequence duplicates, and renders histories and tools with the package tokenizer. The recorded panel has 128 independent flat and 128 independent agent groups. [Calibration manifest](results/disjoint-dev128.json)
 
+With those 256 additional training groups, the 24/18 candidate's 12-epoch correction reduced independent exact agent KL from 0.58773 to 0.54893. Flat KL was 0.14442. Standard throughput was 3.440× prefill and 5.800× decode. The sealed warm run measured 3.568× and 5.852×. The artifact remains an experiment. [Training](results/disjoint-adaptive24-fit.json) · [Standard timing](results/disjoint12-official.json) · [Exact KL](results/disjoint12-exact.json) · [Warm timing](results/disjoint12-sealed.json)
+
 ### Native CUTLASS ABI and FP4 byte order
 
 A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)
