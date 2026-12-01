@@ -69,6 +69,18 @@ def apply(root, stage):
                            and n.value.func.attr == "reshape")
                 fn.body.insert(end, ast.parse("if not use_precomputed_states and seq_len >= 64:\n"
                                               "    return self.prefill_output(core_attn_out, z)").body[0])
+            if stage.get("project_gates"):
+                assignments = [ast.unparse(n.targets[0]) if isinstance(n, ast.Assign) else None for n in fn.body]
+                b, a, beta, g = (assignments.index(name) for name in ("b", "a", "beta", "g"))
+                if a != b + 1 or g != beta + 1:
+                    raise ValueError("unsupported gate projection order")
+                wide = ast.parse("if not use_precomputed_states and seq_len >= 64:\n"
+                                 "    beta, g = self.prefill_gates(hidden_states)").body[0]
+                wide.orelse = fn.body[b:a + 1]
+                fallback = ast.parse("if use_precomputed_states or seq_len < 64:\n    pass").body[0]
+                fallback.body = fn.body[beta:g + 1]
+                fn.body[beta:g + 1] = [fallback]
+                fn.body[b:a + 1] = [wide]
             filename = root / f"layout_{cls.name}.py"
             filename.write_text(
                 "from __future__ import annotations\n" + ast.unparse(fn) + "\n"
@@ -89,6 +101,10 @@ def apply(root, stage):
         source = Path(__file__).parents[1] / "runtime/gdn_conv_norm.py"
         shutil.copyfile(source, root / source.name)
         binding["normalize_qk"] = True
+    if stage.get("project_gates"):
+        source = Path(__file__).parents[1] / "runtime/prefill_gates.py"
+        shutil.copyfile(source, root / source.name)
+        binding["project_gates"] = True
     if stage.get("tune_tiles"):
         binding["tune_tiles"] = True
     return [binding]

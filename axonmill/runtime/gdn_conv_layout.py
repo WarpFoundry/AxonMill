@@ -76,6 +76,7 @@ def convolve(x, weights, tune_tiles=False):
 def bind(model, root, stage):
     count = 0
     prepared = {}
+    gate_geometries = set()
     for layer in model.modules():
         cls = type(layer)
         if cls.__name__ not in stage["classes"]:
@@ -103,6 +104,11 @@ def bind(model, root, stage):
                 context = json.loads((root / "muxrt_model.json").read_text())["targets"]["cuda"]["context"]
                 prepared[geometry] = prepare_convolution(conv.weight, max_batch, context)
             layer.normalized_qkv_prefill = normalized_convolve
+        if stage.get("project_gates"):
+            from .prefill_gates import prepare
+            geometry = (conv.weight.device, tuple(layer.in_proj_a.weight.shape))
+            layer.prefill_gates = prepare(layer, warm=geometry not in gate_geometries)
+            gate_geometries.add(geometry)
         if stage.get("share_encoding"):
             from .gdn_prefill_precision import input_pair, project_output
             projections = (layer.in_proj_qkv, layer.in_proj_z, layer.out_proj)
@@ -124,4 +130,6 @@ def bind(model, root, stage):
     report = dict(operator="gdn-prefill-conv-layout", bound_layers=count)
     if prepared:
         report["prepared_conv_variants"] = sum(prepared.values())
+    if gate_geometries:
+        report["prepared_gate_variants"] = 3 * len(gate_geometries)
     return report

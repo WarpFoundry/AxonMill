@@ -193,8 +193,11 @@ class PrefixGraph:
         q, k, v = planes.unbind(0)
         beta = self.buffer("beta", (tokens, heads), torch.float32)
         g = self.buffer("decay", beta.shape, torch.float32)
-        beta.copy_(layer.in_proj_b(h).sigmoid().view(tokens, heads))
-        g.copy_((-layer.A_log.float().exp() * F.softplus(layer.in_proj_a(h).float() + layer.dt_bias)).view(tokens, heads))
+        if hasattr(layer, "prefill_gates"):
+            layer.prefill_gates(h, beta, g)
+        else:
+            beta.copy_(layer.in_proj_b(h).sigmoid().view(tokens, heads))
+            g.copy_((-layer.A_log.float().exp() * F.softplus(layer.in_proj_a(h).float() + layer.dt_bias)).view(tokens, heads))
         offsets = self.offsets
         if self.batch > 1:
             # Running a fixed-capacity recurrence over the synthetic suffix leaves

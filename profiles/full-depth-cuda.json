@@ -604,6 +604,12 @@
       "plugin": "gdn_conv_layout",
       "share_encoding": true,
       "normalize_qk": true
+    },
+    "fused-prefill-gate-layout": {
+      "plugin": "gdn_conv_layout",
+      "share_encoding": true,
+      "normalize_qk": true,
+      "project_gates": true
     }
   },
   "requirements": {
@@ -862,6 +868,12 @@
       "gate_dtype": "BF16"
     },
     "normalized-gdn-layout": {
+      "compute_major": [
+        12
+      ],
+      "gate_dtype": "BF16"
+    },
+    "fused-prefill-gate-layout": {
       "compute_major": [
         12
       ],
@@ -1656,6 +1668,22 @@
       "small-w4a8",
       "rms",
       "normalized-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "direct-native-medium",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "fused-prefix-norm",
+      "tiled-long-mlp"
+    ],
+    "fused-prefill-gate-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "fused-prefill-gate-layout",
       "decoder-direct-states",
       "fi-prefill",
       "direct-native-medium",
