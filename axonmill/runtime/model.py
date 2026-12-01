@@ -3,6 +3,7 @@
 import hashlib
 import importlib
 import importlib.util
+import inspect
 import json
 import sys
 import time
@@ -58,6 +59,11 @@ class Worker:
             )
             .eval()
             .to("cuda")
+        )
+        self.last_logits = (
+            {"logits_to_keep": 1}
+            if "logits_to_keep" in inspect.signature(self.model.forward).parameters
+            else {}
         )
         self.tokenizer = AutoTokenizer.from_pretrained(
             root / "checkpoint", local_files_only=True, trust_remote_code=self.remote
@@ -211,7 +217,7 @@ class Worker:
             attention_mask=state.mask,
             past_key_values=state.cache,
             use_cache=True,
-            logits_to_keep=1,
+            **self.last_logits,
         )
         state.cache = out.past_key_values
         state.ids = out.logits[:, -1].argmax(-1, keepdim=True)

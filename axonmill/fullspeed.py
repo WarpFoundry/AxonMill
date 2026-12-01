@@ -26,6 +26,13 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
     from evaluate import warm_rows, waves
 
     cfg = load(root / "evaluation.example.json")
+    if portable := settings.get("rendered_speed"):
+        paths, vocab = portable
+        for name in cfg["speed"]["datasets"]:
+            cfg["datasets"][name].update(
+                path=paths["mixed" if name == "mixed" else "longbench"],
+                vocab_sha256=vocab,
+            )
     work.mkdir(exist_ok=True, parents=True)
     receipt = work / "inputs.json"
     inputs = dict(
@@ -77,7 +84,7 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
                             settings["worker_python"],
                             Path(settings["cache"]),
                             checkout,
-                            1280,
+                            settings.get("outside_pool_mib", 1280),
                         )
                     )
                     stack.enter_context(monitor(checkout))

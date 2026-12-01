@@ -11,16 +11,27 @@ def read(path):
         return list(map(json.loads, data))
 
 
-def emit_panel(root, directory, offset=0, batches=None):
+def emit_panel(root, directory, offset=0, batches=None, rendered=None):
     batches = batches or [1]
     if not batches or min(batches) < 1 or max(batches) > 4 or offset < 0:
         raise ValueError("built-in panels support batch sizes one through four")
     directory.mkdir(parents=True, exist_ok=True)
-    quality = read(root / "datasets/quality-quick.jsonl.gz")
-    throughput = read(root / "datasets/throughput-v0.2.0/longbench.jsonl.gz")
+    quality = (
+        [] if rendered is not None else read(root / "datasets/quality-quick.jsonl.gz")
+    )
+    throughput = (
+        read(root / "datasets/throughput-v0.2.0/longbench.jsonl.gz")
+        if rendered is None
+        else list(
+            map(json.loads, (directory / "longbench.jsonl").read_text().splitlines())
+        )
+    )
     fingerprint = json.loads((root / "evaluation.example.json").read_text())[
         "datasets"
     ]["quality-quick"]["vocab_sha256"]
+
+    if rendered is not None:
+        fingerprint = rendered[1]
 
     def save(name, rows):
         path = directory / (name + ".jsonl")
@@ -51,7 +62,9 @@ def emit_panel(root, directory, offset=0, batches=None):
     def prompt(r, n=None):
         return {
             "id": r["uid"],
-            "input_ids": r["input_ids"][:n] if n else r["excerpt_ids"],
+            "input_ids": (r["screen_ids"] if "screen_ids" in r else r["input_ids"][:n])
+            if n
+            else r["excerpt_ids"],
         }
 
     panels = {}
@@ -59,7 +72,7 @@ def emit_panel(root, directory, offset=0, batches=None):
         [("search", dev, max(2, max(batches)), 2), ("confirm", confirm, 4, 3)]
     ):
         data = {
-            "quality": save(phase + "-quality", rows),
+            **({"quality": save(phase + "-quality", rows)} if rendered is None else {}),
             "warm": save("warm", [prompt(r) for r in warm]),
             "short": save(
                 phase + "-short", [prompt(r) for r in timed[i * 12 : i * 12 + count]]

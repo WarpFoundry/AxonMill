@@ -1,0 +1,242 @@
+{
+  "longbench_revision": "5e628be450b7e67fb7ae6e201bd6d8f7056f7672",
+  "longbench_sha256": "cb45b11a4133c6bc1d6a44b0f8e701335ff1e543195db1103472e575857f7f64",
+  "bank_revision": "cc2ef49c5d8c9bd66f13de00b90ec7f010df67b2",
+  "bank_sources": {
+    "upstream_files": [
+      {
+        "file": "mmlu.pq",
+        "url": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro/resolve/b189ec765aa7ed75c8acfea42df31fdae71f97be/data/test-00000-of-00001.parquet",
+        "source": "TIGER-Lab/MMLU-Pro",
+        "declared_license": "mit",
+        "sha256": "0e24a191921c2f453518a537a8b2117bd137e7714d4ef1565e9ba06c1ecb9ad8"
+      },
+      {
+        "file": "boolq-train.pq",
+        "url": "https://huggingface.co/datasets/google/boolq/resolve/35b264d03638db9f4ce671b711558bf7ff0f80d5/data/train-00000-of-00001.parquet",
+        "source": "google/boolq",
+        "declared_license": [
+          "cc-by-sa-3.0"
+        ],
+        "sha256": "4f028e992c0bd4df30b9f056f4946b64f5c23028034ff0ed5ea467d8538cc623"
+      },
+      {
+        "file": "boolq-validation.pq",
+        "url": "https://huggingface.co/datasets/google/boolq/resolve/35b264d03638db9f4ce671b711558bf7ff0f80d5/data/validation-00000-of-00001.parquet",
+        "source": "google/boolq",
+        "declared_license": [
+          "cc-by-sa-3.0"
+        ],
+        "sha256": "52355d11524b4b874a9b9dcc278feb10f672d52c4f4eff9872e695ede59820f8"
+      },
+      {
+        "file": "cmrc-train.pq",
+        "url": "https://huggingface.co/datasets/hfl/cmrc2018/resolve/137f2c45a24275fb68f6961c4d357f46288886aa/data/train-00000-of-00001.parquet",
+        "source": "hfl/cmrc2018",
+        "declared_license": [
+          "cc-by-sa-4.0"
+        ],
+        "sha256": "2b5ee0ce1caf754c8d164eeba467039d17a8e8b41ad7a791262869d7470826fb"
+      },
+      {
+        "file": "cmrc-validation.pq",
+        "url": "https://huggingface.co/datasets/hfl/cmrc2018/resolve/137f2c45a24275fb68f6961c4d357f46288886aa/data/validation-00000-of-00001.parquet",
+        "source": "hfl/cmrc2018",
+        "declared_license": [
+          "cc-by-sa-4.0"
+        ],
+        "sha256": "c3d3116e5845b8d3c44a863c1e2f973817c9f10a52e503b079ac49d4366f78b2"
+      },
+      {
+        "file": "mbpp-train.pq",
+        "url": "https://huggingface.co/datasets/google-research-datasets/mbpp/resolve/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/train-00000-of-00001.parquet",
+        "source": "google-research-datasets/mbpp",
+        "declared_license": [
+          "cc-by-4.0"
+        ],
+        "sha256": "09d125ca31edacb7800be8c67c45abff618faf0214ff551291817d06bdb914ae"
+      },
+      {
+        "file": "mbpp-validation.pq",
+        "url": "https://huggingface.co/datasets/google-research-datasets/mbpp/resolve/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/validation-00000-of-00001.parquet",
+        "source": "google-research-datasets/mbpp",
+        "declared_license": [
+          "cc-by-4.0"
+        ],
+        "sha256": "3f0ec060987432d99fe8fb409d31e6c67445b208a01741c5583517c80a10fe80"
+      },
+      {
+        "file": "mbpp-test.pq",
+        "url": "https://huggingface.co/datasets/google-research-datasets/mbpp/resolve/4bb6404fdc6cacfda99d4ac4205087b89d32030c/full/test-00000-of-00001.parquet",
+        "source": "google-research-datasets/mbpp",
+        "declared_license": [
+          "cc-by-4.0"
+        ],
+        "sha256": "566fd53060ffba5766dace1d1e2f4c38906781526de222b0dfbdbc325b696c77"
+      },
+      {
+        "file": "spider-train.pq",
+        "url": "https://huggingface.co/datasets/xlangai/spider/resolve/0c350918f3f29ec754f1181c65cdce76cd6c133c/spider/train-00000-of-00001.parquet",
+        "source": "xlangai/spider",
+        "declared_license": [
+          "cc-by-sa-4.0"
+        ],
+        "sha256": "cb4b681558f6f8f428e516fb94c5a1cb19c5a0a0c153c0618c8cc4a28115d4cb"
+      },
+      {
+        "file": "spider-validation.pq",
+        "url": "https://huggingface.co/datasets/xlangai/spider/resolve/0c350918f3f29ec754f1181c65cdce76cd6c133c/spider/validation-00000-of-00001.parquet",
+        "source": "xlangai/spider",
+        "declared_license": [
+          "cc-by-sa-4.0"
+        ],
+        "sha256": "c3e2a46303899a2d4afe3f6a3a62e59f8d589f241b3cbfb52356479b1f054888"
+      },
+      {
+        "file": "trans-test.pq",
+        "url": "https://huggingface.co/datasets/Helsinki-NLP/opus-100/resolve/805090dc28bf78897da9641cdf08b61287580df9/en-zh/test-00000-of-00001.parquet",
+        "source": "Helsinki-NLP/opus-100",
+        "declared_license": [
+          "unknown"
+        ],
+        "sha256": "571b811b20859d801561f62a21cc0e8a2fb034dd54bc960bb4b879dc6345fd19"
+      },
+      {
+        "file": "trans-validation.pq",
+        "url": "https://huggingface.co/datasets/Helsinki-NLP/opus-100/resolve/805090dc28bf78897da9641cdf08b61287580df9/en-zh/validation-00000-of-00001.parquet",
+        "source": "Helsinki-NLP/opus-100",
+        "declared_license": [
+          "unknown"
+        ],
+        "sha256": "ce0428a37c741a3c55ae707ca7b12fc0410b015212ad604f9b305f810188434c"
+      },
+      {
+        "file": "long.zip",
+        "url": "https://huggingface.co/datasets/THUDM/LongBench/resolve/5e628be450b7e67fb7ae6e201bd6d8f7056f7672/data.zip",
+        "source": "THUDM/LongBench",
+        "declared_license": null,
+        "sha256": "cb45b11a4133c6bc1d6a44b0f8e701335ff1e543195db1103472e575857f7f64"
+      },
+      {
+        "file": "gsm-train.jsonl",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/train.jsonl",
+        "source": "openai/grade-school-math",
+        "declared_license": "MIT",
+        "sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465"
+      },
+      {
+        "file": "gsm-test.jsonl",
+        "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl",
+        "source": "openai/grade-school-math",
+        "declared_license": "MIT",
+        "sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+      },
+      {
+        "file": "cross-train.zip",
+        "url": "https://raw.githubusercontent.com/thu-coai/CrossWOZ/df82c9fdff91b9b130f2d6b89110d3870ba6260e/data/crosswoz/train.json.zip",
+        "source": "thu-coai/CrossWOZ",
+        "sha256": "b81f6a0845011bb4593d21dd58e2d76af4dd5d52e300ecc68cb8dee17ccc3cf8"
+      },
+      {
+        "file": "cross-val.zip",
+        "url": "https://raw.githubusercontent.com/thu-coai/CrossWOZ/df82c9fdff91b9b130f2d6b89110d3870ba6260e/data/crosswoz/val.json.zip",
+        "source": "thu-coai/CrossWOZ",
+        "sha256": "b2b717990f6f0a1c98daaf5dc465e61d42f7de69c0d31e88e674275b1f34c94c"
+      },
+      {
+        "file": "cross-test.zip",
+        "url": "https://raw.githubusercontent.com/thu-coai/CrossWOZ/df82c9fdff91b9b130f2d6b89110d3870ba6260e/data/crosswoz/test.json.zip",
+        "source": "thu-coai/CrossWOZ",
+        "sha256": "e57703894995211bba8638f130dc7df81e8992b71f3c05c10022ad23d6ca5310"
+      },
+      {
+        "file": "tm-movies.json",
+        "url": "https://raw.githubusercontent.com/google-research-datasets/Taskmaster/d92cb6af3005f1dc09c39e75e7daf4a04905e00b/TM-2-2020/data/movies.json",
+        "source": "google-research-datasets/Taskmaster",
+        "sha256": "6f67c9a1f04abc111186e5bcfbe3050be01d0737fd6422901402715bc1f3dd0d"
+      },
+      {
+        "file": "tm-hotels.json",
+        "url": "https://raw.githubusercontent.com/google-research-datasets/Taskmaster/d92cb6af3005f1dc09c39e75e7daf4a04905e00b/TM-2-2020/data/hotels.json",
+        "source": "google-research-datasets/Taskmaster",
+        "sha256": "975b0242f1e37ea1ab94ccedd7e0d6ee5831599d5df1f16143e71110d6c6006a"
+      },
+      {
+        "file": "sqlschema.json",
+        "url": "https://raw.githubusercontent.com/taoyds/spider/b7b5b8c890cd30e35427348bb9eb8c6d1350ca7c/evaluation_examples/examples/tables.json",
+        "source": "taoyds/spider",
+        "sha256": "61bb20aa401f03164e2d7f3b16509b7b5f79cc9c943ca7bd159046df1159e2ed"
+      },
+      {
+        "file": "qms-train.jsonl",
+        "url": "https://raw.githubusercontent.com/Yale-LILY/QMSum/83d7768c1f2b4dfeb091385d3dc7e239b8e5bb7e/data/ALL/jsonl/train.jsonl",
+        "source": "Yale-LILY/QMSum",
+        "sha256": "55964a968e4b4c1c9da2434678f213f3b70c0c3d3cf609f5cd4ecd44cc8d2427"
+      },
+      {
+        "file": "qms-val.jsonl",
+        "url": "https://raw.githubusercontent.com/Yale-LILY/QMSum/83d7768c1f2b4dfeb091385d3dc7e239b8e5bb7e/data/ALL/jsonl/val.jsonl",
+        "source": "Yale-LILY/QMSum",
+        "sha256": "fc7444e241bdbe6997c01720d07f1a58b7357284acb73f909766e5a4700db49f"
+      },
+      {
+        "file": "qms-test.jsonl",
+        "url": "https://raw.githubusercontent.com/Yale-LILY/QMSum/83d7768c1f2b4dfeb091385d3dc7e239b8e5bb7e/data/ALL/jsonl/test.jsonl",
+        "source": "Yale-LILY/QMSum",
+        "sha256": "6bcd428211260ad2efae3af76cbaf6a7f5ae4bb5e1e59c45a4b8e89539cb9208"
+      },
+      {
+        "file": "databricks-dolly-15k.jsonl",
+        "url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a/databricks-dolly-15k.jsonl",
+        "source": "databricks/databricks-dolly-15k",
+        "declared_license": "cc-by-sa-3.0",
+        "sha256": "2df9083338b4abd6bceb5635764dab5d833b393b55759dffb0959b6fcbf794ec"
+      },
+      {
+        "file": "sgd.zip",
+        "url": "https://codeload.github.com/google-research-datasets/dstc8-schema-guided-dialogue/zip/e852981ae34990f4358979625854259302feaa78",
+        "sha256": "19da4aa3159d113a073ae1bce75ae46c290323d73e512df7d58c8e616dc776b9",
+        "source": "google-research-datasets/dstc8-schema-guided-dialogue",
+        "declared_license": "CC-BY-SA-4.0 (upstream LICENSE.txt)"
+      },
+      {
+        "file": "oh.pq",
+        "source": "SWE-Gym/OpenHands-Sampled-Trajectories",
+        "url": "https://huggingface.co/datasets/SWE-Gym/OpenHands-Sampled-Trajectories/resolve/baf3a4e4bff514d48ddc08a93a2ade5c126212c7/data/train.raw-00000-of-00003.parquet",
+        "sha256": "29d038b0c34eb0e50a19730f3cf3daa5a156c2d7e9c871c01b568acbab6aae07",
+        "declared_license": null
+      },
+      {
+        "file": "oh-1.pq",
+        "source": "SWE-Gym/OpenHands-Sampled-Trajectories",
+        "url": "https://huggingface.co/datasets/SWE-Gym/OpenHands-Sampled-Trajectories/resolve/baf3a4e4bff514d48ddc08a93a2ade5c126212c7/data/train.raw-00001-of-00003.parquet",
+        "sha256": "64a5d435b777a47e2544de1cc3bf61e5452bab1237fc43e70220e13f2f901516",
+        "declared_license": null
+      },
+      {
+        "file": "oh-2.pq",
+        "source": "SWE-Gym/OpenHands-Sampled-Trajectories",
+        "url": "https://huggingface.co/datasets/SWE-Gym/OpenHands-Sampled-Trajectories/resolve/baf3a4e4bff514d48ddc08a93a2ade5c126212c7/data/train.raw-00002-of-00003.parquet",
+        "sha256": "1e388384f0dbf65421b53ef37d4f92c10e1e458f597bf61326fa047b8e21b597",
+        "declared_license": null
+      },
+      {
+        "file": "LogiQA-zh.data",
+        "source": "LogiQA-zh",
+        "url": "https://raw.githubusercontent.com/lgw863/LogiQA-dataset/ff6c4cbca47627b3ac2da94a29fa28204a167b41/zh_test.txt",
+        "sha256": "74883e3f634cc5d5fd24a7218e6094e80d376f296419ba8be7287a1142311d9d"
+      },
+      {
+        "file": "HumanEval+.data",
+        "source": "HumanEval+",
+        "url": "https://huggingface.co/datasets/evalplus/humanevalplus/resolve/d32357cf319e50e9c8d8dab5ea876c72b0fd321b/test.jsonl",
+        "sha256": "908377f1daf28dcb36846db73a5662b2e05a9907407c2696c89ad9d3b0b04492"
+      }
+    ],
+    "local_sources": {
+      "PC-events": "locally authored synthetic event examples",
+      "PC-workflow": "deterministic tool simulation; 9 scenario families × 12 variants"
+    },
+    "attribution": "Original dataset, source revision, source file and item identifiers are retained. The corresponding original licenses apply to the source content. declared_license is upstream metadata when available."
+  }
+}
