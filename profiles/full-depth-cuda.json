@@ -376,6 +376,9 @@
         "model.language_model.layers.23.mlp"
       ],
       "source_manifest_sha256": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    "last-query-prefill": {
+      "plugin": "last_query"
     }
   },
   "requirements": {
@@ -607,6 +610,10 @@
       "compute_major": [
         12
       ]
+    },
+    "last-query-prefill": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
     }
   },
   "strategies": {
@@ -1048,6 +1055,21 @@
       "grouped-w4a8-decode",
       "reserved-kv",
       "live-stack-graph"
+    ],
+    "last-query-live-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph",
+      "last-query-prefill"
     ]
   }
 }
