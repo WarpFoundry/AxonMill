@@ -206,6 +206,11 @@
       "decode": "bf16-cache",
       "fuse_gate_up": true,
       "fuse_swiglu_encode": true
+    },
+    "short-prefill-graph": {
+      "plugin": "gdn_graph",
+      "decoder_layer": true,
+      "prefill_width": 384
     }
   },
   "requirements": {
@@ -322,6 +327,10 @@
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16",
       "minimum_cc": 89
+    },
+    "short-prefill-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
     }
   },
   "strategies": {
@@ -458,6 +467,25 @@
       "mlp-graph-batches",
       "block-graph",
       "fi-prefill"
+    ],
+    "graph-prefill-w4-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill",
+      "short-prefill-graph"
+    ],
+    "graph-prefill-decoder-w4": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph"
     ]
   }
 }

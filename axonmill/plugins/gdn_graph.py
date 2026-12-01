@@ -24,6 +24,11 @@ def apply(root, stage):
     module = "gdn_block_graph" if stage.get("whole_block") else "gdn_graph"
     if stage.get("prefill_backend") == "flashinfer":
         module = "gdn_prefill"
+    prefill_width = stage.get("prefill_width")
+    if prefill_width is not None:
+        if not stage.get("decoder_layer") or prefill_width < 128 or prefill_width % 64:
+            raise ValueError("prefill capture requires a decoder layer and a 64-token-aligned width")
+        module = "gdn_prefill_graph"
     decoder_classes = []
     if stage.get("decoder_layer"):
         contracts = {
@@ -49,4 +54,6 @@ def apply(root, stage):
     binding = dict(module=module, classes=classes, batches=stage.get("batches", []))
     if decoder_classes:
         binding["decoder_classes"] = decoder_classes
+    if prefill_width is not None:
+        binding["prefill_width"] = prefill_width
     return [binding]

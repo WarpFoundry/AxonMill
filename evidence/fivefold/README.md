@@ -2,6 +2,25 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Initial short-prefill graph experiment
+
+The first graph variant passed the fixed-bank means but had a fidelity regression on shorter agent prefixes. With every other part of the candidate held fixed, capturing its 16-output BF16 decay and mixing projections at 384 rows changed logits on requests with 192 and 193 real tokens. Forward KL for the first token reached 6.258 and cached KL reached 6.405. Repeating the first request after unrelated requests reproduced its exact logits. At 191 and 385 tokens the fallback matched. This timing result describes that specific build. [Same-package, graph-on/off comparison](results/graph-original-boundaries.json)
+
+The `graph-prefill-w4-decode` recipe pairs FP8 prefill with groupwise W4A8 decode. It combines the two feed-forward input projections, fuses SiLU, multiplication and FP8 conversion before the down projection, and reuses an encoded input for the DeltaNet QKV and gate-output projections. For a fresh, unmasked batch-one prompt of 192–384 tokens, two CUDA graphs per linear-attention decoder layer cover projections, normalization and residuals. Convolution and recurrence receive only the true prompt length. Other shapes use the corresponding unbucketed implementation. This preserves all 24 layers.
+
+| Standard RSI case | BF16 prefill tok/s | Candidate prefill tok/s | BF16 decode tok/s | Candidate decode tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| Short, batch 1 | 14,259 | 30,401 | 78 | 236 |
+| Short, batch 4 | 21,063 | 49,535 | 286 | 852 |
+| Long, batch 1 | 23,482 | 52,465 | 77 | 236 |
+| Long, batch 4 | 22,260 | 55,188 | 292 | 891 |
+
+The geometric means were **2.296× prefill and 3.032× decode**, with a 2.132× minimum across all tested shapes and phases. The independent paired replay measured **2.272× and 2.855×**. These are warm engine timings. The graph build incurs a first-use cost. The package remains an experimental candidate under the 5× policy. [Standard per-shape timings](results/graph-prefill-official.json) · [Held-out paired waves](results/prefill-graph-confirm.json)
+
+Independent all-position grouped KL averaged **0.04709 flat and 0.39444 agent** across 512 records and 498,433 positions. P95 was 0.75627 and the maximum was 1.49248. Scoring took 102.9 s for both models together. Independent full-vocabulary cached replay at batch one measured **0.16734 / 0.14146** (32 records per bank) and at batch four **0.18662 / 0.10813** (16 per bank). This separates the grouped full-sequence test from quality on the actual cache and short-row kernels. [512 records](results/graph-prefill-independent-quality.json) · [Cached batch one](results/prefill-graph-confirm.json) · [Cached batch four](results/prefill-graph-batch4.json)
+
+When porting the recipe, remeasure input lengths, batch mix, graph memory grants and the crossover between FP8 GEMM and integer GEMV. The captured region is gated by verified decoder and normalization contracts, an available packed FP8 MLP and a compatible DeltaNet layout. A model with a different contract needs its own adapter and state-equivalence check. The phase policy and paired measurement procedure can be reused directly.
+
 ## Full-depth four-bit decode
 
 The `w4a8-layout` package retains 24 layers. It uses groupwise signed four-bit weights (64 weights per scale), eight-bit per-row activations and native DP4A for one and four input rows, including the vocabulary head. Long matrix multiplications use FP8. The 96-sample standard screen measured **1.929× prefill and 3.019× decode**. The independent cached replay measured 1.903× and 2.895×. Cached KL at batch one was **0.16700 flat / 0.13533 agent** (32 records per bank, 491 positions). On 16 different-prefix lanes per bank at batch four, the means were **0.21201 / 0.09714**. [Standard results and per-shape token rates](results/w4-official.json) · [Independent paired waves and batch-one KL](results/w4-confirm.json) · [Batch-four replay](results/w4-batch4-kl.json)
@@ -82,11 +101,11 @@ Use the environment and frozen RSI panels from the [catalog workflow](../../docs
 ```sh
 "$WORKER_PYTHON" -m axonmill run "$CHECKPOINT" --prepared "$SOURCE" \
   --hub Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17 \
-  --catalog profiles/full-depth-cuda.json --only w4a8-layout \
+  --catalog profiles/full-depth-cuda.json --only graph-prefill-w4-decode \
   --settings profiles/cuda-text-5x.json --runs "$RUNS"
 
 "$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$PANEL_ROOT" \
-  profiles/full-depth-cuda.json w4a8-layout "$FRESH_OUTPUT" \
+  profiles/full-depth-cuda.json graph-prefill-w4-decode "$FRESH_OUTPUT" \
   --stage confirm --samples-per-bank 32
 ```
 

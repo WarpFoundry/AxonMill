@@ -14,11 +14,53 @@ from axonmill.package import package_hashes
 from axonmill.source import digest, link
 
 
+def graph_boundaries(sock, panel_root, width):
+    # Exercise both ends of the captured interval and revisit the first request
+    # after running unrelated inputs with shorter and longer physical shapes.
+    lengths = [width // 2, width, width // 2 - 1, width - 1, width + 1, width // 2 + 1]
+    outcomes = {}
+    for bank in ("flat", "agent"):
+        file = panel_root / "fidelity-panels" / f"confirm-{bank}.jsonl"
+        rows = [r for r in map(json.loads, file.read_text().splitlines())
+                if len(r["input_ids"]) >= width + 10]
+        if len(rows) < len(lengths):
+            raise ValueError(f"insufficient {bank} prefixes for the graph boundary test")
+        cases = list(zip(rows[:len(lengths)], lengths, strict=True))
+        scores = []
+        for record, length in [*cases, cases[0]]:
+            row = dict(record, target_token_span=[length + 1, length + 9])
+            for role in ("base", "candidate"):
+                reply = exchange(sock, dict(
+                    id=uuid.uuid4().hex, model=role, task="rsi-score",
+                    input=dict(role=role, rows=[row], steps=8, include_prefill=True),
+                ))["ok"]
+            scores.append(dict(id=row["id"], length=length,
+                               prefill_kl=reply["kl"][0][0], cached_kl=reply["kl"][0][1:],
+                               logits_sha256=reply["logits_sha256"]))
+        if scores[0]["logits_sha256"] != scores[-1]["logits_sha256"]:
+            raise ValueError("replaying an independent request changed the candidate logits")
+        unique = scores[:-1]
+        outcomes[bank] = dict(
+            panel_sha256=digest(file),
+            requests=len(unique),
+            mean_prefill_kl=mean(r["prefill_kl"] for r in unique),
+            max_prefill_kl=max(r["prefill_kl"] for r in unique),
+            mean_cached_kl=mean(mean(r["cached_kl"]) for r in unique),
+            max_cached_kl=max(max(r["cached_kl"]) for r in unique),
+            repeat_logits_match=True,
+            cases=scores,
+        )
+    return outcomes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("base", "candidate", "panel_root", "output"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--isolate-graph-width", type=int)
     args = parser.parse_args()
+    if args.isolate_graph_width and args.base.resolve() != args.candidate.resolve():
+        parser.error("graph isolation requires the same package for both roles")
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
     packages = []
@@ -31,6 +73,17 @@ def main():
         shutil.copyfile(
             Path(__file__).with_name("batch_worker.py"), pkg / "batch_worker.py"
         )
+        if name == "base" and args.isolate_graph_width:
+            recipe = pkg / "recipe.json"
+            data = json.loads(recipe.read_text())
+            expected = ("gdn_prefill_graph", args.isolate_graph_width)
+            removed = [b for b in data["bindings"] if (b["module"], b.get("prefill_width")) == expected]
+            if len(removed) != 1:
+                raise ValueError("expected one matching prefill graph binding")
+            data["bindings"].remove(removed[0])
+            recipe.unlink()
+            recipe.write_text(json.dumps(data))
+            identity["disabled_base_binding"] = removed[0]
         manifest = pkg / "muxrt_model.json"
         spec = json.loads(manifest.read_text())
         spec.update(model=name, entrypoint="batch_worker:build")
@@ -52,6 +105,12 @@ def main():
             worker_env={"AXON_BATCH_TRANSFER": transfer},
         ) as sock,
     ):
+        if args.isolate_graph_width:
+            cases = graph_boundaries(sock, args.panel_root, args.isolate_graph_width)
+            (root / "graph-boundaries.json").write_text(
+                json.dumps(dict(identity=identity, cases=cases), indent=2) + "\n"
+            )
+            return
         for bank in ("flat", "agent"):
             file = args.panel_root / "fidelity-panels" / f"confirm-{bank}.jsonl"
             identity[bank] = digest(file)

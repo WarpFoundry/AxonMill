@@ -1,5 +1,6 @@
 """Compare mixed-length, left-padded cached decode against full teacher logits."""
 
+import hashlib
 import os
 from types import SimpleNamespace
 from pathlib import Path
@@ -14,7 +15,7 @@ class BatchWorker(Worker):
     def open(self, task, data):
         if task != "rsi-score":
             return super().open(task, data)
-        if len(data["rows"]) != 4 or not 1 <= data["steps"] <= 8:
+        if len(data["rows"]) not in (1, 4) or not 1 <= data["steps"] <= 8:
             raise ValueError("invalid batch replay request")
         for row in data["rows"]:
             start, end = row["target_token_span"]
@@ -42,13 +43,14 @@ class BatchWorker(Worker):
         )
         mask = gen.mask
         cache = out.past_key_values
-        logits = []
+        logits = [out.logits[:, -1].float()] if data.get("include_prefill") else []
         for i in range(steps):
             token = torch.tensor(
                 [[r["input_ids"][s - 1 + i]] for r, s in zip(rows, starts)],
                 device=gen.ids.device,
             )
-            mask = torch.cat((mask, torch.ones_like(mask[:, :1])), dim=1)
+            if mask is not None:
+                mask = torch.cat((mask, torch.ones_like(mask[:, :1])), dim=1)
             out = self.model(
                 input_ids=token,
                 attention_mask=mask,
@@ -70,7 +72,10 @@ class BatchWorker(Worker):
         kl = (p.exp() * (p - actual.double().log_softmax(-1))).sum(-1)
         if not torch.isfinite(kl).all():
             raise ValueError("non-finite batch KL")
-        return dict(kl=kl.tolist())
+        result = dict(kl=kl.tolist())
+        if data.get("include_prefill"):
+            result["logits_sha256"] = hashlib.sha256(actual.cpu().numpy().tobytes()).hexdigest()
+        return result
 
 
 def build(context):

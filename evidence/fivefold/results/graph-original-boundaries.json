@@ -1,0 +1,313 @@
+{
+  "identity": {
+    "base": {
+      "muxrt_model.json": "22c3a8ce8ca6beab191d44e0acfd2a7d0b3cc8ed47fa1b7d6fa322dfefdddeeb",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "b56e04e55c206626361ed1ee8f4af211200cb5aff151bacf5e977d797292bdd4",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "6ae89d9140ab839688f782036bf1ca40b3cb372d6a77d38b74d0f02fb249e93c",
+      "graphs.py": "7a2803c93dacbd3488f7d0494e902a8511ec62918b40586cb7578bf3291cc537",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "15e307477e281206e1298c58ce4c82bf794cd026e3dfa4856cc6e17c056eb085",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "f4ed96f0d049f5ac18344cef1adb000acbc947f8dcf33b907ae466c853685ea7",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    "disabled_base_binding": {
+      "module": "gdn_prefill_graph",
+      "classes": [
+        "Qwen3_5GatedDeltaNet"
+      ],
+      "batches": [],
+      "decoder_classes": [
+        "Qwen3_5DecoderLayer"
+      ],
+      "prefill_width": 384
+    },
+    "candidate": {
+      "muxrt_model.json": "22c3a8ce8ca6beab191d44e0acfd2a7d0b3cc8ed47fa1b7d6fa322dfefdddeeb",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "b56e04e55c206626361ed1ee8f4af211200cb5aff151bacf5e977d797292bdd4",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "6ae89d9140ab839688f782036bf1ca40b3cb372d6a77d38b74d0f02fb249e93c",
+      "graphs.py": "7a2803c93dacbd3488f7d0494e902a8511ec62918b40586cb7578bf3291cc537",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "15e307477e281206e1298c58ce4c82bf794cd026e3dfa4856cc6e17c056eb085",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "f4ed96f0d049f5ac18344cef1adb000acbc947f8dcf33b907ae466c853685ea7",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    }
+  },
+  "cases": {
+    "flat": {
+      "panel_sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff",
+      "cases": [
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.01620321408230377,
+          "cached_kl": [
+            0.03348828084526763,
+            0.026874946416935438,
+            0.0090175954644354,
+            0.03225365112649924,
+            0.023007987650557254,
+            0.024893596044511825,
+            0.02153749136920525,
+            0.010003591640020959
+          ],
+          "logits_sha256": "7786b4d913d1e3c2b8cfe5a49185102fe331daec83b170999f383c2f1e92267a"
+        },
+        {
+          "id": "CrossWOZ/9956",
+          "length": 384,
+          "prefill_kl": 0.0030107112928855367,
+          "cached_kl": [
+            0.002716987523503477,
+            0.03208625457848913,
+            0.007892853505768304,
+            0.008707678097766996,
+            0.0017180989893868536,
+            0.0016815785460745829,
+            0.0004062983473052585,
+            0.006406486652717259
+          ],
+          "logits_sha256": "c773901272c378e6363eb798ca1d9942fa06785f9f02a10dfe685cdbb9688b06"
+        },
+        {
+          "id": "Dolly15k/8850",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "abc8707be2aa00be9a3c678732be6be58a42ec14ec357c18a7b70c383d4c9afa"
+        },
+        {
+          "id": "HumanEval+/HumanEval/129",
+          "length": 383,
+          "prefill_kl": 0.001462543882199566,
+          "cached_kl": [
+            0.001072926846132142,
+            3.738411727921636e-05,
+            0.06871150393310037,
+            0.0008378163440331887,
+            0.008867147337747369,
+            0.0026750679164612365,
+            0.01228781619441826,
+            0.0014964508111610585
+          ],
+          "logits_sha256": "ee18106274b243233e59b313dada86280b6277eb78870e5ddfd700a1964911db"
+        },
+        {
+          "id": "LogiQA-zh/159",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "d8122afeb595357b028aa5deafdc1a73b06599c8af06d02d2651294afde14030"
+        },
+        {
+          "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+          "length": 193,
+          "prefill_kl": 0.011488766757731793,
+          "cached_kl": [
+            0.0004234693547203807,
+            0.028354240325983694,
+            0.043616595289911506,
+            0.024019370653140866,
+            0.03265342204924077,
+            0.009038273920985277,
+            0.06674274352948979,
+            0.03491598339872733
+          ],
+          "logits_sha256": "a69154c02928d3b1bf46b16152771b16db3454b28a663f8c9323397dffe03335"
+        },
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "length": 192,
+          "prefill_kl": 0.01620321408230377,
+          "cached_kl": [
+            0.03348828084526763,
+            0.026874946416935438,
+            0.0090175954644354,
+            0.03225365112649924,
+            0.023007987650557254,
+            0.024893596044511825,
+            0.02153749136920525,
+            0.010003591640020959
+          ],
+          "logits_sha256": "7786b4d913d1e3c2b8cfe5a49185102fe331daec83b170999f383c2f1e92267a"
+        }
+      ]
+    },
+    "agent": {
+      "panel_sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+      "cases": [
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 1.0903037083923244,
+          "cached_kl": [
+            5.457708068528762,
+            0.0402215400435858,
+            0.06690053994443329,
+            0.002629224109898777,
+            0.05842267612041286,
+            5.520776136140827,
+            3.169962486743293,
+            6.404825583911913
+          ],
+          "logits_sha256": "3bc86f4e30c05a7fc795bddae2010ed0ca2ae2965ab4291c72bee6e2486c082d"
+        },
+        {
+          "id": "PC-workflow/batch/3@4/full",
+          "length": 384,
+          "prefill_kl": 1.594350844352906e-07,
+          "cached_kl": [
+            4.723921489555464e-07,
+            7.566900710785021e-07,
+            6.336708531539407e-06,
+            1.5929044981243432e-06,
+            4.12396144306715e-08,
+            9.107740473309861e-08,
+            5.662132839777697e-07,
+            1.4659056623857548e-05
+          ],
+          "logits_sha256": "ff17e190791c3eded5b902f2400267e54321fe4c0e350a44071b4c6ea67063ea"
+        },
+        {
+          "id": "SGD/train/53_00114@25/compact",
+          "length": 191,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "f627a4ed2f736f1b8f271583f014c731c8e5eaf7dfd99b91382ecbedb20644d0"
+        },
+        {
+          "id": "SGD/test/22_00001@47/full",
+          "length": 383,
+          "prefill_kl": 0.01724386911740048,
+          "cached_kl": [
+            0.02151649182433529,
+            0.0005504836254884945,
+            0.005676926938725969,
+            0.0008090991767534356,
+            7.305572174981119e-07,
+            1.1124316327538691e-05,
+            0.0005326640634851693,
+            0.0036596602996481183
+          ],
+          "logits_sha256": "d0fc4f1d3f4957320d262cbabd318b03f029de98c710676209f913cba4170417"
+        },
+        {
+          "id": "SGD/train/91_00029@5/full",
+          "length": 385,
+          "prefill_kl": 0.0,
+          "cached_kl": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "logits_sha256": "937bc78239486ef8fd64b1bcb8da6c954f44a7e947572deca439d0a3bec44ad3"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "length": 193,
+          "prefill_kl": 6.258237096038528,
+          "cached_kl": [
+            6.262875485531294,
+            0.17576643404791217,
+            3.548609261741506,
+            0.006934373456588903,
+            3.7822154152516085,
+            2.419096305551583,
+            3.0028696883946706,
+            0.000681616693507719
+          ],
+          "logits_sha256": "9db6b97ca12fb91b5f7625b4d9f146361f323b55e5b05ab1f6578481ae89a42e"
+        },
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "length": 192,
+          "prefill_kl": 1.0903037083923244,
+          "cached_kl": [
+            5.457708068528762,
+            0.0402215400435858,
+            0.06690053994443329,
+            0.002629224109898777,
+            0.05842267612041286,
+            5.520776136140827,
+            3.169962486743293,
+            6.404825583911913
+          ],
+          "logits_sha256": "3bc86f4e30c05a7fc795bddae2010ed0ca2ae2965ab4291c72bee6e2486c082d"
+        }
+      ]
+    }
+  }
+}
