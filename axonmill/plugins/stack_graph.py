@@ -8,11 +8,22 @@ from textwrap import indent
 
 
 def apply(root, stage):
-    if stage.get("compact") and not stage.get("fuse_norms"):
+    if (stage.get("compact") or stage.get("fused_rope")) and not stage.get("fuse_norms"):
         raise ValueError("compact decode requires fused normalization")
     architecture = root / "architecture.py"
     source = architecture.read_text()
-    matches = [n for n in ast.parse(source).body if isinstance(n, ast.ClassDef)
+    definitions = ast.parse(source).body
+    if stage.get("fused_rope"):
+        contracts = {hashlib.sha256(ast.dump(n).encode()).hexdigest() for n in definitions
+                     if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+        required = {
+            "b63a4b75f268261de9d58044ac01d4dd3ea394aae5f6e7248ea6eb2c7c27e084",  # rotate_half
+            "03feb35dd8ce873805a7fe6d7a0694d55b8f73cea621a99f2ef4891327ee62f7",  # rotary application
+            "9dce219ef69ed12275288eb6b69d836e72ee73c883944c3afb2a8b33d4670390",  # Q/G/K/V layout
+        }
+        if not required <= contracts:
+            raise ValueError("unverified rotary or attention projection semantics")
+    matches = [n for n in definitions if isinstance(n, ast.ClassDef)
                and hashlib.sha256(ast.dump(n).encode()).hexdigest() ==
                "c7adcc984fc512e2aa9f1dd9993626f11417577ac03d8d996278619eaec65c8f"]
     if len(matches) != 1:
@@ -35,4 +46,4 @@ def apply(root, stage):
     shutil.copyfile(Path(__file__).parents[1] / "runtime/stack_graph.py", root / "stack_graph.py")
     return [dict(module="stack_graph", decoder=cls.name, batches=stage["batches"],
                  fuse_norms=stage.get("fuse_norms", False), live_tiles=stage.get("live_tiles", False),
-                 **({"compact": True} if stage.get("compact") else {}))]
+                 **{key: True for key in ("compact", "fused_rope") if stage.get(key)})]

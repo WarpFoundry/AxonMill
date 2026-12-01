@@ -42,3 +42,47 @@ class StackAttentionTest(unittest.TestCase):
                 torch.testing.assert_close(result, ref, atol=2e-5, rtol=torch.finfo(result.dtype).eps)
                 if mode:
                     self.assertEqual(torch.count_nonzero(result[3]).item(), 0)
+
+    def test_fused_rotary_and_cache_use_the_model_rounding_boundaries(self):
+        import torch
+        from axonmill.runtime.norm import _rms
+        from axonmill.runtime.stack_graph import _prepare_qkv
+
+        if not torch.cuda.is_available():
+            self.skipTest("requires CUDA")
+        rng = torch.Generator(device="cuda").manual_seed(35)
+        heads, kv, dim, capacity = 8, 2, 256, 17
+
+        def sample(*shape):
+            return torch.randn(shape, dtype=torch.bfloat16, device="cuda", generator=rng)
+
+        for batch in (1, 4):
+            packed = sample(batch, (2 * heads + 2 * kv) * dim)
+            raw, keys, values = packed.split((2 * heads * dim, kv * dim, kv * dim), -1)
+            query = raw.view(batch, heads, 2 * dim)[..., :dim]
+            keys = keys.view(batch, kv, dim)
+            values = values.view_as(keys)
+            gains = [sample(dim).float() for _ in range(2)]
+            for rotary in (64, 256):
+                cos, sin = (sample(batch, 1, rotary) for _ in range(2))
+                before = []
+                for tensor, gain in zip((query, keys), gains):
+                    norm = torch.empty_like(tensor.contiguous())
+                    _rms[(tensor.numel() // dim,)](tensor.contiguous(), gain, norm, dim, 1e-6,
+                                                    dim, enable_fp_fusion=False)
+                    prefix, rest = norm.split([rotary, dim - rotary], -1)
+                    left, right = prefix.chunk(2, -1)
+                    rotated = prefix * cos + torch.cat((-right, left), -1) * sin
+                    before.append(torch.cat((rotated, rest), -1))
+                banks = [sample(batch, kv, capacity, dim) for _ in range(2)]
+                expected = [bank.clone() for bank in banks]
+                slots = torch.tensor([bank.data_ptr() for bank in banks], device="cuda")
+                result = torch.empty_like(before[0])
+                for length in (1, 9, capacity):
+                    _prepare_qkv[(heads + kv, batch)](
+                        packed, *gains, cos, sin, result, slots, torch.tensor([length], device="cuda"),
+                        heads, kv, dim, rotary, capacity, 1e-6, 1e-6, dim, enable_fp_fusion=False)
+                    expected[0][:, :, length - 1].copy_(before[1])
+                    expected[1][:, :, length - 1].copy_(values)
+                    for actual, reference in zip((result, *banks), (before[0], *expected)):
+                        self.assertTrue(torch.equal(actual, reference))

@@ -22,6 +22,42 @@ def _append(K, V, Slots, Length, H: tl.constexpr, D: tl.constexpr, Cap: tl.const
 
 
 @triton.jit
+def _prepare_qkv(Packed, QGain, KGain, Cos, Sin, Q, Slots, Length,
+                 H: tl.constexpr, KV: tl.constexpr, D: tl.constexpr, Rotary: tl.constexpr,
+                 Cap: tl.constexpr, QEps: tl.constexpr, KEps: tl.constexpr, BD: tl.constexpr):
+    head, batch = tl.program_id(0), tl.program_id(1)
+    col = tl.arange(0, BD)
+    base = Packed + batch * (2 * H + 2 * KV) * D
+    valid = col < D
+    if head < H:
+        x = tl.load(base + head * (2 * D) + col, valid, 0).to(tl.float32)
+        gain = tl.load(QGain + col, valid, 0)
+        inv = tl.rsqrt(tl.sum(x * x, 0) / D + QEps)
+    else:
+        x = tl.load(base + (H + head) * D + col, valid, 0).to(tl.float32)
+        gain = tl.load(KGain + col, valid, 0)
+        inv = tl.rsqrt(tl.sum(x * x, 0) / D + KEps)
+    norm = (x * inv * gain).to(tl.bfloat16).to(tl.float32)
+    partner = tl.gather(norm, (col + Rotary // 2) % Rotary, 0)
+    rotated = tl.where(col < Rotary // 2, -partner, partner)
+    cos = tl.load(Cos + batch * Rotary + col, col < Rotary, 0).to(tl.float32)
+    sin = tl.load(Sin + batch * Rotary + col, col < Rotary, 0).to(tl.float32)
+    # Match both BF16 multiplies in the model before their BF16 sum.
+    first = (norm * cos).to(tl.bfloat16).to(tl.float32)
+    second = (rotated * sin).to(tl.bfloat16).to(tl.float32)
+    result = tl.where(col < Rotary, first + second, norm)
+    if head < H:
+        tl.store(Q + (batch * H + head) * D + col, result, valid)
+    else:
+        k = tl.load(Slots).to(tl.pointer_type(tl.bfloat16))
+        v = tl.load(Slots + 1).to(tl.pointer_type(tl.bfloat16))
+        offset = ((batch * KV + head - H) * Cap + tl.load(Length) - 1) * D + col
+        value = tl.load(base + (H + KV + head) * D + col, valid, 0)
+        tl.store(k + offset, result, valid)
+        tl.store(v + offset, value, valid)
+
+
+@triton.jit
 def _read(Q, Slots, Mask, Parts, Lse, Length, Scale: tl.constexpr, H: tl.constexpr,
           KV: tl.constexpr, D: tl.constexpr, Cap: tl.constexpr, Mode: tl.constexpr,
           BD: tl.constexpr, Skip: tl.constexpr):
@@ -75,7 +111,7 @@ def _finish_live(Parts, Lse, Out, Length, D: tl.constexpr, Storage: tl.constexpr
         _reduce_live(Parts, Lse, Out, live, D, Storage, 256, BD)
 
 
-def attention_block(decoder, hidden, embeddings, mask, length, cap, mode, scratch, fuse_norms, live_tiles):
+def attention_block(decoder, hidden, embeddings, mask, length, cap, mode, scratch, fuse_norms, live_tiles, fused_rope=False):
     attn = decoder.self_attn
     batch = hidden.size(0)
     dim = attn.head_dim
@@ -112,16 +148,32 @@ def attention_block(decoder, hidden, embeddings, mask, length, cap, mode, scratc
         f = x.float()
         return (f * torch.rsqrt(f.square().mean(-1, keepdim=True) + norm.eps) * gains[norm]).to(x.dtype)
 
+    if fused_rope:
+        rotary = embeddings[0].size(-1)
+        if not (0 < rotary <= dim and rotary % 2 == 0 and embeddings[0].shape == (batch, 1, rotary)
+                and all(t.is_contiguous() and t.dtype == torch.bfloat16 for t in embeddings)):
+            raise ValueError("fused Q/K preparation requires contiguous per-lane BF16 rotary tables")
+        group_buffer = hidden.new_empty(batch, 1, (2 * heads + 2 * kv) * dim)
+        query_gate = group_buffer[:, :, :2 * heads * dim].view(batch, 1, heads, 2 * dim)[..., dim:]
+
     def run():
-        projected, keys, values = attn.grouped_decode_inputs(rms(hidden, decoder.input_layernorm))
-        query, gate = projected.reshape(batch, 1, -1, 2 * dim).chunk(2, -1)
-        query, keys = rotate(rms(query, attn.q_norm).transpose(1, 2),
-                             rms(keys.view(shape), attn.k_norm).transpose(1, 2), *embeddings)
-        q.copy_(query)
-        k.copy_(keys)
-        v.copy_(values.view(shape).transpose(1, 2))
         width = triton.next_power_of_2(dim)
-        _append[(batch * kv,)](k, v, slots, length, kv, dim, cap, width)
+        if fused_rope:
+            attn.grouped_decode_inputs(rms(hidden, decoder.input_layernorm), output=group_buffer)
+            _prepare_qkv[(heads + kv, batch)](
+                group_buffer, gains[attn.q_norm], gains[attn.k_norm], *embeddings, q, slots, length,
+                heads, kv, dim, rotary, cap, attn.q_norm.eps, attn.k_norm.eps, width,
+                enable_fp_fusion=False)
+            gate = query_gate
+        else:
+            projected, keys, values = attn.grouped_decode_inputs(rms(hidden, decoder.input_layernorm))
+            query, gate = projected.reshape(batch, 1, -1, 2 * dim).chunk(2, -1)
+            query, keys = rotate(rms(query, attn.q_norm).transpose(1, 2),
+                                 rms(keys.view(shape), attn.k_norm).transpose(1, 2), *embeddings)
+            q.copy_(query)
+            k.copy_(keys)
+            v.copy_(values.view(shape).transpose(1, 2))
+            _append[(batch * kv,)](k, v, slots, length, kv, dim, cap, width)
         _read[(splits, heads, batch)](q, slots, mask, parts, lse, length, attn.scaling,
                                       heads, kv, dim, cap, mode, width, live_tiles)
         if live_tiles:
@@ -134,7 +186,8 @@ def attention_block(decoder, hidden, embeddings, mask, length, cap, mode, scratc
 
 
 class Stack:
-    def __init__(self, decoder, batches, fuse_norms, live_tiles, compact=False):
+    def __init__(self, decoder, batches, fuse_norms, live_tiles, compact=False, fused_rope=False):
+        self.fused_rope = fused_rope
         self.compact = compact
         self.live_tiles = live_tiles
         self.fuse_norms = fuse_norms
@@ -172,7 +225,7 @@ class Stack:
                 size = (x.size(0), state.keys.size(1), cap, state.keys.size(-1))
                 if size not in scratch:
                     scratch[size] = x.new_zeros(size)
-                run, out, slot = attention_block(decoder, src, rope, mask, length, cap, mode, scratch[size], self.fuse_norms, self.live_tiles)
+                run, out, slot = attention_block(decoder, src, rope, mask, length, cap, mode, scratch[size], self.fuse_norms, self.live_tiles, self.fused_rope)
                 blocks.append((None, None, run))
                 full.append((i, slot))
             src = out
@@ -269,5 +322,5 @@ class Stack:
 
 def bind(model, root, stage):
     decoder, = [m for m in model.modules() if type(m).__name__ == stage["decoder"]]
-    decoder._axon_stack = Stack(decoder, stage["batches"], stage.get("fuse_norms", False), stage.get("live_tiles", False), stage.get("compact", False))
+    decoder._axon_stack = Stack(decoder, stage["batches"], stage.get("fuse_norms", False), stage.get("live_tiles", False), stage.get("compact", False), stage.get("fused_rope", False))
     return dict(operator="whole-stack-decode", layers=len(decoder.layers))
