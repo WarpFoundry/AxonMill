@@ -21,6 +21,10 @@ The CUPTI trace of the sealed long/b4 prefill contained 126 FP8 GEMMs. They occu
 
 To repeat the sealed-package and independent-bank checks below, select `encoded-text-stack` in both the build and replay commands. Retargeting the fusion requires checking the supplied architecture's gate rounding, normalization and FP8 activation scale against its original operators.
 
+### Single graph for short singleton prompts
+
+The `single-launch-text-stack` strategy puts both BF16 gate projections, the recurrence and the feed-forward block of each linear-attention layer into one bounded graph. Its device-side length excludes the padded suffix from the recurrent state. This keeps all 24 model layers. The standard screen reached **2.948× prefill and 5.812× decode**. A separate rebuilt confirmation reached **3.006× and 5.965×**, with short/b1 prefill at 2.622×. The projections use the bucket's physical row count. Changing that count can change rounding. [Standard receipt](results/single-launch-official.json) · [Confirmation timing and cached KL](results/single-launch-confirm.json) · [Independent all-position scores](results/single-launch-independent.json)
+
 ## Cached text decode and prefill controls
 
 All measurements in this section keep the original layer count and channel dimensions. The reference remains the unmodified BF16 checkpoint. Changes to a decode-only operator require a cached-logits check because the independent all-position pass scores a full forward with no KV cache.
