@@ -2,6 +2,30 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Retained candidate with admission-prepared DeltaNet kernels
+
+The current candidate retains the complete model and six compensated FP4 gate/up projections. It reaches **3.260× prefill and 5.835× decode** in standard MuxRT testing. An independent alternating warm replay gives **3.348× and 5.867×**. Every decode case passes 5×. Prefill needs another 34.8% reduction in aggregate time at the same BF16 throughput. The release selector kept BF16. [Standard token rates](results/normalized-gdn-ready-official.json) · [Sealed timing and package hashes](results/normalized-gdn-ready-sealed.json)
+
+| Prompt | Batch | Standard prefill | Standard decode | Warm prefill | Warm decode |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 1 | 3.189× | 6.221× | 3.341× | 6.204× |
+| Short | 4 | 3.202× | 5.738× | 3.276× | 5.792× |
+| Long | 1 | 3.099× | 6.280× | 3.109× | 6.140× |
+| Long | 4 | 3.568× | 5.170× | 3.692× | 5.369× |
+
+The worker prepares nine fused convolution variants across 18 DeltaNet layers. It also prepares the two singleton text graphs. Load took 18.87 s versus 5.21 s for BF16. First long/b4 prefill took 52.27 ms, down from 209.84 ms on the unprepared fusion; the second standard round took 50.8 ms. The cold-cache protocol started with no fused convolution binaries and retained the other operators' installed caches. [Admission, artifact IDs and first requests](results/normalized-gdn-ready-admission.json) · [Isolated cold compilation](results/gdn-conv-admission.json)
+
+Exact KL is **0.05993 flat and 0.44009 agent** across all 498,433 positions in 512 records. Exactly 9 of 320 flat records and 61 of 192 agent records exceed 0.5 individually. The independent grouped MuxRT pass took 94.4 s and the full-vocabulary pass took 110.5 s. Each of the 512 exact per-record means equaled the previous six-gate result. On 32 separate records per bank in mixed batch-four requests, the first prediction averaged 0.0000263 flat and 0.0000151 agent. The next eight cached positions averaged 0.17245 and 0.10757. [Independent scoring](results/normalized-gdn-ready-independent.json) · [Exact scores and package fingerprints](results/normalized-gdn-ready-exact.json) · [Batch-four service logits](results/normalized-gdn-ready-b4.json)
+
+On long/b4 the warmed candidate spans 54.13 ms of GPU activity and gaps, versus a 39.72 ms fivefold budget in the matched BF16 trace. Native FP8 GEMMs occupy 24.30 ms exclusively. Halving those intervals alone would leave 41.98 ms. The fused convolution accounts for 4.39 ms and the recurrent kernel for 4.58 ms. The unfused FP8 reference previously spent 4.43 ms in convolution plus 2.89 ms in separate Q/K normalization. The trace uses one warmed request per shape. [Current CUPTI traces](results/normalized-gdn-ready-activity.json) · [Prepared FP8 traces](results/prepared-native-activity.json)
+
+To reproduce, run the residual-regression calibration below, then generate the six-gate catalog with the normalized DeltaNet parent. The model package embeds the selected weights, corrections, operators, architecture, tokenizer and chat template. Its measured MuxRT artifact fingerprint is `11f046283c12dc7d0d77750089403f442643d19314f0afb63eb269f1116af6ec`. A fresh MuxRT cache installed the retained 45-file package from a separate directory and reproduced all nine generated tokens for a 290-token prompt. For another checkpoint, fit its own weights and activations and regenerate the projection ranking. [Exported package replay](results/normalized-gdn-ready-portable.json)
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog profiles/full-depth-cuda.json \
+  "$CALIBRATION" "$CATALOG" --counts 6 --parent normalized-gdn-stack
+```
+
 ## Fusing DeltaNet convolution and Q/K normalization
 
 FlashInfer 0.7.3 materializes normalized Q and K in a separate CUDA kernel on SM120. The opt-in `normalized-gdn-stack` computes four-tap causal convolution, SiLU and per-head Q/K normalization in one pass over the projected QKV rows. The V plane receives the original SiLU output. The operator preserves the two BF16 rounding points and supplies the original projected history to the convolution cache. Cached decode keeps its own normalization. On first-layer checkpoint activations, all three chosen output planes matched the separate kernels element for element on all four measured shapes. Long/b4 took 0.263 ms versus 0.442 ms per layer. A separate context-parallel DeltaNet trial was slower than serial recurrence across all four shapes. [Operator timings and accuracy](results/gdn-conv-norm.json) · [Context-parallel output, state and timing](results/gdn-context-parallel.json)
@@ -12,7 +36,7 @@ The admission implementation prepares each supported convolution specialization 
 
 ## Residual-regression FP4 gate projections
 
-The fastest retained standard prefill result is **3.168×** for the six-gate package `35856ecd9bb73569`. It keeps all 24 layers, heads and feed-forward channels. Six MLPs use NVFP4 gate/up weights with rank-32 BF16 corrections for wide prefill. Decode uses the same W4A8 operators as the prepared FP8 package. Both FP4 variants below passed the independent bank-mean KL policy. All four standard prefill cases remain below 5×, so the release selector kept BF16.
+Before the DeltaNet fusion, standard prefill reached **3.168×** for the six-gate package `35856ecd9bb73569`. It keeps all 24 layers, heads and feed-forward channels. Six MLPs use NVFP4 gate/up weights with rank-32 BF16 corrections for wide prefill. Decode uses the same W4A8 operators as the prepared FP8 package. Both FP4 variants below passed the independent bank-mean KL policy. All four standard prefill cases remain below 5×, so the release selector kept BF16.
 
 | Compensated MLPs | Standard prefill / decode | Sealed warm prefill / decode | Full-vocabulary KL, flat / agent | Records above 0.5 |
 | ---: | ---: | ---: | ---: | ---: |

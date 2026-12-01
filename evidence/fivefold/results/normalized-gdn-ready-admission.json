@@ -1,0 +1,191 @@
+{
+  "candidate": {
+    "recipe_id": "641b4cd08043e7cb",
+    "installed_artifact": "11f046283c12dc7d0d77750089403f442643d19314f0afb63eb269f1116af6ec",
+    "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "load_ms": 18867.087136,
+    "fixed_memory": {
+      "backed_bytes": 5637144576,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "prefill_lengths": [
+          320,
+          1024
+        ],
+        "prefill_warmup_s": 5.268387559997791,
+        "tokens": 2
+      },
+      "driver_mib": 5796,
+      "peak_mib": 6524,
+      "pool_limit_bytes": 5637144576,
+      "used_bytes": 2887906372
+    },
+    "transforms": [
+      {
+        "decode": "bf16-cache",
+        "fused_pairs": 24,
+        "operator": "fp8",
+        "packed_linears": 150
+      },
+      {
+        "batches": [
+          1,
+          4
+        ],
+        "bits": 4,
+        "bound_layers": 127,
+        "operator": "small-batch-dp4a"
+      },
+      {
+        "backend": "triton",
+        "bound_layers": 61,
+        "operator": "rms-fused"
+      },
+      {
+        "bound_layers": 18,
+        "operator": "gdn-prefill-conv-layout",
+        "prepared_conv_variants": 9
+      },
+      {
+        "batches": [
+          1,
+          4
+        ],
+        "bound_layers": 18,
+        "operator": "gdn-block-graph"
+      },
+      {
+        "bound_layers": 18,
+        "gate_domain": "log",
+        "operator": "flashinfer-gdn-prefill"
+      },
+      {
+        "bound_layers": 126,
+        "operator": "native-mxfp8",
+        "scale_bytes": 3670016
+      },
+      {
+        "bound_layers": 6,
+        "operator": "packed-causal-prefill"
+      },
+      {
+        "bound_layers": 24,
+        "operator": "grouped-w4a8-decode"
+      },
+      {
+        "block_tokens": 128,
+        "layers": 6,
+        "operator": "block-reserved-kv"
+      },
+      {
+        "layers": 24,
+        "operator": "whole-stack-decode"
+      },
+      {
+        "layer": 23,
+        "operator": "last-query-prefill"
+      },
+      {
+        "operator": "cached-text-step",
+        "rotary_positions": 4096
+      },
+      {
+        "bound_layers": 24,
+        "operator": "tiled-mlp",
+        "rows": 1024
+      },
+      {
+        "layers": 6,
+        "operator": "nvfp4-svd-gate",
+        "rank": 32
+      }
+    ],
+    "first_call": {
+      "short/b1": {
+        "lengths": [
+          298
+        ],
+        "prefill_ms": 6.579773005796596
+      },
+      "short/b4": {
+        "lengths": [
+          298,
+          295,
+          291,
+          298
+        ],
+        "prefill_ms": 40.65574199921684
+      },
+      "long/b1": {
+        "lengths": [
+          1024
+        ],
+        "prefill_ms": 14.082613997743465
+      },
+      "long/b4": {
+        "lengths": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "prefill_ms": 52.27425700286403
+      }
+    }
+  },
+  "base": {
+    "recipe_id": "base",
+    "installed_artifact": "450624a654c01338d84d3c5a49d3096183484130b0234f5de1519655ec1ff823",
+    "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "load_ms": 5213.212051,
+    "fixed_memory": {
+      "backed_bytes": 5637144576,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "tokens": 2
+      },
+      "driver_mib": 5608,
+      "peak_mib": 6524,
+      "pool_limit_bytes": 5637144576,
+      "used_bytes": 1714491840
+    },
+    "transforms": [],
+    "first_call": {
+      "short/b1": {
+        "lengths": [
+          298
+        ],
+        "prefill_ms": 38.649011999950744
+      },
+      "short/b4": {
+        "lengths": [
+          298,
+          295,
+          291,
+          298
+        ],
+        "prefill_ms": 108.92274099751376
+      },
+      "long/b1": {
+        "lengths": [
+          1024
+        ],
+        "prefill_ms": 43.626915001368616
+      },
+      "long/b4": {
+        "lengths": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "prefill_ms": 183.79104999621632
+      }
+    }
+  },
+  "input_hashes": {
+    "instances": "a5fb8cdfcff8c3352283a29f35cbf64929f631487e173a00a5ba6826ca7a5a06",
+    "windows": "2538754b4fe70d7e7c302420bc3434dd9a542b010ebed4d8fa6e4eb1a3befddd"
+  },
+  "release": false
+}
