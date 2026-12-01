@@ -14,7 +14,7 @@ from axonmill.package import package_hashes
 from axonmill.source import digest, link
 
 
-def graph_boundaries(sock, panel_root, width, transitions=()):
+def graph_boundaries(sock, panel_root, width, transitions=(), exact_lengths=None):
     # Exercise both ends of the captured interval and revisit the first request
     # after running unrelated inputs with shorter and longer physical shapes.
     lengths = [width // 2, width, width // 2 - 1, width - 1, width + 1, width // 2 + 1]
@@ -22,12 +22,16 @@ def graph_boundaries(sock, panel_root, width, transitions=()):
         if not width // 2 < boundary < width:
             raise ValueError("intermediate graph boundary lies outside the captured interval")
         lengths.extend((boundary - 1, boundary, boundary + 1))
+    if exact_lengths:
+        if transitions or min(exact_lengths) < 2:
+            raise ValueError("supply positive explicit lengths or interior transitions")
+        lengths = exact_lengths
     lengths = list(dict.fromkeys(lengths))
     outcomes = {}
     for bank in ("flat", "agent"):
         file = panel_root / "fidelity-panels" / f"confirm-{bank}.jsonl"
         rows = [r for r in map(json.loads, file.read_text().splitlines())
-                if len(r["input_ids"]) >= width + 10]
+                if len(r["input_ids"]) >= max(lengths) + 9]
         if len(rows) < len(lengths):
             raise ValueError(f"insufficient {bank} prefixes for the graph boundary test")
         cases = list(zip(rows[:len(lengths)], lengths, strict=True))
@@ -64,7 +68,10 @@ def main():
         parser.add_argument(key, type=Path)
     parser.add_argument("--isolate-graph-width", type=int)
     parser.add_argument("--transitions", nargs="*", type=int, default=[])
+    parser.add_argument("--lengths", nargs="+", type=int, help="explicit graph and fallback request lengths")
     args = parser.parse_args()
+    if args.lengths and not args.isolate_graph_width:
+        parser.error("explicit graph lengths require a binding to isolate")
     if args.isolate_graph_width and args.base.resolve() != args.candidate.resolve():
         parser.error("graph isolation requires the same package for both roles")
     root = args.output.resolve()
@@ -112,7 +119,7 @@ def main():
         ) as sock,
     ):
         if args.isolate_graph_width:
-            cases = graph_boundaries(sock, args.panel_root, args.isolate_graph_width, args.transitions)
+            cases = graph_boundaries(sock, args.panel_root, args.isolate_graph_width, args.transitions, args.lengths)
             (root / "graph-boundaries.json").write_text(
                 json.dumps(dict(identity=identity, cases=cases), indent=2) + "\n"
             )

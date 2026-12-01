@@ -9,19 +9,23 @@ from fla.modules.fused_norm_gate import layer_norm_gated_fwd_kernel
 
 
 class PrefixRecurrence:
-    def __init__(self, layer, qkv, z, gated):
+    def __init__(self, layer, qkv, z, gated, buffer=None):
         _, width, _ = qkv.shape
         self.layer, self.z, self.gated = layer, z, gated
         self.qkv = qkv.transpose(1, 2)
         heads = layer.num_v_heads
         dim = layer.head_v_dim
-        self.planes = qkv.new_zeros((3, width, heads, dim))
-        self.core = torch.zeros_like(self.planes[0])
-        self.state = qkv.new_zeros((1, heads, dim, dim), dtype=torch.float32)
-        self.rstd = qkv.new_empty((width * heads,), dtype=torch.float32)
-        self.beta = qkv.new_zeros((width, heads), dtype=torch.float32)
-        self.gate = torch.zeros_like(self.beta)
-        self.offsets = torch.tensor([0, width], dtype=torch.int32, device=qkv.device)
+        if buffer is None:
+            def buffer(name, shape, axis, dt):
+                return torch.zeros(shape, dtype=dt, device=qkv.device)
+        self.planes = buffer("planes", (3, width, heads, dim), 1, qkv.dtype)
+        self.core = buffer("core", (width, heads, dim), 0, qkv.dtype)
+        self.state = buffer("state", (1, heads, dim, dim), None, torch.float32)
+        self.rstd = buffer("rstd", (width, heads), 0, torch.float32).view(-1)
+        self.beta = buffer("beta", (width, heads), 0, torch.float32)
+        self.gate = buffer("gate", (width, heads), 0, torch.float32)
+        self.offsets = buffer("offsets", (2,), None, torch.int32)
+        self.offsets[1:].fill_(width)
 
     def run(self):
         layer = self.layer

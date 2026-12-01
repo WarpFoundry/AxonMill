@@ -108,6 +108,16 @@ class Worker:
         state = self.open("rsi-generate", {"input_ids": [[1, 2]], "output_tokens": 2})
         while "output" not in self.step(state):
             pass
+        lengths = sorted({n for binding in self.recipe["bindings"] for n in binding.get("warm_prefill", [])})
+        if lengths:
+            start = time.perf_counter()
+            for length in lengths:
+                if length + 1 > self.context:
+                    raise ValueError("prefill warmup exceeds the granted context")
+                item = Worker.open(self, "rsi-generate", dict(input_ids=[[1] * length], output_tokens=1))
+                Worker.step(self, item)
+            torch.cuda.synchronize()
+            return {"tokens": 2, "prefill_lengths": lengths, "prefill_warmup_s": time.perf_counter() - start}
         return {"tokens": 2}
 
     def open(self, task, data):

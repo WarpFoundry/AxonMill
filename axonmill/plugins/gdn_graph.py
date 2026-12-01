@@ -77,11 +77,32 @@ def apply(root, stage):
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:
         binding["prefill_width"] = prefill_width
+    if stage.get("hot_shapes"):
+        if (module != "gdn_prefill_graph" or not stage.get("capture_recurrence")
+                or not 1 <= stage["hot_shapes"] <= 4 or not 16 <= stage["minimum_length"] <= prefill_width):
+            raise ValueError("invalid recurrent prefill graph shape cache")
+        binding.update(share_workspace=True, hot_shapes=stage["hot_shapes"], minimum_length=stage["minimum_length"])
     if stage.get("prefill_widths") is not None:
         widths = stage["prefill_widths"]
+        alignment = 16 if stage.get("share_workspace") else 64
+        if stage.get("share_workspace"):
+            if not stage.get("capture_recurrence"):
+                raise ValueError("shared prefill buffers require captured recurrence")
+            binding["share_workspace"] = True
         if (prefill_width is None or not widths or widths != sorted(set(widths))
                 or widths[-1] != prefill_width or widths[0] < prefill_width // 2
-                or any(w % 64 for w in widths)):
+                or any(w % alignment for w in widths)):
             raise ValueError("prefill capacities must be sorted aligned widths within the captured interval")
         binding["prefill_widths"] = widths
+    if stage.get("warm_prefill"):
+        shapes = stage["warm_prefill"]
+        if module != "gdn_prefill_graph" or shapes != sorted(set(shapes)) or not shapes:
+            raise ValueError("expected unique increasing prefill warmup lengths")
+        allowed = binding.get("prefill_widths", [prefill_width])
+        if binding.get("hot_shapes"):
+            if len(shapes) > binding["hot_shapes"] or any(not binding["minimum_length"] <= n <= prefill_width for n in shapes):
+                raise ValueError("warmup shapes exceed the configured exact-graph cache")
+        elif not set(shapes) <= set(allowed):
+            raise ValueError("warmup lengths must be graph capacities")
+        binding["warm_prefill"] = shapes
     return [binding]

@@ -1,0 +1,42 @@
+{
+  "base": {
+    "backed_bytes": 5637144576,
+    "backend": "cuda-private-async",
+    "boundary": {
+      "tokens": 2
+    },
+    "driver_mib": 5608,
+    "peak_mib": 6524,
+    "pool_limit_bytes": 5637144576,
+    "used_bytes": 1714491840
+  },
+  "bbe9d03747ea2b49": {
+    "backed_bytes": 5637144576,
+    "backend": "cuda-private-async",
+    "boundary": {
+      "prefill_lengths": [
+        192,
+        208,
+        224,
+        240,
+        256,
+        272,
+        288,
+        304,
+        320,
+        336,
+        352,
+        368,
+        384,
+        512,
+        1024
+      ],
+      "prefill_warmup_s": 86.57136874000207,
+      "tokens": 2
+    },
+    "driver_mib": 5862,
+    "peak_mib": 6524,
+    "pool_limit_bytes": 5637144576,
+    "used_bytes": 2875633668
+  }
+}
