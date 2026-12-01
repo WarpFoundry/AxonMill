@@ -35,6 +35,17 @@ def apply(root, stage):
                     ]
                     del fn.body[i + 1 : i + 3]
                     break
+            if (root / "joint_prefill.safetensors").is_file():
+                # The verified source calls both projections on the same hidden states.
+                first, second = [i for i, n in enumerate(fn.body) if isinstance(n, ast.Assign)
+                                 and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute)
+                                 and n.value.func.attr in ("in_proj_qkv", "in_proj_z")]
+                separate = [fn.body[first], fn.body[second]]
+                branch = ast.parse("if hidden_states.numel() // hidden_states.size(-1) > 16:"
+                                   "\n    mixed_qkv, z = self.joint_prefill.parts(hidden_states)").body[0]
+                branch.orelse = separate
+                fn.body[first] = branch
+                del fn.body[second]
             filename = root / f"layout_{cls.name}.py"
             filename.write_text(
                 "from __future__ import annotations\n" + ast.unparse(fn) + "\n"

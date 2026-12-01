@@ -379,6 +379,10 @@
     },
     "last-query-prefill": {
       "plugin": "last_query"
+    },
+    "joint-attention-prefill": {
+      "plugin": "joint_prefill",
+      "prefix": "model.language_model."
     }
   },
   "requirements": {
@@ -614,6 +618,11 @@
     "last-query-prefill": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
+    },
+    "joint-attention-prefill": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
     }
   },
   "strategies": {
@@ -1070,6 +1079,21 @@
       "reserved-kv",
       "live-stack-graph",
       "last-query-prefill"
+    ],
+    "joint-prefill-live-stack": [
+      "joint-attention-prefill",
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph"
     ]
   }
 }

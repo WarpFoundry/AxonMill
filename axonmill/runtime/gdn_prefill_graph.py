@@ -56,8 +56,14 @@ def wrap(decoder, width, capture_recurrence=False, minimum=None):
         def front():
             rms(static, gain_in, decoder.input_layernorm.eps)
             encode(hidden, a)
-            qkv.copy_(project(layer.in_proj_qkv, a))
-            z.copy_(project(layer.in_proj_z, a))
+            if hasattr(layer, "joint_prefill"):
+                merged = project(layer.joint_prefill, a)
+                q, gate = merged.split(layer.joint_prefill.widths, -1)
+                qkv.copy_(q)
+                z.copy_(gate)
+            else:
+                qkv.copy_(project(layer.in_proj_qkv, a))
+                z.copy_(project(layer.in_proj_z, a))
 
         def back():
             encode(gated, attn_input)
