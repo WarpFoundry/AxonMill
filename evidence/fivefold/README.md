@@ -4,11 +4,12 @@ Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112
 
 ## Retained SM120 candidates on the current fivefold policy
 
-All three packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
+All four packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
 
 | Package | Standard prefill / decode | Independent warm prefill / decode | Exact flat / agent KL |
 | --- | ---: | ---: | ---: |
 | Six four-bit MLPs and six four-bit DeltaNet input pairs, shape-routed FP8 | 3.450× / 5.846× | 3.430× / 5.729× | 0.06135 / 0.43641 |
+| Six / six with measured FP4 input and product kernels | 3.473× / 5.878× | 3.243× / 5.852× | 0.06135 / 0.43641 |
 | Eight / nine with calibrated output head | 3.283× / 5.772× | 3.411× / 5.909× | 0.08121 / 0.40637 |
 | Twelve / twelve with shape-routed FP8 and calibrated output head | 3.446× / 5.789× | 3.599× / 5.814× | 0.09713 / 0.49645 |
 
@@ -55,6 +56,8 @@ The tactic probe now discovers all distinct eligible weight geometries through t
 The calibrated six/six package uses a BF16 rank-32 correction alongside its FP4 products. We measured the full activation preparation and the corrected product separately. At 320 rows the selected 64×128×128 GEMM tile accelerated the product by 14% on a 7,168-output MLP and 17% on an 8,192-output recurrent projection. At 4,096 rows, one Triton kernel packed activations and accumulated the BF16 correction while reading the inputs once. It improved the complete one-layer operation by 4.6% and 3.7%, respectively. At 320 rows this fused preparation was slower than the deployed two-step preparation after including every padded scale row. The configuration applies each winner only to its measured geometry. [GEMM sweep](results/fp4-tactics.json) · [MLP preparation](results/fp4-input-pair.json) · [Recurrent preparation](results/fp4-input-gdn.json)
 
 The resulting package reached 3.473× prefill and 5.878× decode in standard MuxRT timing. Against its identical-weight six/six parent, nine alternating service runs measured prefill ratios of 1.007× short/b1, 1.031× short/b4, 1.001× long/b1 and 1.001× long/b4. These are measured differences for the complete packages. The long MLP splits 4,096 rows into four 1,024-row calls, so its 4,096-row preparation improvement does not apply to those calls. A separate mixed-batch comparison with the parent produced zero KL on first predictions and eight cached steps over 32 records per bank. [Standard BF16 timing](results/measured-fp4-official.json) · [Direct comparison](results/measured-fp4-direct.json) · [Cached parity](results/measured-fp4-b4.json)
+
+Independent warm timing gave 3.243× prefill and 5.852× decode against BF16. Short/b4 prefill reached just 2.339× in that replay. The 512 individual full-vocabulary scores matched the parent exactly, including 66 agent trajectories above 0.5. The flat/agent bank means were 0.06135/0.43641 across 498,433 positions, scored in 115.5 seconds. MuxRT installed the 51-file package from an empty cache and reproduced the recorded nine tokens. Artifact fingerprint `a9f80f02d4147c62bd34321dee09b2411e04a43410c311f9168e1af8b336d665`. [Warm BF16 replay](results/measured-fp4-sealed.json) · [Independent bank](results/measured-fp4-independent.json) · [Exact KL](results/measured-fp4-exact.json) · [Installation](results/measured-fp4-portable.json)
 
 To transfer this procedure, use real activations from the installed parent. Run the three probes before generating the catalog. The generator verifies package fingerprints and accepts exact-output tiles whose measured speedup clears the configured threshold.
 
