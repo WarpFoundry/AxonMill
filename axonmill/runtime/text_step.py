@@ -24,7 +24,8 @@ def bind(model, root, stage):
     if "prefill_widths" in stage:
         from .text_prefill import TextPrefill
         prefix = TextPrefill(model, tables, [w for w in stage["prefill_widths"] if w <= limit], stage["max_graphs"],
-                             stage.get("grouped_export", False), stage.get("prefill_batches", [1]))
+                             stage.get("grouped_export", False), stage.get("prefill_batches", [1]),
+                             fuse_norm=stage.get("fuse_prefix_norm", False))
     original = model.forward
     output_class = sys.modules[type(model).__module__].Qwen3_5CausalLMOutputWithPast
     owner = object()

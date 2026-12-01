@@ -29,6 +29,8 @@ def apply(root, stage):
         binding.update(prefill_widths=widths, max_graphs=stage["max_graphs"])
         if stage.get("grouped_export"):
             binding["grouped_export"] = True
+        if stage.get("fuse_prefix_norm"):
+            binding["fuse_prefix_norm"] = True
         if "warm_prefill" in stage:
             warm = stage["warm_prefill"]
             if (not warm or warm != sorted(set(warm)) or len(warm) > stage["max_graphs"]

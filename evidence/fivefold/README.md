@@ -30,6 +30,12 @@ Use `--only prepared-native-text-stack` in the catalog build below. Run the inde
 "$WORKER_PYTHON" -m evidence.fivefold.exact_bank "$RUN" 7c5ff3d5f719a727 "$EXACT_OUTPUT_JSON"
 ```
 
+### Fused graph inputs and interleaved cache checks
+
+The opt-in `fused-prefix-norm-stack` writes FP8 codes directly from RMS normalization. Recurrent gate projections also receive the rounded BF16 activation. For intermediate MLP inputs, the same kernel first writes the rounded residual back into graph-owned hidden storage. Nine alternating timing repetitions against the retained package gave singleton prefill ratios of 1.010× short and 1.011× long. The batch-four paths were unchanged. The rebuilt BF16 comparison measured 3.195× prefill and 5.880× decode. [Head-to-head timing](results/fused-prefix-norm-ab.json) · [Rebuilt BF16 comparison](results/fused-prefix-norm-screen.json)
+
+We replayed ten independent agent prefixes of length 191 to 1,025, including graph fallbacks. Each run interleaved another request and then teacher-forced eight cached steps. Comparing the retained and newly fused paths found zero full-vocabulary KL at all 90 positions. Comparison to BF16 exposed large errors on particular records. At a 301-token OpenHands prefix, the retained graph gave 5.838 KL at prefill and a peak of 14.243 over eight cached steps. The ordinary entry using the same quantized weights reached 4.765 and 17.013. These positions were deliberately selected to exercise cache boundaries and are separate from the bank means. [Original BF16, ordinary, retained and fused logits](results/prefix-reference-attribution.json) · [Graph-versus-ordinary routing](results/fused-prefix-norm-parity.json)
+
 ### Calibrated four-bit down projections
 
 A hardware-compatible block fit propagated weight error using the covariance of quantized SwiGLU activations from 12 calibration episodes per bank. On six other search episodes per bank, agent relative output RMS fell from 0.109 to 0.090 at layer 0, from 0.121 to 0.103 at layer 9, and from 0.125 to 0.103 at layer 21. Flat RMS rose from 0.109 to 0.116 at layer 0 and moved by less than 0.003 at the other two layers. Adding an explicit ridge correction for activation quantization increased flat error at all three layers. These measurements describe individual down projections. The retained package uses FP8 for them during prefill. [Experiment and sample IDs](results/activation-fit-down.json) · [Replay script](activation_fit.py)

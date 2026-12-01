@@ -2,6 +2,7 @@
 
 import torch
 import triton
+import triton.language as tl
 from torch.nn import functional as F
 
 from .fp8 import _encode, _swiglu_encode
@@ -12,8 +13,30 @@ from flashinfer.gdn_prefill import chunk_gated_delta_rule
 from transformers.cache_utils import DynamicCache, DynamicLayer, LinearAttentionLayer
 
 
+@triton.jit
+def _prefix_norm_encode(X, Delta, Gain, H, Codes, Width: tl.constexpr, Eps: tl.constexpr,
+                        Add: tl.constexpr, KeepBF16: tl.constexpr, Block: tl.constexpr):
+    row = tl.program_id(0)
+    col = tl.arange(0, Block)
+    offset = row * Width + col
+    valid = col < Width
+    value = tl.load(X + offset, valid, 0).to(tl.float32)
+    if Add:
+        delta = tl.load(Delta + offset, valid, 0).to(tl.float32)
+        summed = (value + delta).to(tl.bfloat16)
+        tl.store(X + offset, summed, valid)
+        value = summed.to(tl.float32)
+    gain = tl.load(Gain + col, valid, 0)
+    inv = tl.rsqrt(tl.sum(value * value, 0) / Width + Eps)
+    h = (value * inv * gain).to(tl.bfloat16)
+    if KeepBF16:
+        tl.store(H + offset, h, valid)
+    codes = tl.clamp(h.to(tl.float32) * 4., -448., 448.).to(tl.float8e4nv)
+    tl.store(Codes + offset, codes.to(tl.uint8, bitcast=True), valid)
+
+
 class PrefixGraph:
-    def __init__(self, model, tables, cap, grouped, batch=1):
+    def __init__(self, model, tables, cap, grouped, batch=1, fuse_norm=False):
         body = model.model.language_model
         self.config = body.config
         self.cap, self.batch = cap, batch
@@ -42,23 +65,30 @@ class PrefixGraph:
             end = self.offsets[1:].long()
             layout = self.packing(end) if self.mask is not None else None
             for i, decoder in enumerate(body.layers):
-                h = self.norm(x, decoder.input_layernorm)
-                if self.mask is not None and decoder.layer_type == "linear_attention":
-                    h.mul_(self.mask[:, :, None])
-                a = self.encode(h)
+                if fuse_norm:
+                    h, a = self.norm_encode(x, decoder.input_layernorm,
+                                            keep_bf16=decoder.layer_type == "linear_attention")
+                else:
+                    h = self.norm(x, decoder.input_layernorm)
+                    if self.mask is not None and decoder.layer_type == "linear_attention":
+                        h.mul_(self.mask[:, :, None])
+                    a = self.encode(h)
                 if decoder.layer_type == "linear_attention":
                     delta = self.recurrence(decoder.linear_attn, h, a, end, i)
                 else:
                     delta = self.attention(decoder.self_attn, a, rope, i, layout)
-                x.add_(delta)
-                if i == len(body.layers) - 1:
-                    # Keep the prefill projection route for the selected row.
-                    last = self.buffer("selected", (batch, 32 // batch, x.size(-1)))
-                    last[:, :1].copy_(x.index_select(1, end - 1))
-                    x = last
-                h = self.norm(x, decoder.post_attention_layernorm)
+                if fuse_norm and i + 1 < len(body.layers):
+                    _, mlp_input = self.norm_encode(x, decoder.post_attention_layernorm, delta=delta)
+                else:
+                    x.add_(delta)
+                    if i == len(body.layers) - 1:
+                        # Keep the prefill projection route for the selected row.
+                        last = self.buffer("selected", (batch, 32 // batch, x.size(-1)))
+                        last[:, :1].copy_(x.index_select(1, end - 1))
+                        x = last
+                    mlp_input = self.encode(self.norm(x, decoder.post_attention_layernorm))
                 mlp = decoder.mlp
-                pair = self.project(mlp.gate_up, self.encode(h), "gate_up")
+                pair = self.project(mlp.gate_up, mlp_input, "gate_up")
                 rows, mid = batch * x.size(1), mlp.down_proj.in_features
                 mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
                 _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)
@@ -90,6 +120,18 @@ class PrefixGraph:
         _rms[(x.numel() // width,)](x, self.gains[norm], dst, width, norm.eps,
                                      triton.next_power_of_2(width), enable_fp_fusion=False)
         return dst
+
+    def norm_encode(self, x, norm, delta=None, keep_bf16=False):
+        width = x.size(-1)
+        rows = x.numel() // width
+        h = self.buffer("norm", x.shape) if keep_bf16 else x
+        a = self.buffer("codes", (rows, width), torch.float8_e4m3fn)
+        if norm not in self.gains:
+            self.gains[norm] = 1 + norm.weight.detach().float()
+        _prefix_norm_encode[(rows,)](x, x if delta is None else delta, self.gains[norm], h,
+                                     a.view(torch.uint8), width, norm.eps, delta is not None,
+                                     keep_bf16, triton.next_power_of_2(width), enable_fp_fusion=False)
+        return h, a
 
     def encode(self, x):
         width = x.size(-1)
@@ -254,9 +296,10 @@ class PrefixGraph:
 
 
 class TextPrefill:
-    def __init__(self, model, tables, widths, maximum, grouped=False, batches=(1,)):
+    def __init__(self, model, tables, widths, maximum, grouped=False, batches=(1,), fuse_norm=False):
         self.model, self.tables = model, tables
         self.widths, self.maximum = widths, maximum
+        self.fuse_norm = fuse_norm
         self.graphs = {batch: {} for batch in batches}
         self.grouped = grouped
         body = model.model.language_model
@@ -289,5 +332,5 @@ class TextPrefill:
         if cap not in graphs:
             if len(graphs) >= self.maximum:
                 return None
-            graphs[cap] = PrefixGraph(self.model, self.tables, cap, self.grouped, batch)
+            graphs[cap] = PrefixGraph(self.model, self.tables, cap, self.grouped, batch, self.fuse_norm and batch == 1)
         return graphs[cap].replay(ids, mask)
