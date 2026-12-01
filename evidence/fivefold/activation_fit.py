@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 import triton
 from torchao.prototype.mx_formats.kernels import triton_quantize_nvfp4
+from torchao.prototype.mx_formats.utils import to_blocked
 from torchao.prototype.mx_formats.nvfp4_tensor import NVFP4Tensor, unpack_uint4, f4_unpacked_to_f32
 
 from axonmill.compilers.nvfp4_scales import _fit, pack_fitted
@@ -26,7 +27,7 @@ def quantized_inputs(x):
     return unpack(codes, scales, x.new_tensor([1 / 16], dtype=torch.float32))
 
 
-def fit(weight, activation, quantized, damp, compensate):
+def pack_correlated(weight, activation, quantized, damp, compensate):
     cov = quantized.T @ quantized
     cov.diagonal().add_(damp * cov.diagonal().mean())
     chol = torch.linalg.cholesky(cov)
@@ -36,21 +37,28 @@ def fit(weight, activation, quantized, damp, compensate):
         work.add_(torch.cholesky_solve(quantized.T @ discrepancy, chol).T)
     hinv = torch.linalg.cholesky(torch.cholesky_inverse(chol), upper=True)
     alpha = (weight.abs().amax().float() / (6 * 448)).clamp_min(1e-12).reshape(1)
-    result = torch.empty_like(work)
     channels, width = work.shape
     codes = torch.empty((channels, 8), device=work.device, dtype=torch.uint8)
     scales = torch.empty(channels, device=work.device, dtype=torch.uint8)
+    packed = codes.new_empty(channels, width // 2)
+    factors = scales.new_empty(channels, width // 16)
     for start in range(0, width, 16):
         stop = start + 16
         block = work[:, start:stop].contiguous()
         _fit[(triton.cdiv(channels, 32),)](block, alpha, codes, scales, channels, 32, enable_fp_fusion=False)
         effective = f4_unpacked_to_f32(unpack_uint4(codes)) * (scales.view(torch.float8_e4m3fn).float() * alpha)[:, None]
-        result[:, start:stop] = effective
+        packed[:, start // 2:stop // 2] = codes
+        factors[:, start // 16] = scales
         if stop < width:
             errors = torch.linalg.solve_triangular(hinv[start:stop, start:stop].T,
                                                    (block - effective).T.contiguous(), upper=False).T
             work[:, stop:].addmm_(errors, hinv[start:stop, stop:], alpha=-1.)
-    return result
+    return dict(codes=packed, blocks=to_blocked(factors.view(torch.float8_e4m3fn)).flatten(), scale=alpha)
+
+
+def fit(weight, activation, quantized, damp, compensate):
+    packed = pack_correlated(weight, activation, quantized, damp, compensate)
+    return unpack(packed["codes"], packed["blocks"], packed["scale"])
 
 
 @torch.inference_mode()

@@ -22,20 +22,31 @@ def fit(weight, xs, rank, fit_method="subspace"):
     _, _, directions = torch.svd_lowrank(y, q=rank + 16, niter=3)
     up = directions[:, :rank].contiguous()
     down = (w.T @ up).contiguous()
-    pack = {k: v.cuda() for k, v in pack_fitted((w - up @ down.T).bfloat16()).items()}
+    residual = (w - up @ down.T).bfloat16()
     scale = w.new_tensor([max(x.abs().amax().item() for x in xs) / 2688])
-    if fit_method == "residual-regression":
-        # Fit the available BF16 factors to the error left by *both* quantized operands.
-        # The ridge prior preserves the original subspace in weakly observed directions.
-        from .activation_fit import unpack
+    if fit_method == "subspace":
+        pack = {k: v.cuda() for k, v in pack_fitted(residual).items()}
+    else:
+        from .activation_fit import pack_correlated, unpack
 
+        batches = []
+        for batch in xs:
+            sf, a = triton_quantize_nvfp4(batch, scale)
+            batches.append((batch.float(), unpack(a, sf, scale)))
+        if fit_method == "correlated-residual":
+            # Compensate each quantized 16-channel block in the remaining input
+            # channels, using the covariance actually seen by the hardware GEMM.
+            xq = torch.cat([q * (0.5 / len(q)) ** 0.5 for _, q in batches])
+            pack = pack_correlated(residual, None, xq, .05, False)
+        elif fit_method == "residual-regression":
+            pack = {k: v.cuda() for k, v in pack_fitted(residual).items()}
+        else:
+            raise ValueError(f"unknown fit method: {fit_method}")
+        # Fit the BF16 factors to the error remaining in both quantized operands.
         residual_weight = unpack(pack["codes"], pack["blocks"], pack["scale"])
         covariance = w.new_zeros(w.size(1), w.size(1))
         cross = torch.zeros_like(w.T, memory_format=torch.contiguous_format)
-        for batch in xs:
-            x = batch.float()
-            sf, a = triton_quantize_nvfp4(batch, scale)
-            xq = unpack(a, sf, scale)
+        for x, xq in batches:
             difference = x @ w.T - xq @ residual_weight.T - (x @ down) @ up.T
             normalization = 0.5 / len(x)
             covariance.addmm_(x.T, x, alpha=normalization)
@@ -161,6 +172,6 @@ if __name__ == "__main__":
     ap.add_argument("ranking", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--export", type=Path)
-    ap.add_argument("--fit-method", choices=("subspace", "residual-regression"), default="subspace")
+    ap.add_argument("--fit-method", choices=("subspace", "residual-regression", "correlated-residual"), default="subspace")
     a = ap.parse_args()
     a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export, a.fit_method), indent=2, allow_nan=False) + "\n")
