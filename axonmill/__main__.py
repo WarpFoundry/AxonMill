@@ -22,6 +22,11 @@ def main():
     opt.add_argument(
         "--prepared", type=Path, help="Previously acquired, pinned source directory"
     )
+    opt.add_argument(
+        "--screen-only",
+        action="store_true",
+        help="Export a provisional screening result without full-bank qualification",
+    )
     report = commands.add_parser("report")
     report.add_argument("path", type=Path, help="RSI evaluation/report.json")
     report.add_argument("--max-mean-kl", type=float, default=DEFAULT_MAX_MEAN_KL)
@@ -45,9 +50,13 @@ def main():
             args.hub,
             args.revision,
             work,
-            args.output.resolve(),
+            args.output.resolve() if args.screen_only else work / "screened-package",
             args.prepared.resolve() if args.prepared else None,
         )
+        if not args.screen_only:
+            from .qualification import publish
+
+            result = publish(work, args.output.resolve(), work / "full-bank")
         print(
             json.dumps(
                 {
