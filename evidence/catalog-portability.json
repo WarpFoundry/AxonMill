@@ -1,0 +1,186 @@
+{
+  "scope": "Selected catalog strategies executed through MuxRT on two checkpoints using the same physical GPU. These paired runs validate replay and compatibility decisions.",
+  "runs": [
+    {
+      "model": "Qwen/Qwen3.5-0.8B",
+      "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "weights_sha256": {
+        "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+      },
+      "catalog_sha256": "3711222c576b70da809c85de282743ded10487c5702c6cdeb56a69894d460e1d",
+      "experiment_sha256": "bb4252d841eaab13c238971fa89a05ad368e439deac1ef28acb602e531a86ce9",
+      "tokenizer_sha256": {
+        "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+        "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+        "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+      },
+      "rendered_panels": {
+        "search": {
+          "flat": {
+            "samples": 64,
+            "positions": 35749,
+            "sha256": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+          },
+          "agent": {
+            "samples": 32,
+            "positions": 43010,
+            "sha256": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+          }
+        },
+        "confirm": {
+          "flat": {
+            "samples": 320,
+            "positions": 209711,
+            "sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff"
+          },
+          "agent": {
+            "samples": 192,
+            "positions": 288722,
+            "sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8"
+          }
+        }
+      },
+      "strategies": {
+        "gdn-gates": {
+          "recipe_id": "791c2d7873df5522",
+          "status": "screen_rejected",
+          "reasons": [],
+          "measured_samples": 96,
+          "measured_positions": 78759,
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "speedup": {
+            "prefill": 0.9037512847767832,
+            "decode": 0.9970846993845256
+          },
+          "worst_shape_speedup": 0.6634005757808759,
+          "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+        }
+      }
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "source_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "weights_sha256": {
+        "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+      },
+      "catalog_sha256": "5ae6c2761d9d02196f8428694947c1687efd12f937299231eeda7ed25f6a9d1f",
+      "experiment_sha256": "d8c1742be440531fe0d3568125be1453c9c8aff98572dc063496086dde04d809",
+      "tokenizer_sha256": {
+        "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+      },
+      "rendered_panels": {
+        "search": {
+          "flat": {
+            "samples": 64,
+            "positions": 35524,
+            "sha256": "b25953bf2957b96f90690a144fa0e15fee9bafc56c9a4aa05c61c3a07d97dadc"
+          },
+          "agent": {
+            "samples": 32,
+            "positions": 38229,
+            "sha256": "b1570ccb0077f9c6aa676853cd8000f74aa2ed915532eb4107a1143c6f22c26d"
+          }
+        },
+        "confirm": {
+          "flat": {
+            "samples": 320,
+            "positions": 207758,
+            "sha256": "89d054328ac82b09a4fc1bbc57f5ee7bf2da06c20d097034fc46be530d954dcd"
+          },
+          "agent": {
+            "samples": 192,
+            "positions": 259986,
+            "sha256": "eb6f1b49eeeb1d2717cf49afc4e07c6d33cd86ac12e8f747d1b49e099ca8cc75"
+          }
+        }
+      },
+      "strategies": {
+        "triton": {
+          "recipe_id": "315ccdcd1b04ae38",
+          "status": "screen_rejected",
+          "reasons": [],
+          "measured_samples": 96,
+          "measured_positions": 73753,
+          "bank_mean_kl": {
+            "flat": 0.0,
+            "agent": 0.0
+          },
+          "speedup": {
+            "prefill": 1.005087735414617,
+            "decode": 0.9688799501809366
+          },
+          "worst_shape_speedup": 0.9449309377524292,
+          "scores_sha256": "7101e8ef89f31dc1d7cf664d1e1b1f9a7cf8b3673453dc4513f65166aa2fee12"
+        },
+        "ao8": {
+          "recipe_id": "03c2072fa0a5d31f",
+          "status": "screen_rejected",
+          "reasons": [],
+          "measured_samples": 96,
+          "measured_positions": 73753,
+          "bank_mean_kl": {
+            "flat": 0.0013803975550379457,
+            "agent": 0.0014258415536109186
+          },
+          "speedup": {
+            "prefill": 0.9610001890044876,
+            "decode": 0.9131076726154899
+          },
+          "worst_shape_speedup": 0.9051917903540065,
+          "scores_sha256": "d06581878a076a40265b6588dc8ab6ff28bbfc4d22a58d0080642c43bbe0127a"
+        },
+        "gdn-gates": {
+          "recipe_id": "791c2d7873df5522",
+          "status": "inapplicable",
+          "reasons": [
+            "gdn-gates requires self.A_log.float().exp() in the model implementation"
+          ]
+        }
+      }
+    }
+  ],
+  "device": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "prior_measurement_of_same_recipe": {
+    "source": "stock-quantization/kernel-study-v1.json",
+    "name": "triton-swiglu",
+    "recipe_id": "315ccdcd1b04ae38",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "speedup": {
+      "prefill": 0.9974391305384451,
+      "decode": 0.9656703660901554
+    }
+  },
+  "export_check": {
+    "model": "Qwen3-0.6B",
+    "qualified": false,
+    "release_recipe": [],
+    "manifest_sha256": "bb28adb4c3cba7bca539b37e18fd9d1ed47a8cd19e422903c294fd94bb2f6ee9",
+    "verified_files": 15,
+    "muxrt_plan": "Qwen3-0.6B@97412f90c5d279917f204b7280633eb407ac0e806ebce4bca9c5588640bd958d@cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "request": "What is 2 + 2? Answer with the number only.",
+    "reply": {
+      "text": "2 + 2 = 4",
+      "token_ids": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19,
+        151645
+      ]
+    }
+  }
+}
