@@ -4,7 +4,7 @@ Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112
 
 ## Retained SM120 candidates on the current fivefold policy
 
-All five packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
+All packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
 
 | Package | Standard prefill / decode | Independent warm prefill / decode | Exact flat / agent KL |
 | --- | ---: | ---: | ---: |
@@ -13,6 +13,7 @@ All five packages below preserve the original layer count, attention heads and F
 | Eight / nine with calibrated output head | 3.283× / 5.772× | 3.411× / 5.909× | 0.08121 / 0.40637 |
 | Twelve / twelve with shape-routed FP8 and calibrated output head | 3.446× / 5.789× | 3.599× / 5.814× | 0.09713 / 0.49645 |
 | Eighteen / fifteen with block-adaptive FP4, distilled output correction and register convolution | 3.441× / 5.815× | 3.327× / 5.735× | 0.11874 / 0.48087 |
+| Eighteen / fifteen with a short-batch precision route and refitted output head | 3.451× / 5.862× | 3.379× / 5.780× | 0.11592 / 0.48160 |
 
 The twelve/twelve package had the highest aggregate warm prefill ratio of these candidates. In a direct comparison with six/six on identical held-out prompts, its prefill gains were +0.1% on short/b1, −16.2% on short/b4, +2.9% on long/b1 and +3.4% on long/b4. The official selector continues to release BF16. [Standard timing](results/aligned-frontier12-official.json) · [Warm timing](results/aligned-frontier12-sealed.json) · [Nine paired measurements](results/aligned-frontier12-direct.json)
 
@@ -33,6 +34,26 @@ export AXONMILL_HEAD_ALIGNMENT="$FACTORS/ridge0.1-rank128.safetensors"
 python -Bm evidence.fivefold.alignment_catalog twelve.json "$AXONMILL_HEAD_ALIGNMENT" aligned.json \
   --parent "$parent-g12-r12"
 ```
+
+## Short-batch precision routing
+
+A seven-assignment search on the real batch-four service path selected six compensated FP4 gate/up projections and fifteen compensated DeltaNet input pairs at 256–320 tokens per lane. Other requests keep the 18/15 assignment. Quality control used eight BF16-greedy continuation tokens and the full vocabulary. The output correction was refitted against the exact routed recipe, using the original disjoint development panel and terminal activations from 10 flat and 32 agent four-lane groups. A new package must pass the parent's weight checks and the prefix recipe fingerprint at load time. [Precision sweep](results/batched-precision.json) · [Calibration](results/short-batch-alignment.json)
+
+Nine paired measurements against 18/15 on the frozen confirmation panel showed **12.59% higher short/b4 prefill throughput**. The other prefill comparisons ranged from −0.25% to +0.15%, and all four decode comparisons were within 0.14% of their parent. Against BF16 the independent short/b4 prefill ratio was 2.688× and long/b4 was 3.966×. Across 498,433 positions and all 248,320 vocabulary entries, 9 of 320 flat records and 68 of 192 agent records exceeded 0.5. Exact scoring took 111.1 s. A fresh installation verified the package with 54 files and reproduced all nine recorded output IDs. [Direct comparison](results/routed-short-direct.json) · [Standard screen](results/routed-short-official.json) · [Independent warm ratios](results/routed-short-sealed.json) · [Exact bank scores](results/routed-short-exact.json) · [Batched cached scores](results/routed-short-b4.json) · [Portable artifact](results/routed-short-portable.json)
+
+To replay from the retained 18/15 run, measure assignments before fitting the new output correction. The examples use the original worker, disjoint development panel and CUDA setup documented below.
+
+```sh
+parent=compensated-gdn-6-fp8-feedback-b12x-g18-r15-adaptive-aligned-stream-conv
+"$WORKER_PYTHON" -Bm evidence.fivefold.batched_precision "$RUN" "$CANDIDATE" short-batch.json
+"$WORKER_PYTHON" -Bm evidence.fivefold.routed_alignment "$RUN" "$CANDIDATE" \
+  "$DISJOINT_PANEL" "$FACTORS" routed-fit.json --timing short-batch.json
+export AXONMILL_HEAD_ALIGNMENT="$FACTORS/kl_epoch12.safetensors"
+python3 -Bm evidence.fivefold.batch_precision_catalog "$CATALOG" short-batch.json \
+  routed-catalog.json --parent "$parent" --alignment "$AXONMILL_HEAD_ALIGNMENT"
+```
+
+The catalog uses the search-panel timing margin and projection names from the selected model. On another model, collect new measurements and fit the correction to its own recipe.
 
 ## Capturing the ordinary batched decoder
 
