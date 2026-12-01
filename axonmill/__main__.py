@@ -32,7 +32,19 @@ def main():
     report.add_argument("--max-mean-kl", type=float, default=DEFAULT_MAX_MEAN_KL)
     status = commands.add_parser("status")
     status.add_argument("full_bank_directory", type=Path)
+    study = commands.add_parser(
+        "kernel-study",
+        help="Measure and rank fixed kernel strategies on an existing experiment",
+    )
+    study.add_argument("workspace", type=Path)
+    study.add_argument("--prepared", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "kernel-study":
+        import json
+        from .kernel_study import compare
+
+        print(json.dumps(compare(args.workspace, args.prepared), indent=2))
+        return
     if args.command == "status":
         import json
         from .progress import progress

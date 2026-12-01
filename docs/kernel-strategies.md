@@ -1,0 +1,27 @@
+# Comparing kernel strategies
+
+AxonMill fixes the workloads, checkpoint and MuxRT worker first. A strategy changes the implementation of a bounded part of the model. Batch size, sequence length, dtype, layout and the GPU determine which implementation wins. All reported speedups compare against the stock model executed by the same MuxRT worker.
+
+| Strategy | Fusion boundary | Role in the experiment |
+| --- | --- | --- |
+| Stock HF | Library linear layers and activation | Common BF16 reference |
+| Triton AOT | SiLU and multiplication | Emits an SM-specific cubin. Both projections use the reference linear implementation. |
+| TVM TensorIR AOT | The same SiLU and multiplication | Emits a cubin with the same CUDA launch ABI. The current recipe uses a fixed 256-thread schedule. |
+| Local Triton projection region | Gate projection, up projection, SiLU and multiplication | One launch loads an input tile for both projections and writes the product once. Down projection stays separate. Applies to compatible dense BF16 MLPs. |
+| Reference-order RMS | Normalization affine step | Independent control. Each of the three candidates also runs with this exact same RMS lowering. |
+
+The upstream SGLang NVIDIA megakernel plugin specializes individual model steps for a particular hardware and parallel topology. Its documented Qwen3.5 target is the 397B-A17B NVFP4 model on eight GB200 or GB300 GPUs. It has verify, draft and optional prefill slots. The pilot here uses dense Qwen3.5-0.8B BF16 on one SM120 GPU. The table therefore reports the upstream plugin as unsupported on this target. The local fused projection region tests one transferable idea and has its own strategy ID. [Plugin contract](https://github.com/sgl-project/sglang/blob/cdd7330b41f97f44bcf66010ba53f62f2b400e02/python/sglang/kernels/README.md) · [Qwen kernel specification](https://github.com/sgl-project/sgl-nvidia-mega/blob/d52387873513e615f63177e14861831656f92f83/docs/models/qwen3_5.md)
+
+Triton gives the author direct control over tiles and fused epilogues. Combining multiple operations can reduce intermediate traffic and launches but can also waste matrix tiles at small batch sizes or lose optimized library GEMM performance. TVM can also tune schedules on the target GPU. The fixed TVM recipe isolates the current implementation and leaves additional schedule searches as different experiments. [Triton matrix multiplication tutorial](https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html) · [TVM MetaSchedule](https://tvm.apache.org/docs/deep_dive/tensor_ir/tutorials/meta_schedule.html)
+
+## Reproduction
+
+Run the following with the compiler and MuxRT environment used to create the Blackwell experiment.
+
+```sh
+python -m axonmill kernel-study /path/to/search-workspace --prepared /path/to/pinned-source
+```
+
+The [versioned matrix](../profiles/kernel-study.json) contains seven candidates. The command acquires the same workspace lock as search and release qualification. It verifies the prepared source, checkpoint hashes, evaluator revision, GPU, MuxRT executable and frozen fixtures. It reuses completed per-recipe measurements within that experiment and runs missing cases through MuxRT. New compiler libraries or kernel revisions require a fresh workspace.
+
+Each candidate receives the fixed 96-sample KL screen and paired short/long prefill and decode at batches 1 and 4 on the pilot profile. Both ordinary and agent banks must meet the 0.005 KL ceiling. Both geometric mean speedups must reach 1.01, with a minimum case ratio of 1.00. All passing candidates receive the separate 512-sample confirmation. Rank the confirmed candidates by the weaker of the two geometric mean speedups. The comparison file under `kernel-study/comparison.json` includes per-case throughput, eligibility and any measurement failures. Release qualification also requires the full throughput matrix and full quality banks. Small differences between feasible recipes warrant repeated paired measurements before deployment.

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "reference": "stock-huggingface",
+  "strategies": {
+    "triton-swiglu": [{"plugin": "swiglu", "compiler": "triton"}],
+    "tvm-swiglu": [{"plugin": "swiglu", "compiler": "tvm"}],
+    "triton-gate-up-region": [{"plugin": "lowering", "kind": "gate_up_region"}],
+    "reference-order-rms": [{"plugin": "lowering", "kind": "norm", "fuse_reduction": false}],
+    "triton-swiglu-with-rms": [{"plugin": "swiglu", "compiler": "triton"}, {"plugin": "lowering", "kind": "norm", "fuse_reduction": false}],
+    "tvm-swiglu-with-rms": [{"plugin": "swiglu", "compiler": "tvm"}, {"plugin": "lowering", "kind": "norm", "fuse_reduction": false}],
+    "triton-gate-up-region-with-rms": [{"plugin": "lowering", "kind": "gate_up_region"}, {"plugin": "lowering", "kind": "norm", "fuse_reduction": false}]
+  },
+  "upstream_reference": {
+    "name": "sgl-nvidia-mega Qwen3.5",
+    "state_on_pilot": "unsupported",
+    "published_target": "Qwen3.5-397B-A17B NVFP4, GB200 or GB300, TP8",
+    "pilot_target": "Qwen3.5-0.8B dense BF16, RTX 5060 Ti SM120, TP1",
+    "spec": "https://github.com/sgl-project/sgl-nvidia-mega/blob/d52387873513e615f63177e14861831656f92f83/docs/models/qwen3_5.md"
+  }
+}

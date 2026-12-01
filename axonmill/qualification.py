@@ -145,8 +145,13 @@ def publish(work, output, bank):
     root = Path(settings["rsi"])
     base = work / "packages/base"
     bank.mkdir(parents=True, exist_ok=True)
-    render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
-    return qualify_candidates(work, output, bank, experiment, result)
+    import fcntl
+
+    with (work / "run.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if result["qualified"] or any(t["eligible"] for t in load(work / "trials.json").values()):
+            render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
+        return qualify_candidates(work, output, bank, experiment, result)
 
 
 def qualify_candidates(work, output, bank, experiment, result):
