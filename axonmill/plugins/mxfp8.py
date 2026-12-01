@@ -23,4 +23,7 @@ def apply(root, stage):
         if not 17 <= lower <= stage.get("minimum_rows", 17):
             raise ValueError("direct-output threshold must fit the native prefill range")
         binding["direct_minimum_rows"] = lower
+    if "b12x" in stage:
+        shutil.copyfile(runtime / "b12x.py", root / "b12x.py")
+        binding["b12x"] = stage["b12x"]
     return [binding]

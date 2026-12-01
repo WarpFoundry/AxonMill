@@ -2,6 +2,22 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Selecting FP8 matrix-multiplication tiles on the target device
+
+The full-width, 24-layer package with four measured FlashInfer B12x routes reached **3.450× prefill and 5.846× decode** against BF16. A second, warm comparison using the sealed package reached **3.430× and 5.729×**. None of the four prefill shapes reached 5×. Against the preceding package on identical weights and prompts, nine alternating measurements gave prefill gains of **5.35% short/b1**, **3.00% short/b4**, **0.56% long/b1** and **−0.16% long/b4**. [Standard measurements](results/b12x-routed-official.json) · [Sealed comparison](results/b12x-routed-sealed.json) · [Direct comparison](results/b12x-routed-direct.json)
+
+All 498,433 positions and 248,320 vocabulary outcomes were scored. The exact bank means were **0.06135 flat** and **0.43641 agent**, identical to the preceding package to the recorded precision. Nine flat and 66 agent records had individual means above 0.5. Exact scoring took 111.3 seconds. On separate mixed-batch generation inputs the first-prediction mean KL was 0.000070 and 0.000024, and the eight following cached steps averaged 0.16613 and 0.10857. The standalone 50-file artifact has fingerprint `8b98c411dbe8e84b968671a61e4f8df87168e7782aef66cf51a26b8745bf7651`. MuxRT reproduced the recorded nine tokens after installing from an empty cache. [Exact scores](results/b12x-routed-exact.json) · [Grouped scores](results/b12x-routed-independent.json) · [Cached generation](results/b12x-routed-b4.json) · [Installation](results/b12x-routed-portable.json)
+
+To transfer this experiment, profile the actual encoded input, packed weights and per-projection output scale. The package uses the measured CuTe tile only for its exact physical row count and weight geometry. Unlisted geometries keep the existing projection. The pinned kernel versions and parent package hashes are recorded in the tile sweep.
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.b12x_tactics "$PARENT_PACKAGE" tactics.json
+"$WORKER_PYTHON" -Bm evidence.fivefold.b12x_catalog "$PARENT_CATALOG" tactics.json \
+  "$PARENT_PACKAGE" routed.json --parent "$PARENT_STRATEGY" --minimum 1.05
+```
+
+Use the resulting `-b12x` strategy in the same catalog workflow and repeat the independent speed, KL and service checks before retaining it.
+
 ## Retained candidate with fused BF16 gates and calibrated FP8 outputs and inputs
 
 On Qwen3.5-0.8B and SM120, the full-depth package achieved **3.424× prefill and 5.909× decode** in the standard MuxRT run. Independent warm replay reached **3.311× and 5.828×**. All four decode shapes exceed 5×. Prefill still needs a 31.5% aggregate time reduction at the measured BF16 rate. The release selector kept BF16. [Standard timing](results/fused-gates-official.json) · [Sealed warm replay](results/fused-gates-sealed.json)
