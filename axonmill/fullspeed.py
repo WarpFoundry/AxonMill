@@ -13,6 +13,7 @@ from .campaign import bench_package, load
 from .controller import save
 from .measure import endpoints
 from .telemetry import monitor
+from .source import digest
 
 
 def run(exp, packages, work, batches, output_tokens=65):
@@ -25,6 +26,29 @@ def run(exp, packages, work, batches, output_tokens=65):
 
     cfg = load(root / "evaluation.example.json")
     work.mkdir(exist_ok=True, parents=True)
+    receipt = work / "inputs.json"
+    inputs = dict(
+        environment=exp["environment"],
+        output_tokens=output_tokens,
+        batches=batches,
+        packages={
+            side: {
+                name: digest(package / name)
+                for name in [
+                    "muxrt_model.json",
+                    *load(package / "muxrt_model.json")["files"],
+                ]
+            }
+            for side, package in packages.items()
+        },
+        fixtures={
+            name: digest(root / cfg["datasets"][name]["path"])
+            for name in cfg["speed"]["datasets"]
+        },
+    )
+    if receipt.exists() and load(receipt) != inputs:
+        raise ValueError("throughput inputs changed; use a new directory")
+    save(receipt, inputs)
     for side, package in packages.items():
         directory = work / side
         directory.mkdir(exist_ok=True)
