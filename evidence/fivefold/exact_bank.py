@@ -2,6 +2,7 @@
 
 import argparse
 import importlib
+import inspect
 import json
 import sys
 import time
@@ -66,6 +67,8 @@ def measure(run, candidate_id):
     start = time.monotonic()
     prior = run / "independent-quality"
     stamp = json.loads((prior / "identity.json").read_text())
+    if stamp["worker"] != digest(inspect.getfile(BankWorker)):
+        raise ValueError("reference campaign used a different bank worker")
     files = {b: run / "fidelity-panels" / f"confirm-{b}.jsonl" for b in stamp["files"]}
     packages = {s: run / "packages" / k for s, k in (("base", "base"), ("candidate", candidate_id))}
     if stamp["packages"] != {s: package_hashes(p) for s, p in packages.items()} or stamp["files"] != {
