@@ -11,10 +11,14 @@ from .measure import endpoints, exchange
 from .telemetry import monitor
 
 
-def recover(exp, base, candidate, files, work):
+def recover(exp, base, candidate, files, work, only_ids=None):
     output = work / "scores.jsonl"
     done = scored(output)
-    pending = [r for r in sorted(entries(files)) if r[3] not in done]
+    pending = [
+        r
+        for r in sorted(entries(files))
+        if r[3] not in done and (only_ids is None or r[3] in only_ids)
+    ]
     settings = exp["settings"]
     # Keep at most about a million positions of teacher observations on disk at once.
     start = 0

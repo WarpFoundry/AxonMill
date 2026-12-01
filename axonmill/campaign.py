@@ -83,28 +83,36 @@ def entries(files):
                 yield len(row["input_ids"]), bank, offset, row["id"]
 
 
+class PairedCapacityError(RuntimeError):
+    def __init__(self, group):
+        self.group = group
+        super().__init__("the measured input exhausted a paired worker grant")
+
+
 def run_quality(exp, base, candidate, files, work, token_budget=3072):
-    try:
-        paired_quality(exp, base, candidate, files, work, token_budget)
-    except RuntimeError as error:
-        if not any(
-            term in str(error).lower()
-            for term in (
-                "memory exhausted",
-                "out of memory",
-                "outofmemory",
-                "memory_exhausted",
+    from .serial_quality import recover
+
+    bound = work / "paired-capacity.json"
+    ceiling = load(bound)["max_positions"] if bound.exists() else None
+    while True:
+        try:
+            pending = paired_quality(
+                exp, base, candidate, files, work, token_budget, ceiling
             )
-        ):
-            raise
-        from .serial_quality import recover
+            break
+        except PairedCapacityError as error:
+            # Retry only the offending wave with a dedicated worker, then continue
+            # batching shorter records. A long prompt must not serialize the whole bank.
+            ceiling = min(r[0] for r in error.group) - 1
+            save(bound, {"max_positions": ceiling})
+            recover(exp, base, candidate, files, work, {r[3] for r in error.group})
+    if pending:
+        recover(exp, base, candidate, files, work, pending)
+    if scored(work / "scores.jsonl") != {r[3] for r in entries(files)}:
+        raise ValueError("incomplete coverage after replay")
 
-        recover(exp, base, candidate, files, work)
-        if scored(work / "scores.jsonl") != {r[3] for r in entries(files)}:
-            raise ValueError("incomplete coverage after larger-grant replay")
 
-
-def paired_quality(exp, base, candidate, files, work, token_budget=3072):
+def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling=None):
     work.mkdir(exist_ok=True, parents=True)
     statement = dict(
         packages={
@@ -142,8 +150,10 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
         (r for r in index if r[3] not in done),
         key=lambda r: (r[3] not in priority, r[0]),
     )
+    deferred = {r[3] for r in todo if ceiling is not None and r[0] > ceiling}
+    todo = [r for r in todo if r[3] not in deferred]
     if not todo:
-        return
+        return deferred
     settings = exp["settings"]
     directory = work / ("session-" + uuid.uuid4().hex[:12])
     directory.mkdir()
@@ -203,16 +213,15 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
             except RuntimeError as error:
                 if not any(
                     term in str(error).lower()
-                    for term in ["out of memory", "memory_exhausted", "outofmemory"]
+                    for term in (
+                        "memory exhausted",
+                        "out of memory",
+                        "memory_exhausted",
+                        "outofmemory",
+                    )
                 ):
                     raise
-                if len(group) > 1:
-                    middle = len(group) // 2
-                    measure(group[:middle])
-                    measure(group[middle:])
-                    return
-                # Single-row pressure is retained for a dedicated larger-grant replay.
-                raise
+                raise PairedCapacityError(group) from error
             a, b = results
             if (
                 a["identity"] != b["identity"]
@@ -244,8 +253,7 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
             group.append(record)
         if group:
             measure(group)
-    if scored(output) != by_id:
-        raise ValueError("incomplete coverage")
+    return deferred
 
 
 if __name__ == "__main__":
