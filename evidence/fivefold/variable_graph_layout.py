@@ -34,12 +34,15 @@ class VariableLayout:
         inverse = torch.where(real, valid_index, pad_index).reshape(-1)
         self.order.scatter_(0, inverse, torch.arange(mask.numel(), device=mask.device))
         for dest in self.masks.values():
-            if dest.ndim == 2:
-                dest.copy_(mask)
-            elif dest.ndim == 4 and dest.dtype == torch.bool:
-                dest.copy_(self.triangle & mask[:, None, None, :].bool())
-            else:
-                raise ValueError(f"unexpected decoder mask {dest.shape} {dest.dtype}")
+            self.update_mask(dest, mask)
+
+    def update_mask(self, dest, mask):
+        if dest.ndim == 2:
+            dest.copy_(mask)
+        elif dest.ndim == 4 and dest.dtype == torch.bool:
+            dest.copy_(self.triangle & mask[:, None, None, :].bool())
+        else:
+            raise ValueError(f"unexpected decoder mask {dest.shape} {dest.dtype}")
 
     def layout(self, _mask):
         return self.mask.shape, self.order, self.offsets, self.mask.size(1)

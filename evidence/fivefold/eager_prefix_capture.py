@@ -47,7 +47,16 @@ def errors(a, b):
 
 
 class Capture:
-    def __init__(self, worker, state, variable=False, grouped=False, split_recurrence=False, stream=None):
+    def __init__(
+        self,
+        worker,
+        state,
+        variable=False,
+        grouped=False,
+        split_recurrence=False,
+        stream=None,
+        envelope=False,
+    ):
         self.model = worker.model
         self.body = self.model.model.language_model
         self.graph = torch.cuda.CUDAGraph()
@@ -61,12 +70,21 @@ class Capture:
             ends = torch.arange(mask.size(0) + 1, dtype=torch.int32, device=mask.device) * mask.size(1)
             self.recurrent_bounds = ends.repeat_interleave(2)[:-1]
         self.layout = VariableLayout(mask) if variable else None
+        self.envelope = envelope
+        if envelope:
+            if not variable or split_recurrence:
+                raise ValueError("enveloped capture requires an exact-width variable layout")
+            self.static_ids = state.ids.clone()
+            self.static_mask = mask.clone()
         manager = None
         self.inputs = []
 
         def retain(layer, args, kwargs):
             if self.layout is not None:
-                self.layout.remember(kwargs.get("attention_mask"))
+                dest = kwargs.get("attention_mask")
+                if envelope and dest is not None and id(dest) not in self.layout.masks:
+                    self.layout.update_mask(dest, self.static_mask)
+                self.layout.remember(dest)
             self.inputs.append({key: value for key, value in kwargs.items() if key != "hidden_states"})
 
         varlen = importlib.import_module(type(worker).__module__.rsplit(".", 1)[0] + ".varlen_attention")
@@ -96,10 +114,15 @@ class Capture:
             self.hidden = args[0] if args else kwargs["hidden_states"]
             manager = torch.cuda.graph(self.graph, stream=stream)
             manager.__enter__()
+            if envelope:
+                self.layout.update(self.static_mask)
+                self.hidden.copy_(self.body.embed_tokens(self.static_ids))
 
         def stop(module, args, output):
             nonlocal manager
             self.last = output
+            if envelope:
+                self.logits = self.model.lm_head(self.body.norm(output[:, -1:]))
             manager.__exit__(None, None, None)
             manager = None
 
@@ -107,8 +130,8 @@ class Capture:
             return self.model(input_ids=state.ids, attention_mask=mask, use_cache=True, **worker.last_logits)
 
         run()
-        pins = [layer.register_forward_pre_hook(retain, with_kwargs=True) for layer in self.body.layers]
         a = self.body.layers[0].register_forward_pre_hook(start, with_kwargs=True)
+        pins = [layer.register_forward_pre_hook(retain, with_kwargs=True) for layer in self.body.layers]
         b = self.body.layers[-1].register_forward_hook(stop)
         try:
             with ExitStack() as stack:
@@ -140,6 +163,8 @@ class Capture:
 
     def replay(self, ids, mask):
         shift = self.hidden.size(1) - ids.size(1)
+        if self.envelope and (ids.shape != self.static_ids.shape or mask.shape != self.static_mask.shape):
+            raise ValueError("enveloped graph requires the captured batch and width")
         if shift < 0:
             raise ValueError("input exceeds captured decoder width")
         if shift != self.shift:
@@ -151,11 +176,17 @@ class Capture:
         if shift:
             ids = F.pad(ids, (shift, 0), value=self.pad_id)
             mask = F.pad(mask, (shift, 0))
-        if self.layout is not None:
-            self.layout.update(mask)
-        self.hidden.copy_(self.body.embed_tokens(ids))
-        self.graph.replay()
-        logits = self.model.lm_head(self.body.norm(self.last[:, -1:]))
+        if self.envelope:
+            self.static_ids.copy_(ids)
+            self.static_mask.copy_(mask)
+            self.graph.replay()
+            logits = self.logits.clone()
+        else:
+            if self.layout is not None:
+                self.layout.update(mask)
+            self.hidden.copy_(self.body.embed_tokens(ids))
+            self.graph.replay()
+            logits = self.model.lm_head(self.body.norm(self.last[:, -1:]))
         cache = self.exporter.copy() if self.exporter else owned_cache(self.saved, self.body.config)
         if shift:
             for layer in cache.layers:
