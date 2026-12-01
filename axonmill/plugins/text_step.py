@@ -27,4 +27,6 @@ def apply(root, stage):
             raise ValueError("invalid whole-prefix graph widths or recurrent operator")
         shutil.copyfile(Path(__file__).parents[1] / "runtime/text_prefill.py", root / "text_prefill.py")
         binding.update(prefill_widths=widths, max_graphs=stage["max_graphs"])
+        if stage.get("grouped_export"):
+            binding["grouped_export"] = True
     return [binding]

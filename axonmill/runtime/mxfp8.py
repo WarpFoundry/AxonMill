@@ -27,6 +27,15 @@ def bind(model, root, stage):
     def projection(layer):
         original = layer.project_encoded
         alpha = (layer.s * layer.x_scale).item()
+        def into(a, out):
+            physical = a.size(0)
+            if (out.dtype != torch.bfloat16 or a.dtype != layer.w.dtype or not a.is_contiguous()
+                    or physical > maximum or physical % 16 or physical < minimum):
+                return False
+            matmul.project(a, layer.w, scales, scales, alpha, layer.in_features, out)
+            return True
+
+        layer.native_into = into
         def run(a, rows, prefix, dtype):
             physical = a.size(0)
             if (dtype != torch.bfloat16 or a.dtype != layer.w.dtype or not a.is_contiguous()

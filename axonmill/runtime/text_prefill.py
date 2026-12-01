@@ -9,11 +9,11 @@ from .gdn_conv_layout import _prefill
 from .gdn_prefill_precision import _gated_encode
 from .norm import _rms
 from flashinfer.gdn_prefill import chunk_gated_delta_rule
-from transformers.cache_utils import DynamicCache
+from transformers.cache_utils import DynamicCache, DynamicLayer, LinearAttentionLayer
 
 
 class PrefixGraph:
-    def __init__(self, model, tables, cap):
+    def __init__(self, model, tables, cap, grouped):
         body = model.model.language_model
         self.config = body.config
         self.cap = cap
@@ -23,6 +23,15 @@ class PrefixGraph:
         self.ids = torch.zeros((1, cap), device=self.device, dtype=torch.long)
         self.offsets = torch.tensor([0, cap], device=self.device, dtype=torch.int32)
         self.saved = {}
+        self.grouped = grouped
+        self.banks = {}
+        self.layer_types = tuple(layer.layer_type for layer in body.layers)
+        if grouped:
+            cache = DynamicCache(config=body.config)
+            for kind, layer in zip(self.layer_types, cache.layers, strict=True):
+                expected = LinearAttentionLayer if kind == "linear_attention" else DynamicLayer
+                if type(layer) is not expected:
+                    raise ValueError("grouped export requires the verified dynamic cache layout")
         rope = tuple(t[:, :cap] for t in tables)
 
         def run():
@@ -84,8 +93,22 @@ class PrefixGraph:
     def project(self, op, a, name):
         rows = a.size(0)
         out = self.buffer(name, (1, rows, op.out_features))
-        out.copy_(op.project_encoded(a, rows, (1, rows), out.dtype))
+        if not (self.grouped and hasattr(op, "native_into") and op.native_into(a, out.view(rows, -1))):
+            out.copy_(op.project_encoded(a, rows, (1, rows), out.dtype))
         return out
+
+    def state_buffer(self, name, index, shape):
+        if not self.grouped:
+            return self.buffer((name, index), shape)
+        key = (name, tuple(shape))
+        if key not in self.banks:
+            members = [i for i, kind in enumerate(self.layer_types) if kind == self.layer_types[index]]
+            bank = self.buffer(("group", name), (len(members), *shape))
+            self.banks[key] = (bank, {}, members)
+        bank, used, members = self.banks[key]
+        slot = members.index(index)
+        used[index] = slot
+        return bank[slot]
 
     def recurrence(self, layer, h, a, end, index):
         length, heads, dim = self.cap, layer.num_v_heads, layer.head_v_dim
@@ -112,8 +135,8 @@ class PrefixGraph:
         # Only the valid prefix contributes to the recurrence and convolution cache.
         taps = torch.arange(-layer.conv_kernel_size, 0, device=self.device)
         conv = mixed.index_select(1, end + taps).transpose(1, 2)
-        conv_buffer = self.buffer(("conv", index), conv.shape)
-        rec_buffer = self.buffer(("rec", index), state.shape)
+        conv_buffer = self.state_buffer("conv", index, conv.shape)
+        rec_buffer = self.state_buffer("rec", index, state.shape)
         conv_buffer.copy_(conv)
         rec_buffer.copy_(state.transpose(-2, -1))
         self.saved[index] = ("linear", conv_buffer, rec_buffer)
@@ -136,7 +159,7 @@ class PrefixGraph:
         v = self.project(layer.v_proj, a, "value").view(1, length, -1, d).transpose(1, 2)
         rotate = type(layer).forward.__globals__["apply_rotary_pos_emb"]
         q, k = rotate(q, k, *rope)
-        kb, vb = self.buffer(("key", index), k.shape), self.buffer(("value", index), v.shape)
+        kb, vb = self.state_buffer("key", index, k.shape), self.state_buffer("value", index, v.shape)
         kb.copy_(k)
         vb.copy_(v)
         self.saved[index] = ("full", kb, vb)
@@ -153,6 +176,9 @@ class PrefixGraph:
         self.offsets[1:].fill_(length)
         self.graph.replay()
         cache = DynamicCache(config=self.config)
+        if self.grouped:
+            self.export_banks(cache, length)
+            return self.logits.clone(), cache
         for i, (kind, left, right) in self.saved.items():
             if kind == "linear":
                 cache.update_conv_state(left, i)
@@ -161,12 +187,36 @@ class PrefixGraph:
                 cache.update(left[:, :, :length].clone(), right[:, :, :length].clone(), i)
         return self.logits.clone(), cache
 
+    def export_banks(self, cache, length):
+        for (name, _), (bank, used, _) in self.banks.items():
+            kv = name in ("key", "value")
+            live = bank[..., :length, :] if kv else bank
+            owned = live.clone(memory_format=torch.contiguous_format)
+            for index, slot in used.items():
+                layer = cache.layers[index]
+                view = owned[slot]
+                layer.device, layer.dtype = view.device, view.dtype
+                if name == "conv":
+                    layer.conv_states = view
+                    layer.max_batch_size, layer.conv_kernel_size = view.size(0), view.size(-1)
+                    layer.is_conv_states_initialized = layer.has_previous_state = True
+                elif name == "rec":
+                    layer.recurrent_states = view
+                    layer.is_recurrent_states_initialized = True
+                else:
+                    if name == "key":
+                        layer.keys = view
+                    else:
+                        layer.values = view
+                    layer.is_initialized = True
+
 
 class TextPrefill:
-    def __init__(self, model, tables, widths, maximum):
+    def __init__(self, model, tables, widths, maximum, grouped=False):
         self.model, self.tables = model, tables
         self.widths, self.maximum = widths, maximum
         self.graphs = {}
+        self.grouped = grouped
         body = model.model.language_model
         for decoder in body.layers:
             if decoder.layer_type == "linear_attention":
@@ -185,5 +235,5 @@ class TextPrefill:
         if cap not in self.graphs:
             if len(self.graphs) >= self.maximum:
                 return None
-            self.graphs[cap] = PrefixGraph(self.model, self.tables, cap)
+            self.graphs[cap] = PrefixGraph(self.model, self.tables, cap, self.grouped)
         return self.graphs[cap].replay(ids)
