@@ -17,6 +17,12 @@ def register(commands):
     p.add_argument("--file", type=Path, default=DEFAULT)
     p.add_argument("--prepared", type=Path)
     p.add_argument("--device")
+    release = commands.add_parser(
+        "release",
+        help="Finish release qualification for a completed screening workspace",
+    )
+    release.add_argument("workspace", type=Path)
+    release.add_argument("--output", type=Path, required=True)
     export = commands.add_parser(
         "catalog-export",
         help="Extend a reusable catalog with every recipe observed in an optimizer run",
@@ -49,6 +55,48 @@ def register(commands):
 
 
 def dispatch(args):
+    if args.command == "release":
+        from .controller import git
+        from .qualification import publish
+        from .source import digest
+
+        work = args.workspace.resolve()
+        exp = json.loads((work / "experiment.json").read_text())
+        settings = exp["settings"]
+        target = settings.get("target")
+        if not target:
+            raise ValueError(
+                "the release command requires a catalog run with an identified device"
+            )
+        if cuda_target(target["uuid"]) != target:
+            raise ValueError("the recorded device or driver changed")
+        os.environ["CUDA_VISIBLE_DEVICES"] = target["uuid"]
+        env = exp["environment"]
+        if (
+            git(settings["rsi"]) != env["evaluator"]
+            or digest(settings["muxrt"]) != env["muxrt_sha256"]
+            or digest(settings["worker_python"]) != env["worker_python_sha256"]
+        ):
+            raise ValueError("the evaluator or runtime changed since screening")
+        with (work.parent / (target["uuid"] + ".lock")).open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            receipt = publish(work, args.output.resolve(), work / "full-bank")
+            result = json.loads((work / "result.json").read_text())
+            record(
+                work,
+                json.loads((work / "trials.json").read_text()),
+                {**result, "release": receipt, "stage": "release"},
+            )
+        print(
+            json.dumps(
+                {
+                    "qualified": receipt["qualified"],
+                    "package": receipt["output"],
+                    "receipt": str(work / "full-bank/release.json"),
+                }
+            )
+        )
+        return
     if args.command == "catalog-export":
         catalog = extend(args.catalog, args.workspace)
         with args.output.open("x") as out:
