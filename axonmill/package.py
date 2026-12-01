@@ -33,7 +33,8 @@ def emit(
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         root = Path(temp) / "package"
-        shutil.copytree(source, root, copy_function=link)
+        shutil.copytree(source, root, copy_function=link,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
         shutil.copyfile(HERE / "runtime/model.py", root / "model.py")
         (root / "runtime.json").write_text(
             json.dumps({"max_batch": max_batch, "attention": attention})
@@ -48,6 +49,11 @@ def emit(
         (root / "recipe.json").write_text(
             json.dumps({"stages": recipe, "bindings": bindings}, indent=2)
         )
+        # Stage plugins can import the architecture before a later transform
+        # rewrites it. Seal source and binaries only; the worker compiles Python.
+        for cache in root.rglob("__pycache__"):
+            if cache.is_dir():
+                shutil.rmtree(cache)
         files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
         manifest = dict(
             abi=1,

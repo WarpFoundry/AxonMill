@@ -9,6 +9,26 @@ import json
 
 
 class ArtifactTest(unittest.TestCase):
+    def test_release_excludes_input_and_build_bytecode(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            (source / "__pycache__").mkdir(parents=True)
+            (source / "__pycache__/original.pyc").write_bytes(b"old")
+            (source / "architecture.py").write_text("value = 1")
+            def build(staged, stage):
+                (staged / "__pycache__").mkdir(exist_ok=True)
+                (staged / "__pycache__/architecture.pyc").write_bytes(b"transient")
+                return []
+            with patch("axonmill.plugins.resolve", return_value=build):
+                emit(source, root / "release", "model", [{"plugin":"probe"}])
+            files = json.loads((root / "release/muxrt_model.json").read_text())["files"]
+            self.assertIn("architecture.py", files)
+            self.assertFalse(any("__pycache__" in f or f.endswith(".pyc") for f in files))
+            self.assertFalse((root / "release/__pycache__").exists())
+            self.assertTrue((source / "__pycache__/original.pyc").exists())
+
     def test_staged_weight_replacement_and_release_ownership(self):
         with TemporaryDirectory() as tmp:
             work = Path(tmp)
