@@ -63,8 +63,12 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
                 if decoder is None
                 else rms(hidden, input_gain, decoder.input_layernorm.eps)
             )
-            qkv = layer.in_proj_qkv(x_in).transpose(1, 2)
-            z = layer.in_proj_z(x_in).reshape_as(v)
+            if hasattr(layer, "grouped_decode_inputs"):
+                packed_qkv, packed_z = layer.grouped_decode_inputs(x_in)
+            else:
+                packed_qkv, packed_z = layer.in_proj_qkv(x_in), layer.in_proj_z(x_in)
+            qkv = packed_qkv.transpose(1, 2)
+            z = packed_z.reshape_as(v)
             beta.copy_(layer.in_proj_b(x_in).sigmoid())
             g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
             if fused_update:

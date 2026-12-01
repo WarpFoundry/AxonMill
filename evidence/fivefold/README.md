@@ -2,7 +2,32 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
-## Latest independently measured package
+## Retained full-depth package
+
+`grouped-kv-mxfp8` keeps all 24 layers, every head and the original FFN width. On this RTX 5060 Ti its official MuxRT package (recipe `e37f8265499fac10`) reached **2.763× prefill and 3.522× decode**, measured against original BF16. Every individual case remains below the requested 5×. The independent timing run replayed the emitted weight files and operators with a benchmark entrypoint and the original 4,096-token service grant.
+
+| Protocol | Prefill | Decode | Flat mean KL | Agent mean KL |
+| --- | ---: | ---: | ---: | ---: |
+| Standard screen, 96 records | 2.763× | 3.522× | 0.05487 | 0.36625 |
+| Independent timing and batch-one cached full-vocabulary scoring | 2.631× | 3.538× | 0.17107 | 0.12766 |
+| Independent grouped all-position scoring, 512 records | — | — | 0.04686 | 0.39472 |
+| Independent batch-four cached full-vocabulary scoring | — | — | 0.19069 | 0.10269 |
+
+On independent prompts the short/b1, short/b4, long/b1 and long/b4 prefill ratios were 2.352×, 2.882×, 2.534× and 2.790×. The corresponding decode ratios were 3.679×, 3.455×, 3.681× and 3.348×. The cached batch-one check used 32 records per bank. One flat prefix and one agent prefix exceeded the service context and were replaced by the next eligible records in frozen panel order. The separate all-position pass covered all 498,433 positions, including those longer records, in 97.2 seconds. [Standard screen](results/grouped-kv-official.json) · [Sealed replay and sample selection](results/grouped-kv-sealed-confirm.json) · [All-position scores](results/grouped-kv-independent.json) · [Batch-four cached scores](results/grouped-kv-b4.json)
+
+The package uses native MXFP8 on wide projections, a bounded FlashInfer prefill graph for short single-request contexts, and grouped W4A8 matvecs during decode. Q/K/V and DeltaNet QKV/Z reuse one input quantization and one kernel per group. Their weight/scales are views into the grouped allocation. In isolation, grouping produced zero cached KL against separate calls on both batch-four banks. The request-local dynamic KV cache reserves 128-token blocks and appends new K/V without concatenating the full prefix at every step. [Grouped projection comparison](results/grouped-decode-equivalence.json) · [Grouping alone](results/grouped-decode-confirm.json) · [Reserved KV alone](results/reserved-kv-confirm.json)
+
+To reproduce, build once with the catalog command in the Replay section using `--only grouped-kv-mxfp8 --screen-only`. Set `RUN` to its printed workspace. Each command below reads the original package pair.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.archive "$RUN" grouped-kv-mxfp8 "$RECEIPTS" --measure-independent
+"$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$RUN" profiles/full-depth-cuda.json \
+  grouped-kv-mxfp8 "$FRESH_OUTPUT" --sealed --stage confirm --samples-per-bank 32
+```
+
+For another model, first verify the decoder, normalization, rotary and cache contracts and compile against the target GPU. Use its own tokenizer and chat template to regenerate both banks. Remeasure the native/scalar projection crossover, the prefill graph width and the KV block size on that device. The timings and the 512-record fidelity result above qualify only this model/device pair against the stated quality thresholds.
+
+## Native MXFP8 control
 
 On the original 24-layer checkpoint, `native-mxfp8-w4` measured **2.551× prefill and 3.479× decode** in the standard search screen. Five alternating paired waves per shape on the independent prompts measured **2.442× and 3.321×**. Both runs use the original BF16 package as reference.
 

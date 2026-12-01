@@ -64,5 +64,15 @@ if __name__ == "__main__":
     parser.add_argument("run", type=Path)
     parser.add_argument("strategy")
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--measure-independent", action="store_true",
+                        help="score the original package pair on both complete frozen confirmation banks")
     args = parser.parse_args()
+    if args.measure_independent:
+        from axonmill.fidelity import evaluate_panel
+
+        run = args.run.resolve()
+        recipe = read(run / "strategy-results.json")["strategies"][args.strategy]
+        files = {bank: run / "fidelity-panels" / f"confirm-{bank}.jsonl" for bank in ("flat", "agent")}
+        evaluate_panel(read(run / "experiment.json"), run / "packages/base",
+                       run / "packages" / recipe["recipe_id"], files, run / "independent-quality")
     export(args.run, args.strategy, args.destination)

@@ -275,6 +275,13 @@
       "plugin": "mxfp8",
       "maximum_rows": 32768,
       "minimum_rows": 512
+    },
+    "reserved-kv": {
+      "plugin": "kv_append",
+      "block_tokens": 128
+    },
+    "grouped-w4a8-decode": {
+      "plugin": "grouped_decode"
     }
   },
   "requirements": {
@@ -452,6 +459,14 @@
       "compute_major": [
         12
       ]
+    },
+    "reserved-kv": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "grouped-w4a8-decode": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
     }
   },
   "strategies": {
@@ -718,6 +733,43 @@
       "short-recurrence-graph",
       "wide-native-mxfp8",
       "split-decode-attention"
+    ],
+    "reserved-kv-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
+      "split-decode-attention",
+      "reserved-kv"
+    ],
+    "grouped-decode-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
+      "split-decode-attention",
+      "grouped-w4a8-decode"
+    ],
+    "grouped-kv-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
+      "split-decode-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv"
     ]
   }
 }

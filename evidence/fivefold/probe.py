@@ -13,13 +13,14 @@ import uuid
 
 from axonmill.measure import endpoints, exchange
 from axonmill.package import emit, package_hashes
-from axonmill.source import digest
+from axonmill.source import digest, link
 
 parser = argparse.ArgumentParser()
 for key in ("source", "panel_root", "catalog", "strategy", "output"):
     parser.add_argument(key, type=str if key == "strategy" else Path)
 parser.add_argument("--stage", choices=("search", "confirm"), default="search")
 parser.add_argument("--samples-per-bank", type=int, default=8)
+parser.add_argument("--sealed", action="store_true", help="replay the exact package pair from the supplied catalog run")
 args = parser.parse_args()
 if args.samples_per_bank < 1:
     parser.error("--samples-per-bank must be positive")
@@ -30,15 +31,36 @@ args.output.mkdir(parents=True, exist_ok=False)
 reference_manifest = args.panel_root / "packages/base/muxrt_model.json"
 grant = json.loads(reference_manifest.read_text())["targets"]["cuda"]
 packages = []
+sealed_packages = {}
+parent_hashes = {}
+context_limit = 8192
+excluded = defaultdict(list)
+if args.sealed:
+    record = json.loads((args.panel_root / "strategy-results.json").read_text())["strategies"][args.strategy]
+    if record["recipe"] != recipe:
+        raise ValueError("the current catalog recipe differs from the one in the measured run")
+    sealed_packages = {"base": reference_manifest.parent,
+                       "candidate": args.panel_root / "packages" / record["recipe_id"]}
+    source = json.loads((args.source / "source.json").read_text())
+    for role, package in sealed_packages.items():
+        if json.loads((package / "source.json").read_text()) != source:
+            raise ValueError("sealed package belongs to a different model source")
+        parent_hashes[role] = package_hashes(package)
+        target = json.loads((package / "muxrt_model.json").read_text())["targets"]["cuda"]
+        context_limit = min(context_limit, target["context"])
 for name, steps in (("base", []), ("candidate", recipe)):
     path = args.output / name
-    emit(args.source, path, name, steps, context=8192, max_batch=4, budgets=grant, attention="auto")
+    if args.sealed:
+        shutil.copytree(sealed_packages[name], path, copy_function=link)
+    else:
+        emit(args.source, path, name, steps, context=8192, max_batch=4, budgets=grant, attention="auto")
     helper = Path(__file__).resolve().parents[1] / "gdn-decode-study/cached_worker.py"
     shutil.copyfile(helper, path / "cached_worker.py")
     manifest = path / "muxrt_model.json"
     data = json.loads(manifest.read_text())
     data["files"].append("cached_worker.py")
-    data["entrypoint"] = "cached_worker:build"
+    data.update(model=name, entrypoint="cached_worker:build")
+    manifest.unlink()
     manifest.write_text(json.dumps(data))
     packages.append(path)
 
@@ -103,10 +125,15 @@ with (
     for bank in ("flat", "agent"):
         file = args.panel_root / "fidelity-panels" / f"{args.stage}-{bank}.jsonl"
         fixture_hashes[file.name] = digest(file)
-        for row in inputs(file)[: args.samples_per_bank]:
+        for row in inputs(file):
+            if len(quality[bank]) == args.samples_per_bank:
+                break
             start, end = row["target_token_span"]
             start = max(2, start)
             end = min(start + 8, end)
+            if end > context_limit:
+                excluded[bank].append(dict(id=row["id"], required=end))
+                continue
             data = dict(
                 input_ids=row["input_ids"][:end], target_token_span=[start, end]
             )
@@ -119,6 +146,8 @@ with (
                     mean_kl=mean(result["kl"]),
                 )
             )
+        if len(quality[bank]) != args.samples_per_bank:
+            raise ValueError(f"insufficient {bank} records within the package context of {context_limit}")
 medians = {k: median(v) for k, v in speed.items()}
 summary = dict(
     strategy=args.strategy,
@@ -142,5 +171,9 @@ summary = dict(
     scores=quality,
     trials=rows,
 )
+if args.sealed:
+    summary["sealed_package_hashes"] = parent_hashes
+    summary["cached_panel_selection"] = dict(context=context_limit, excluded=dict(excluded),
+                                              requested_per_bank=args.samples_per_bank)
 (args.output / "screen.json").write_text(json.dumps(summary, indent=2) + "\n")
 print(summary["speedup"], summary["bank_mean_kl"], flush=True)
