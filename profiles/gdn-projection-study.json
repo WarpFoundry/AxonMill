@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "operators": {
+    "gdn-input-graph": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ]
+    },
+    "gdn-packed-inputs": {
+      "plugin": "gdn_projection"
+    }
+  },
+  "requirements": {
+    "gdn-input-graph": {
+      "source_contains": "self.recurrent_gated_delta_rule(",
+      "gate_dtype": "BF16"
+    },
+    "gdn-packed-inputs": {
+      "source_contains": "self.recurrent_gated_delta_rule(",
+      "gate_dtype": "BF16"
+    }
+  },
+  "strategies": {
+    "gdn-input-graph": [
+      "gdn-input-graph"
+    ],
+    "gdn-packed-inputs": [
+      "gdn-packed-inputs"
+    ]
+  }
+}

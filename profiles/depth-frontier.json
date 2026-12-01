@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "operators": {
+    "depth-4": {
+      "plugin": "decoder_depth",
+      "keep": 4
+    },
+    "depth-8": {
+      "plugin": "decoder_depth",
+      "keep": 8
+    },
+    "depth-16": {
+      "plugin": "decoder_depth",
+      "keep": 16
+    },
+    "depth-22": {
+      "plugin": "decoder_depth",
+      "keep": 22
+    }
+  },
+  "requirements": {
+    "depth-4": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "depth-8": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "depth-16": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "depth-22": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    }
+  },
+  "strategies": {
+    "depth-4": [
+      "depth-4"
+    ],
+    "depth-8": [
+      "depth-8"
+    ],
+    "depth-16": [
+      "depth-16"
+    ],
+    "depth-22": [
+      "depth-22"
+    ]
+  }
+}
