@@ -47,14 +47,20 @@ def summarize_quality(files, scores):
     )
 
 
-def summarize_speed(directory, names, batches, required):
+def summarize_speed(directory, names, batches, required, capacity_recheck=None):
     rows = []
     all_measured = True
     for name in names:
         for batch in batches:
-            base, candidate = [
-                load(directory / side / (name + f"-b{batch}.json"))
+            root = directory
+            filename = name + f"-b{batch}.json"
+            if capacity_recheck and all(
+                (capacity_recheck / side / filename).is_file()
                 for side in ("base", "candidate")
+            ):
+                root = capacity_recheck
+            base, candidate = [
+                load(root / side / filename) for side in ("base", "candidate")
             ]
             full = all(
                 r["complete"] and r["measured"] == r["expected"]
@@ -74,6 +80,7 @@ def summarize_speed(directory, names, batches, required):
                 batch=batch,
                 complete=full,
                 expected=base["expected"],
+                grant_mib=base.get("fixed_grant_mib", 13824),
                 base_measured=base["measured"],
                 candidate_measured=candidate["measured"],
             )
@@ -171,6 +178,7 @@ def finalize(result, settings, base, candidate, bank, output):
         load(root / "evaluation.example.json")["speed"]["datasets"],
         batches,
         required,
+        bank / "speed-headroom",
     )
     policy = result["policy"]
     passed = bool(
