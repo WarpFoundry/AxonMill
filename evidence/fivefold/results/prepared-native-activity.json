@@ -1,0 +1,375 @@
+{
+  "cases": {
+    "base-long-b1-decode": {
+      "events": 1294,
+      "span_ms": 14.475209,
+      "active_ms": 5.495553,
+      "gap_ms": 8.979656,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 14.475209,
+      "top_kernel_ms": {
+        "_ZN8internal5gemvx6kernelIii13__nv_bfloat16S2_S2_fLb0ELb1ELb1ELb0ELi6ELb0E18cublasGemvParamsExIi30cublasGemvTensorStridedBatchedIKS2_ES6_S4_IS2_EfEEENSt9enable_ifIXntT5_EvE4typeET11_": 2.460215,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x1_tn_align8EEvNT_6ParamsE": 1.217753,
+        "_ZN2at6native27unrolled_elementwise_kernelIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_St5arrayIPcLm2EELi4E23TrivialOffsetCalculatorILi1EjESB_NS0_6memory12LoadWithCastILi1EEENSC_13StoreWithCastILi1EEEEEviT_T0_T2_T3_T4_T5_": 0.28288,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x2_tn_align8EEvNT_6ParamsE": 0.215744,
+        "_ZN8internal5gemvx6kernelIii13__nv_bfloat16S2_S2_fLb0ELb1ELb1ELb0ELi7ELb0E18cublasGemvParamsExIi30cublasGemvTensorStridedBatchedIKS2_ES6_S4_IS2_EfEEENSt9enable_ifIXntT5_EvE4typeET11_": 0.126815,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_21CUDAFunctorOnSelf_addIfEESt5arrayIPcLm2EEEEviT0_T1_": 0.107648,
+        "_ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_": 0.091422,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4EZNS0_25bfloat16_copy_kernel_cudaERNS_18TensorIteratorBaseEEUlfE_St5arrayIPcLm2EEEEviT0_T1_": 0.076926
+      }
+    },
+    "base-long-b1-prefill": {
+      "events": 1546,
+      "span_ms": 44.707636,
+      "active_ms": 43.611924,
+      "gap_ms": 1.095712,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 44.707636,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I67cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8EEvNT_6ParamsE": 20.816965,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 4.892796,
+        "_ZN2at6native51_GLOBAL__N__a30dace1_18_DepthwiseConv2d_cu_9959487039conv_depthwise2d_forward_kernel_genericIN3c108BFloat16EiEEvNS_27GenericPackedTensorAccessorIKT_Lm4ENS_16DefaultPtrTraitsEiEENS5_IS6_Lm4ES8_iEES9_NS5_IS7_Lm1ES8_iEEbT0_iiiiiiiiiiiiii": 4.830339,
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x128_32x6_tn_align8EEvNT_6ParamsE": 2.388273,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x1_tn_align8EEvNT_6ParamsE": 1.232504,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIfffNS0_15binary_internal10MulFunctorIfEEEEEEvRNS_18TensorIteratorBaseERKT_EUliE_EEviT1_": 0.937431,
+        "_ZN13pytorch_flash16flash_fwd_kernelI23Flash_fwd_kernel_traitsILi256ELi64ELi64ELi4ELb0ELb0EN7cutlass10bfloat16_tE19Flash_kernel_traitsILi256ELi64ELi64ELi4ES3_EELb0ELb1ELb0ELb0ELb0ELb1ELb0ELb0EEEvNS_16Flash_fwd_paramsE": 0.849755,
+        "chunk_gated_delta_rule_fwd_kernel_h_blockdim64": 0.781435
+      }
+    },
+    "base-long-b4-decode": {
+      "events": 1402,
+      "span_ms": 15.905377,
+      "active_ms": 7.5337,
+      "gap_ms": 8.371677,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 15.905377,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8EEvNT_6ParamsE": 3.197964,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8EEvNT_6ParamsE": 1.257397,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 0.756954,
+        "_Z43fmha_cutlassF_bf16_aligned_32x128_gmem_sm80N22PyTorchMemEffAttention15AttentionKernelIN7cutlass10bfloat16_tENS1_4arch4Sm80ELb1ELi32ELi128ELi65536ELb1ELb1EE6ParamsE": 0.527612,
+        "_ZN2at6native27unrolled_elementwise_kernelIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_St5arrayIPcLm2EELi4E23TrivialOffsetCalculatorILi1EjESB_NS0_6memory12LoadWithCastILi1EEENSC_13StoreWithCastILi1EEEEEviT_T0_T2_T3_T4_T5_": 0.282298,
+        "fused_recurrent_gated_delta_rule_fwd_kernel": 0.212029,
+        "_ZN2at6native40_GLOBAL__N__0f1a8107_8_Shape_cu_49f7391c35CatArrayBatchedCopy_alignedK_contigINS1_10OpaqueTypeILj2EEEjLi4ELi128ELi1ELi8EEEvPT_NS1_25CatArrInputTensorMetadataIS5_T0_XT2_EXT3_EEENS1_16TensorSizeStrideIS8_Lj4EEEiS8_": 0.161533,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIfffNS0_15binary_internal10MulFunctorIfEEEEEEvRNS_18TensorIteratorBaseERKT_EUliE_EEviT1_": 0.140413
+      }
+    },
+    "base-long-b4-prefill": {
+      "events": 1609,
+      "span_ms": 198.312826,
+      "active_ms": 197.13616,
+      "gap_ms": 1.176666,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 198.312826,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8EEvNT_6ParamsE": 80.452391,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 21.440254,
+        "_ZN2at6native51_GLOBAL__N__a30dace1_18_DepthwiseConv2d_cu_9959487039conv_depthwise2d_forward_kernel_genericIN3c108BFloat16EiEEvNS_27GenericPackedTensorAccessorIKT_Lm4ENS_16DefaultPtrTraitsEiEENS5_IS6_Lm4ES8_iEES9_NS5_IS7_Lm1ES8_iEEbT0_iiiiiiiiiiiiii": 20.593156,
+        "_Z43fmha_cutlassF_bf16_aligned_32x128_gmem_sm80N22PyTorchMemEffAttention15AttentionKernelIN7cutlass10bfloat16_tENS1_4arch4Sm80ELb1ELi32ELi128ELi65536ELb1ELb1EE6ParamsE": 13.690095,
+        "_ZN7cutlass7Kernel2I67cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8EEvNT_6ParamsE": 8.132813,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIfffNS0_15binary_internal10MulFunctorIfEEEEEEvRNS_18TensorIteratorBaseERKT_EUliE_EEviT1_": 5.532192,
+        "chunk_gated_delta_rule_fwd_kernel_h_blockdim64": 5.288161,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_13BinaryFunctorIN3c108BFloat16ES4_S4_NS0_15binary_internal10MulFunctorIfEEEESt5arrayIPcLm3EEEEviT0_T1_": 5.063426
+      }
+    },
+    "base-short-b1-decode": {
+      "events": 1294,
+      "span_ms": 14.743048,
+      "active_ms": 5.428542,
+      "gap_ms": 9.314506,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 14.743048,
+      "top_kernel_ms": {
+        "_ZN8internal5gemvx6kernelIii13__nv_bfloat16S2_S2_fLb0ELb1ELb1ELb0ELi6ELb0E18cublasGemvParamsExIi30cublasGemvTensorStridedBatchedIKS2_ES6_S4_IS2_EfEEENSt9enable_ifIXntT5_EvE4typeET11_": 2.452273,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x1_tn_align8EEvNT_6ParamsE": 1.211001,
+        "_ZN2at6native27unrolled_elementwise_kernelIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_St5arrayIPcLm2EELi4E23TrivialOffsetCalculatorILi1EjESB_NS0_6memory12LoadWithCastILi1EEENSC_13StoreWithCastILi1EEEEEviT_T0_T2_T3_T4_T5_": 0.281246,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x2_tn_align8EEvNT_6ParamsE": 0.215903,
+        "_ZN8internal5gemvx6kernelIii13__nv_bfloat16S2_S2_fLb0ELb1ELb1ELb0ELi7ELb0E18cublasGemvParamsExIi30cublasGemvTensorStridedBatchedIKS2_ES6_S4_IS2_EfEEENSt9enable_ifIXntT5_EvE4typeET11_": 0.126525,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_21CUDAFunctorOnSelf_addIfEESt5arrayIPcLm2EEEEviT0_T1_": 0.1072,
+        "_ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_": 0.09075,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4EZNS0_25bfloat16_copy_kernel_cudaERNS_18TensorIteratorBaseEEUlfE_St5arrayIPcLm2EEEEviT0_T1_": 0.076575
+      }
+    },
+    "base-short-b1-prefill": {
+      "events": 1564,
+      "span_ms": 24.817899,
+      "active_ms": 19.241428,
+      "gap_ms": 5.576471,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 24.817899,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x128_32x5_tn_align8EEvNT_6ParamsE": 4.611329,
+        "_ZN7cutlass7Kernel2I67cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_32x1_tn_align8EEvNT_6ParamsE": 3.92423,
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8EEvNT_6ParamsE": 1.811797,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 1.56262,
+        "_ZN2at6native51_GLOBAL__N__a30dace1_18_DepthwiseConv2d_cu_9959487039conv_depthwise2d_forward_kernel_genericIN3c108BFloat16EiEEvNS_27GenericPackedTensorAccessorIKT_Lm4ENS_16DefaultPtrTraitsEiEENS5_IS6_Lm4ES8_iEES9_NS5_IS7_Lm1ES8_iEEbT0_iiiiiiiiiiiiii": 1.454744,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_32x32_128x1_tn_align8EEvNT_6ParamsE": 1.219864,
+        "_ZN7cutlass7Kernel2I67cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8EEvNT_6ParamsE": 0.613149,
+        "_ZN2at6native27unrolled_elementwise_kernelIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_St5arrayIPcLm2EELi4E23TrivialOffsetCalculatorILi1EjESB_NS0_6memory12LoadWithCastILi1EEENSC_13StoreWithCastILi1EEEEEviT_T0_T2_T3_T4_T5_": 0.370782
+      }
+    },
+    "base-short-b4-decode": {
+      "events": 1402,
+      "span_ms": 16.311742,
+      "active_ms": 6.622627,
+      "gap_ms": 9.689115,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 16.311742,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8EEvNT_6ParamsE": 3.221003,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8EEvNT_6ParamsE": 1.237242,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 0.304542,
+        "_ZN2at6native27unrolled_elementwise_kernelIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_St5arrayIPcLm2EELi4E23TrivialOffsetCalculatorILi1EjESB_NS0_6memory12LoadWithCastILi1EEENSC_13StoreWithCastILi1EEEEEviT_T0_T2_T3_T4_T5_": 0.280834,
+        "fused_recurrent_gated_delta_rule_fwd_kernel": 0.234078,
+        "_Z43fmha_cutlassF_bf16_aligned_32x128_gmem_sm80N22PyTorchMemEffAttention15AttentionKernelIN7cutlass10bfloat16_tENS1_4arch4Sm80ELb1ELi32ELi128ELi65536ELb1ELb1EE6ParamsE": 0.159294,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIfffNS0_15binary_internal10MulFunctorIfEEEEEEvRNS_18TensorIteratorBaseERKT_EUliE_EEviT1_": 0.140227,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_21CUDAFunctorOnSelf_addIfEESt5arrayIPcLm2EEEEviT0_T1_": 0.106817
+      }
+    },
+    "base-short-b4-prefill": {
+      "events": 1621,
+      "span_ms": 57.916037,
+      "active_ms": 55.292399,
+      "gap_ms": 2.623638,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 57.916037,
+      "top_kernel_ms": {
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8EEvNT_6ParamsE": 15.870944,
+        "_ZN7cutlass7Kernel2I67cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x256_32x4_tn_align8EEvNT_6ParamsE": 9.748227,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 6.455577,
+        "_ZN2at6native51_GLOBAL__N__a30dace1_18_DepthwiseConv2d_cu_9959487039conv_depthwise2d_forward_kernel_genericIN3c108BFloat16EiEEvNS_27GenericPackedTensorAccessorIKT_Lm4ENS_16DefaultPtrTraitsEiEENS5_IS6_Lm4ES8_iEES9_NS5_IS7_Lm1ES8_iEEbT0_iiiiiiiiiiiiii": 5.629758,
+        "_ZN7cutlass7Kernel2I68cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_128x128_32x5_tn_align8EEvNT_6ParamsE": 4.156072,
+        "_Z43fmha_cutlassF_bf16_aligned_32x128_gmem_sm80N22PyTorchMemEffAttention15AttentionKernelIN7cutlass10bfloat16_tENS1_4arch4Sm80ELb1ELi32ELi128ELi65536ELb1ELb1EE6ParamsE": 1.494167,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8EEvNT_6ParamsE": 1.234232,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastINS0_13BinaryFunctorIfffNS0_15binary_internal10MulFunctorIfEEEEEEvRNS_18TensorIteratorBaseERKT_EUliE_EEviT1_": 1.089693
+      }
+    },
+    "candidate-long-b1-decode": {
+      "events": 474,
+      "span_ms": 2.592242,
+      "active_ms": 1.817077,
+      "gap_ms": 0.775165,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 2.592242,
+      "top_kernel_ms": {
+        "_Z7matvec4ILi1EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 1.16255,
+        "_Z11quant_inputPK13__nv_bfloat16PaPfi": 0.223006,
+        "_read": 0.067904,
+        "_step": 0.062336,
+        "_rms": 0.053601,
+        "_finish_live": 0.038144,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLm3EEEEviT0_T1_": 0.036193,
+        "conv_qkv": 0.031455
+      }
+    },
+    "candidate-long-b1-prefill": {
+      "events": 923,
+      "span_ms": 15.408398,
+      "active_ms": 14.684517,
+      "gap_ms": 0.723881,
+      "fp8_gemm_events": 126,
+      "fp8_gemm_exclusive_ms": 7.068192,
+      "span_if_fp8_halved_ms": 11.874302,
+      "top_kernel_ms": {
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu": 5.003625,
+        "kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm120_FullyFusedDeltaRuleSm120_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayout_0": 2.242771,
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu_stream_k": 2.028695,
+        "_ZN13pytorch_flash16flash_fwd_kernelI23Flash_fwd_kernel_traitsILi256ELi64ELi64ELi4ELb0ELb0EN7cutlass10bfloat16_tE19Flash_kernel_traitsILi256ELi64ELi64ELi4ES3_EELb0ELb1ELb0ELb0ELb0ELb1ELb0ELb0EEEvNS_16Flash_fwd_paramsE": 0.852667,
+        "_prefill": 0.765276,
+        "_swiglu_encode": 0.392444,
+        "_Z7matvec4ILi1EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 0.348127,
+        "_ZN2at6native40_GLOBAL__N__0f1a8107_8_Shape_cu_49f7391c19CatArrayBatchedCopyINS1_10OpaqueTypeILj2EEEjLi4ELi64ELi64EEEvPT_NS1_25CatArrInputTensorMetadataIS5_T0_XT2_EXT3_EEENS1_16TensorSizeStrideIS8_Lj4EEEiS8_": 0.314113
+      }
+    },
+    "candidate-long-b4-decode": {
+      "events": 478,
+      "span_ms": 3.244911,
+      "active_ms": 2.320055,
+      "gap_ms": 0.924856,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 3.244911,
+      "top_kernel_ms": {
+        "_Z7matvec4ILi4EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 1.315734,
+        "_read": 0.236799,
+        "_Z11quant_inputPK13__nv_bfloat16PaPfi": 0.222812,
+        "_step": 0.198879,
+        "_rms": 0.05178,
+        "_finish_live": 0.040192,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_62_GLOBAL__N__7d4ed096_23_ActivationSiluKernel_cu_2e82ba61_3225611silu_kernelERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE4_clEvEUlN3c108BFloat16EE_EEvS5_RKT_EUliE_EEviT1_": 0.038304,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLm3EEEEviT0_T1_": 0.037025
+      }
+    },
+    "candidate-long-b4-prefill": {
+      "events": 1336,
+      "span_ms": 57.887406,
+      "active_ms": 55.550422,
+      "gap_ms": 2.336984,
+      "fp8_gemm_events": 264,
+      "fp8_gemm_exclusive_ms": 26.396209,
+      "span_if_fp8_halved_ms": 44.6893015,
+      "top_kernel_ms": {
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu": 17.564776,
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu_stream_k": 8.775881,
+        "kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm120_FullyFusedDeltaRuleSm120_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayout_0": 4.641383,
+        "_prefill": 4.43361,
+        "kernel_cutlass__kernel_tensorptrbf16gmemalign16oi641281281_tensorptrbf16gmemalign16oi641281281_tensorptrbf16gmemalign16oi641281281_tensorptrbf16gmemalign16oi641281281_128_16_8_4_0": 2.889102,
+        "_ZN13pytorch_flash16flash_fwd_kernelI23Flash_fwd_kernel_traitsILi256ELi64ELi64ELi4ELb0ELb0EN7cutlass10bfloat16_tE19Flash_kernel_traitsILi256ELi64ELi64ELi4ES3_EELb0ELb1ELb0ELb0ELb0ELb1ELb0ELb0EEEvNS_16Flash_fwd_paramsE": 2.344051,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 1.902549,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLm3EEEEviT0_T1_": 1.569401
+      }
+    },
+    "candidate-short-b1-decode": {
+      "events": 474,
+      "span_ms": 2.919632,
+      "active_ms": 1.745528,
+      "gap_ms": 1.174104,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 2.919632,
+      "top_kernel_ms": {
+        "_Z7matvec4ILi1EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 1.14988,
+        "_Z11quant_inputPK13__nv_bfloat16PaPfi": 0.223135,
+        "_step": 0.062337,
+        "_rms": 0.053569,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLm3EEEEviT0_T1_": 0.036129,
+        "_read": 0.036,
+        "conv_qkv": 0.031998,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4EZZZNS0_62_GLOBAL__N__7d4ed096_23_ActivationSiluKernel_cu_2e82ba61_3225611silu_kernelERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE4_clEvEUlN3c108BFloat16EE_St5arrayIPcLm2EEEEviT0_T1_": 0.026305
+      }
+    },
+    "candidate-short-b1-prefill": {
+      "events": 905,
+      "span_ms": 7.423577,
+      "active_ms": 6.7343,
+      "gap_ms": 0.689277,
+      "fp8_gemm_events": 126,
+      "fp8_gemm_exclusive_ms": 3.465964,
+      "span_if_fp8_halved_ms": 5.690595,
+      "top_kernel_ms": {
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu_stream_k": 2.486419,
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu": 0.945561,
+        "kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm120_FullyFusedDeltaRuleSm120_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayout_0": 0.755834,
+        "_Z7matvec4ILi1EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 0.348095,
+        "_prefill": 0.256733,
+        "_ZN7cutlass7Kernel2I68cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8EEvNT_6ParamsE": 0.218848,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 0.144547,
+        "_ZN13pytorch_flash24flash_fwd_splitkv_kernelI23Flash_fwd_kernel_traitsILi256ELi64ELi64ELi4ELb0ELb0EN7cutlass10bfloat16_tE19Flash_kernel_traitsILi256ELi64ELi64ELi4ES3_EELb1ELb0ELb0ELb0ELb1ELb0ELb1ELb0EEEvNS_16Flash_fwd_paramsE": 0.144511
+      }
+    },
+    "candidate-short-b4-decode": {
+      "events": 478,
+      "span_ms": 3.175727,
+      "active_ms": 2.132917,
+      "gap_ms": 1.04281,
+      "fp8_gemm_events": 0,
+      "fp8_gemm_exclusive_ms": 0.0,
+      "span_if_fp8_halved_ms": 3.175727,
+      "top_kernel_ms": {
+        "_Z7matvec4ILi4EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 1.308984,
+        "_Z11quant_inputPK13__nv_bfloat16PaPfi": 0.221727,
+        "_step": 0.193665,
+        "_read": 0.091646,
+        "_rms": 0.051484,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_62_GLOBAL__N__7d4ed096_23_ActivationSiluKernel_cu_2e82ba61_3225611silu_kernelERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE4_clEvEUlN3c108BFloat16EE_EEvS5_RKT_EUliE_EEviT1_": 0.038018,
+        "_ZN2at6native29vectorized_elementwise_kernelILi4ENS0_15CUDAFunctor_addIN3c108BFloat16EEESt5arrayIPcLm3EEEEviT0_T1_": 0.03693,
+        "conv_qkv": 0.036641
+      }
+    },
+    "candidate-short-b4-prefill": {
+      "events": 968,
+      "span_ms": 19.421658,
+      "active_ms": 16.171307,
+      "gap_ms": 3.250351,
+      "fp8_gemm_events": 126,
+      "fp8_gemm_exclusive_ms": 8.579956,
+      "span_if_fp8_halved_ms": 15.13168,
+      "top_kernel_ms": {
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu": 6.196801,
+        "cutlass3x_sm120_bstensorop_s16832gemm_block_scaled_ue8m0xe4m3_ue8m0xe4m3_f32_bf16_bf16_128x128x128_1x1x1_0_tnn_align16_q_bias_bf16_relu_stream_k": 2.328307,
+        "kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm120_FullyFusedDeltaRuleSm120_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayout_0": 1.494937,
+        "_prefill": 0.954652,
+        "_swiglu_encode": 0.451326,
+        "_ZN2at6native18elementwise_kernelILi128ELi2EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE5_clEvEUlfE_EEvS4_RKT_EUliE_EEviT1_": 0.430398,
+        "_Z7matvec4ILi4EEvPKiPKjPKfS5_P13__nv_bfloat16ii": 0.38707,
+        "_ZN2at6native18elementwise_kernelILi128ELi4EZNS0_22gpu_kernel_impl_nocastIZZZNS0_23direct_copy_kernel_cudaERNS_18TensorIteratorBaseEENKUlvE1_clEvENKUlvE10_clEvEUlN3c108BFloat16EE_EEvS4_RKT_EUliE_EEviT1_": 0.376479
+      }
+    }
+  },
+  "source": {
+    "base": {
+      "muxrt_model.json": "fcf144db13344ab8debb7a410acff0400d20603d7145c28fa9b228bd7853887e",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+      "checkpoint/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "recipe.json": "2e09c89d2f74af2ded014117e20e32e0a333717e7626825bcb89006b1f83ba32",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    "candidate": {
+      "muxrt_model.json": "3eac245b416b9b6fb4e1cd224f56634481583b88d37a4807d4a5886b51086bd8",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+      "gdn_conv_layout.py": "eb59f5760c12da6f8c7fe8b3aab62885a0b077c132529d7d864b6ae942a517c0",
+      "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+      "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_precision.py": "3bb6fefd9b3e68d7323a4b030ec1b8002ba7bb2f00a344bae24f3c47b52dd09d",
+      "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+      "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+      "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+      "layout_Qwen3_5GatedDeltaNet.py": "577e4862a212046ab2f00fd4fe7908f1333555365485041c0802938502efa01f",
+      "libint8_decode.so": "a235a4ac9791b8a061ab19364287183828a2c364944cf059d66032fd10cb9c3d",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "mxfp8.py": "45f56efbd80f75d960127b2e8b8a642979d9f90473461ca25224c8ccd4f9da69",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "f011802b1349cf9c8ba15bb304b8ef6f1d10614ee904a73d8ed45a0a61d8b73f",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+      "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+      "text_prefill.py": "66884291dbc6335112eb8cf727ff06355ffa8e3e702d2241fa7646eaf0d2f393",
+      "text_step.py": "40d20d5864499d2c1b588205e62b79de1f615552c4826ad3ef31a200caa5172d",
+      "tiled_mlp.py": "5ca6b2424d2ad56e2f465916653d8cfa4405329fd029d02fb73052adca79a0e1",
+      "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+    },
+    "short": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+    "long": "75b7dbf73034efe66d67cdc271dc9e080e6bb1bb2787113c6c6303cd1bd5d984"
+  },
+  "activity_lib_sha256": "99f7b92b893396e6707a2cad2c9b2739b064b46d2962a371ab3753744ae6893b"
+}

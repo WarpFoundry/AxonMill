@@ -2,6 +2,34 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Prepared singleton graphs with native FP8 prefill
+
+The retained full-depth package is `7c5ff3d5f719a727`, strategy `prepared-native-text-stack`. This package prepares two singleton prefill graphs at worker admission (320 and 1,024 tokens), routes direct GEMM outputs to native MXFP8 from 192 rows and tiles long feed-forward products in 1,024-row blocks. It retains all 24 layers, attention heads and FFN channels. Standard MuxRT throughput was **3.113× prefill and 5.842× decode** relative to original BF16. A separate alternating replay of the sealed package gave **3.231× and 5.905×** on warm requests. Every measured decode shape passed 5×. Every prefill shape fell short and the release gate retained BF16. [Standard token rates](results/prepared-native-official.json) · [Paired sealed timing and package hashes](results/prepared-native-sealed.json)
+
+| Prompt | Batch | Standard prefill | Standard decode | Sealed warm prefill | Sealed warm decode |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 1 | 3.063× | 6.365× | 3.359× | 6.269× |
+| Short | 4 | 3.139× | 5.729× | 3.163× | 5.796× |
+| Long | 1 | 2.948× | 6.248× | 2.955× | 6.305× |
+| Long | 4 | 3.312× | 5.112× | 3.470× | 5.307× |
+
+The first measured short singleton prefill after admission took **6.86 ms**, versus **36.19 ms** for BF16. Worker load took **16.96 s** versus **5.20 s** for BF16. Preparing the two graph capacities accounted for **5.16 s** of optimized worker startup. [Worker admission and allocation](results/prepared-native-admission.json)
+
+Exact forward KL over 248,320 vocabulary entries at each of 498,433 real positions averaged **0.05038** on 320 flat records and **0.41397** on 192 agent records. Each record contributes its mean over real positions, and each record has equal weight within its bank. Nine flat records and 52 agent records individually exceeded 0.5. Collapsing the complement of the teacher's top 127 tokens into one bucket gave 0.04687 and 0.39389. The independent exact scorer replayed both package models in one process and its grouped control differed from the paired MuxRT scorer by less than 0.0000006 per record. The exact replay took 111 s on this GPU. [Full-distribution replay](results/prepared-native-exact.json) · [Independent MuxRT scoring](results/prepared-native-independent.json)
+
+Separate service-path checks ran different prefix lengths in the same batch, and scored the first prediction after prefill separately from subsequent cached positions. At batch one, first-prediction mean KL was 0.0000190 flat and 0.0000178 agent. Subsequent cached means were 0.16903 and 0.10768. At batch four, first-prediction means were 0.0000301 and 0.0000159. Subsequent means were 0.16985 and 0.11349. Each test selected 32 records per bank. [Batch one](results/prepared-native-b1.json) · [Batch four](results/prepared-native-b4.json)
+
+On long/b4 the candidate's native FP8 GEMMs accounted for 26.40 ms of the 57.89 ms GPU kernel span. Halving these intervals with everything else held constant would leave 44.69 ms, versus a 39.66 ms budget for 5× the corresponding BF16 trace. Thus this shape also needs savings outside these GEMMs or greater GEMM acceleration. The short/b1 candidate span was 7.42 ms with 0.69 ms between kernels. [CUPTI traces by phase and shape](results/prepared-native-activity.json)
+
+Use `--only prepared-native-text-stack` in the catalog build below. Run the independent archive before exact replay. The exact scorer checks the package and panel hashes against that archive. Reusing the approach on another checkpoint requires separately validating its operator geometry, quantization errors and warmed shapes on the deployment device.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.archive "$RUN" prepared-native-text-stack "$RECEIPTS" --measure-independent
+"$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$RUN" profiles/full-depth-cuda.json \
+  prepared-native-text-stack "$FRESH_OUTPUT" --sealed --stage confirm --samples-per-bank 32
+"$WORKER_PYTHON" -m evidence.fivefold.exact_bank "$RUN" 7c5ff3d5f719a727 "$EXACT_OUTPUT_JSON"
+```
+
 ## Shared prefill encoding with cached text decode
 
 The retained `encoded-text-stack` package (`dcbf6eff6318aeb2`) encodes the DeltaNet QKV/Z input once and writes gated RMS output directly in the FP8 input format for the output projection. All 24 layers, heads and channels are present. The standard screen reached **2.837× prefill and 5.823× decode**. Independent alternating replay on the sealed package reached **2.955× and 5.899×**. The release gate kept BF16 because prefill missed 5× in all four cases. [Standard run](results/encoded-text-official.json) · [Independent timing, discarded first wave and package hashes](results/encoded-text-sealed.json)

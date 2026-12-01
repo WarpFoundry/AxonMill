@@ -1,0 +1,35 @@
+{
+  "7c5ff3d5f719a727": {
+    "load_ms": 16964.43613,
+    "fixed_memory": {
+      "backed_bytes": 5637144576,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "prefill_lengths": [
+          320,
+          1024
+        ],
+        "prefill_warmup_s": 5.161263515998144,
+        "tokens": 2
+      },
+      "driver_mib": 5796,
+      "peak_mib": 6524,
+      "pool_limit_bytes": 5637144576,
+      "used_bytes": 2859123732
+    }
+  },
+  "base": {
+    "load_ms": 5201.74576,
+    "fixed_memory": {
+      "backed_bytes": 5637144576,
+      "backend": "cuda-private-async",
+      "boundary": {
+        "tokens": 2
+      },
+      "driver_mib": 5608,
+      "peak_mib": 6524,
+      "pool_limit_bytes": 5637144576,
+      "used_bytes": 1714491840
+    }
+  }
+}
