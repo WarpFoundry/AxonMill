@@ -30,6 +30,8 @@ The sealed `text-step-stack` package is `packages/1ebda018ee9de394`. Its standar
 
 Across the 512 independent records, grouped all-position KL was 0.04686 flat and 0.39472 agent. Fifty-six records individually exceeded 0.5, with a maximum of 1.47713. Full-vocabulary cached KL against BF16 was 0.17052 flat and 0.12642 agent at batch one, and 0.19017 and 0.11658 at batch four. [Independent all-position scores](results/text-step-independent.json) · [Sealed batch-four cached KL](results/text-step-b4.json)
 
+A direct five-repeat comparison on the same service grant used the previous `live-stack-decode` package as the control. The new package improved decode throughput by 1.25–1.36× across the four shapes. Prefill varied between 0.972× and 1.042×. This comparison isolates the incremental change from variation between BF16 runs. [Matched timings](results/text-step-matched.json)
+
 ### Prefill experiments and startup cost
 
 - Three calibrated NVFP4 down projections kept the independent means at 0.05276 flat and 0.40745 agent. The standard timing was 2.805× prefill and 4.562× decode. Applying the overlay to all 24 layers pushed agent search KL to 0.757. Select precision on full-position data before transferring a layer list. [Layer calibration](results/fused-down-calibration.json) · [Three-layer screen](results/calibrated-down-official.json) · [Independent scores](results/calibrated-down-independent.json)
