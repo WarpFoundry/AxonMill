@@ -30,7 +30,15 @@ def main():
     report = commands.add_parser("report")
     report.add_argument("path", type=Path, help="RSI evaluation/report.json")
     report.add_argument("--max-mean-kl", type=float, default=DEFAULT_MAX_MEAN_KL)
+    status = commands.add_parser("status")
+    status.add_argument("full_bank_directory", type=Path)
     args = parser.parse_args()
+    if args.command == "status":
+        import json
+        from .progress import progress
+
+        print(json.dumps(progress(args.full_bank_directory), indent=2))
+        return
     if args.command == "report":
         from .report import read_report
 
