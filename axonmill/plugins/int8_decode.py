@@ -27,5 +27,11 @@ def apply(root, stage):
     )
     shutil.copyfile(source / "runtime/int8_decode.py", root / "int8_decode.py")
     return [
-        dict(module="int8_decode", sm=sm, include_head=stage.get("include_head", False))
+        dict(
+            module="int8_decode",
+            sm=sm,
+            include_head=stage.get("include_head", False),
+            bits=stage.get("bits", 8),
+            head_bits=stage.get("head_bits", stage.get("bits", 8)),
+        )
     ]

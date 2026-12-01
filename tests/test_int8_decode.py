@@ -30,7 +30,9 @@ class Int8ProjectionTest(unittest.TestCase):
                 SimpleNamespace(forward=lambda x: x),
                 w.cuda(),
             )
-            ws = w.float().abs().amax(-1).clamp_min(1e-12) / 127
+            # Torch CUDA lowers division by a Python scalar to multiplication
+            # by its FP32 reciprocal. Match the packed weight convention at ties.
+            ws = w.float().abs().amax(-1).clamp_min(1e-12) * (1.0 / 127)
             wq = (w.float() / ws[:, None]).round().clamp(-127, 127).int()
             for n in (1, 4):
                 x = torch.randn(n, 128, generator=gen).bfloat16()
@@ -39,5 +41,25 @@ class Int8ProjectionTest(unittest.TestCase):
                 xq = (x.float() / xs[:, None]).round().clamp(-127, 127).int()
                 expected = ((xq @ wq.T).float() * ws[None, :] * xs[:, None]).bfloat16()
                 torch.testing.assert_close(op(x.cuda()).cpu(), expected, rtol=0, atol=0)
+            four = Projection(
+                library(root / "libint8_decode.so"),
+                SimpleNamespace(forward=lambda x: x),
+                w.cuda(),
+                bits=4,
+            )
+            groups = w.float().reshape(len(w), 2, 64)
+            scale4 = groups.abs().amax(-1).clamp_min(1e-12) * (1.0 / 7)
+            q4 = (groups / scale4[:, :, None]).round().clamp(-7, 7).int()
+            for n in (1, 4):
+                x = torch.randn(n, 128, generator=gen).bfloat16()
+                xs = x.float().abs().amax(-1).clamp_min(1e-12) / 127
+                xq = (x.float() / xs[:, None]).round().int().reshape(n, 2, 64)
+                terms = [
+                    (xq[:, g] @ q4[:, g].T).float() * scale4[:, g] for g in range(2)
+                ]
+                expected = ((terms[0] + terms[1]) * xs[:, None]).bfloat16()
+                torch.testing.assert_close(
+                    four(x.cuda()).cpu(), expected, rtol=0.008, atol=0.001
+                )
             x = torch.ones(2, 128, device="cuda", dtype=torch.bfloat16)
             self.assertIs(op(x), x)
