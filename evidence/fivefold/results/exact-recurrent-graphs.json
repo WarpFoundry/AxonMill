@@ -1,0 +1,1822 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "package": {
+    "muxrt_model.json": "bd78ee7bd2412600dd13d8affff7a0de32656123a7fd11d37ae75fbf1bad2939",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "eec26b31a1cb962c3ce0194d41d8b3a98067f48391786d0c57a82a3fe4dd2219",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "recipe.json": "efed2b0d844ae758654e2e311c313fc467fc7cb99a001d1caf721ae836ef432b",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "svd_gate.py": "2f238f0637ee70f3c223079cad6e390dcbc6e5195a5b419b9e94fcc60fb51ff7",
+    "svd_gate.safetensors": "7716ccae9ba4a2b21650c30334b5876e776c36a95d19d410ead68fcd217639e0",
+    "svd_gdn_pair.safetensors": "250f07af63ce463f3531d3e6734138df78a9c0927110e3036fed61ffa40699c4",
+    "text_prefill.py": "0469adfdef3924a6dabded73a5cd3594f09fa16e0b435305da81dc338de127c6",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "c3dcdf4c6169fb5370dc023b8695c21016030d495b78a0c4e5da5e91ac449c51",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "panel_sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+  "cases": [
+    {
+      "width": 302,
+      "lengths": [
+        302,
+        301,
+        295,
+        287
+      ],
+      "ids": [
+        "SGD/train/53_00114@25/compact",
+        "SGD/test/22_00001@47/full",
+        "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/55_00030@27/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.0154752529997495,
+          0.01559934500255622,
+          0.015603022002323996,
+          0.01567852900188882,
+          0.015575170000374783,
+          0.015597358004015405,
+          0.015598423000483308,
+          0.015582380001433194,
+          0.01553361999685876
+        ],
+        "graph": [
+          0.01546080499974778,
+          0.015464709998923354,
+          0.01544958299928112,
+          0.015560610001557507,
+          0.015441899995494168,
+          0.015537076003965922,
+          0.015528011004789732,
+          0.015458768997632433,
+          0.015467951998289209
+        ]
+      },
+      "speedup": 1.0085774647634056,
+      "reserved_delta": 815792128,
+      "first_call_s": 5.880315354996128
+    },
+    {
+      "width": 302,
+      "lengths": [
+        299,
+        290,
+        302,
+        272
+      ],
+      "ids": [
+        "SGD/train/18_00041@15/compact",
+        "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/121_00035@9/full",
+        "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.015393053996376693,
+          0.015483013994526118,
+          0.01543264100473607,
+          0.01563121200160822,
+          0.01545705999888014,
+          0.01566877699951874,
+          0.01548757199634565,
+          0.01555958099925192,
+          0.01563637999788625
+        ],
+        "graph": [
+          0.015347911001299508,
+          0.015366505998827051,
+          0.015389375999802724,
+          0.015366726001957431,
+          0.015429006998601835,
+          0.015473695995751768,
+          0.015467206998437177,
+          0.015430104998813476,
+          0.015540591004537418
+        ]
+      },
+      "speedup": 1.0037957723234634,
+      "reserved_delta": 1289748480,
+      "first_call_s": 0.015716009998868685
+    },
+    {
+      "width": 302,
+      "lengths": [
+        302,
+        302,
+        302,
+        302
+      ],
+      "ids": [
+        "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+        "SGD/train/79_00028@29/compact",
+        "SGD/train/76_00041@27/full",
+        "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.014714642005856149,
+          0.014721396000823006,
+          0.014736197001184337,
+          0.014773503004107624,
+          0.014745952001248952,
+          0.0147431500008679,
+          0.014816174996667542,
+          0.014792164001846686,
+          0.014920377994712908
+        ],
+        "graph": [
+          0.014670444004877936,
+          0.014697689999593422,
+          0.014721986997756176,
+          0.014680275002319831,
+          0.014728668000316247,
+          0.014678202001960017,
+          0.014675154001452029,
+          0.014693807999719866,
+          0.014838087998214178
+        ]
+      },
+      "speedup": 1.0035487057902268,
+      "reserved_delta": 1493172224,
+      "first_call_s": 1.0230013729960774
+    },
+    {
+      "width": 308,
+      "lengths": [
+        308,
+        307,
+        301,
+        293
+      ],
+      "ids": [
+        "SGD/train/53_00114@25/compact",
+        "SGD/test/22_00001@47/full",
+        "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/55_00030@27/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.015564797999104485,
+          0.015695191999839153,
+          0.015616599004715681,
+          0.01578044400230283,
+          0.015640976002032403,
+          0.015711558000475634,
+          0.015722556003311183,
+          0.015653419999580365,
+          0.015684361002058722
+        ],
+        "graph": [
+          0.015550153999356553,
+          0.015609722999215592,
+          0.015584767003019806,
+          0.015575309997075237,
+          0.015588766000291798,
+          0.015558117003820371,
+          0.015549839998129755,
+          0.015566538000712171,
+          0.015698410003096797
+        ]
+      },
+      "speedup": 1.0070015303068742,
+      "reserved_delta": 289406976,
+      "first_call_s": 1.0125190910039237
+    },
+    {
+      "width": 308,
+      "lengths": [
+        305,
+        296,
+        308,
+        278
+      ],
+      "ids": [
+        "SGD/train/18_00041@15/compact",
+        "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/121_00035@9/full",
+        "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.015695410998887382,
+          0.015644435996364336,
+          0.01564746299845865,
+          0.01588936800544616,
+          0.015642837002815213,
+          0.01584542299679015,
+          0.015678432006097864,
+          0.015639637000276707,
+          0.015655953000532463
+        ],
+        "graph": [
+          0.015620174999639858,
+          0.01563597000495065,
+          0.015629007000825368,
+          0.015625714004272595,
+          0.015598675003275275,
+          0.01559126700158231,
+          0.01566949599509826,
+          0.015599158003169578,
+          0.015673051995690912
+        ]
+      },
+      "speedup": 1.0019352073288683,
+      "reserved_delta": 761266176,
+      "first_call_s": 0.015662275000067893
+    },
+    {
+      "width": 308,
+      "lengths": [
+        308,
+        308,
+        308,
+        308
+      ],
+      "ids": [
+        "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+        "SGD/train/79_00028@29/compact",
+        "SGD/train/76_00041@27/full",
+        "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.014848997998342384,
+          0.014873914005875122,
+          0.014873782005452085,
+          0.014931273006368428,
+          0.014896027001668699,
+          0.014943116999347694,
+          0.014931192999938503,
+          0.015060786994581576,
+          0.014911640995705966
+        ],
+        "graph": [
+          0.014822741999523714,
+          0.014811821994953789,
+          0.014843843004200608,
+          0.014828412000497337,
+          0.01483743200515164,
+          0.014896644999680575,
+          0.014884743999573402,
+          0.014993625998613425,
+          0.014907785000104923
+        ]
+      },
+      "speedup": 1.004567415020906,
+      "reserved_delta": 398458880,
+      "first_call_s": 1.0082053619989892
+    },
+    {
+      "width": 1024,
+      "lengths": [
+        1024,
+        1023,
+        1017,
+        1009
+      ],
+      "ids": [
+        "SGD/train/53_00114@25/compact",
+        "SGD/test/22_00001@47/full",
+        "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/55_00030@27/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.051114630994561594,
+          0.0511494020029204,
+          0.05116211999848019,
+          0.051495550003892276,
+          0.05144706999999471,
+          0.05155989299964858,
+          0.05125110399967525,
+          0.051841439002600964,
+          0.051518103005946614
+        ],
+        "graph": [
+          0.05136136099463329,
+          0.051426842001092155,
+          0.05130813499999931,
+          0.05141784499573987,
+          0.05160773300303845,
+          0.05175830200460041,
+          0.05152936700324062,
+          0.051737339003011584,
+          0.05170148099568905
+        ]
+      },
+      "speedup": 0.9984029106501399,
+      "reserved_delta": 1335885824,
+      "first_call_s": 1.090840010001557
+    },
+    {
+      "width": 1024,
+      "lengths": [
+        1021,
+        1012,
+        1024,
+        994
+      ],
+      "ids": [
+        "SGD/train/18_00041@15/compact",
+        "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "SGD/train/121_00035@9/full",
+        "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.051431259998935275,
+          0.05140492499776883,
+          0.05161779999616556,
+          0.05162202399515081,
+          0.05151138800283661,
+          0.051612971001304686,
+          0.051513149999664165,
+          0.05133879400091246,
+          0.051537267994717695
+        ],
+        "graph": [
+          0.05168114600382978,
+          0.05162353700143285,
+          0.05185781500040321,
+          0.051928134002082516,
+          0.051709480001591146,
+          0.05196170099952724,
+          0.05172733699873788,
+          0.05156950999662513,
+          0.05172329299966805
+        ]
+      },
+      "speedup": 0.995937168965533,
+      "reserved_delta": 1654652928,
+      "first_call_s": 0.05131373600306688
+    },
+    {
+      "width": 1024,
+      "lengths": [
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "ids": [
+        "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+        "SGD/train/79_00028@29/compact",
+        "SGD/train/76_00041@27/full",
+        "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full"
+      ],
+      "prefill_kl": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cached_kl": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "cache_drift": [
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "conv_states": 0.0,
+          "recurrent_states": 0.0
+        },
+        {
+          "keys": 0.0,
+          "values": 0.0
+        }
+      ],
+      "times": {
+        "eager": [
+          0.049064521001128014,
+          0.048984911998559255,
+          0.049057584001275245,
+          0.0491757050040178,
+          0.04922168100165436,
+          0.04910034800559515,
+          0.04901066999445902,
+          0.04895867600134807,
+          0.049142063995532226
+        ],
+        "graph": [
+          0.049222371002542786,
+          0.04932913900120184,
+          0.04912910200073384,
+          0.04898102700099116,
+          0.04936423999606632,
+          0.04924130500148749,
+          0.04914278200158151,
+          0.049125671001092996,
+          0.049456435001047794
+        ]
+      },
+      "speedup": 0.9967931247885922,
+      "reserved_delta": 1690304512,
+      "first_call_s": 1.0909631340036867
+    }
+  ]
+}
