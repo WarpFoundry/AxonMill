@@ -115,6 +115,22 @@
     },
     "dense-decode-megakernel": {
       "plugin": "dense_decode"
+    },
+    "nvfp4-gate": {
+      "plugin": "weights",
+      "mode": "nvfp4",
+      "suffixes": [
+        ".mlp.gate_proj.weight"
+      ]
+    },
+    "nvfp4-mlp": {
+      "plugin": "weights",
+      "mode": "nvfp4",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight"
+      ]
     }
   },
   "requirements": {
@@ -193,6 +209,20 @@
       "gate_dtype": "BF16",
       "minimum_cc": 80,
       "tool": "nvcc"
+    },
+    "nvfp4-gate": {
+      "gate_dtype": "BF16",
+      "compute_major": [
+        10,
+        12
+      ]
+    },
+    "nvfp4-mlp": {
+      "gate_dtype": "BF16",
+      "compute_major": [
+        10,
+        12
+      ]
     }
   },
   "strategies": {
@@ -396,6 +426,12 @@
     ],
     "dense-decode-megakernel": [
       "dense-decode-megakernel"
+    ],
+    "nvfp4-gate": [
+      "nvfp4-gate"
+    ],
+    "nvfp4-mlp": [
+      "nvfp4-mlp"
     ]
   },
   "optional": {

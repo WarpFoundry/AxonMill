@@ -30,6 +30,9 @@ class CatalogTest(unittest.TestCase):
             new = plan(root, {"compute_cap": "12.0"}, DEFAULT)
             self.assertEqual(old["strategies"]["fp8"]["status"], "inapplicable")
             self.assertEqual(new["strategies"]["fp8"]["status"], "pending")
+            for name in ("nvfp4-gate", "nvfp4-mlp"):
+                self.assertEqual(old["strategies"][name]["status"], "inapplicable")
+                self.assertEqual(new["strategies"][name]["status"], "pending")
             self.assertEqual(new["strategies"]["norm"]["status"], "inapplicable")
             self.assertEqual(
                 new["strategies"]["qwen35-int8+attention"]["status"], "inapplicable"

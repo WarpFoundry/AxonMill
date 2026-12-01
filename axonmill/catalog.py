@@ -86,6 +86,12 @@ def plan(source, target, spec, include_pruning=False, only=None, check_tools=Fal
                 reasons.append(f"{op} requires {marker} in the model implementation")
             if (dtype := req.get("gate_dtype")) and set(gates) != {dtype}:
                 reasons.append(f"{op} requires {dtype} gate weights")
+            if (majors := req.get("compute_major")) and int(
+                target["compute_cap"].split(".")[0]
+            ) not in majors:
+                reasons.append(
+                    f"{op} requires GPU compute capability major in {majors}"
+                )
             if int(target["compute_cap"].replace(".", "")) < req.get("minimum_cc", 0):
                 reasons.append(f"{op} requires compute capability {req['minimum_cc']}")
         if only and name not in only:

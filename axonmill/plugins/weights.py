@@ -64,8 +64,8 @@ def apply(root, stage):
                 rules[key] = (axis, indices)
         text["intermediate_size"] = keep
         replace_json(folder / "config.json", config)
-    elif mode in ("int8", "fp8"):
-        if mode == "fp8":
+    elif mode in ("int8", "fp8", "nvfp4"):
+        if mode in ("fp8", "nvfp4"):
             suffixes = stage.get(
                 "suffixes",
                 [
@@ -79,6 +79,8 @@ def apply(root, stage):
                 for k in active
                 if k.startswith(prefix) and any(k.endswith(s) for s in suffixes)
             ]
+        if not projections:
+            raise ValueError("no matching quantization targets")
         rules = {k: None for k in projections}
     else:
         raise ValueError(f"unknown weight transform {mode}")
@@ -92,6 +94,16 @@ def apply(root, stage):
             for key in src.keys():
                 value = src.get_tensor(key)
                 if key in rules:
+                    if mode == "nvfp4":
+                        from ..runtime.nvfp4 import pack
+
+                        packed.update(
+                            {
+                                key + "." + field: tensor
+                                for field, tensor in pack(value).items()
+                            }
+                        )
+                        continue
                     if mode == "fp8":
                         scale = value.float().abs().amax().clamp_min(1e-12) / 448
                         packed[key + ".scale"] = scale.reshape(1)
@@ -131,6 +143,10 @@ def apply(root, stage):
             Path(__file__).parents[1] / "runtime" / (mode + ".py"),
             root / (mode + ".py"),
         )
+        if mode == "nvfp4":
+            from importlib.metadata import version
+
+            return [dict(module=mode, names=sorted(rules), torchao=version("torchao"))]
         return [
             dict(module=mode, names=sorted(rules), decode=stage.get("decode", "gemv"))
         ]
