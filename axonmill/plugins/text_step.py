@@ -29,4 +29,8 @@ def apply(root, stage):
         binding.update(prefill_widths=widths, max_graphs=stage["max_graphs"])
         if stage.get("grouped_export"):
             binding["grouped_export"] = True
+        if "prefill_batches" in stage:
+            if stage["prefill_batches"] != [1, 4] or not stage.get("grouped_export"):
+                raise ValueError("batched prefix requires the grouped cache export")
+            binding["prefill_batches"] = [1, 4]
     return [binding]

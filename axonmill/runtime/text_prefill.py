@@ -13,15 +13,17 @@ from transformers.cache_utils import DynamicCache, DynamicLayer, LinearAttention
 
 
 class PrefixGraph:
-    def __init__(self, model, tables, cap, grouped):
+    def __init__(self, model, tables, cap, grouped, batch=1):
         body = model.model.language_model
         self.config = body.config
-        self.cap = cap
+        self.cap, self.batch = cap, batch
         self.device = body.embed_tokens.weight.device
         self.buffers = {}
         self.gains = {}
-        self.ids = torch.zeros((1, cap), device=self.device, dtype=torch.long)
+        self.ids = torch.zeros((batch, cap), device=self.device, dtype=torch.long)
         self.offsets = torch.tensor([0, cap], device=self.device, dtype=torch.int32)
+        self.mask = torch.ones_like(self.ids, dtype=torch.bool) if batch > 1 else None
+        self.fixed_offsets = torch.arange(batch + 1, device=self.device, dtype=torch.int32) * cap
         self.saved = {}
         self.grouped = grouped
         self.banks = {}
@@ -35,30 +37,35 @@ class PrefixGraph:
         rope = tuple(t[:, :cap] for t in tables)
 
         def run():
-            x = self.buffer("hidden", (1, cap, self.config.hidden_size))
+            x = self.buffer("hidden", (batch, cap, self.config.hidden_size))
             x.copy_(body.embed_tokens(self.ids))
             end = self.offsets[1:].long()
+            layout = self.packing(end) if self.mask is not None else None
             for i, decoder in enumerate(body.layers):
                 h = self.norm(x, decoder.input_layernorm)
+                if self.mask is not None and decoder.layer_type == "linear_attention":
+                    h.mul_(self.mask[:, :, None])
                 a = self.encode(h)
                 if decoder.layer_type == "linear_attention":
                     delta = self.recurrence(decoder.linear_attn, h, a, end, i)
                 else:
-                    delta = self.attention(decoder.self_attn, a, rope, i)
+                    delta = self.attention(decoder.self_attn, a, rope, i, layout)
                 x.add_(delta)
                 if i == len(body.layers) - 1:
                     # Keep the prefill projection route for the selected row.
-                    last = self.buffer("selected", (1, 32, x.size(-1)))
+                    last = self.buffer("selected", (batch, 32 // batch, x.size(-1)))
                     last[:, :1].copy_(x.index_select(1, end - 1))
                     x = last
                 h = self.norm(x, decoder.post_attention_layernorm)
                 mlp = decoder.mlp
                 pair = self.project(mlp.gate_up, self.encode(h), "gate_up")
-                rows, mid = x.size(1), mlp.down_proj.in_features
+                rows, mid = batch * x.size(1), mlp.down_proj.in_features
                 mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
                 _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)
                 x.add_(self.project(mlp.down_proj, mid_codes, "mlp_out"))
-            logits = model.lm_head(self.norm(x[:, :1], body.norm))
+            last_hidden = self.buffer("last_hidden", (batch, 1, x.size(-1)))
+            last_hidden.copy_(x[:, :1])
+            logits = model.lm_head(self.norm(last_hidden, body.norm))
             self.logits = self.buffer("logits", logits.shape, logits.dtype)
             self.logits.copy_(logits)
 
@@ -92,9 +99,9 @@ class PrefixGraph:
 
     def project(self, op, a, name):
         rows = a.size(0)
-        out = self.buffer(name, (1, rows, op.out_features))
+        out = self.buffer(name, (self.batch, rows // self.batch, op.out_features))
         if not (self.grouped and hasattr(op, "native_into") and op.native_into(a, out.view(rows, -1))):
-            out.copy_(op.project_encoded(a, rows, (1, rows), out.dtype))
+            out.copy_(op.project_encoded(a, rows, out.shape[:-1], out.dtype))
         return out
 
     def state_buffer(self, name, index, shape):
@@ -112,23 +119,32 @@ class PrefixGraph:
 
     def recurrence(self, layer, h, a, end, index):
         length, heads, dim = self.cap, layer.num_v_heads, layer.head_v_dim
-        shape = (length, heads, dim)
+        tokens = self.batch * length
+        shape = (tokens, heads, dim)
         mixed = self.project(layer.in_proj_qkv, a, "mixed")
         gate = self.project(layer.in_proj_z, a, "z")
         inp = mixed.transpose(1, 2)
         planes = self.buffer("planes", (3, *shape))
-        _prefill[(triton.cdiv(length, 16), triton.cdiv(heads * dim, 64), 3)](
-            inp, layer.conv1d.weight, planes, length, 1, heads * dim,
+        _prefill[(triton.cdiv(length, 16), triton.cdiv(heads * dim, 64), self.batch * 3)](
+            inp, layer.conv1d.weight, planes, length, self.batch, heads * dim,
             *inp.stride(), layer.conv_kernel_size, 16, 64)
         q, k, v = planes.unbind(0)
-        beta = self.buffer("beta", (length, heads), torch.float32)
+        beta = self.buffer("beta", (tokens, heads), torch.float32)
         g = self.buffer("decay", beta.shape, torch.float32)
-        beta.copy_(layer.in_proj_b(h).sigmoid()[0])
-        g.copy_((-layer.A_log.float().exp() * F.softplus(layer.in_proj_a(h).float() + layer.dt_bias))[0])
+        beta.copy_(layer.in_proj_b(h).sigmoid().view(tokens, heads))
+        g.copy_((-layer.A_log.float().exp() * F.softplus(layer.in_proj_a(h).float() + layer.dt_bias)).view(tokens, heads))
+        offsets = self.offsets
+        if self.batch > 1:
+            # Running a fixed-capacity recurrence over the synthetic suffix leaves
+            # the final state intact when both log decay and update weight are zero.
+            suffix = torch.arange(length, device=self.device)[None, :, None] >= end
+            beta.view(self.batch, length, heads).masked_fill_(suffix, 0)
+            g.view(self.batch, length, heads).masked_fill_(suffix, 0)
+            offsets = self.fixed_offsets
         core = self.buffer("core", shape)
-        state = self.buffer("state", (1, heads, dim, dim), torch.float32)
+        state = self.buffer("state", (self.batch, heads, dim, dim), torch.float32)
         core.zero_()
-        chunk_gated_delta_rule(q, k, v, g=g, beta=beta, cu_seqlens=self.offsets,
+        chunk_gated_delta_rule(q, k, v, g=g, beta=beta, cu_seqlens=offsets,
                                output_final_state=True, output=core, output_state=state,
                                use_qk_l2norm_in_kernel=True, backend="flashinfer",
                                gate_domain="log", max_seqlen=length, use_cp=False)
@@ -140,39 +156,65 @@ class PrefixGraph:
         conv_buffer.copy_(conv)
         rec_buffer.copy_(state.transpose(-2, -1))
         self.saved[index] = ("linear", conv_buffer, rec_buffer)
-        encoded = self.buffer("out_codes", (length, heads * dim), torch.float8_e4m3fn)
-        rows = length * heads
+        encoded = self.buffer("out_codes", (tokens, heads * dim), torch.float8_e4m3fn)
+        rows = tokens * heads
         _gated_encode[(triton.cdiv(rows, 16),)](core, gate, layer.norm.weight, encoded.view(torch.uint8),
                                                 rows, rows, dim, layer.norm.eps, 16,
                                                 triton.next_power_of_2(dim), num_warps=16)
         return self.project(layer.out_proj, encoded, "attn_out")
 
-    def attention(self, layer, a, rope, index):
+    def packing(self, end):
+        batch, cap = self.batch, self.cap
+        lengths = self.mask.sum(1, dtype=torch.int32)
+        cu = F.pad(lengths.cumsum(0, dtype=torch.int32), (1, 0))
+        start = end - lengths.long()
+        flat = torch.arange(batch * cap, device=self.device)
+        lane = (flat[:, None] >= cu[None, 1:]).sum(1).clamp_max(batch - 1)
+        gather = (lane * cap + start[lane] + flat - cu[lane]).clamp(0, batch * cap - 1)
+        scatter = (torch.arange(cap, device=self.device)[None, :] + cu[:-1, None] - start[:, None]).flatten()
+        return cu, gather, scatter.clamp(0, batch * cap - 1)
+
+    def attention(self, layer, a, rope, index, layout):
         d, length = layer.head_dim, self.cap
-        paired = self.project(layer.q_proj, a, "attn_pair").view(1, length, -1, 2 * d)
+        paired = self.project(layer.q_proj, a, "attn_pair").view(self.batch, length, -1, 2 * d)
         q, gate = paired.chunk(2, -1)
         q_contiguous = self.buffer("query", q.shape)
         q_contiguous.copy_(q)
         q = self.norm(q_contiguous, layer.q_norm, "query_norm").transpose(1, 2)
-        k = self.project(layer.k_proj, a, "key").view(1, length, -1, d)
+        k = self.project(layer.k_proj, a, "key").view(self.batch, length, -1, d)
         k = self.norm(k, layer.k_norm, "key_norm").transpose(1, 2)
-        v = self.project(layer.v_proj, a, "value").view(1, length, -1, d).transpose(1, 2)
+        v = self.project(layer.v_proj, a, "value").view(self.batch, length, -1, d).transpose(1, 2)
         rotate = type(layer).forward.__globals__["apply_rotary_pos_emb"]
         q, k = rotate(q, k, *rope)
         kb, vb = self.state_buffer("key", index, k.shape), self.state_buffer("value", index, v.shape)
         kb.copy_(k)
         vb.copy_(v)
         self.saved[index] = ("full", kb, vb)
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=layer.scaling,
-                                           enable_gqa=q.size(1) != k.size(1))
-        y = y.transpose(1, 2).reshape(1, length, -1)
+        if layout is None:
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=layer.scaling,
+                                               enable_gqa=q.size(1) != k.size(1))
+            y = y.transpose(1, 2).reshape(self.batch, length, -1)
+        else:
+            cu, gather, scatter = layout
+            def pack(t):
+                return t.transpose(1, 2).reshape(-1, t.size(1), d).index_select(0, gather)
+            result, *_ = torch.ops.aten._flash_attention_forward.default(
+                pack(q), pack(k), pack(v), cu, cu, length, length, 0.0, True, False, scale=layer.scaling)
+            y = result.index_select(0, scatter).view(self.batch, length, -1)
+            y = y.masked_fill(~self.mask[:, :, None], 0)
         gated = self.buffer("attn_gated", y.shape)
         gated.copy_(y * gate.reshape_as(y).sigmoid())
         return self.project(layer.o_proj, self.encode(gated), "attn_out")
 
-    def replay(self, ids):
+    def replay(self, ids, mask):
         length = ids.size(1)
         self.ids[:, :length].copy_(ids)
+        if self.mask is not None:
+            self.mask.zero_()
+            if mask is None:
+                self.mask[:, :length].fill_(True)
+            else:
+                self.mask[:, :length].copy_(mask)
         self.offsets[1:].fill_(length)
         self.graph.replay()
         cache = DynamicCache(config=self.config)
@@ -212,10 +254,10 @@ class PrefixGraph:
 
 
 class TextPrefill:
-    def __init__(self, model, tables, widths, maximum, grouped=False):
+    def __init__(self, model, tables, widths, maximum, grouped=False, batches=(1,)):
         self.model, self.tables = model, tables
         self.widths, self.maximum = widths, maximum
-        self.graphs = {}
+        self.graphs = {batch: {} for batch in batches}
         self.grouped = grouped
         body = model.model.language_model
         for decoder in body.layers:
@@ -227,13 +269,23 @@ class TextPrefill:
             elif decoder.layer_type != "full_attention":
                 raise ValueError("unknown whole-prefix attention type")
 
-    def __call__(self, ids):
-        length = ids.size(1)
+    def __call__(self, ids, mask):
+        batch, length = ids.shape
+        if batch not in self.graphs or (batch == 1 and mask is not None):
+            return None
+        graphs = self.graphs[batch]
         cap = next((w for w in self.widths if w * 3 <= length * 4 and length <= w), None)
         if cap is None:
             return None
-        if cap not in self.graphs:
-            if len(self.graphs) >= self.maximum:
+        if mask is not None:
+            if mask.shape != ids.shape or mask.dtype not in (torch.bool, torch.long):
                 return None
-            self.graphs[cap] = PrefixGraph(self.model, self.tables, cap, self.grouped)
-        return self.graphs[cap].replay(ids)
+            for row in mask.tolist():
+                n = sum(row)
+                if not 0 < n <= length or any(row[:length - n]) or any(v != 1 for v in row[length - n:]):
+                    return None
+        if cap not in graphs:
+            if len(graphs) >= self.maximum:
+                return None
+            graphs[cap] = PrefixGraph(self.model, self.tables, cap, self.grouped, batch)
+        return graphs[cap].replay(ids, mask)

@@ -24,7 +24,7 @@ def bind(model, root, stage):
     if "prefill_widths" in stage:
         from .text_prefill import TextPrefill
         prefix = TextPrefill(model, tables, [w for w in stage["prefill_widths"] if w <= limit], stage["max_graphs"],
-                             stage.get("grouped_export", False))
+                             stage.get("grouped_export", False), stage.get("prefill_batches", [1]))
     original = model.forward
     output_class = sys.modules[type(model).__module__].Qwen3_5CausalLMOutputWithPast
     owner = object()
@@ -40,8 +40,8 @@ def bind(model, root, stage):
                  and not model.training and not torch.is_grad_enabled() and model.config.return_dict
                  and not cfg.output_attentions and not cfg.output_hidden_states
                  and model.model.rope_deltas is None and ids is not None and ids.ndim == 2)
-        if plain and prefix is not None and cache is None and mask is None and ids.size(0) == 1:
-            fresh = prefix(ids)
+        if plain and prefix is not None and cache is None:
+            fresh = prefix(ids, mask)
             if fresh is not None:
                 logits, cache = fresh
                 cache._axon_text_owner = owner
