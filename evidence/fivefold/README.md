@@ -46,6 +46,17 @@ For gate/up, calibrate an output subspace on balanced flat and agent activations
 
 An end-to-end precision sweep kept all 24 decoder layers and applied compensated FP4 to progressively more MLPs, in the order previously estimated from gate sensitivity. Twelve search episodes per bank calibrated the factors. Another twelve per bank supplied the test prefixes, scored over all vocabulary entries at every position up to 2,048 tokens. Mean flat/agent KL was **0.0169/0.3133** for the FP8 control, **0.0300/0.3422** for six compensated gates, **0.0431/0.4548** for twelve and **0.0731/0.7201** for all 24. These are calibration-panel comparisons, independent of the sealed 512-record verification above. [Per-episode scores and layer order](results/svd-model.json)
 
+To build a measured selection on the recorded model, calibrate the factors against the frozen search panel and set the artifact path only for the offline catalog build. The sealed package contains the selected factors. The worker needs the SM120 FlashInfer, torchao and CuTe DSL versions recorded by the operator binding. The fused kernel in this experiment ran with CUDA 13.0; the standard FP8 recipe still uses its original environment.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.svd_model "$RUN" 7c5ff3d5f719a727 \
+  evidence/fivefold/results/kl-layer-sensitivity.json "$SWEEP_JSON" --export "$CALIBRATION"
+export AXONMILL_SVD_CALIBRATION="$CALIBRATION"
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog profiles/full-depth-cuda.json "$CALIBRATION" "$CATALOG"
+```
+
+Select `--catalog "$CATALOG" --only compensated-gate-12` in the catalog build. The builder checks the calibration fingerprint against the source and FP8 overlay. The runtime uses the compensated gate during ordinary prefill, long tiled MLPs and captured singleton prefill, and preserves the small-row decode path. Select layers independently for another checkpoint and regenerate the calibration artifact and catalog.
+
 On a separate BF16 fake-quantization control covering six search episodes per bank, no measured projection input exceeded the deployed FP8 clamp of ±112. Reducing the encoding gain from 4 to 0.125 changed mean agent KL from 0.2892 to 0.3890. The sample used up to 96 evenly spaced positions per prefix. It does not establish that clipping is absent on other inputs. [Activation peaks and precision ablations](results/precision-attribution.json)
 
 The FlashInfer b12x FP8 backend also ran on real layer-zero weights. At 320 rows its pre-encoded gate/up GEMM took 0.0329 ms versus 0.0411 ms for cuBLASLt. At 4,096 rows it took 0.4028 ms versus 0.3821 ms. Both kernels received identical block exponents and unit alpha. Integrating a new backend requires accounting for output scaling and the complete graph. [All 16 measured products](results/b12x-products.json)

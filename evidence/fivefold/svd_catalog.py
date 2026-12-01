@@ -1,0 +1,33 @@
+"""Add checkpoint-specific compensated FP4 gate strategies to the full-depth catalog."""
+
+import argparse
+import json
+from pathlib import Path
+
+from safetensors import safe_open
+from axonmill.source import digest
+
+
+def generate(catalog, calibration, counts):
+    spec = json.loads(catalog.read_text())
+    with safe_open(calibration, framework="pt") as f:
+        names = json.loads(f.metadata()["calibration"])["names"]
+    fingerprint = digest(calibration)
+    for n in counts:
+        if not 0 < n <= len(names):
+            raise ValueError("invalid selected gate count")
+        key = f"compensated-gate-{n}"
+        spec["operators"][key] = dict(plugin="svd_gate", calibration="${AXONMILL_SVD_CALIBRATION}",
+                                      sha256=fingerprint, names=names[:n])
+        spec["requirements"][key] = dict(compute_major=[12], gate_dtype="BF16")
+        spec["strategies"][key] = [*spec["strategies"]["fused-prefix-norm-stack"], key]
+    return spec
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    for k in ("catalog", "calibration", "output"):
+        ap.add_argument(k, type=Path)
+    ap.add_argument("--counts", type=int, nargs="+", default=[6, 12])
+    a = ap.parse_args()
+    a.output.write_text(json.dumps(generate(a.catalog, a.calibration, a.counts), indent=2) + "\n")

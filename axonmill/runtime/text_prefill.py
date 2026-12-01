@@ -77,18 +77,29 @@ class PrefixGraph:
                     delta = self.recurrence(decoder.linear_attn, h, a, end, i)
                 else:
                     delta = self.attention(decoder.self_attn, a, rope, i, layout)
-                if fuse_norm and i + 1 < len(body.layers):
+                mlp = decoder.mlp
+                svd = getattr(mlp.gate_up, "svd_prefill", None)
+                if i == len(body.layers) - 1:
+                    # Keep the prefill projection route for the selected row.
+                    x.add_(delta)
+                    last = self.buffer("selected", (batch, 32 // batch, x.size(-1)))
+                    last[:, :1].copy_(x.index_select(1, end - 1))
+                    x = last
+                    svd = None
+                    mlp_input = self.encode(self.norm(x, decoder.post_attention_layernorm))
+                elif svd is not None:
+                    x.add_(delta)
+                    mlp_input = self.norm(x, decoder.post_attention_layernorm)
+                elif fuse_norm:
                     _, mlp_input = self.norm_encode(x, decoder.post_attention_layernorm, delta=delta)
                 else:
                     x.add_(delta)
-                    if i == len(body.layers) - 1:
-                        # Keep the prefill projection route for the selected row.
-                        last = self.buffer("selected", (batch, 32 // batch, x.size(-1)))
-                        last[:, :1].copy_(x.index_select(1, end - 1))
-                        x = last
                     mlp_input = self.encode(self.norm(x, decoder.post_attention_layernorm))
-                mlp = decoder.mlp
-                pair = self.project(mlp.gate_up, mlp_input, "gate_up")
+                if svd is None:
+                    pair = self.project(mlp.gate_up, mlp_input, "gate_up")
+                else:
+                    shape = (*x.shape[:-1], mlp.gate_up.out_features)
+                    pair = svd(mlp_input, self.buffer("gate_up", shape), self.buffers)
                 rows, mid = batch * x.size(1), mlp.down_proj.in_features
                 mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
                 _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)

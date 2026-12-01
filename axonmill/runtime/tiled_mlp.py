@@ -41,9 +41,12 @@ def bind(model, root, stage):
             for start in range(0, physical, tile):
                 size = min(tile, physical - start)
                 valid = min(size, rows - start)
-                _encode[(triton.cdiv(size * hidden, 512),)](
-                    source[start:], a.view(torch.uint8), valid * hidden, size * hidden, 512)
-                write(layer.gate_up, a[:size], pair[:size])
+                if hasattr(layer.gate_up, "svd_prefill"):
+                    layer.gate_up.svd_prefill(source[start:start + valid], pair[:valid])
+                else:
+                    _encode[(triton.cdiv(size * hidden, 512),)](
+                        source[start:], a.view(torch.uint8), valid * hidden, size * hidden, 512)
+                    write(layer.gate_up, a[:size], pair[:size])
                 _swiglu_encode[(size, triton.cdiv(mid, 256))](
                     pair, packed.view(torch.uint8), valid, mid, 256)
                 write(layer.down_proj, packed[:size], output[start:start + size])
