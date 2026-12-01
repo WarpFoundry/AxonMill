@@ -12,12 +12,41 @@ def apply(root, stage):
     tree = ast.parse((root / "architecture.py").read_text())
     classes = [
         cls.name
-        for cls in tree.body if isinstance(cls, ast.ClassDef)
-        for fn in cls.body if isinstance(fn, ast.FunctionDef) and fn.name == "forward"
+        for cls in tree.body
+        if isinstance(cls, ast.ClassDef)
+        for fn in cls.body
+        if isinstance(fn, ast.FunctionDef)
+        and fn.name == "forward"
         and hashlib.sha256(ast.dump(fn).encode()).hexdigest() == FORWARD_SHA256
     ]
     if not classes:
         raise ValueError("the supplied architecture has no verified DeltaNet forward")
-    module = "gdn_graph"
-    shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_graph.py", root / "gdn_graph.py")
-    return [dict(module=module, classes=classes, batches=stage["batches"])]
+    module = "gdn_block_graph" if stage.get("whole_block") else "gdn_graph"
+    if stage.get("prefill_backend") == "flashinfer":
+        module = "gdn_prefill"
+    decoder_classes = []
+    if stage.get("decoder_layer"):
+        contracts = {
+            hashlib.sha256(ast.dump(cls).encode()).hexdigest(): cls.name
+            for cls in tree.body
+            if isinstance(cls, ast.ClassDef)
+        }
+        decoder = contracts.get(
+            "168dfcde56366044b6d86a7e675bda72004c9eaed532acd088ad94ceae9683a5"
+        )
+        if (
+            not decoder
+            or "fa3001ea98e73f206f08992798e07805b244268f049f02b8009ff4b49e5905bf"
+            not in contracts
+        ):
+            raise ValueError(
+                "unverified decoder residual or RMS normalization semantics"
+            )
+        decoder_classes.append(decoder)
+    shutil.copyfile(
+        Path(__file__).parents[1] / "runtime" / f"{module}.py", root / f"{module}.py"
+    )
+    binding = dict(module=module, classes=classes, batches=stage.get("batches", []))
+    if decoder_classes:
+        binding["decoder_classes"] = decoder_classes
+    return [binding]

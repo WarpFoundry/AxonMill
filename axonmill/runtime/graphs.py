@@ -5,26 +5,29 @@ import torch
 
 def bind(model, root, stage):
     count = 0
+    batches = frozenset(stage.get("batches", [1]))
 
     def wrap(layer):
         original = layer.forward
         storage = {}
 
         def forward(x):
-            if x.shape[:-1] != (1, 1):
+            if x.ndim != 3 or x.size(1) != 1 or x.size(0) not in batches:
                 return original(x)
-            if not storage:
+            batch = x.size(0)
+            if batch not in storage:
                 static = x.clone()
                 # Initialize lazy library handles before capture. All work from the eager
                 # stream finishes before capture and neither branch retains request state.
-                original(static)
+                out = torch.empty_like(original(static))
                 graph = torch.cuda.CUDAGraph()
                 with torch.cuda.graph(graph):
-                    out = original(static)
-                storage.update(static=static, out=out, graph=graph)
-            storage["static"].copy_(x)
-            storage["graph"].replay()
-            return storage["out"].clone()
+                    out.copy_(original(static))
+                storage[batch] = static, out, graph
+            static, out, graph = storage[batch]
+            static.copy_(x)
+            graph.replay()
+            return out.clone()
 
         return forward
 

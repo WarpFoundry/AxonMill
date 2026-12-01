@@ -42,12 +42,19 @@ class FP8Linear(nn.Module):
         self.register_buffer("s", s)
         self.register_buffer("x_scale", torch.tensor(0.25, device=w.device))
         self.decode = decode
+        self.register_buffer("decode_weight", None)
+        if decode == "bf16-cache":
+            # Small GEMMs run directly on the values represented by the FP8 package.
+            # The expanded matrix is resident on the device for the life of this worker.
+            self.decode_weight = (w.float() * s).to(torch.bfloat16)
         self.in_features = w.shape[1]
         self.out_features = w.shape[0]
 
     def forward(self, x):
         k = self.in_features
         rows = x.numel() // k
+        if self.decode_weight is not None and rows <= 16:
+            return nn.functional.linear(x, self.decode_weight)
         if rows == 1 and self.decode == "gemv":
             out = torch.empty(
                 (*x.shape[:-1], self.out_features), dtype=x.dtype, device=x.device
@@ -83,10 +90,14 @@ def bind(model, root, stage):
     weights = load_file(str(root / "fp8.safetensors"), device="cuda")
     for key in stage["names"]:
         path = key.removesuffix(".weight")
+        layer = model.get_submodule(path)
+        codes = weights[key + ".codes"]
+        if type(layer) is not nn.Linear or layer.bias is not None or layer.weight.shape != codes.shape:
+            raise ValueError(f"FP8 requires an unmodified bias-free projection of the packed shape: {path}")
         model.set_submodule(
             path,
             FP8Linear(
-                weights[key + ".codes"], weights[key + ".scale"], stage["decode"]
+                codes, weights[key + ".scale"], stage["decode"]
             ),
         )
     return {

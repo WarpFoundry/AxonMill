@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "operators": {
+    "gdn-graph": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ]
+    },
+    "rms": {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": true
+    },
+    "mlp-pack": {
+      "plugin": "lowering",
+      "kind": "projections"
+    },
+    "mlp-graph": {
+      "plugin": "lowering",
+      "kind": "graphs"
+    },
+    "fp8-down": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "suffixes": [
+        ".mlp.down_proj.weight"
+      ],
+      "prefix": "model.language_model."
+    },
+    "fp8-mlp": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model."
+    },
+    "block-graph": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true
+    },
+    "fp8-wide": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache"
+    },
+    "mlp-graph-batches": {
+      "plugin": "lowering",
+      "kind": "graphs",
+      "batches": [
+        1,
+        4
+      ]
+    },
+    "prefill-conv": {
+      "plugin": "lowering",
+      "kind": "conv",
+      "prefill_only": true
+    },
+    "int4-head": {
+      "plugin": "vocab_int4",
+      "source_weight": "model.language_model.embed_tokens.weight",
+      "group": 64
+    },
+    "fi-prefill": {
+      "plugin": "gdn_graph",
+      "prefill_backend": "flashinfer"
+    },
+    "decoder-graph": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true,
+      "decoder_layer": true
+    }
+  },
+  "requirements": {
+    "gdn-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "rms": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "mlp-pack": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "mlp-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "fp8-down": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
+    },
+    "fp8-mlp": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
+    },
+    "block-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "fp8-wide": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
+    },
+    "mlp-graph-batches": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "prefill-conv": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "int4-head": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "fi-prefill": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "decoder-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    }
+  },
+  "strategies": {
+    "graph-fusion": [
+      "rms",
+      "mlp-pack",
+      "mlp-graph",
+      "gdn-graph"
+    ],
+    "fp8-down": [
+      "fp8-down"
+    ],
+    "fp8-mlp-graph": [
+      "fp8-mlp",
+      "rms",
+      "gdn-graph"
+    ],
+    "block-graph-fusion": [
+      "rms",
+      "mlp-pack",
+      "mlp-graph",
+      "block-graph"
+    ],
+    "wide-fp8-block-graph": [
+      "fp8-wide",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph"
+    ],
+    "fp8-mlp-block-graph": [
+      "fp8-mlp",
+      "rms",
+      "block-graph"
+    ],
+    "wide-fp8-conv-graph": [
+      "fp8-wide",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph",
+      "prefill-conv"
+    ],
+    "wide-fp8-int4-head": [
+      "fp8-wide",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph",
+      "int4-head"
+    ],
+    "wide-fp8-fi-prefill": [
+      "fp8-wide",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "wide-fp8-decoder-graph": [
+      "fp8-wide",
+      "rms",
+      "fi-prefill",
+      "decoder-graph"
+    ]
+  }
+}

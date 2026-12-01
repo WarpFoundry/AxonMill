@@ -1,0 +1,237 @@
+"""Capture one BF16 single-token DeltaNet block using stable FLA kernel arguments."""
+
+from importlib.metadata import version
+
+import torch
+import torch.nn.functional as F
+import triton
+from fla.ops.gated_delta_rule.fused_recurrent import (
+    fused_recurrent_gated_delta_rule_fwd_kernel,
+)
+
+
+def wrap(layer, batches, decoder=None):
+    original = layer.forward
+    graphs = {}
+    heads = layer.num_v_heads
+    key_width = layer.head_k_dim
+    value_width = layer.head_v_dim
+    decay = -layer.A_log.float().exp()
+
+    def rms(x, gain, eps):
+        value = x.float()
+        return (
+            value * torch.rsqrt(value.square().mean(-1, keepdim=True) + eps) * gain
+        ).to(x.dtype)
+
+    if decoder is not None:
+        input_gain = 1 + decoder.input_layernorm.weight.float()
+        output_gain = 1 + decoder.post_attention_layernorm.weight.float()
+
+    def capture(x, state):
+        batch = x.size(0)
+        hidden = torch.empty_like(x, memory_format=torch.contiguous_format)
+        conv = state.conv_states.contiguous().clone()
+        memory = torch.empty_like(
+            state.recurrent_states,
+            dtype=torch.float32,
+            memory_format=torch.contiguous_format,
+        )
+        memory.copy_(state.recurrent_states)
+        q = hidden.new_empty(batch, 1, heads, key_width)
+        k = torch.empty_like(q)
+        v = hidden.new_empty(batch, 1, heads, value_width)
+        beta = hidden.new_empty(batch, 1, heads)
+        g = beta.float()
+        recurrent = torch.empty_like(v)
+        output = torch.empty_like(hidden)
+        tile = min(8, triton.next_power_of_2(value_width))
+
+        def run():
+            x_in = (
+                hidden
+                if decoder is None
+                else rms(hidden, input_gain, decoder.input_layernorm.eps)
+            )
+            qkv = layer.in_proj_qkv(x_in).transpose(1, 2)
+            z = layer.in_proj_z(x_in).reshape_as(v)
+            beta.copy_(layer.in_proj_b(x_in).sigmoid())
+            g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
+            mixed = layer.causal_conv1d_update(
+                qkv, conv, layer.conv1d.weight.squeeze(1), None, layer.activation
+            ).transpose(1, 2)
+            for dest, part in zip(
+                (q, k, v),
+                mixed.split([layer.key_dim, layer.key_dim, layer.value_dim], -1),
+            ):
+                dest.copy_(part.reshape_as(dest))
+            # Each program owns disjoint value columns. One recurrent step
+            # reads those columns before writing them back to the same address.
+            fused_recurrent_gated_delta_rule_fwd_kernel[
+                (triton.cdiv(value_width, tile), batch * heads)
+            ](
+                q=q,
+                k=k,
+                v=v,
+                g=g,
+                gk=None,
+                gv=None,
+                beta=beta,
+                A_log=None,
+                dt_bias=None,
+                o=recurrent,
+                h0=memory,
+                ht=memory,
+                cu_seqlens=None,
+                scale=key_width**-0.5,
+                T=1,
+                H=heads,
+                HV=heads,
+                K=key_width,
+                V=value_width,
+                BK=triton.next_power_of_2(key_width),
+                BV=tile,
+                IS_BETA_HEADWISE=True,
+                USE_QK_L2NORM_IN_KERNEL=True,
+                APPLY_BETA_SIGMOID=False,
+                ALLOW_NEG_EIGVAL=False,
+                STATE_V_FIRST=False,
+                num_warps=1,
+                num_stages=3,
+            )
+            values = recurrent.float()
+            norm = values * torch.rsqrt(
+                values.square().mean(-1, keepdim=True) + layer.norm.eps
+            )
+            gated = (norm * layer.norm.weight.float() * F.silu(z.float())).to(
+                hidden.dtype
+            )
+            mixed = layer.out_proj(gated.reshape(batch, 1, -1))
+            if decoder is not None:
+                residual = hidden + mixed
+                normalized = rms(
+                    residual, output_gain, decoder.post_attention_layernorm.eps
+                )
+                mixed = residual + decoder.mlp(normalized)
+            output.copy_(mixed)
+
+        hidden.copy_(x)
+        run()
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            run()
+        # Keep every captured external allocation alive for the graph lifetime.
+        return graph, hidden, conv, memory, output, (q, k, v, beta, g, recurrent)
+
+    def replay(hidden_states, cache_params, attention_mask):
+        x = hidden_states
+        batch = x.size(0)
+        if (
+            x.size(1) != 1
+            or batch not in batches
+            or attention_mask is not None
+            or cache_params is None
+            or not cache_params.has_previous_state(layer.layer_idx)
+        ):
+            return None
+        state = cache_params.layers[layer.layer_idx]
+        if state.recurrent_states.shape != (
+            batch,
+            heads,
+            key_width,
+            value_width,
+        ) or state.recurrent_states.dtype not in (torch.bfloat16, torch.float32):
+            return None
+        if batch not in graphs:
+            graphs[batch] = capture(x, state)
+            if layer.layer_idx == 0:
+                print(f"DeltaNet block graph captured for batch {batch}", flush=True)
+        graph, hidden, conv, memory, output, _ = graphs[batch]
+        hidden.copy_(x)
+        conv.copy_(state.conv_states)
+        memory.copy_(state.recurrent_states)
+        graph.replay()
+        state.conv_states.copy_(conv)
+        state.recurrent_states.copy_(memory)
+        return output.clone()
+
+    if decoder is None:
+
+        def forward(hidden_states, cache_params=None, attention_mask=None):
+            result = replay(hidden_states, cache_params, attention_mask)
+            if result is not None:
+                return result
+            return original(
+                hidden_states, cache_params=cache_params, attention_mask=attention_mask
+            )
+
+        return forward
+
+    original_decoder = decoder.forward
+
+    def run_decoder(
+        hidden_states,
+        position_embeddings,
+        attention_mask=None,
+        position_ids=None,
+        past_key_values=None,
+        **kwargs,
+    ):
+        result = replay(hidden_states, past_key_values, attention_mask)
+        if result is not None:
+            return result
+        return original_decoder(
+            hidden_states,
+            position_embeddings,
+            attention_mask=attention_mask,
+            position_ids=position_ids,
+            past_key_values=past_key_values,
+            **kwargs,
+        )
+
+    return run_decoder
+
+
+def bind(model, root, stage):
+    if version("flash-linear-attention") != "0.5.2":
+        raise ValueError("the recurrent kernel ABI was validated for FLA 0.5.2")
+    count = 0
+    decoder_classes = stage.get("decoder_classes", [])
+    for module in list(model.modules()):
+        decoder = None
+        if decoder_classes:
+            if (
+                type(module).__name__ not in decoder_classes
+                or module.layer_type != "linear_attention"
+            ):
+                continue
+            decoder = module
+            layer = decoder.linear_attn
+        else:
+            layer = module
+        if type(layer).__name__ not in stage["classes"]:
+            continue
+        projection = layer.in_proj_qkv
+        weight = getattr(projection, "decode_weight", None)
+        if weight is None:
+            weight = getattr(projection, "weight", None)
+        if (
+            layer.num_k_heads != layer.num_v_heads
+            or weight is None
+            or weight.dtype != torch.bfloat16
+            or layer.conv1d.bias is not None
+            or type(layer.norm).__name__ != "FusedRMSNormGated"
+            or layer.norm.activation not in ("silu", "swish")
+            or layer.norm.bias is not None
+            or layer.causal_conv1d_update.__name__ != "torch_causal_conv1d_update"
+        ):
+            raise ValueError(
+                "incompatible DeltaNet convolution, recurrent state or gated normalization"
+            )
+        module.forward = wrap(layer, frozenset(stage["batches"]), decoder)
+        count += 1
+    if not count:
+        raise ValueError("no compatible cached DeltaNet blocks")
+    return dict(
+        operator="gdn-block-graph", bound_layers=count, batches=stage["batches"]
+    )

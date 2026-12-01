@@ -89,7 +89,8 @@ def bind(model, root, stage):
         if layer.conv1d.bias is not None or layer.activation not in ("silu", "swish"):
             raise ValueError("unsupported causal convolution bias or activation")
         layer.causal_conv1d_fn = partial(prefill, layer.causal_conv1d_fn)
-        layer.causal_conv1d_update = update
+        if not stage.get("prefill_only"):
+            layer.causal_conv1d_update = update
         matches += 1
     if not matches:
         raise ValueError("no compatible causal convolutions")
