@@ -1,0 +1,274 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "weights_sha256": {
+    "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "target": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "experiment_sha256": "2ba8d15a4a6111cbef55312b308adff6bbd43d2248ad2a20950110214bdda5f8",
+  "catalog_sha256": "abdcee228dc11e595605b474a8ebd0e810fd141378142f0928574dd7ee8f6a6d",
+  "protocol": {
+    "max_mean_kl": 0.005,
+    "min_speedup": 1.01,
+    "shape_floor": 1.0,
+    "min_increment": 0.02
+  },
+  "environment": {
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "evaluator": "0f78592e21ebe7b9fd4f9dda3ffa99efb3d0c449",
+    "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+    "worker_python_sha256": "12776e83b8679a74d4b2e930be16a9aaa63e8d2e07f0b0b2f11f1e5a219d7ea2"
+  },
+  "optimizer": "8e3b52a8face8108ecd334b9c668977cb0b0b334",
+  "panel_hashes": {
+    "warm": "61480b151d9a2bb9bf6f2bda3ba241c39652e323ed940d8605dcb20429462403",
+    "short": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+    "long": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+  },
+  "fidelity_sha256": "778f12a7ec3dd5f2a35a6f139c47d86ef1c0762aa08db3385cf830d75a7310b6",
+  "catalog_result": {
+    "status": "screen_rejected",
+    "reasons": [],
+    "recipe": [
+      {
+        "plugin": "gdn_graph",
+        "batches": [
+          1,
+          4
+        ]
+      }
+    ],
+    "recipe_id": "b68709df4930ac08",
+    "metrics": {
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "mean_kl": 0.0,
+      "max_kl": 0.0,
+      "p95_kl": 0.0,
+      "rates": {
+        "prefill": 0.9954749390679214,
+        "decode": 1.1739525590097761
+      },
+      "worst_shape_speedup": 0.9809717654046368,
+      "objective": 0.9954749390679214
+    },
+    "eligible": false,
+    "round": 1
+  },
+  "quality_screen": {
+    "mean_kl": 0.0,
+    "max_kl": 0.0,
+    "p95_kl": 0.0,
+    "bank_mean_kl": {
+      "flat": 0.0,
+      "agent": 0.0
+    },
+    "measured_rows": 96,
+    "wall_s": 29.19503497400001
+  },
+  "stock_self_replay": {
+    "bank_mean_kl": {
+      "flat": 0.0,
+      "agent": 0.0
+    },
+    "mean_kl": 0.0,
+    "max_kl": 0.0,
+    "p95_kl": 0.0,
+    "rates": {
+      "prefill": 0.9955200796626741,
+      "decode": 0.9966703132306115
+    },
+    "worst_shape_speedup": 0.9851555634168716,
+    "objective": 0.9955200796626741
+  },
+  "catalog_speed": [
+    {
+      "panel": "short",
+      "batch": 1,
+      "output_tokens": 9,
+      "base": {
+        "prefill_s": 0.165162099002373,
+        "decode_s": 0.814242098998875,
+        "input_tokens": 2368,
+        "decode_tokens": 64,
+        "prefill_tok_s": 14337.429799593292,
+        "decode_tok_s": 78.60070128858374
+      },
+      "candidate": {
+        "prefill_s": 0.16836580299968773,
+        "decode_s": 0.6911863839986836,
+        "input_tokens": 2368,
+        "decode_tokens": 64,
+        "prefill_tok_s": 14064.61382187208,
+        "decode_tok_s": 92.59441661704072
+      },
+      "prefill_speedup": 0.9809717654046368,
+      "decode_speedup": 1.1780355022161804,
+      "combined": 1.1394354092930763
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "output_tokens": 9,
+      "base": {
+        "prefill_s": 0.11277877899919986,
+        "decode_s": 0.22381830899666966,
+        "input_tokens": 2368,
+        "decode_tokens": 64,
+        "prefill_tok_s": 20996.857928536363,
+        "decode_tok_s": 285.94622257177497
+      },
+      "candidate": {
+        "prefill_s": 0.11229455200009397,
+        "decode_s": 0.18901457499941898,
+        "input_tokens": 2368,
+        "decode_tokens": 64,
+        "prefill_tok_s": 21087.398790263826,
+        "decode_tok_s": 338.5982271483389
+      },
+      "prefill_speedup": 1.0043121147952527,
+      "decode_speedup": 1.1841325410876788,
+      "combined": 1.1171154732276452
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "output_tokens": 9,
+      "base": {
+        "prefill_s": 0.3489298909998979,
+        "decode_s": 0.831682013000318,
+        "input_tokens": 8192,
+        "decode_tokens": 64,
+        "prefill_tok_s": 23477.49565543067,
+        "decode_tok_s": 76.95248784943426
+      },
+      "candidate": {
+        "prefill_s": 0.349816312999792,
+        "decode_s": 0.7161732179984028,
+        "input_tokens": 8192,
+        "decode_tokens": 64,
+        "prefill_tok_s": 23418.00452286189,
+        "decode_tok_s": 89.36385554722423
+      },
+      "prefill_speedup": 0.9974660358395161,
+      "decode_speedup": 1.161286113609142,
+      "combined": 1.107526734239771
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "output_tokens": 9,
+      "base": {
+        "prefill_s": 0.36798860900034924,
+        "decode_s": 0.21889873199870635,
+        "input_tokens": 8192,
+        "decode_tokens": 64,
+        "prefill_tok_s": 22261.558645127043,
+        "decode_tok_s": 292.3726392365682
+      },
+      "candidate": {
+        "prefill_s": 0.36824459099989326,
+        "decode_s": 0.18669770799988328,
+        "input_tokens": 8192,
+        "decode_tokens": 64,
+        "prefill_tok_s": 22246.08371777109,
+        "decode_tok_s": 342.8001376430396
+      },
+      "prefill_speedup": 0.9993048587656129,
+      "decode_speedup": 1.1724768040475526,
+      "combined": 1.057564618982652
+    }
+  ],
+  "cached_full_vocab": {
+    "flat": {
+      "samples": 64,
+      "positions": 481,
+      "identical_logit_vectors": 481,
+      "mean_sample_kl": 0.0,
+      "max_position_kl": 0.0
+    },
+    "agent": {
+      "samples": 32,
+      "positions": 246,
+      "identical_logit_vectors": 246,
+      "mean_sample_kl": 0.0,
+      "max_position_kl": 0.0
+    }
+  },
+  "greedy": {
+    "pairs": 28,
+    "matching": 28,
+    "tokens": 1190
+  },
+  "alternating_repeat": [
+    {
+      "panel": "short",
+      "batch": 1,
+      "ratios": [
+        1.1712869883700066,
+        1.1719583699409686,
+        1.195197183666978,
+        1.1981438875738128,
+        1.1939230229405982,
+        1.2124243747822272
+      ],
+      "median": 1.194560103303788,
+      "min": 1.1712869883700066,
+      "max": 1.2124243747822272
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "ratios": [
+        1.187060381637537,
+        1.1625563793954101,
+        1.123484818647276,
+        1.1392720045565072,
+        1.1461185065399544,
+        1.1632547644152944
+      ],
+      "median": 1.1543374429676823,
+      "min": 1.123484818647276,
+      "max": 1.187060381637537
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "ratios": [
+        1.2031281329108472,
+        1.194700545743118,
+        1.2230527228985395,
+        1.2084108432788,
+        1.196447474106472,
+        1.189960565351197
+      ],
+      "median": 1.1997878035086595,
+      "min": 1.189960565351197,
+      "max": 1.2230527228985395
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "ratios": [
+        1.2005164070530254,
+        1.178365627122777,
+        1.1607478485122806,
+        1.1850349508849094,
+        1.1636596206886718,
+        1.1323391077848926
+      ],
+      "median": 1.1710126239057244,
+      "min": 1.1323391077848926,
+      "max": 1.2005164070530254
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "method": "MuxRT BF16 worker with nested CUDA event pairs at block and function boundaries. One prompt per shape (four rows for batch four), three requests with two generated tokens, first request excluded. Per-region medians of two kept requests. Event placement perturbs absolute latency. FLA and convolution rows are included in linear_attention.",
+  "operators": {
+    "chunk_gated_delta_rule": "fla.ops.gated_delta_rule.chunk.chunk_gated_delta_rule",
+    "recurrent_gated_delta_rule": "fla.ops.gated_delta_rule.fused_recurrent.fused_recurrent_gated_delta_rule",
+    "causal_conv1d_update": "transformers.models.qwen3_5.modeling_qwen3_5.torch_causal_conv1d_update",
+    "causal_conv1d_fn": "None"
+  },
+  "samples": [
+    {
+      "phase": "decode",
+      "batch": 1,
+      "padded_tokens": 290,
+      "step_ms": 14.50390200034235,
+      "regions_ms": {
+        "causal_conv1d_update": 0.6486400011926889,
+        "recurrent_gated_delta_rule": 1.4530079886317253,
+        "linear_attention": 6.496879994869232,
+        "mlp": 1.793152004480362,
+        "full_attention": 1.8182079792022705
+      }
+    },
+    {
+      "phase": "decode",
+      "batch": 1,
+      "padded_tokens": 1024,
+      "step_ms": 14.8280600005819,
+      "regions_ms": {
+        "causal_conv1d_update": 0.6852639997377992,
+        "recurrent_gated_delta_rule": 1.4898719936609268,
+        "linear_attention": 6.585663989186287,
+        "mlp": 1.8048960007727146,
+        "full_attention": 1.8366239964962006
+      }
+    },
+    {
+      "phase": "decode",
+      "batch": 4,
+      "padded_tokens": 308,
+      "step_ms": 15.957318999880954,
+      "regions_ms": {
+        "causal_conv1d_update": 0.38641599798575044,
+        "recurrent_gated_delta_rule": 1.8428160026669502,
+        "linear_attention": 7.07001593708992,
+        "mlp": 1.9543040059506893,
+        "full_attention": 2.1190879940986633
+      }
+    },
+    {
+      "phase": "decode",
+      "batch": 4,
+      "padded_tokens": 1024,
+      "step_ms": 16.11177350014259,
+      "regions_ms": {
+        "causal_conv1d_update": 0.458127997815609,
+        "recurrent_gated_delta_rule": 1.8781279884278774,
+        "linear_attention": 7.318575978279114,
+        "mlp": 1.9436799995601177,
+        "full_attention": 1.929103970527649
+      }
+    },
+    {
+      "phase": "prefill",
+      "batch": 1,
+      "padded_tokens": 290,
+      "step_ms": 21.837694000168995,
+      "regions_ms": {
+        "chunk_gated_delta_rule": 2.176928009837866,
+        "linear_attention": 10.170960009098053,
+        "mlp": 6.59539195895195,
+        "full_attention": 1.9370079934597015
+      }
+    },
+    {
+      "phase": "prefill",
+      "batch": 1,
+      "padded_tokens": 1024,
+      "step_ms": 43.92813250024119,
+      "regions_ms": {
+        "chunk_gated_delta_rule": 5.01782400906086,
+        "linear_attention": 22.306960105895996,
+        "mlp": 13.132623881101608,
+        "full_attention": 4.381536036729813
+      }
+    },
+    {
+      "phase": "prefill",
+      "batch": 4,
+      "padded_tokens": 308,
+      "step_ms": 56.33613249983682,
+      "regions_ms": {
+        "chunk_gated_delta_rule": 6.744335949420929,
+        "linear_attention": 29.25734406709671,
+        "mlp": 16.207536071538925,
+        "full_attention": 6.196479976177216
+      }
+    },
+    {
+      "phase": "prefill",
+      "batch": 4,
+      "padded_tokens": 1024,
+      "step_ms": 184.27675800012366,
+      "regions_ms": {
+        "chunk_gated_delta_rule": 27.89300787448883,
+        "linear_attention": 98.57667183876038,
+        "mlp": 54.27296006679535,
+        "full_attention": 20.00153625011444
+      }
+    }
+  ]
+}
