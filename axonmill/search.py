@@ -31,7 +31,7 @@ def propose(incumbent, evaluated, settings):
 
 def metrics(report):
     q=report["tasks"]["quality"]["quality"]["metrics"]
-    rows={name:section["metrics"][0] for name,section in report["tasks"]["speed"].items()}
+    rows={(name,row["batch_size"]):row for name,section in report["tasks"]["speed"].items() for row in section["metrics"]}
     rates={p:geometric_mean(row[p+"_speedup"] for row in rows.values()) for p in ("prefill","decode")}
     values=[q["mean_kl"],q["max_kl"],*rates.values()]
     if not all(math.isfinite(v) for v in values):

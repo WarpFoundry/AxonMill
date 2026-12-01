@@ -10,6 +10,8 @@ extern "C" int am_load(const char* file, const char* symbol, CUmodule* mod, CUfu
 }
 extern "C" int am_swiglu(CUfunction fn, CUdeviceptr a, CUdeviceptr b, CUdeviceptr c,
                          int n, int block, int threads, int shared, CUstream stream) {
-    void* args[]={&a,&b,&c,&n};
+    // Triton emits an additional global scratch argument, unused by this kernel.
+    CUdeviceptr scratch=0;
+    void* args[]={&a,&b,&c,&n,&scratch};
     return cuLaunchKernel(fn,(n+block-1)/block,1,1,threads,1,1,shared,stream,args,nullptr);
 }

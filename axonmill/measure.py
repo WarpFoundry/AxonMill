@@ -27,9 +27,9 @@ def exchange(path, request):
 
 
 @contextmanager
-def endpoints(binary, packages, worker_python, cache, directory):
+def endpoints(binary, packages, worker_python, cache, directory, outside):
     deployment=directory/"deployment.json"
-    deployment.write_text(json.dumps({"models":[dict(path=str(p.resolve()),prewarm=False) for p in packages]}))
+    deployment.write_text(json.dumps({"models":[dict(path=str(p.resolve()),prewarm=False,outside_pool_mib=outside) for p in packages]}))
     names=[json.loads((p/"muxrt_model.json").read_text())["model"] for p in packages]
     with TemporaryDirectory(prefix="axonmill-") as ipc, (directory/"muxrt.log").open("w") as log:
         path=Path(ipc)/"mux.sock"
@@ -111,13 +111,13 @@ def endpoints(binary, packages, worker_python, cache, directory):
 def evaluate(settings, base, candidate, data, directory):
     directory.mkdir(parents=True)
     root=Path(settings["rsi"])
-    with endpoints(settings["muxrt"],[base,candidate],settings["worker_python"],Path(settings["cache"]),directory) as url:
+    with endpoints(settings["muxrt"],[base,candidate],settings["worker_python"],Path(settings["cache"]),directory,settings.get("outside_pool_mib",1280)) as url:
         models={role:dict(quality=dict(kind="score",url=f"{url}/{role}/score"),
                           speed=dict(kind="engine",url=f"{url}/{role}/generate")) for role in ("base","candidate")}
         profile=dict(tasks=["quality","speed"],base="base",candidate="candidate",models=models,
                      datasets=data["datasets"],quality=dict(datasets=["quality"],scope="all",k=127),
                      speed=dict(datasets=data["speed_sets"],warmup_datasets={s:"warm" for s in data["speed_sets"]},
-                                batches=[1],repeats=data["repeats"],output_tokens=data["output_tokens"]))
+                                batches=data.get("batches",[1]),repeats=data["repeats"],output_tokens=data["output_tokens"]))
         config=directory/"rsi.json"
         config.write_text(json.dumps(profile,indent=2))
         with (directory/"rsi.log").open("w") as log, monitor(directory):

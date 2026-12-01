@@ -81,7 +81,7 @@ def locked(settings,weights,hub,revision,work,output,prepared):
     def package(name,stages):
         dest=work/"packages"/name
         if not dest.exists():
-            emit(source,dest,name,stages,context=settings.get("context",4096))
+            emit(source,dest,name,stages,context=settings.get("context",4096),max_batch=settings.get("max_batch",1),budgets=settings.get("budgets"))
         return dest
     base=package("base",[])
     self_model=package("self",[])

@@ -72,18 +72,35 @@ def acquire(weights, hub, revision, dest):
     version = importlib.metadata.version("transformers")
     module = model_type_to_module_name(cfg["model_type"])
     architecture = cfg["architectures"][0]
-    if cfg.get("auto_map") and any("AutoModel" in name for name in cfg["auto_map"]):
-        raise ValueError("custom Hub auto_map requires a source plugin for its Python dependencies")
-    git_ref = json.loads(fetch(f"https://api.github.com/repos/huggingface/transformers/commits/v{version}"))["sha"]
-    url = f"https://raw.githubusercontent.com/huggingface/transformers/{git_ref}/src/transformers/models/{module}/modeling_{module}.py"
-    path = dest / "architecture.py"
-    path.write_bytes(fetch(url))
-    license_url = f"https://raw.githubusercontent.com/huggingface/transformers/{git_ref}/LICENSE"
-    (dest / "ARCHITECTURE-LICENSE").write_bytes(fetch(license_url))
+    mapping = cfg.get("auto_map", {})
+    custom = next((kind for kind in ("AutoModelForImageTextToText", "AutoModelForCausalLM") if kind in mapping), None)
+    if custom:
+        reference = mapping[custom]
+        if "--" in reference:
+            raise ValueError("cross-repository architecture code needs an explicitly pinned source plugin")
+        module_name, _, class_name = reference.rpartition(".")
+        entry = module_name.replace(".", "/") + ".py"
+        if entry not in files or not class_name:
+            raise ValueError("missing Hub architecture entry file")
+        for name in sorted(f for f in files if f.endswith(".py")):
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise ValueError("invalid Hub source path")
+            path = checkpoint / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(fetch(f"https://huggingface.co/{hub_path}/resolve/{pinned}/{quote(name)}"))
+        url = f"https://huggingface.co/{hub_path}/resolve/{pinned}/{entry}"
+        path = checkpoint / entry
+    else:
+        git_ref = json.loads(fetch(f"https://api.github.com/repos/huggingface/transformers/commits/v{version}"))["sha"]
+        url = f"https://raw.githubusercontent.com/huggingface/transformers/{git_ref}/src/transformers/models/{module}/modeling_{module}.py"
+        path = dest / "architecture.py"
+        path.write_bytes(fetch(url))
+        license_url = f"https://raw.githubusercontent.com/huggingface/transformers/{git_ref}/LICENSE"
+        (dest / "ARCHITECTURE-LICENSE").write_bytes(fetch(license_url))
     if (folder / "LICENSE").is_file():
         link(folder / "LICENSE", dest / "WEIGHTS-LICENSE")
     receipt = dict(hub=hub, hub_revision=pinned, weights_sha256=hashes, architecture=architecture,
                    module=f"transformers.models.{module}.modeling_{module}", transformers=version,
-                   source_url=url, source_sha256=digest(path))
+                   source_url=url, source_sha256=digest(path), custom_loader=custom)
     (dest / "source.json").write_text(json.dumps(receipt, indent=2)+"\n")
     return receipt

@@ -8,7 +8,7 @@ from .source import link
 HERE = Path(__file__).parent
 
 
-def emit(source, output, name, recipe, context=4096):
+def emit(source, output, name, recipe, context=4096, max_batch=1, budgets=None):
     source, output = Path(source), Path(output)
     if output.exists():
         raise FileExistsError(output)
@@ -17,6 +17,7 @@ def emit(source, output, name, recipe, context=4096):
         root = Path(temp)/"package"
         shutil.copytree(source, root, copy_function=link)
         shutil.copyfile(HERE/"runtime/model.py",root/"model.py")
+        (root/"runtime.json").write_text(json.dumps({"max_batch":max_batch}))
         bindings = []
         for stage in recipe:
             from .plugins import resolve
@@ -27,5 +28,7 @@ def emit(source, output, name, recipe, context=4096):
                         targets={"cuda":dict(context=context,max_sessions=1,requires=["cuda"],
                             resident_mib={"$device":3072,"cpu:0":4096},work_mib={"$device":1792},
                             session_mib={"$device":256},worker_timeout_ms=180000)})
+        if budgets:
+            manifest["targets"]["cuda"].update({k:budgets[k] for k in ("resident_mib","work_mib","session_mib")})
         (root/"muxrt_model.json").write_text(json.dumps(manifest,indent=2)+"\n")
         root.rename(output)

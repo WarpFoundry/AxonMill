@@ -24,6 +24,8 @@ if __name__=="__main__":
                   constexprs={"BLOCK":block})
     binary=triton.compile(src,target=GPUTarget("cuda",int(sys.argv[2].split("_")[1]),32),
                           options={"num_warps":4,"enable_fp_fusion":False})
+    if binary.metadata.global_scratch_size:
+        raise ValueError("SwiGLU unexpectedly requires a global scratch allocator")
     (dest/"swiglu.cubin").write_bytes(binary.asm["cubin"])
     (dest/"op.json").write_text(json.dumps(dict(symbol=binary.name,threads=128,block=block,
                                 shared=binary.metadata.shared,args=["a","b","c","n"],compiler="triton",

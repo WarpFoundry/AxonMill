@@ -20,6 +20,8 @@ def fingerprint(data, sort=False):
 def load_class(root, source):
     if transformers.__version__ != source["transformers"]:
         raise RuntimeError(f"package needs transformers {source['transformers']}, found {transformers.__version__}")
+    if source.get("custom_loader"):
+        return getattr(transformers,source["custom_loader"])
     name = source["module"]
     importlib.import_module(name.rpartition(".")[0])
     spec = importlib.util.spec_from_file_location(name, root / "architecture.py")
@@ -34,9 +36,10 @@ class Worker:
         root = context["root"]
         source = json.loads((root / "source.json").read_text())
         cls = load_class(root, source)
-        self.model = cls.from_pretrained(root / "checkpoint", local_files_only=True, dtype="auto",
+        self.remote = bool(source.get("custom_loader"))
+        self.model = cls.from_pretrained(root / "checkpoint", local_files_only=True, trust_remote_code=self.remote, dtype="auto",
                                          attn_implementation="eager").eval().to("cuda")
-        self.tokenizer = AutoTokenizer.from_pretrained(root / "checkpoint", local_files_only=True)
+        self.tokenizer = AutoTokenizer.from_pretrained(root / "checkpoint", local_files_only=True, trust_remote_code=self.remote)
         token_file = root / "checkpoint/tokenizer.json"
         tokens = Tokenizer.from_file(str(token_file)).get_vocab() if token_file.exists() else self.tokenizer.get_vocab()
         active = self.tokenizer.get_vocab()
@@ -44,6 +47,7 @@ class Worker:
             raise ValueError("runtime tokenizer changed a published token ID")
         self.vocab = fingerprint(tokens, sort=True)
         self.context = context["plan"]["context"]
+        self.batch_limit=json.loads((root/"runtime.json").read_text())["max_batch"] if (root/"runtime.json").exists() else 1
         self.recipe = json.loads((root / "recipe.json").read_text())
         self.load_report = {"source_sha256": source["source_sha256"], "transforms": []}
         for step in self.recipe.get("bindings", []):
@@ -69,10 +73,16 @@ class Worker:
             rows, limit = [encoded["input_ids"]], data.get("max_tokens", 32)
         else:
             rows, limit = data["input_ids"], data["output_tokens"]
-        if len(rows) != 1 or not rows[0] or limit < 1 or len(rows[0])+limit > self.context:
-            raise ValueError("expected one nonempty prompt and a generation within the declared context")
-        ids = torch.tensor(rows, device="cuda")
-        return SimpleNamespace(task=task, ids=ids, length=len(rows[0]), limit=limit, cache=None,
+        lengths = [len(row) for row in rows]
+        if not 1 <= len(rows) <= self.batch_limit or min(lengths)<1 or limit<1 or max(lengths)+limit>self.context:
+            raise ValueError("generation exceeds the configured batch or context")
+        width = max(lengths)
+        pad = self.tokenizer.pad_token_id
+        if pad is None:
+            pad = self.tokenizer.eos_token_id
+        ids = torch.tensor([[pad]*(width-len(row))+list(row) for row in rows],device="cuda")
+        mask = None if len(rows)==1 else torch.tensor([[0]*(width-n)+[1]*n for n in lengths],device="cuda")
+        return SimpleNamespace(task=task, ids=ids, lengths=lengths, mask=mask, limit=limit, cache=None,
                                generated=[], prefill=0.0, decode=0.0)
 
     @torch.inference_mode()
@@ -109,24 +119,27 @@ class Worker:
         prefill = not state.generated
         torch.cuda.synchronize()
         start = time.perf_counter()
-        out = self.model(input_ids=state.ids,past_key_values=state.cache,use_cache=True,logits_to_keep=1)
+        out = self.model(input_ids=state.ids,attention_mask=state.mask,past_key_values=state.cache,use_cache=True,logits_to_keep=1)
         state.cache = out.past_key_values
         state.ids = out.logits[:,-1].argmax(-1,keepdim=True)
-        token = state.ids.item()
+        tokens = state.ids.flatten().tolist()
+        if state.mask is not None:
+            state.mask=torch.cat([state.mask,torch.ones_like(state.mask[:,:1])],dim=1)
         elapsed = time.perf_counter()-start
-        state.generated.append(token)
+        state.generated.append(tokens)
         if prefill:
             state.prefill = elapsed
         else:
             state.decode += elapsed
-        report = {"phase":"prefill" if prefill else "decode","work":{"unit":"tokens","count":state.length if prefill else 1}}
-        if len(state.generated)==state.limit or (state.task=="chat" and token==self.tokenizer.eos_token_id):
+        report = {"phase":"prefill" if prefill else "decode","work":{"unit":"tokens","count":sum(state.lengths) if prefill else len(state.lengths)}}
+        if len(state.generated)==state.limit or (state.task=="chat" and tokens[0]==self.tokenizer.eos_token_id):
             if state.task=="chat":
-                report["output"]=dict(token_ids=state.generated,text=self.tokenizer.decode(state.generated,skip_special_tokens=True))
+                ids=[row[0] for row in state.generated]
+                report["output"]=dict(token_ids=ids,text=self.tokenizer.decode(ids,skip_special_tokens=True))
             else:
-                report["output"]=dict(input_tokens=[state.length],output_tokens=[len(state.generated)],
-                                      prefill_s=state.prefill,decode_s=state.decode,cached_input_tokens=[0],
-                                      vocab_sha256=self.vocab,token_ids=state.generated)
+                report["output"]=dict(input_tokens=state.lengths,output_tokens=[len(state.generated)]*len(tokens),
+                                      prefill_s=state.prefill,decode_s=state.decode,cached_input_tokens=[0]*len(tokens),
+                                      vocab_sha256=self.vocab,token_ids=list(map(list,zip(*state.generated))))
         return report
 
 
