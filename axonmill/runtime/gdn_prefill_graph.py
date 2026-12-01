@@ -8,7 +8,8 @@ from .fp8 import _encode, _swiglu_encode
 from .norm import _rms
 
 
-def wrap(decoder, width, capture_recurrence=False):
+def wrap(decoder, width, capture_recurrence=False, minimum=None):
+    minimum = width // 2 if minimum is None else minimum
     original = decoder.forward
     layer = decoder.linear_attn
     layer_idx = layer.layer_idx
@@ -107,7 +108,7 @@ def wrap(decoder, width, capture_recurrence=False):
         length = x.size(1)
         if (
             x.size(0) != 1
-            or not width // 2 <= length <= width
+            or not minimum <= length <= width
             or attention_mask is not None
             or past_key_values is None
             or past_key_values.has_previous_state(layer_idx)
@@ -200,7 +201,10 @@ def bind(model, root, stage):
             or any(getattr(p, "bias", None) is not None for p in inputs)
         ):
             raise ValueError("prefill padding requires a verified bias-free DeltaNet")
-        decoder.forward = wrap(decoder, width, stage.get("capture_recurrence", False))
+        widths = stage.get("prefill_widths", [width])
+        lower = [width // 2, *(w + 1 for w in widths[:-1])]
+        for start, end in reversed(list(zip(lower, widths))):
+            decoder.forward = wrap(decoder, end, stage.get("capture_recurrence", False), start)
         count += 1
     if not count:
         raise ValueError("no compatible linear-attention decoder layers")

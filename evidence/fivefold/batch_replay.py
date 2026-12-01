@@ -14,10 +14,15 @@ from axonmill.package import package_hashes
 from axonmill.source import digest, link
 
 
-def graph_boundaries(sock, panel_root, width):
+def graph_boundaries(sock, panel_root, width, transitions=()):
     # Exercise both ends of the captured interval and revisit the first request
     # after running unrelated inputs with shorter and longer physical shapes.
     lengths = [width // 2, width, width // 2 - 1, width - 1, width + 1, width // 2 + 1]
+    for boundary in transitions:
+        if not width // 2 < boundary < width:
+            raise ValueError("intermediate graph boundary lies outside the captured interval")
+        lengths.extend((boundary - 1, boundary, boundary + 1))
+    lengths = list(dict.fromkeys(lengths))
     outcomes = {}
     for bank in ("flat", "agent"):
         file = panel_root / "fidelity-panels" / f"confirm-{bank}.jsonl"
@@ -58,6 +63,7 @@ def main():
     for key in ("base", "candidate", "panel_root", "output"):
         parser.add_argument(key, type=Path)
     parser.add_argument("--isolate-graph-width", type=int)
+    parser.add_argument("--transitions", nargs="*", type=int, default=[])
     args = parser.parse_args()
     if args.isolate_graph_width and args.base.resolve() != args.candidate.resolve():
         parser.error("graph isolation requires the same package for both roles")
@@ -106,7 +112,7 @@ def main():
         ) as sock,
     ):
         if args.isolate_graph_width:
-            cases = graph_boundaries(sock, args.panel_root, args.isolate_graph_width)
+            cases = graph_boundaries(sock, args.panel_root, args.isolate_graph_width, args.transitions)
             (root / "graph-boundaries.json").write_text(
                 json.dumps(dict(identity=identity, cases=cases), indent=2) + "\n"
             )

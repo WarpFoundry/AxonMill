@@ -73,4 +73,11 @@ def apply(root, stage):
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:
         binding["prefill_width"] = prefill_width
+    if stage.get("prefill_widths") is not None:
+        widths = stage["prefill_widths"]
+        if (prefill_width is None or not widths or widths != sorted(set(widths))
+                or widths[-1] != prefill_width or widths[0] < prefill_width // 2
+                or any(w % 64 for w in widths)):
+            raise ValueError("prefill capacities must be sorted aligned widths within the captured interval")
+        binding["prefill_widths"] = widths
     return [binding]
