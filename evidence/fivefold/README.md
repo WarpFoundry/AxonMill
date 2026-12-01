@@ -2,7 +2,33 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
-## Best measured full-depth package
+## Whole-stack decode on SM120
+
+The `live-stack-decode` recipe keeps all 24 layers. MuxRT runs one CUDA graph through the hybrid decoder after the model computes the causal mask and rotary embeddings. The graph reads request-owned convolution, recurrent and KV state via device address slots. The live sequence length bounds each attention read. Padded and equal-length batches share a graph, with the mask reset for every dense batch. The compiler checks the supplied decoder source contract. Reusing this approach on another architecture requires validating its attention layout, cache updates and residual equations.
+
+The sealed package reached **2.566× prefill and 4.383× decode** against the original BF16 model in five alternating paired waves per case. The standard screen reached **2.831× and 4.503×** and kept BF16 as the release. The optimized candidate is under `packages/12082f89a251642b` in that run. [Standard measurements](results/live-stack-official.json) · [Sealed paired measurements](results/live-stack-sealed.json)
+
+| Frozen confirmation shape | Prefill | Decode |
+| --- | ---: | ---: |
+| Short, batch 1 | 2.406× | 4.699× |
+| Short, batch 4 | 2.992× | 4.030× |
+| Long, batch 1 | 1.866× | 4.897× |
+| Long, batch 4 | 3.227× | 3.979× |
+
+Across all 498,433 positions on 320 flat and 192 agent records, the grouped KL means were **0.04686 and 0.39472**. Fifty-six individual records exceeded 0.5 and P95 was 0.73383. The independent evaluation and the formal screen used the same package hashes. [All-position scores](results/live-stack-independent.json)
+
+Full-vocabulary teacher-forced cached KL averaged 0.17052 flat and 0.12642 agent at batch one, and 0.18549 and 0.11658 at batch four. A separate cache isolation check alternated two live requests on the same model at batch 1 and 4, with initial widths 255, 510 and 2,046. It covered masked/dense switches and KV growth past 2,048 tokens. All 96 interleaved batched outputs matched the corresponding uninterrupted graph outputs byte-for-byte. The graph changes floating-point reduction order relative to the layer-by-layer implementation. In that separate comparison the largest single-position KL was 0.67243. [Batch-four cached KL](results/live-stack-b4.json) · [Cache isolation and per-layer comparison](results/live-stack-isolation.json)
+
+The unfused stack measured 3.709× decode in paired timing. RMS and gated normalization fusion raised the paired rate to 4.492×. With separate graphs for dense and padded batch-four inputs, the initial formal long/b4 test spent 205 ms decoding in its first wave and 27 ms in its second wave. Sharing the mask-capable graph brought the final standard long/b4 result to 3.954×. For prefill, a 16-shape cuBLASLt sweep found only 1.00–1.10× gains among kernels with identical output on the test tensors. This sweep used synthetic operands and measured individual GEMMs. [Unfused timings](results/whole-stack-confirm.json) · [Device profile](results/whole-stack-activity.json) · [Fused paired timings](results/fused-stack-confirm.json) · [First-use timing](results/fused-stack-official.json) · [Prefill algorithm sweep](results/mxfp8-algorithms.json)
+
+To reproduce the cache isolation test, run the following command with the sealed optimized package and the frozen agent confirmation panel.
+
+```sh
+PYTORCH_CUDA_ALLOC_CONF=backend:cudaMallocAsync "$WORKER_PYTHON" -m evidence.fivefold.stack_isolation \
+  "$CANDIDATE_PACKAGE" "$PANEL_ROOT/fidelity-panels/confirm-agent.jsonl" "$FRESH_RESULT_JSON"
+```
+
+## Previous full-depth package
 
 `tiled-direct-states` (recipe `183e7605ce976e8d`) combines bounded short-prefill graphs, packed grouped-query prefill, wide MXFP8 projections, grouped W4A8 decode, and request-local KV, convolution and recurrent state. The captured convolution updates its request's BF16 state through a stable address slot. Channel-major and tap-major layouts are both supported. The graph key excludes the unused outer stride for a singleton batch. An early version captured over 30 singleton graphs during one replay because that stride varied with the prefix length. After the correction the same protocol captured two singleton layouts and one batch-four layout.
 
