@@ -46,6 +46,19 @@ python -Bm evidence.fivefold.alignment_catalog "$PARENT_CATALOG" "$AXONMILL_HEAD
 
 Load the generated `-aligned` strategy through the normal package builder. The fitted tensors carry the parent package fingerprints. Compilation verifies the source and weight files, and admission checks the preceding recipe and binding order. Refit and remeasure on a new model.
 
+### Expanding precision coverage
+
+Seven alternating warm worker measurements per role compared wider four-bit input projections with BF16. These prefill timings exclude compilation and use the generation path before attaching any head adjustment. Independent validation within the search bank measured the actual quantized network, followed by the rank-128 correction trained on different episodes.
+
+| Four-bit MLP / DeltaNet input pairs | Short b1 | Short b4 | Long b1 | Long b4 | Search KL, flat / agent after correction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 12 / 12 | 3.50× | 3.82× | 3.36× | 3.94× | 0.0751 / 0.3705 |
+| 24 / 18 | 3.49× | 3.43× | 3.51× | 4.14× | 0.1216 / 0.5294 |
+
+The full-coverage option missed both the prefill threshold and the search trajectory KL threshold. Expanding coverage over these two projection families alone did not achieve fivefold throughput on this device. [12/12 samples and timings](results/precision-frontier-12-12.json) · [24/18 samples and timings](results/precision-frontier-24-18.json)
+
+Signed Hadamard rotations in groups of 16 and 64 were also applied to both sides of each calibrated MLP gate/up product. On the earlier native FP8 reference with 24 compensated gates, the two rotations returned agent search KL 0.684 and 0.679 respectively. Neither passed the trajectory threshold. The experiment preserved the model dimensions and measured the final vocabulary distributions. [16-channel results](results/svd-hadamard16.json) · [64-channel results](results/svd-hadamard64.json)
+
 ## Retained candidate with fused BF16 gates and calibrated FP8 outputs and inputs
 
 On Qwen3.5-0.8B and SM120, the full-depth package achieved **3.424× prefill and 5.909× decode** in the standard MuxRT run. Independent warm replay reached **3.311× and 5.828×**. All four decode shapes exceed 5×. Prefill still needs a 31.5% aggregate time reduction at the measured BF16 rate. The release selector kept BF16. [Standard timing](results/fused-gates-official.json) · [Sealed warm replay](results/fused-gates-sealed.json)

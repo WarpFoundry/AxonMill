@@ -76,6 +76,14 @@ def fit_input_layout(weight, samples, rank, method, layout):
     if layout == "original":
         return fit(weight, samples, rank, method)
 
+    if layout in ("hadamard16", "hadamard64"):
+        from axonmill.runtime.block_rotation import rotate
+        group = int(layout.removeprefix("hadamard"))
+        rng = torch.Generator(device=weight.device).manual_seed(2371)
+        signs = torch.randint(0, 2, (weight.size(-1),), device=weight.device, generator=rng, dtype=torch.int8) * 2 - 1
+        projected, factors = fit(rotate(weight, signs, group), [rotate(x, signs, group) for x in samples], rank, method)
+        return lambda x: projected(rotate(x, signs, group)), factors
+
     # Estimate each channel's scale from both banks, weighting banks equally.
     rms = torch.stack([x.float().square().mean(0) for x in samples]).mean(0).sqrt()
     wrms = weight.float().square().mean(0).sqrt()
@@ -217,7 +225,7 @@ if __name__ == "__main__":
     ap.add_argument("output", type=Path)
     ap.add_argument("--export", type=Path)
     ap.add_argument("--fit-method", choices=("subspace", "residual-regression", "correlated-residual"), default="subspace")
-    ap.add_argument("--input-layout", choices=("original", "balanced", "ordered", "balanced-ordered"), default="original")
+    ap.add_argument("--input-layout", choices=("original", "balanced", "ordered", "balanced-ordered", "hadamard16", "hadamard64"), default="original")
     ap.add_argument("--teacher-mix", type=float, help="fit each projection on its quantized prefix; target this fraction of the aligned BF16 input")
     a = ap.parse_args()
     a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export, a.fit_method, a.input_layout, a.teacher_mix), indent=2, allow_nan=False) + "\n")
