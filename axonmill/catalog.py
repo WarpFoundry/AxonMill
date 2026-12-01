@@ -11,6 +11,7 @@ from .source import digest
 
 PROFILES = Path(__file__).resolve().parents[1] / "profiles"
 DEFAULT = PROFILES / "strategy-catalog.json"
+REPLAY = PROFILES / "replay-catalog.json"
 
 
 def cuda_target(device):
@@ -47,6 +48,13 @@ def headers(checkpoint):
 
 def plan(source, target, spec, include_pruning=False, only=None, check_tools=False):
     catalog = json.loads(spec.read_text())
+    if spec.resolve() == DEFAULT:
+        curated = list(catalog["strategies"])
+        requested = only or (curated + ["prune-16"] if include_pruning else curated)
+        if set(requested) - set(curated):
+            replay = plan(source, target, REPLAY, include_pruning, requested, check_tools)
+            replay["strategies"] = {name: replay["strategies"][name] for name in requested}
+            return replay
     if catalog["version"] != 1:
         raise ValueError("unsupported optimization catalog version")
     known = set(catalog["strategies"]) | set(catalog.get("reference_only", {}))

@@ -6,7 +6,7 @@ AxonMill builds a MuxRT ABI 1 Python model package. The included worker supports
 
 Use a local MuxRT release with the Python worker and fixed CUDA grants, an RSI-evaluator checkout with its frozen quality and LongBench data, and an NVIDIA driver. The pilot used Linux x86-64, CUDA SM 120, PyTorch 2.8.0+cu128, Transformers 5.5.4, Triton 3.4.0, TVM 0.26.dev246 and the installed linear-attention kernels. Install safetensors, tokenizers, curl, a C++ compiler and a CUDA toolkit with driver headers and stubs. TVM and Triton may use separate Python environments. The exported fused package needs the compatible worker environment, CUDA driver and Triton for JIT operators. TVM itself is only needed when building its cubin. The weight-only seeds use torchao 0.13.0 during packing and in the MuxRT model worker. A BF16-only release can run without torchao.
 
-Set the executable paths for the machine. Run from the AxonMill checkout.
+For a new search use the [curated catalog runner](catalog.md). The following explicit settings reproduce the earlier seeded Blackwell experiment. Run from the AxonMill checkout.
 
 ```sh
 export MUXRT_BIN=/path/to/muxrt

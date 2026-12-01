@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from axonmill.catalog import DEFAULT, extend, plan, proposals
+from axonmill.catalog import DEFAULT, REPLAY, extend, plan, proposals
 from axonmill.search import identity
 
 
@@ -22,12 +22,27 @@ class CatalogTest(unittest.TestCase):
             len(header).to_bytes(8, "little") + header
         )
 
+    def test_default_scope_and_explicit_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_source(root)
+            target = {"compute_cap": "12.0"}
+            active = plan(root, target, DEFAULT)["strategies"]
+            replay = plan(root, target, REPLAY)["strategies"]
+            self.assertEqual(len(active), 5)
+            self.assertTrue(all(len(row["recipe"]) == 1 for row in active.values()))
+            for name, row in active.items():
+                self.assertEqual(row["recipe_id"], replay[name]["recipe_id"])
+            named = plan(root, target, DEFAULT, only=["triton+affine"])["strategies"]
+            self.assertEqual(named["triton+affine"]["recipe_id"], replay["triton+affine"]["recipe_id"])
+            self.assertEqual(set(plan(root, target, DEFAULT, True)["strategies"]) - set(active), {"prune-16"})
+
     def test_target_scope_and_replay(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.make_source(root)
-            old = plan(root, {"compute_cap": "8.0"}, DEFAULT)
-            new = plan(root, {"compute_cap": "12.0"}, DEFAULT)
+            old = plan(root, {"compute_cap": "8.0"}, REPLAY)
+            new = plan(root, {"compute_cap": "12.0"}, REPLAY)
             self.assertEqual(old["strategies"]["fp8"]["status"], "inapplicable")
             self.assertEqual(new["strategies"]["fp8"]["status"], "pending")
             for name in ("nvfp4-gate", "nvfp4-mlp"):
@@ -57,7 +72,7 @@ class CatalogTest(unittest.TestCase):
                     )
                 )
             )
-            compatible = plan(root, {"compute_cap": "12.0"}, DEFAULT)
+            compatible = plan(root, {"compute_cap": "12.0"}, REPLAY)
             self.assertEqual(
                 compatible["strategies"]["dense-decode-megakernel"]["status"], "pending"
             )
@@ -66,7 +81,7 @@ class CatalogTest(unittest.TestCase):
                 recipe, proposals([], {identity(recipe)}, {"catalog_plan": old})
             )
             self.assertIn(recipe, proposals([], set(), {"catalog_plan": new}))
-            enabled = plan(root, {"compute_cap": "12.0"}, DEFAULT, True, ["prune-16"])
+            enabled = plan(root, {"compute_cap": "12.0"}, REPLAY, True, ["prune-16"])
             self.assertEqual(
                 proposals([], set(), {"catalog_plan": enabled}),
                 [enabled["strategies"]["prune-16"]["recipe"]],
@@ -75,7 +90,7 @@ class CatalogTest(unittest.TestCase):
     def test_probe_order_preserves_slow_and_unprofiled_candidates(self):
         from axonmill.hardware_profile import family
 
-        spec = json.loads(DEFAULT.read_text())
+        spec = json.loads(REPLAY.read_text())
         name = "model.layers.0.mlp.gate_proj.weight"
         self.assertEqual(family([spec["operators"]["nvfp4-gate"]], name), "nvfp4")
         self.assertIsNone(family([spec["operators"]["ao4mixed"]], name))
@@ -96,9 +111,9 @@ class CatalogTest(unittest.TestCase):
         )
 
     def test_historical_recipes_are_still_executable_catalog_entries(self):
-        spec = json.loads(DEFAULT.read_text())
+        spec = json.loads(REPLAY.read_text())
         history = json.loads(
-            (DEFAULT.parents[1] / "evidence/catalog-pilots.json").read_text()
+            (REPLAY.parents[1] / "evidence/catalog-pilots.json").read_text()
         )
         for run in history:
             for name, trial in run["strategies"].items():
@@ -129,4 +144,4 @@ class ExportTest(unittest.TestCase):
             parts = result["strategies"]["recipe-" + key]
             self.assertEqual([result["operators"][k] for k in parts], recipe)
             self.assertNotIn("error", result["operators"][parts[0]])
-            self.assertIn("triton", result["strategies"])
+            self.assertIn("projections", result["strategies"])
