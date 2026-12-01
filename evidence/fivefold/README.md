@@ -2,7 +2,19 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
-## Current reproducible candidate
+## Latest independently measured package
+
+On the original 24-layer checkpoint, `native-mxfp8-w4` measured **2.551× prefill and 3.479× decode** in the standard search screen. Five alternating paired waves per shape on the independent prompts measured **2.442× and 3.321×**. Both runs use the original BF16 package as reference.
+
+| Independent fidelity protocol | Flat mean KL | Agent mean KL |
+| --- | ---: | ---: |
+| Grouped KL at all 498,433 positions across 512 records | 0.04686 | 0.39472 |
+| Full-vocabulary cached decode, batch 1 | 0.17806 | 0.12692 |
+| Full-vocabulary cached decode, batch 4 | 0.18656 | 0.10732 |
+
+The grouped confirmation took 96.9 seconds. Its sample-level P95 was 0.73383 and its maximum was 1.47713. The 0.5 policy applies separately to the two bank means. The catalog release gate still rejects the candidate on speed. Use `--only native-mxfp8-w4` with the replay commands below to rebuild it. [Standard timings](results/native-mxfp8-official.json) · [Independent timings and cached KL](results/native-mxfp8-confirm.json) · [512-record confirmation](results/native-mxfp8-independent.json) · [Batch-four cached KL](results/native-mxfp8-b4.json)
+
+## Previous FP8 graph control
 
 `graph-prefill-decoder-w4` preserves the full 24-layer model. Wide prefill uses FP8, paired gate/up projections and fused SwiGLU-to-FP8 conversion. Short unmasked single-request prefill replays two graph regions around the real-length convolution, recurrence, BF16 gate projections and native gated normalization. Cached decode uses groupwise four-bit weights, INT8 activations and a graph for the full linear-attention decoder layer. The complete 5× target remains open.
 
@@ -33,6 +45,8 @@ To repeat selection on another checkpoint, build the full overlay from that chec
 The native MXFP8 comparison holds E4M3 operand bytes fixed and uses unit block scales. At 4,096 input rows, the gate/up projection dropped from 0.602 to 0.382 ms and the down projection from 0.317 to 0.182 ms. The opt-in `native-mxfp8-w4` recipe uses a shared device scale buffer, a bounded cuBLASLt plan cache and the original tensor scales in the output epilogue. The standard screen measured **2.551× prefill and 3.479× decode** with **0.05487 flat and 0.36625 agent KL**. Short/b1, short/b4, long/b1 and long/b4 prefill ratios were 1.776×, 2.911×, 2.611× and 3.138×. [Matched-operand microbenchmarks](results/mxfp8-products.json) · [Standard timings and KL](results/native-mxfp8-official.json)
 
 For decode the captured DeltaNet kernel reads a request's state address from a stable device slot and updates that state directly. The standalone change measured **3.506× decode and 2.212× prefill**. Two-request graph replay tests exercise BF16 and FP32 cache storage and verify that the inactive request remains bit-identical. Batch-four full-vocabulary replay against the original model measured 0.18782 flat and 0.10774 agent KL. A separate packed causal attention prefill experiment measured 2.189× prefill and 3.327× decode on the small search panel. [Direct-state timings](results/direct-state-official.json) · [Cached batch-four KL](results/direct-state-batch4.json) · [Packed attention timings](results/packed-attention-search.json) · [Packed attention batch-four KL](results/packed-attention-batch4.json)
+
+Two other decode experiments used the same independent prompts. Capturing the shape-stable projections on both sides of full attention produced **2.351× / 3.142×** prefill/decode. Splitting one-query attention over 32-token KV tiles produced **2.415× / 3.427×**. The split reduction directly supports broadcast Boolean and additive masks, and independently tests empty masked rows, GQA and uneven tile lengths. Batch-four full-vocabulary KL was 0.19069 flat and 0.10269 agent. [Segmented attention graph](results/hybrid-graphs-confirm.json) · [Segmented graph batch-four](results/hybrid-graphs-b4.json) · [Split reduction](results/split-decode-confirm.json) · [Split reduction batch-four](results/split-decode-b4.json)
 
 ## Remaining costs on the tested device
 

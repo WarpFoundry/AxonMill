@@ -48,6 +48,9 @@ def attend(layout, q, k, v, scaling):
 
 def bind(model, root, stage):
     layout = None
+    split_decode = stage.get("decode_attention", False)
+    if split_decode:
+        from .split_decode import attend_one
     original = model.forward
 
     @wraps(original)
@@ -72,11 +75,16 @@ def bind(model, root, stage):
 
         def get_interface(self, name, eager):
             stock = self.registry.get_interface(name, eager)
-            if layout is None or name != "sdpa":
+            if (layout is None and not split_decode) or name != "sdpa":
                 return stock
 
             def run(layer, q, k, v, mask, dropout=0.0, scaling=None, **kwargs):
-                if (dropout or not layer.is_causal or q.dtype != torch.bfloat16
+                if (split_decode and not dropout and layer.is_causal and q.dtype == torch.bfloat16
+                        and q.size(2) == 1 and not kwargs.get("is_causal", False)):
+                    result = attend_one(q, k, v, mask, scaling if scaling is not None else q.size(-1) ** -0.5)
+                    if result is not None:
+                        return result, None
+                if (layout is None or dropout or not layer.is_causal or q.dtype != torch.bfloat16
                         or q.size(2) != k.size(2) or q.size(-1) > 256):
                     return stock(layer, q, k, v, mask, dropout=dropout, scaling=scaling, **kwargs)
                 return attend(layout, q, k, v, scaling), None
@@ -95,5 +103,6 @@ def bind(model, root, stage):
         count += 1
     if not count:
         raise ValueError("no matching causal attention modules")
-    model.forward = forward
+    if stage.get("packed_prefill", True):
+        model.forward = forward
     return dict(operator="packed-causal-prefill", bound_layers=count)

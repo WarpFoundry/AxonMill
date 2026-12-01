@@ -252,6 +252,18 @@
     "native-mxfp8": {
       "plugin": "mxfp8",
       "maximum_rows": 32768
+    },
+    "cached-attention-graphs": {
+      "plugin": "attention_graph",
+      "batches": [
+        1,
+        4
+      ]
+    },
+    "split-decode-attention": {
+      "plugin": "varlen_attention",
+      "decode_attention": true,
+      "packed_prefill": false
     }
   },
   "requirements": {
@@ -411,6 +423,14 @@
       "compute_major": [
         12
       ]
+    },
+    "cached-attention-graphs": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "split-decode-attention": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
     }
   },
   "strategies": {
@@ -634,6 +654,28 @@
       "fi-prefill",
       "short-prefill-graph",
       "native-mxfp8"
+    ],
+    "hybrid-graphs-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-prefill-graph",
+      "native-mxfp8",
+      "cached-attention-graphs"
+    ],
+    "split-decode-mxfp8": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-prefill-graph",
+      "native-mxfp8",
+      "split-decode-attention"
     ]
   }
 }

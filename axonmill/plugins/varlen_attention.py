@@ -18,4 +18,8 @@ def apply(root, stage):
         raise ValueError("unrecognized grouped causal attention interface")
     shutil.copyfile(Path(__file__).resolve().parents[1] / "runtime/varlen_attention.py",
                     root / "varlen_attention.py")
-    return [dict(module="varlen_attention", classes=classes)]
+    binding = dict(module="varlen_attention", classes=classes)
+    if stage.get("decode_attention"):
+        shutil.copyfile(Path(__file__).resolve().parents[1] / "runtime/split_decode.py", root / "split_decode.py")
+        binding.update(decode_attention=True, packed_prefill=stage.get("packed_prefill", True))
+    return [binding]
