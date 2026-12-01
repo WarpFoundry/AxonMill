@@ -1,0 +1,122 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "torch": "2.8.0+cu128",
+  "cusparselt": 701,
+  "seed": 671,
+  "weights_sha256": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "cases": {
+    "gate_up/320": {
+      "native_ms": 0.04114879965782166,
+      "sparse_ms": 0.03295679986476898,
+      "dense_over_sparse": 1.2485678168592447,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "gate_up/1024": {
+      "native_ms": 0.09904000163078308,
+      "sparse_ms": 0.09638400077819824,
+      "dense_over_sparse": 1.0275564495262748,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "gate_up/1216": {
+      "native_ms": 0.12195839881896972,
+      "sparse_ms": 0.1143072009086609,
+      "dense_over_sparse": 1.0669353973283158,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "gate_up/4096": {
+      "native_ms": 0.38506879806518557,
+      "sparse_ms": 0.37103359699249266,
+      "dense_over_sparse": 1.037827305091665,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "down/320": {
+      "native_ms": 0.02691200077533722,
+      "sparse_ms": 0.026752001047134398,
+      "dense_over_sparse": 1.0059808508500325,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "down/1024": {
+      "native_ms": 0.05135999917984009,
+      "sparse_ms": 0.04958080053329468,
+      "dense_over_sparse": 1.0358848309710256,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "down/1216": {
+      "native_ms": 0.0639136016368866,
+      "sparse_ms": 0.05957440137863159,
+      "dense_over_sparse": 1.0728366573199242,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "down/4096": {
+      "native_ms": 0.18247679471969605,
+      "sparse_ms": 0.17231680154800416,
+      "dense_over_sparse": 1.0589611290391872,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "qkv/320": {
+      "native_ms": 0.03378239870071411,
+      "sparse_ms": 0.029264000058174134,
+      "dense_over_sparse": 1.1544012654988318,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "qkv/1024": {
+      "native_ms": 0.08321599960327149,
+      "sparse_ms": 0.08416320085525512,
+      "dense_over_sparse": 0.9887456603080883,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "qkv/1216": {
+      "native_ms": 0.104476797580719,
+      "sparse_ms": 0.09850239753723145,
+      "dense_over_sparse": 1.0606523312412712,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "qkv/4096": {
+      "native_ms": 0.3287584066390991,
+      "sparse_ms": 0.3180448055267334,
+      "dense_over_sparse": 1.0336858232745612,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "out/320": {
+      "native_ms": 0.016543999314308167,
+      "sparse_ms": 0.01653439998626709,
+      "dense_over_sparse": 1.0005805670631562,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "out/1024": {
+      "native_ms": 0.03287999927997589,
+      "sparse_ms": 0.030928000807762146,
+      "dense_over_sparse": 1.06311427901036,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "out/1216": {
+      "native_ms": 0.04314239919185638,
+      "sparse_ms": 0.037011200189590455,
+      "dense_over_sparse": 1.1656579351887744,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    },
+    "out/4096": {
+      "native_ms": 0.1126207947731018,
+      "sparse_ms": 0.10289280414581299,
+      "dense_over_sparse": 1.0945449072755655,
+      "algorithm": 2,
+      "relative_l2_on_same_weights": 0.0
+    }
+  },
+  "method": "CUDA graph replay with pre-encoded unit-scale E4M3 operands and BF16 output; sparse weights compressed offline"
+}
