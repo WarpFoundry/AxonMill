@@ -9,7 +9,8 @@ from .campaign import entries, load, run_quality
 from .controller import export, save
 from .fullbank import render
 from .fullspeed import run as run_speed
-from .search import DEFAULT_MAX_MEAN_KL, identity
+from .search import accepts, identity, metrics
+from .measure import evaluate
 from .source import digest
 import json
 
@@ -141,31 +142,110 @@ def publish(work, output, bank):
     settings = experiment["settings"]
     root = Path(settings["rsi"])
     base = work / "packages/base"
-    candidate = (
-        work / "packages" / identity(result["search_winner"])
-        if result["search_winner"]
-        else base
-    )
     bank.mkdir(parents=True, exist_ok=True)
     render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
+    return qualify_candidates(work, output, bank, experiment, result)
+
+
+def qualify_candidates(work, output, bank, experiment, result):
+    """Share the rendered data, but keep each recipe's scores and timings separate."""
+    settings = experiment["settings"]
+    base = work / "packages/base"
     files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
-    batches = settings.get("qualification_batches", [1, 4, 8, 16, 32, 64])
-    run_speed(
-        experiment,
-        {"base": base, "candidate": candidate},
-        bank / "speed-results",
-        batches,
-        settings.get("qualification_output_tokens", 17),
+    first = result["search_winner"]
+    trials = load(work / "trials.json")
+    alternatives = sorted(
+        (row for row in trials.values() if row["eligible"] and row["recipe"] != first),
+        key=lambda row: (-row["metrics"]["objective"], identity(row["recipe"])),
     )
-    run_quality(experiment, base, candidate, files, bank / "quality-results")
-    return finalize(result, settings, base, candidate, bank, output)
+    attempts = []
+    for recipe in [first, *(row["recipe"] for row in alternatives)]:
+        key = identity(recipe)
+        candidate = work / "packages" / key if recipe else base
+        case = bank if recipe == first else bank / "alternatives" / key
+        case.mkdir(parents=True, exist_ok=True)
+        confirmed = (
+            result["qualified"]
+            if recipe == first
+            else confirm_alternative(work, experiment, result, base, candidate)
+        )
+        if recipe != first and not confirmed:
+            attempts.append(dict(candidate=key, status="rejected_at_confirmation"))
+            continue
+        run_speed(
+            experiment,
+            {"base": base, "candidate": candidate},
+            case / "speed-results",
+            settings.get("qualification_batches", [1, 4, 8, 16, 32, 64]),
+            settings.get("qualification_output_tokens", 17),
+        )
+        run_quality(experiment, base, candidate, files, case / "quality-results")
+        receipt = assess_recipe(
+            result, settings, case, files, recipe, confirmed, output
+        )
+        save(case / "assessment.json", receipt)
+        attempts.append(
+            dict(
+                candidate=key,
+                status="qualified" if receipt["qualified"] else "rejected_at_full_bank",
+            )
+        )
+        if receipt["qualified"]:
+            break
+    receipt["qualification_attempts"] = attempts
+    package = (
+        work / "packages" / identity(receipt["release_recipe"])
+        if receipt["qualified"]
+        else base
+    )
+    return write_release(package, output, bank, receipt)
+
+
+def confirm_alternative(work, experiment, result, base, candidate):
+    from time import time_ns
+
+    directory = work / "measurements/confirm" / candidate.name
+    report = directory / "evaluation/report.json"
+    if report.exists() and (directory / "instances.json").exists():
+        observed = load(report)
+    else:
+        if directory.exists():
+            directory.rename(
+                directory.with_name(directory.name + f"-attempt-{time_ns()}")
+            )
+        observed = evaluate(
+            experiment["settings"],
+            base,
+            candidate,
+            experiment["panels"]["confirm"],
+            directory,
+        )
+    return accepts(
+        metrics(observed), result["calibration"]["confirmation"], result["policy"]
+    )
 
 
 def finalize(result, settings, base, candidate, bank, output):
+    """Finalize a single, explicitly selected recipe from existing measured evidence."""
+    files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
+    receipt = assess_recipe(
+        result,
+        settings,
+        bank,
+        files,
+        result["search_winner"],
+        result["qualified"],
+        output,
+    )
+    return write_release(
+        candidate if receipt["qualified"] else base, output, bank, receipt
+    )
+
+
+def assess_recipe(result, settings, bank, files, recipe, confirmed, output):
     root = Path(settings["rsi"])
     batches = settings.get("qualification_batches", [1, 4, 8, 16, 32, 64])
     required = settings.get("required_batches", [1, 4, 8, 16])
-    files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
     quality = summarize_quality(files, bank / "quality-results/scores.jsonl")
     from .coverage import named_panels, panel_quality
 
@@ -182,11 +262,17 @@ def finalize(result, settings, base, candidate, bank, output):
     )
     policy = result["policy"]
     passed = bool(
-        result["qualified"]
+        confirmed
         and speed["complete"]
-        and quality["mean_kl"] <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
-        and speed["worst_shape_speedup"] >= policy.get("shape_floor", 1)
-        and min(speed["rates"].values(), default=0) >= policy.get("min_speedup", 1.01)
+        and accepts(
+            {
+                **quality,
+                "rates": speed["rates"],
+                "worst_shape_speedup": speed["worst_shape_speedup"],
+            },
+            result["calibration"]["confirmation"],
+            policy,
+        )
     )
     receipt = dict(
         model=result["model"],
@@ -197,9 +283,14 @@ def finalize(result, settings, base, candidate, bank, output):
         quality=quality,
         speed=speed,
         policy=policy,
-        release_recipe=result["search_winner"] if passed else [],
+        evaluated_recipe=recipe,
+        release_recipe=recipe if passed else [],
         output=str(output),
     )
+    return receipt
+
+
+def write_release(package, output, bank, receipt):
     prior = bank / "release.json"
     if output.exists() and prior.exists():
         old = load(prior)
@@ -207,6 +298,6 @@ def finalize(result, settings, base, candidate, bank, output):
             digest(output / k) == sha for k, sha in old["package_sha256"].items()
         ):
             return old
-    export(candidate if passed else base, output, receipt)
+    export(package, output, receipt)
     save(prior, receipt)
     return receipt
