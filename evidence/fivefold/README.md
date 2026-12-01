@@ -2,7 +2,45 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
-## Retained six-gate, six-DeltaNet candidate
+## Retained candidate with fused BF16 gates and calibrated FP8 outputs and inputs
+
+On Qwen3.5-0.8B and SM120, the full-depth package achieved **3.424× prefill and 5.909× decode** in the standard MuxRT run. Independent warm replay reached **3.311× and 5.828×**. All four decode shapes exceed 5×. Prefill still needs a 31.5% aggregate time reduction at the measured BF16 rate. The release selector kept BF16. [Standard timing](results/fused-gates-official.json) · [Sealed warm replay](results/fused-gates-sealed.json)
+
+| Prompt | Batch | Standard prefill | Standard decode | Warm prefill | Warm decode | Prefill vs. preceding six/six | Isolated gate fusion |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Short | 1 | 3.436× | 6.469× | 3.465× | 6.220× | +5.9% | +5.9% |
+| Short | 4 | 3.350× | 5.764× | 2.821× | 5.604× | +6.8% | +18.5% |
+| Long | 1 | 3.225× | 6.332× | 3.225× | 6.239× | +2.5% | +2.5% |
+| Long | 4 | 3.701× | 5.163× | 3.812× | 5.304× | +1.2% | +1.1% |
+
+Phase aggregates are geometric means over the four shapes. In the separate warm BF16 comparison, short/b4 ran in 16.12 and 16.20 ms on two measured repeats and in 25.85 and 24.91 ms on the other two. That panel's aggregate prefill ratio dropped from the preceding package's 3.381× to 3.311×. Both packages are retained for comparison. [Per-repeat timings](results/fused-gates-sealed.json)
+
+The final two columns use nine alternating repetitions on matching held-out inputs. The isolation control retains all calibrated weights and rebuilds the convolution binding with separate BF16 gate operations. The shared kernel computes two 16-head projections, their BF16 rounding, sigmoid and log decay. Its layer-zero outputs matched both reference arrays exactly at five tested row counts. Across 18 recurrent layers, admission prepares three gate tile variants. The optimized worker loaded in 17.16 s, versus 5.24 s for BF16. [Head-to-head timing](results/fused-gates-direct.json) · [Identical-weight control](results/fused-gates-isolated.json) · [Kernel sweep](results/prefill-gate-products.json)
+
+Exact forward KL on **all 248,320 logits at each of 498,433 positions** averaged **0.06135 flat and 0.43641 agent**. Per-record KL exceeded 0.5 for 9 of 320 flat records and 66 of 192 agent records. Exact scoring took 110.4 s and the independent grouped service pass took 94.3 s. On mixed batch-four requests for a separate 32 records per bank, the first prediction averaged 0.0000700 and 0.0000236 respectively. The next eight cached steps averaged 0.16613 and 0.10857. [Exact KL](results/fused-gates-exact.json) · [Grouped KL](results/fused-gates-independent.json) · [Batch-four generation](results/fused-gates-b4.json)
+
+The long/b4 warm trace spans 53.67 ms, including 21.69 ms exclusively in native FP8 GEMMs and 2.79 ms exclusively in the fused four-bit GEMMs. Its BF16 trace implies a 39.66 ms fivefold budget. Trace durations represent one warmed service window per shape. [Device intervals](results/fused-gates-activity.json)
+
+The candidate retains all 24 layers, all heads and every FFN channel. Six MLPs and six DeltaNet blocks use the fitted four-bit projections during prefill. Its 84 frozen-scale FP8 refits change prefill weights after the small-row decode weights have been packed. MuxRT installed the standalone 49-file package from an empty cache and reproduced all 9 expected token IDs. Artifact fingerprint `e5803c4d5e1207a513f79cdba6b2c4da3526f97340d29d9fa7b477c1d04e99db`. [Installation and calibration fingerprints](results/fused-gates-portable.json)
+
+**Reproduction.** Use the six/six calibration instructions below to produce the MLP and DeltaNet files. Fit the FP8 output overlay on that six/six package, then build the eight/nine control described below using the fitted output file. Fit its remaining attention inputs to produce the combined 84-projection calibration. For a different checkpoint, its projection names, shapes, weights, input samples and target-device kernels must be checked again.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.fp8_error_feedback "$SIX_RUN" "$SIX_ID" \
+  output-search.json --export "$OUTPUT_FIT"
+"$WORKER_PYTHON" -m evidence.fivefold.fp8_error_feedback "$EIGHT_NINE_RUN" "$EIGHT_NINE_ID" \
+  input-search.json --scope attention-input --export "$AXONMILL_FP8_FEEDBACK"
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog profiles/full-depth-cuda.json \
+  "$AXONMILL_SVD_CALIBRATION" gate-catalog.json --parent fused-prefill-gate-stack --counts 6
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog gate-catalog.json \
+  "$AXONMILL_SVD_GDN_CALIBRATION" pair-catalog.json --parent compensated-gate-6 --counts 6
+python -m evidence.fivefold.feedback_catalog pair-catalog.json "$AXONMILL_FP8_FEEDBACK" \
+  "$CATALOG" --parent compensated-gdn-6
+```
+
+Run strategy `compensated-gdn-6-fp8-feedback` and verify it with `archive --measure-independent`, `exact_bank`, and `probe --sealed --stage confirm`. To retain the package, supply those exact and sealed reports to `python -m evidence.fivefold.retain --help`. It checks the calibration digests, both bank means, the timing package hashes and a fresh service replay. [Archive command](retain.py)
+
+## Preceding six-gate, six-DeltaNet candidate
 
 The full 24-layer model with joint compensated FP4 QKV/Z in six DeltaNet blocks reaches **3.278× prefill and 5.799× decode** against BF16 on the standard panel. Independent warm timing gives **3.381× and 5.889×**. All four decode cases cross 5×. Standard prefill still needs a 34.4% reduction in aggregate elapsed time at the measured BF16 rate. The release selector kept BF16. [Standard measurements](results/gdn-pair-six-official.json) · [Sealed independent replay](results/gdn-pair-six-sealed.json)
 

@@ -18,6 +18,8 @@ def summarize(path):
     rows = []
     fp8_intervals = []
     other_intervals = []
+    fp4_intervals = []
+    outside_fp4 = []
     for line in path.read_text().splitlines():
         start, end, name = line.split("\t")
         start, end = int(start), int(end)
@@ -29,6 +31,8 @@ def summarize(path):
         fp8_gemm = (name.startswith("sm89_xmma_gemm_e4m3") or
                     (name.startswith("cutlass3x_sm120_bstensorop_") and "ue8m0xe4m3" in name))
         (fp8_intervals if fp8_gemm else other_intervals).append(interval)
+        fp4_gemm = "dense_blockscaled_gemm_sm120" in name and "f4E2M1" in name
+        (fp4_intervals if fp4_gemm else outside_fp4).append(interval)
 
     def union_duration(intervals):
         active = end = 0
@@ -45,6 +49,8 @@ def summarize(path):
         span_ms=span / 1e6,
         active_ms=active / 1e6,
         gap_ms=(span - active) / 1e6,
+        fp4_gemm_events=len(fp4_intervals),
+        fp4_gemm_exclusive_ms=(active - union_duration(outside_fp4)) / 1e6,
         fp8_gemm_events=len(fp8_intervals),
         fp8_gemm_exclusive_ms=fp8_only / 1e6,
         span_if_fp8_halved_ms=(span - fp8_only / 2) / 1e6,
