@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 from .source import acquire
+from .search import DEFAULT_MAX_MEAN_KL
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
     )
     report = commands.add_parser("report")
     report.add_argument("path", type=Path, help="RSI evaluation/report.json")
-    report.add_argument("--max-mean-kl", type=float, default=0.05)
+    report.add_argument("--max-mean-kl", type=float, default=DEFAULT_MAX_MEAN_KL)
     args = parser.parse_args()
     if args.command == "report":
         from .report import read_report

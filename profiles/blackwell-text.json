@@ -2,7 +2,7 @@
   "rsi": "${RSI_ROOT}",
   "muxrt": "${MUXRT_BIN}",
   "worker_python": "${WORKER_PYTHON}",
-  "model": "AxonMill-Qwen3.5-0.8B",
+  "model": "AxonMill-Qwen3.5-0.8B-stock",
   "max_batch": 4,
   "context": 4096,
   "outside_pool_mib": 1280,
@@ -22,7 +22,8 @@
     },
     "norm": {
       "plugin": "lowering",
-      "kind": "norm"
+      "kind": "norm",
+      "fuse_reduction": true
     },
     "graphs": {
       "plugin": "lowering",
@@ -50,63 +51,73 @@
       "mode": "int8",
       "prefix": "model.language_model."
     },
-    "prune": {
-      "plugin": "weights",
-      "mode": "prune",
-      "prefix": "model.language_model.",
-      "remove_channels": 32
+    "ao8": {
+      "plugin": "torchao",
+      "bits": 8,
+      "selector": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "ao4": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    "ao4mixed": {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
     }
   },
   "seeds": [
     [
-      "attention",
-      "grouped",
+      "ao8",
+      "norm",
+      "grouped"
+    ],
+    [
+      "ao4",
+      "norm",
+      "grouped"
+    ],
+    [
+      "ao4mixed",
+      "norm",
+      "grouped"
+    ],
+    [
       "projections",
-      "norm"
-    ],
-    [
-      "fp8",
-      "attention",
-      "grouped",
-      "norm"
-    ],
-    [
-      "prune",
-      "attention",
-      "grouped",
-      "projections",
-      "norm"
-    ],
-    [
-      "int8",
-      "attention"
+      "norm",
+      "grouped"
     ],
     [
       "tvm",
-      "attention",
-      "grouped",
-      "norm"
+      "norm",
+      "grouped"
     ],
     [
       "triton",
-      "attention",
-      "grouped",
-      "norm"
+      "norm",
+      "grouped"
     ]
   ],
   "neighbors": [
     "graphs",
-    "conv",
     "norm",
-    "projections",
     "grouped",
-    "attention"
+    "projections"
   ],
   "max_trials": 32,
   "policy": {
-    "max_mean_kl": 0.05,
+    "max_mean_kl": 0.005,
     "min_speedup": 1.01,
     "shape_floor": 1,
     "min_increment": 0.02
-  }
+  },
+  "reference_attention": "auto",
+  "speed_offset": 32,
+  "speed_batches": [
+    1,
+    4
+  ]
 }

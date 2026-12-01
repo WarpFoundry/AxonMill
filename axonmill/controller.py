@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from .measure import evaluate
 from .package import emit
 from .panels import emit_panel
-from .search import accepts, identity, metrics, propose
+from .search import DEFAULT_MAX_MEAN_KL, accepts, identity, metrics, propose
 from .source import acquire, digest
 
 
@@ -97,7 +97,12 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     panels = (
         json.loads(Path(settings["panels_file"]).read_text())
         if settings.get("panels_file")
-        else emit_panel(Path(settings["rsi"]), work / "panels")
+        else emit_panel(
+            Path(settings["rsi"]),
+            work / "panels",
+            settings.get("speed_offset", 0),
+            settings.get("speed_batches"),
+        )
     )
     panel_hashes = {
         phase: {k: digest(v["path"]) for k, v in panel["datasets"].items()}
@@ -145,7 +150,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                 context=settings.get("context", 4096),
                 max_batch=settings.get("max_batch", 1),
                 budgets=settings.get("budgets"),
-                attention=settings.get("reference_attention", "eager"),
+                attention=settings.get("reference_attention", "auto"),
             )
         return dest
 
@@ -165,7 +170,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         return metrics(json.loads(report.read_text()))
 
     baseline = measure("self", self_model, "search")
-    if baseline["mean_kl"] > policy.get("max_mean_kl", 0.05):
+    if baseline["mean_kl"] > policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL):
         raise RuntimeError("reference self-replay already exceeds the quality ceiling")
     done = {}
     winner = []
@@ -228,7 +233,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     if any("error" in row for row in done.values()):
         reason = "incomplete_trials"
     final_base = measure("self", self_model, "confirm")
-    if final_base["mean_kl"] > policy.get("max_mean_kl", 0.05):
+    if final_base["mean_kl"] > policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL):
         raise RuntimeError("confirmation self-replay exceeds the quality ceiling")
     key = identity(winner)
     final = measure(key, package(key, winner), "confirm") if winner else final_base

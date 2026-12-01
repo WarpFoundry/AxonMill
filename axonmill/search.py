@@ -6,6 +6,9 @@ import math
 from statistics import geometric_mean
 
 
+DEFAULT_MAX_MEAN_KL = 0.005
+
+
 def identity(stages):
     return hashlib.sha256(
         json.dumps(stages, sort_keys=True, separators=(",", ":")).encode()
@@ -62,7 +65,7 @@ def metrics(report):
 
 def accepts(current, baseline, policy):
     return (
-        current["mean_kl"] <= policy.get("max_mean_kl", 0.05)
+        current["mean_kl"] <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
         and (
             "max_sample_kl" not in policy
             or current["max_kl"] <= policy["max_sample_kl"]
@@ -89,11 +92,14 @@ def seeded_neighborhood(incumbent, evaluated, settings):
             continue
         grouped = any(s.get("kind") == "projections" for s in stages)
         if grouped and any(
-            s["plugin"] == "swiglu" or s.get("mode") in ("fp8", "int8") for s in stages
+            s["plugin"] == "swiglu"
+            or (s.get("mode") in ("fp8", "int8") or s["plugin"] == "torchao")
+            for s in stages
         ):
             continue
         if any(s["plugin"] == "swiglu" for s in stages) and any(
-            s.get("mode") in ("fp8", "int8") for s in stages
+            (s.get("mode") in ("fp8", "int8") or s["plugin"] == "torchao")
+            for s in stages
         ):
             continue
         trials.append(stages)

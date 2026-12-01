@@ -11,7 +11,10 @@ def read(path):
         return list(map(json.loads, data))
 
 
-def emit_panel(root, directory):
+def emit_panel(root, directory, offset=0, batches=None):
+    batches = batches or [1]
+    if not batches or min(batches) < 1 or max(batches) > 4 or offset < 0:
+        raise ValueError("built-in panels support batch sizes one through four")
     directory.mkdir(parents=True, exist_ok=True)
     quality = read(root / "datasets/quality-quick.jsonl.gz")
     throughput = read(root / "datasets/throughput-v0.2.0/longbench.jsonl.gz")
@@ -40,7 +43,10 @@ def emit_panel(root, directory):
         dev.append(selection)
         confirm.extend(r for r in group if r is not selection)
     timed = [r for r in sorted(throughput, key=key) if r["split"] == "test"]
-    warm = next(r for r in throughput if r["split"] == "warmup")
+    timed = timed[offset:]
+    if len(timed) < 21:
+        raise ValueError("insufficient distinct speed prompts at the requested offset")
+    warm = [r for r in throughput if r["split"] == "warmup"][: max(batches)]
 
     def prompt(r, n=None):
         return {
@@ -50,11 +56,11 @@ def emit_panel(root, directory):
 
     panels = {}
     for i, (phase, rows, count, repeats) in enumerate(
-        [("search", dev, 2, 2), ("confirm", confirm, 4, 3)]
+        [("search", dev, max(2, max(batches)), 2), ("confirm", confirm, 4, 3)]
     ):
         data = {
             "quality": save(phase + "-quality", rows),
-            "warm": save("warm", [prompt(warm)]),
+            "warm": save("warm", [prompt(r) for r in warm]),
             "short": save(
                 phase + "-short", [prompt(r) for r in timed[i * 12 : i * 12 + count]]
             ),
@@ -65,6 +71,7 @@ def emit_panel(root, directory):
         }
         panels[phase] = dict(
             datasets=data,
+            batches=batches,
             speed_sets=["short", "long"],
             repeats=repeats,
             output_tokens=9 if i == 0 else 17,
