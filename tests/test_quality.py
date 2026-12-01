@@ -10,16 +10,22 @@ class QualityTest(unittest.TestCase):
 
     def test_gate_uses_unrounded_inclusive_mean(self):
         for mean, passes in [(0.05, True), (0.05000000001, False), (0, True)]:
-            metrics = dict(self.row(mean), rates=dict(prefill=1.1, decode=1.2), worst_shape_speedup=1.1)
+            metrics = dict(
+                self.row(mean),
+                rates=dict(prefill=1.1, decode=1.2),
+                worst_shape_speedup=1.1,
+            )
             self.assertEqual(accepts(metrics, {}, {}), passes)
-            metrics['rates']['decode'] = 0.99
+            metrics["rates"]["decode"] = 0.99
             self.assertFalse(accepts(metrics, {}, {}))
 
     def test_hide_only_exact_zero(self):
         for mean in (0, 7.13e-12, 0.05, 0.05000000001):
-            report = dict(tasks=dict(quality=dict(quality=dict(metrics=self.row(mean))), speed={}))
+            report = dict(
+                tasks=dict(quality=dict(quality=dict(metrics=self.row(mean))), speed={})
+            )
             output = render(report, 0.05)
-            self.assertEqual('Mean sample KL' in output, mean != 0)
-            self.assertEqual('Quality pass' in output, mean <= 0.05)
+            self.assertEqual("Mean sample KL" in output, mean != 0)
+            self.assertEqual("Quality pass" in output, mean <= 0.05)
             if 0 < mean < 1e-8:
-                self.assertIn('7.13e-12', output)
+                self.assertIn("7.13e-12", output)

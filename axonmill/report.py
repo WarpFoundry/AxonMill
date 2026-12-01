@@ -14,15 +14,22 @@ def render(report, ceiling):
     for name, key in [("Mean", "mean_kl"), ("P95", "p95_kl"), ("Maximum", "max_kl")]:
         value = quality[key]
         if value != 0:
-            lines.append(f"{name} sample KL {value:.9g}")
-    lines.extend(["", "| Panel | Batch | Prefill (base → candidate, tok/s) | Decode (base → candidate, tok/s) |",
-                  "| --- | ---: | ---: | ---: |"])
+            lines.append(f"{name} sample KL {value}")
+    lines.extend(
+        [
+            "",
+            "| Panel | Batch | Prefill (base → candidate, tok/s) | Decode (base → candidate, tok/s) |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+    )
     for name, section in report["tasks"]["speed"].items():
         for row in section["metrics"]:
             cells = []
             for phase in ["prefill", "decode"]:
                 field = phase + "_tok_s"
-                cells.append(f"{row['base'][field]:,.2f} → {row['candidate'][field]:,.2f} ({row[phase + '_speedup']:.3f}×)")
+                cells.append(
+                    f"{row['base'][field]:,.2f} → {row['candidate'][field]:,.2f} ({row[phase + '_speedup']:.3f}×)"
+                )
             lines.append(f"| {name} | {row['batch_size']} | {cells[0]} | {cells[1]} |")
     return "\n".join(lines)
 

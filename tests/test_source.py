@@ -1,0 +1,41 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from axonmill.package import emit
+from axonmill.controller import export
+from axonmill.source import link, digest
+import json
+
+
+class ArtifactTest(unittest.TestCase):
+    def test_staged_weight_replacement_and_release_ownership(self):
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            source = work / "source"
+            source.mkdir()
+            weight = source / "model.safetensors"
+            weight.write_bytes(b"original")
+            package = work / "package"
+            emit(source, package, "trial", [])
+            with self.assertRaises(FileExistsError):
+                link(weight, package / weight.name)
+            staged = package / "replacement"
+            staged.write_bytes(b"packed")
+            staged.replace(package / weight.name)
+            self.assertEqual(weight.read_bytes(), b"original")
+            bindings = {"bindings": [{"sm": "sm_120"}]}
+            (package / "recipe.json").write_text(json.dumps(bindings))
+            receipt = dict(model="published")
+            release = work / "release"
+            export(package, release, receipt)
+            (package / weight.name).write_bytes(b"other")
+            self.assertEqual((release / weight.name).read_bytes(), b"packed")
+            manifest = json.loads((release / "muxrt_model.json").read_text())
+            self.assertIn("sm_120", manifest["targets"]["cuda"]["requires"])
+            self.assertTrue(
+                all(
+                    digest(release / name) == sha
+                    for name, sha in receipt["package_sha256"].items()
+                )
+            )

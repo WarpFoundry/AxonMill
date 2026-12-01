@@ -76,7 +76,9 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     index = folder / "model.safetensors.index.json"
     if index.exists():
         requested = set(json.loads(index.read_text())["weight_map"].values())
-        if (weights.is_file() and weights.name not in requested) or requested != set(info["weights_sha256"]):
+        if (weights.is_file() and weights.name not in requested) or requested != set(
+            info["weights_sha256"]
+        ):
             raise ValueError("checkpoint index differs from the prepared source")
         shards = {name: folder / name for name in requested}
     else:
@@ -85,7 +87,10 @@ def locked(settings, weights, hub, revision, work, output, prepared):
             raise ValueError("checkpoint does not match the prepared source")
         shards = {"model.safetensors": paths[0]}
     for name, sha in info["weights_sha256"].items():
-        if not shards[name].samefile(source / "checkpoint" / name) and digest(shards[name]) != sha:
+        if (
+            not shards[name].samefile(source / "checkpoint" / name)
+            and digest(shards[name]) != sha
+        ):
             raise ValueError(f"requested weight digest differs: {name}")
         if digest(source / "checkpoint" / name) != sha:
             raise ValueError(f"source weight digest changed: {name}")
@@ -175,6 +180,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         rounds += 1
         chosen = winner
         score = best
+        attempted_before = len(done)
         for recipe in moves:
             key = identity(recipe)
             if key in done:
@@ -211,11 +217,19 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         )
         unchanged = chosen == winner
         winner, best = chosen, score
-        if unchanged or reason == "trial_budget":
+        if reason == "trial_budget" or len(done) == attempted_before:
             break
+        if unchanged:
+            # If all seeds failed, a proposer may still offer neighbors of the base.
+            if winner or not any(
+                identity(r) not in done for r in space(winner, set(done), settings)
+            ):
+                break
     if any("error" in row for row in done.values()):
         reason = "incomplete_trials"
     final_base = measure("self", self_model, "confirm")
+    if final_base["mean_kl"] > policy.get("max_mean_kl", 0.05):
+        raise RuntimeError("confirmation self-replay exceeds the quality ceiling")
     key = identity(winner)
     final = measure(key, package(key, winner), "confirm") if winner else final_base
     qualified = bool(winner) and accepts(final, final_base, policy)

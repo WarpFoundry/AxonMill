@@ -45,7 +45,9 @@ class Worker:
         config_path = root / "runtime.json"
         runtime = json.loads(config_path.read_text()) if config_path.exists() else {}
         attention = runtime.get("attention", "eager")
-        attention_args = {} if attention == "auto" else {"attn_implementation": attention}
+        attention_args = (
+            {} if attention == "auto" else {"attn_implementation": attention}
+        )
         self.model = (
             cls.from_pretrained(
                 root / "checkpoint",
@@ -73,7 +75,11 @@ class Worker:
         self.context = context["plan"]["context"]
         self.batch_limit = runtime.get("max_batch", 1)
         self.recipe = json.loads((root / "recipe.json").read_text())
-        self.load_report = {"source_sha256": source["source_sha256"], "initial_attention": self.model.config.get_text_config()._attn_implementation, "transforms": []}
+        self.load_report = {
+            "source_sha256": source["source_sha256"],
+            "initial_attention": self.model.config.get_text_config()._attn_implementation,
+            "transforms": [],
+        }
         for step in self.recipe.get("bindings", []):
             plugin = importlib.import_module("." + step["module"], __package__)
             self.load_report["transforms"].append(plugin.bind(self.model, root, step))
