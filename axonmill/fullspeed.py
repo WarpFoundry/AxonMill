@@ -1,0 +1,138 @@
+"""Run all RSI throughput fixtures on one dedicated MuxRT GPU worker at a time."""
+
+import argparse
+from collections import defaultdict
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import sys
+import time
+import uuid
+
+from .campaign import bench_package, load
+from .controller import save
+from .measure import endpoints
+from .telemetry import monitor
+
+
+def run(exp, packages, work, batches, output_tokens=65):
+    settings = exp["settings"]
+    root = Path(settings["rsi"])
+    sys.path.insert(0, str(root))
+    from eval_api import time_batch
+    from eval_data import load_rows
+    from evaluate import warm_rows, waves
+
+    cfg = load(root / "evaluation.example.json")
+    work.mkdir(exist_ok=True, parents=True)
+    for side, package in packages.items():
+        directory = work / side
+        directory.mkdir(exist_ok=True)
+        checkout = directory / ("session-" + uuid.uuid4().hex[:12])
+        checkout.mkdir()
+        deployed = bench_package(
+            package, checkout / "package", side, 13824, max(batches), 16384
+        )
+        with ExitStack() as stack:
+            url = stack.enter_context(
+                endpoints(
+                    settings["muxrt"],
+                    [deployed],
+                    settings["worker_python"],
+                    Path(settings["cache"]),
+                    checkout,
+                    1280,
+                )
+            )
+            stack.enter_context(monitor(checkout))
+            profile = dict(
+                kind="engine",
+                url=url + "/base/generate",
+                timeout_s=240,
+                options={"temperature": 0},
+            )
+            for name in cfg["speed"]["datasets"]:
+                spec = cfg["datasets"][name]
+                rows = list(load_rows(root, spec))
+                warm = warm_rows(root, cfg["datasets"], name, cfg["speed"])
+                for batch in batches:
+                    dest = directory / (name + f"-b{batch}.json")
+                    if dest.exists() and load(dest).get("complete"):
+                        continue
+                    records = []
+                    failed = None
+                    start = time.time_ns()
+                    try:
+                        for group in waves(warm, batch):
+                            time_batch(
+                                profile, group, output_tokens, spec["vocab_sha256"]
+                            )
+                        for group in waves(rows, batch):
+                            response = time_batch(
+                                profile, group, output_tokens, spec["vocab_sha256"]
+                            )
+                            records.append(
+                                dict(
+                                    ids=[r["id"] for r in group],
+                                    prefill_s=response["prefill_s"],
+                                    decode_s=response["decode_s"],
+                                    input_tokens=sum(response["input_tokens"]),
+                                    decode_tokens=sum(
+                                        n - 1 for n in response["output_tokens"]
+                                    ),
+                                )
+                            )
+                    except Exception as error:
+                        failed = str(error)
+                    stop = time.time_ns()
+                    total = defaultdict(float)
+                    for record in records:
+                        for field in (
+                            "input_tokens",
+                            "decode_tokens",
+                            "prefill_s",
+                            "decode_s",
+                        ):
+                            total[field] += record[field]
+                    if records:
+                        total["prefill_tok_s"] = (
+                            total["input_tokens"] / total["prefill_s"]
+                        )
+                        total["decode_tok_s"] = (
+                            total["decode_tokens"] / total["decode_s"]
+                        )
+                    save(
+                        dest,
+                        dict(
+                            dataset=name,
+                            batch=batch,
+                            expected=len(rows),
+                            measured=sum(len(x["ids"]) for x in records),
+                            warmup=len(warm),
+                            output_tokens=output_tokens,
+                            start_ns=start,
+                            end_ns=stop,
+                            metrics=total,
+                            complete=failed is None,
+                            error=failed,
+                            waves=records,
+                        ),
+                    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment", type=Path)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--batches", type=int, nargs="+", default=[1, 4, 8, 16, 32, 64])
+    parser.add_argument("--output-tokens", type=int, default=65)
+    args = parser.parse_args()
+    run(
+        load(args.experiment),
+        {"base": args.base, "candidate": args.candidate},
+        args.output,
+        args.batches,
+        args.output_tokens,
+    )
