@@ -1,0 +1,193 @@
+{
+  "strategy": "dense-decode-megakernel",
+  "model": "Qwen/Qwen3-0.6B",
+  "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "target": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "weights_sha256": {
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+  },
+  "kernel_source_sha256": "82fe91b44b19bd3776c3eb537e9d4b54e7f032b3f54d0cdead0e1c3e9950474b",
+  "fixed_screen": {
+    "case_protocol": "Two paired trials per shape, nine outputs per row; decode excludes the first output and includes the cache handoff.",
+    "speed": {
+      "short": {
+        "dataset": {
+          "samples": 4,
+          "input_tokens": 1242,
+          "sha256": "b70e647917755616f9d60c407de5800bf4aa722538de0567294e09144638ee46",
+          "vocab_sha256": "c96fa22dee2dd9c98c4f0c73ea423e21907bc96abda81fa5c6b2e24a670c66bf",
+          "warmup_samples": 4
+        },
+        "cases": [
+          {
+            "batch_size": 1,
+            "prefill_speedup": 0.9907050812766525,
+            "decode_speedup": 1.8469928200925427,
+            "base": {
+              "prefill_s": 0.12944818200003283,
+              "decode_s": 0.6459459860002426,
+              "input_tokens": 2484,
+              "decode_tokens": 64,
+              "prefill_tok_s": 19189.145506882207,
+              "decode_tok_s": 99.07949176415498
+            },
+            "candidate": {
+              "prefill_s": 0.13066268100010348,
+              "decode_s": 0.34972847699964404,
+              "input_tokens": 2484,
+              "decode_tokens": 64,
+              "prefill_tok_s": 19010.783959025248,
+              "decode_tok_s": 182.99910990681246
+            }
+          },
+          {
+            "batch_size": 4,
+            "prefill_speedup": 0.9985130696714674,
+            "decode_speedup": 0.9984897276722006,
+            "base": {
+              "prefill_s": 0.10787333999996918,
+              "decode_s": 0.18144047100054195,
+              "input_tokens": 2484,
+              "decode_tokens": 64,
+              "prefill_tok_s": 23027.005560416594,
+              "decode_tok_s": 352.73277040715374
+            },
+            "candidate": {
+              "prefill_s": 0.10803397899985612,
+              "decode_s": 0.18171491000066453,
+              "input_tokens": 2484,
+              "decode_tokens": 64,
+              "prefill_tok_s": 22992.76600747352,
+              "decode_tok_s": 352.2000478648998
+            }
+          }
+        ]
+      },
+      "long": {
+        "dataset": {
+          "samples": 4,
+          "input_tokens": 4096,
+          "sha256": "0689d0bb210a4aa0952436361e9404f333a72c68584658de89233e12281b9c2c",
+          "vocab_sha256": "c96fa22dee2dd9c98c4f0c73ea423e21907bc96abda81fa5c6b2e24a670c66bf",
+          "warmup_samples": 4
+        },
+        "cases": [
+          {
+            "batch_size": 1,
+            "prefill_speedup": 0.9948588884328815,
+            "decode_speedup": 1.2505823103905553,
+            "base": {
+              "prefill_s": 0.29508952599985605,
+              "decode_s": 0.6488157789995057,
+              "input_tokens": 8192,
+              "decode_tokens": 64,
+              "prefill_tok_s": 27761.06665339249,
+              "decode_tok_s": 98.64125083192337
+            },
+            "candidate": {
+              "prefill_s": 0.2966144540002915,
+              "decode_s": 0.518810936000591,
+              "input_tokens": 8192,
+              "decode_tokens": 64,
+              "prefill_tok_s": 27618.343912505185,
+              "decode_tok_s": 123.35900336520102
+            }
+          },
+          {
+            "batch_size": 4,
+            "prefill_speedup": 0.9966331517004301,
+            "decode_speedup": 0.9811960760802461,
+            "base": {
+              "prefill_s": 0.31133830700014187,
+              "decode_s": 0.16765564399952382,
+              "input_tokens": 8192,
+              "decode_tokens": 64,
+              "prefill_tok_s": 26312.213485493987,
+              "decode_tok_s": 381.7348373919447
+            },
+            "candidate": {
+              "prefill_s": 0.3123900769996908,
+              "decode_s": 0.17086864500038246,
+              "input_tokens": 8192,
+              "decode_tokens": 64,
+              "prefill_tok_s": 26223.62425426243,
+              "decode_tok_s": 374.55672455210697
+            }
+          }
+        ]
+      }
+    },
+    "fidelity": {
+      "mean_kl": 0.0015030555175824,
+      "max_kl": 0.004151688007751455,
+      "p95_kl": 0.002165439698251551,
+      "bank_mean_kl": {
+        "flat": 0.001478807717414306,
+        "agent": 0.0015515511179185878
+      },
+      "measured_rows": 96,
+      "wall_s": 528.9676339119999,
+      "banks": {
+        "flat": {
+          "samples": 64,
+          "positions": 35524,
+          "sha256": "b25953bf2957b96f90690a144fa0e15fee9bafc56c9a4aa05c61c3a07d97dadc"
+        },
+        "agent": {
+          "samples": 32,
+          "positions": 38229,
+          "sha256": "b1570ccb0077f9c6aa676853cd8000f74aa2ed915532eb4107a1143c6f22c26d"
+        }
+      }
+    },
+    "gates": {
+      "max_mean_kl": 0.005,
+      "min_speedup": 1.01,
+      "shape_floor": 1.0,
+      "min_increment": 0.02
+    },
+    "decision": "screen_rejected",
+    "report_sha256": "5ed5aec4bc927c7385559af0fbc9b235f43d77efb5ce14091640ad70544598bc",
+    "sample_scores_sha256": "40d33e32e68490c8561885cacd803fdbe35466177697a82b2af3a34a38476210"
+  },
+  "final_package_smoke": {
+    "code_commit": "356e38d",
+    "batch_one": [
+      {
+        "prompt_length": 18,
+        "plugin_steps": 15,
+        "teacher_forced_positions": 16,
+        "mean_kl": 0.0005693111720506999,
+        "max_kl": 0.0028008180569893486,
+        "top1_matches": 16
+      },
+      {
+        "prompt_length": 18,
+        "plugin_steps": 15,
+        "teacher_forced_positions": 16,
+        "mean_kl": 0.0010446862733299639,
+        "max_kl": 0.004954659329537845,
+        "top1_matches": 16
+      },
+      {
+        "prompt_length": 21,
+        "plugin_steps": 15,
+        "teacher_forced_positions": 16,
+        "mean_kl": 0.0004943523662244608,
+        "max_kl": 0.0027751995215872824,
+        "top1_matches": 16
+      }
+    ],
+    "batch_four": {
+      "plugin_steps": 0,
+      "same_tokens": true
+    }
+  }
+}
