@@ -2,6 +2,32 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Retained SM120 candidates on the current fivefold policy
+
+All three packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
+
+| Package | Standard prefill / decode | Independent warm prefill / decode | Exact flat / agent KL |
+| --- | ---: | ---: | ---: |
+| Six four-bit MLPs and six four-bit DeltaNet input pairs, shape-routed FP8 | 3.450× / 5.846× | 3.430× / 5.729× | 0.06135 / 0.43641 |
+| Eight / nine with calibrated output head | 3.283× / 5.772× | 3.411× / 5.909× | 0.08121 / 0.40637 |
+| Twelve / twelve with shape-routed FP8 and calibrated output head | 3.446× / 5.789× | 3.599× / 5.814× | 0.09713 / 0.49645 |
+
+The twelve/twelve package had the highest aggregate warm prefill ratio of these candidates. In a direct comparison with six/six on identical held-out prompts, its prefill gains were +0.1% on short/b1, −16.2% on short/b4, +2.9% on long/b1 and +3.4% on long/b4. The official selector continues to release BF16. [Standard timing](results/aligned-frontier12-official.json) · [Warm timing](results/aligned-frontier12-sealed.json) · [Nine paired measurements](results/aligned-frontier12-direct.json)
+
+Twelve/twelve passed the 0.5 bound on both bank means, with a margin of 0.00355 on agent trajectories. Nine of 320 flat and 77 of 192 agent records exceeded 0.5 individually. The 23 SWE-Gym/OpenHands tool-call records averaged 1.288, and all 23 exceeded 0.5. The separate mixed-batch cached replay returned mean KL 0.20934 flat and 0.14454 agent over eight steps. The exact scorer examined 498,433 positions and all 248,320 classes in 111.2 seconds. The portable artifact has 52 files and fingerprint `cdf6acc0a796538aba0d030a929a773a1b0d5c76f3a54ee955198bffc15d798a`. [Exact scores](results/aligned-frontier12-exact.json) · [Source and task breakdown](results/aligned-frontier12-domains.json) · [Grouped service scores](results/aligned-frontier12-independent.json) · [Cached replay](results/aligned-frontier12-b4.json) · [Fresh installation](results/aligned-frontier12-portable.json)
+
+To reproduce twelve/twelve, start with the routed six/six run below. The frontier command seals the expanded input weights with the production SVD plugin, measures their generation path and exports the output corrections. The alignment catalog applies the selected correction to the corresponding expanded strategy.
+
+```sh
+parent=compensated-gdn-6-fp8-feedback-b12x
+"$WORKER_PYTHON" -Bm evidence.fivefold.precision_frontier "$ROUTED_RUN" "$ROUTED_ID" frontier.json \
+  --counts 12 12 --calibrations "$AXONMILL_SVD_CALIBRATION" "$AXONMILL_SVD_GDN_CALIBRATION" \
+  --export "$FACTORS" --catalog "$ROUTED_CATALOG" --parent-strategy "$parent" --catalog-output twelve.json
+export AXONMILL_HEAD_ALIGNMENT="$FACTORS/ridge0.1-rank128.safetensors"
+python -Bm evidence.fivefold.alignment_catalog twelve.json "$AXONMILL_HEAD_ALIGNMENT" aligned.json \
+  --parent "$parent-g12-r12"
+```
+
 ## Selecting FP8 matrix-multiplication tiles on the target device
 
 The full-width, 24-layer package with four measured FlashInfer B12x routes reached **3.450× prefill and 5.846× decode** against BF16. A second, warm comparison using the sealed package reached **3.430× and 5.729×**. None of the four prefill shapes reached 5×. Against the preceding package on identical weights and prompts, nine alternating measurements gave prefill gains of **5.35% short/b1**, **3.00% short/b4**, **0.56% long/b1** and **−0.16% long/b4**. [Standard measurements](results/b12x-routed-official.json) · [Sealed comparison](results/b12x-routed-sealed.json) · [Direct comparison](results/b12x-routed-direct.json)
