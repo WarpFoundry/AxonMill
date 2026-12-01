@@ -1,0 +1,714 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "selection": "Later measurements replace earlier measurements only for recipes rerun after restricting weight selection to architecture parameters.",
+  "outcomes": {
+    "screen_rejected": 23,
+    "quality_rejected": 23
+  },
+  "runs": [
+    {
+      "run_id": "run-_bucm3fd",
+      "inputs": {
+        "model": "Qwen/Qwen3.5-0.8B",
+        "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+        "weights_sha256": {
+          "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+        },
+        "target": {
+          "backend": "cuda",
+          "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+          "name": "NVIDIA GeForce RTX 5060 Ti",
+          "driver": "595.112.07",
+          "compute_cap": "12.0",
+          "memory_mib": 16311
+        },
+        "protocol": {
+          "max_mean_kl": 0.005,
+          "min_speedup": 1.01,
+          "shape_floor": 1.0,
+          "min_increment": 0.02
+        },
+        "catalog_sha256": "5ae6c2761d9d02196f8428694947c1687efd12f937299231eeda7ed25f6a9d1f"
+      },
+      "quality_panel": {
+        "flat": {
+          "samples": 64,
+          "positions": 35749,
+          "sha256": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+        },
+        "agent": {
+          "samples": 32,
+          "positions": 43010,
+          "sha256": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+        }
+      },
+      "optimizer": "2a19037c216cac84592f417900745edfe7aed6fc",
+      "evaluator": "0f78592e21ebe7b9fd4f9dda3ffa99efb3d0c449",
+      "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+      "receipt_sha256": "d38b39592401ff818c33d8495d62c148df5466bde5a24cc14dd9c3c67dd9c307",
+      "release_package_manifest": "baa659a09dc3ccc5a82a018f0eff02cc9beb61e27f80a3c04bfd3fd8b0513de0",
+      "release_qualified": false
+    },
+    {
+      "run_id": "run-zoiniehl",
+      "inputs": {
+        "model": "Qwen/Qwen3.5-0.8B",
+        "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+        "weights_sha256": {
+          "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+        },
+        "target": {
+          "backend": "cuda",
+          "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+          "name": "NVIDIA GeForce RTX 5060 Ti",
+          "driver": "595.112.07",
+          "compute_cap": "12.0",
+          "memory_mib": 16311
+        },
+        "protocol": {
+          "max_mean_kl": 0.005,
+          "min_speedup": 1.01,
+          "shape_floor": 1.0,
+          "min_increment": 0.02
+        },
+        "catalog_sha256": "5ae6c2761d9d02196f8428694947c1687efd12f937299231eeda7ed25f6a9d1f"
+      },
+      "quality_panel": {
+        "flat": {
+          "samples": 64,
+          "positions": 35749,
+          "sha256": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+        },
+        "agent": {
+          "samples": 32,
+          "positions": 43010,
+          "sha256": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+        }
+      },
+      "optimizer": "4048295d495dc7f5ef4474bcb4e730b53455dec6",
+      "evaluator": "0f78592e21ebe7b9fd4f9dda3ffa99efb3d0c449",
+      "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+      "receipt_sha256": "8303b7989131c3a0fc0da2544c3301b3e5362fc9c5ebee060f1369b5e3d3b09c",
+      "release_package_manifest": "b6694bf80010296234eb52b6ed8b354df70985afb97bd0b1e8907ff728c87244",
+      "release_qualified": false
+    }
+  ],
+  "initial_failures": {
+    "fp8": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "int8": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "ao8": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "ao4": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "ao8+norm+grouped": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "ao4+norm+grouped": "The checkpoint selector included an auxiliary head absent from the loaded architecture.",
+    "ao8+affine": "The checkpoint selector included an auxiliary head absent from the loaded architecture."
+  },
+  "strategies": {
+    "attention": {
+      "recipe_id": "518d3ab217033cdb",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9941457406002032,
+      "decode": 0.9855965605723906,
+      "worst_shape": 0.9698670148185878,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "grouped": {
+      "recipe_id": "247b6c5ea54774b2",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9965959370623239,
+      "decode": 1.0185257993183163,
+      "worst_shape": 0.9800008213230029,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "projections": {
+      "recipe_id": "8badadde8ebfaf5f",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9926395267719532,
+      "decode": 1.007455770817752,
+      "worst_shape": 0.9738164571016223,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "norm": {
+      "recipe_id": "ceac997f8609a62e",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0589537955920665,
+      "decode": 1.152587273283601,
+      "worst_shape": 1.0474094535587521,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "graphs": {
+      "recipe_id": "4a946df6b0500034",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9939970317955208,
+      "decode": 1.001712182206095,
+      "worst_shape": 0.94926038263616,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "conv": {
+      "recipe_id": "6f067518eaddcfaa",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.8948551506057909,
+      "decode": 0.9553384855271586,
+      "worst_shape": 0.4437596924885481,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "triton": {
+      "recipe_id": "315ccdcd1b04ae38",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9969367355522877,
+      "decode": 0.9822767219681314,
+      "worst_shape": 0.9732817846407446,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm": {
+      "recipe_id": "0224c124be4b4ee3",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9960548808449731,
+      "decode": 0.998087880556968,
+      "worst_shape": 0.9877968077633669,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "ao4mixed": {
+      "recipe_id": "aa283d3d0a3cb694",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.9603597354635868,
+      "decode": 0.991265637022005,
+      "worst_shape": 0.9477118899477376,
+      "bank_mean_kl": {
+        "flat": 0.013359149043254505,
+        "agent": 0.09972931706263184
+      },
+      "scores_sha256": "49b707bb2113b0cf010be1a5d0ed94288e5481dc240a70b555be3cf7e4abcf83"
+    },
+    "affine": {
+      "recipe_id": "e5bc2f0be6d0905a",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0108384991945432,
+      "decode": 0.9960926090526592,
+      "worst_shape": 0.981271587794021,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "prune-16": {
+      "recipe_id": "b1b2e1d513d8db46",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.9960479141094097,
+      "decode": 1.0045060775027321,
+      "worst_shape": 0.980273435112961,
+      "bank_mean_kl": {
+        "flat": 0.3373377428873395,
+        "agent": 0.7610056236947801
+      },
+      "scores_sha256": "4ad971620837e927a11cbbbabb1829d41659b25044471c1d54059b16466cfd51"
+    },
+    "gdn-gates": {
+      "recipe_id": "791c2d7873df5522",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0007846496628734,
+      "decode": 1.0241400489916839,
+      "worst_shape": 0.9946371866505928,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "projection-region": {
+      "recipe_id": "462cf1a73adb1b14",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9446620846325672,
+      "decode": 0.9792204433686509,
+      "worst_shape": 0.9240861625230193,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "ao4mixed+norm+grouped": {
+      "recipe_id": "91a7129113b66d88",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 1.0156431446955254,
+      "decode": 1.1471121999772187,
+      "worst_shape": 0.9964665291192005,
+      "bank_mean_kl": {
+        "flat": 0.013151970926625683,
+        "agent": 0.10033723146512147
+      },
+      "scores_sha256": "25bb7c6546390628c2e6a6ffc99e91b6f813e3c12c798d8f8190b3c68adfd85c"
+    },
+    "projections+norm+grouped": {
+      "recipe_id": "3e9800a0340b6eb9",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0575324586776502,
+      "decode": 1.1976424334558953,
+      "worst_shape": 1.0248179904650643,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "tvm+norm+grouped": {
+      "recipe_id": "d29787988dfa0134",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0504478140690585,
+      "decode": 1.154113066766016,
+      "worst_shape": 1.0342193443655778,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "triton+norm+grouped": {
+      "recipe_id": "a1348ca43f8192fa",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0696462085860452,
+      "decode": 1.1554787931371377,
+      "worst_shape": 1.0485481013055373,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "triton+affine": {
+      "recipe_id": "6a30062d8e194f01",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0079721840443978,
+      "decode": 0.9791585558617827,
+      "worst_shape": 0.9591800829022378,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+affine": {
+      "recipe_id": "1de56b6bd14ec852",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0031250648387555,
+      "decode": 0.9562950037151504,
+      "worst_shape": 0.8746429592489522,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "projection-region+affine": {
+      "recipe_id": "4ecf009b41155a1f",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9573973997131037,
+      "decode": 1.0042093747004393,
+      "worst_shape": 0.9405309146233178,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "gdn-gates+affine": {
+      "recipe_id": "82c5edc3c045e39f",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0173649463397645,
+      "decode": 1.0404098462616116,
+      "worst_shape": 0.9939166771576368,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "attention+grouped+projections+rms-affine-default": {
+      "recipe_id": "d608f088ffbd2f41",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0100992470877936,
+      "decode": 1.032187739703898,
+      "worst_shape": 0.9997938192345417,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "qwen35-fp8+attention+grouped+rms-affine-default": {
+      "recipe_id": "c80bc2a48daf673e",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0963487288339033,
+      "decode": 0.8883098116801159,
+      "worst_shape": 0.8268307882793363,
+      "bank_mean_kl": {
+        "flat": 0.03114092644136573,
+        "agent": 0.21551414288610624
+      },
+      "scores_sha256": "65b10f25f969fad6ded1ab2badfd90fd6895c025225e61ca08e30bb9fb253b15"
+    },
+    "qwen35-prune-32+attention+grouped+projections+rms-affine-default": {
+      "recipe_id": "7672a3509826536a",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0071235792485214,
+      "decode": 1.0204653445827654,
+      "worst_shape": 0.9961427031721928,
+      "bank_mean_kl": {
+        "flat": 0.44200008322501844,
+        "agent": 1.1717900232619214
+      },
+      "scores_sha256": "d555deddbe43c5cbca09565edb607cde6c4596a8e59f447e77eb29b8c75df667"
+    },
+    "qwen35-int8+attention": {
+      "recipe_id": "c7da12d091be4d7e",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 0.9299873184484876,
+      "decode": 0.8249207750250808,
+      "worst_shape": 0.8205035294844985,
+      "bank_mean_kl": {
+        "flat": 0.005413014442757906,
+        "agent": 0.03444730454465852
+      },
+      "scores_sha256": "ece0ef1f21d1d00f8e0396175a0e8762036b9876e8d3dac2ba5b085a7c14205c"
+    },
+    "tvm+attention+grouped+rms-affine-default": {
+      "recipe_id": "c1a489135e6a50b5",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0073680784584105,
+      "decode": 1.0072279846835448,
+      "worst_shape": 0.9890670103895546,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "triton+attention+grouped+rms-affine-default": {
+      "recipe_id": "11a9a56aec5e5b01",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9587004699893396,
+      "decode": 0.9166855734885254,
+      "worst_shape": 0.6981701325180765,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+attention+grouped+rms-affine-default+graphs": {
+      "recipe_id": "8075aed37e0a06e1",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0009242723251912,
+      "decode": 1.128333191167904,
+      "worst_shape": 0.9686857789016944,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+attention+grouped+rms-affine-default+conv": {
+      "recipe_id": "0807fe1395f8c2ab",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0643661896719188,
+      "decode": 1.039863461964086,
+      "worst_shape": 0.6907987707641319,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+attention+grouped": {
+      "recipe_id": "f072ccaf1015e6f2",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9933231902449803,
+      "decode": 1.013156473354858,
+      "worst_shape": 0.983219535341689,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+attention+rms-affine-default": {
+      "recipe_id": "2cbcf317d9521012",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0159443068355323,
+      "decode": 1.000873027849736,
+      "worst_shape": 0.9851424315078363,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "tvm+grouped+rms-affine-default": {
+      "recipe_id": "087ef447771fc76b",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 1.0037482642568758,
+      "decode": 0.9913849308257724,
+      "worst_shape": 0.9796511838698116,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "qwen35-w8+norm+grouped": {
+      "recipe_id": "9402e52944589ef7",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.028708874908119,
+      "decode": 1.0891887381961478,
+      "worst_shape": 1.0147666312901429,
+      "bank_mean_kl": {
+        "flat": 0.0027916677983866292,
+        "agent": 0.014885110861745595
+      },
+      "scores_sha256": "88110647c7169e4b58136b3b6c436191009366205422bc2fabbbfecabacf3ab7"
+    },
+    "qwen35-w4+norm+grouped": {
+      "recipe_id": "0bb36affca1971e2",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 0.8684533703822659,
+      "decode": 1.0563281161711893,
+      "worst_shape": 0.8301513499856314,
+      "bank_mean_kl": {
+        "flat": 0.04670864504095007,
+        "agent": 0.32736336952251605
+      },
+      "scores_sha256": "af2a91ffe6fdc1cf7443600150e4a1b25b1ea88e390a2c9b3fc2db579e661b62"
+    },
+    "qwen35-w4-selected+norm+grouped": {
+      "recipe_id": "b3dc7eac0b9db678",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0130032777197386,
+      "decode": 1.1485513726311674,
+      "worst_shape": 0.9940132284796445,
+      "bank_mean_kl": {
+        "flat": 0.013151970926625683,
+        "agent": 0.10033723146512147
+      },
+      "scores_sha256": "25bb7c6546390628c2e6a6ffc99e91b6f813e3c12c798d8f8190b3c68adfd85c"
+    },
+    "triton+norm+grouped+graphs": {
+      "recipe_id": "08cdcbcf99020edf",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0623132352392668,
+      "decode": 1.1822426545402147,
+      "worst_shape": 1.0494264666685114,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "triton+grouped": {
+      "recipe_id": "edc4e5ecef569820",
+      "run_id": "run-_bucm3fd",
+      "status": "screen_rejected",
+      "prefill": 0.9908509995079253,
+      "decode": 0.9886019309997928,
+      "worst_shape": 0.9702075352596606,
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "scores_sha256": "20b6f523f34e604fe85a04a614dccd9145eba3d4cab1eb6dbc8f544dfc492527"
+    },
+    "triton+norm": {
+      "recipe_id": "a825de9ed1db65fe",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 1.0629100590716671,
+      "decode": 1.1278908808026118,
+      "worst_shape": 1.0467580080971812,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "scores_sha256": "a0786716cb20eacefd9b4e54348f44049231789f1e15eb764cfa66b6ecb43e3a"
+    },
+    "qwen35-w8+affine": {
+      "recipe_id": "753d12e8428f1056",
+      "run_id": "run-_bucm3fd",
+      "status": "quality_rejected",
+      "prefill": 0.9781944764623209,
+      "decode": 0.9118679821438475,
+      "worst_shape": 0.905916007661856,
+      "bank_mean_kl": {
+        "flat": 0.0026872311370718083,
+        "agent": 0.015592432801393696
+      },
+      "scores_sha256": "d9db893bbd682c54408b490deb16a2e1d5850757da86db12210701c97358d7e9"
+    },
+    "fp8": {
+      "recipe_id": "5b84e42f5e513110",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 1.0711393174034947,
+      "decode": 0.8540824630981547,
+      "worst_shape": 0.7986156365384119,
+      "bank_mean_kl": {
+        "flat": 0.03114092644136573,
+        "agent": 0.21551414288610624
+      },
+      "scores_sha256": "65b10f25f969fad6ded1ab2badfd90fd6895c025225e61ca08e30bb9fb253b15"
+    },
+    "int8": {
+      "recipe_id": "e3b5ad73c224e8db",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.932295983458595,
+      "decode": 0.8260161237246926,
+      "worst_shape": 0.8166302518427402,
+      "bank_mean_kl": {
+        "flat": 0.005413014442757906,
+        "agent": 0.03444730454465852
+      },
+      "scores_sha256": "ece0ef1f21d1d00f8e0396175a0e8762036b9876e8d3dac2ba5b085a7c14205c"
+    },
+    "ao8": {
+      "recipe_id": "03c2072fa0a5d31f",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.9670947401386784,
+      "decode": 0.9344050891042706,
+      "worst_shape": 0.9163644981212026,
+      "bank_mean_kl": {
+        "flat": 0.0026872311370718083,
+        "agent": 0.015592432801393696
+      },
+      "scores_sha256": "d9db893bbd682c54408b490deb16a2e1d5850757da86db12210701c97358d7e9"
+    },
+    "ao4": {
+      "recipe_id": "086970a0f176ef1e",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.8246270279402893,
+      "decode": 0.915199968691847,
+      "worst_shape": 0.7980371696032038,
+      "bank_mean_kl": {
+        "flat": 0.04606276769385666,
+        "agent": 0.32661938050809974
+      },
+      "scores_sha256": "90bfbf804d56ad70b7cb1355ff3eebf41db555c98ee061e28729a742d923e3ea"
+    },
+    "ao8+norm+grouped": {
+      "recipe_id": "e1aefc5fa10f0481",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 1.0294949935687778,
+      "decode": 1.1006524161334987,
+      "worst_shape": 1.015567313096602,
+      "bank_mean_kl": {
+        "flat": 0.0027916677983866292,
+        "agent": 0.014885110861745595
+      },
+      "scores_sha256": "88110647c7169e4b58136b3b6c436191009366205422bc2fabbbfecabacf3ab7"
+    },
+    "ao4+norm+grouped": {
+      "recipe_id": "26dc89435aea18b3",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.8695966284661832,
+      "decode": 1.0569234641824874,
+      "worst_shape": 0.8306969699540279,
+      "bank_mean_kl": {
+        "flat": 0.04670864504095007,
+        "agent": 0.32736336952251605
+      },
+      "scores_sha256": "af2a91ffe6fdc1cf7443600150e4a1b25b1ea88e390a2c9b3fc2db579e661b62"
+    },
+    "ao8+affine": {
+      "recipe_id": "fefb049e180c349f",
+      "run_id": "run-zoiniehl",
+      "status": "quality_rejected",
+      "prefill": 0.9789571065057336,
+      "decode": 0.9126212610890431,
+      "worst_shape": 0.8970427933291837,
+      "bank_mean_kl": {
+        "flat": 0.0026872311370718083,
+        "agent": 0.015592432801393696
+      },
+      "scores_sha256": "d9db893bbd682c54408b490deb16a2e1d5850757da86db12210701c97358d7e9"
+    }
+  },
+  "export": {
+    "qualified": false,
+    "recipe": [],
+    "checked_files": 17,
+    "plan": "Qwen3.5-0.8B@b885e6a91807e0a82bc35ece96136e6fbf3808b904c95ab62e62f5857f6088c4@cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "request": "What is 2 + 2? Give the number only.",
+    "reply": "4"
+  }
+}
