@@ -39,3 +39,20 @@ class ArtifactTest(unittest.TestCase):
                     for name, sha in receipt["package_sha256"].items()
                 )
             )
+
+    def test_staged_snapshot_file_owns_the_blob_after_snapshot_removal(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot = root / "snapshots" / "revision"
+            snapshot.mkdir(parents=True)
+            blob = root / "blobs" / "hash"
+            blob.parent.mkdir()
+            blob.write_bytes(b"weights")
+            weight = snapshot / "model.safetensors"
+            weight.symlink_to("../../blobs/hash")
+            staged = root / "release" / "model.safetensors"
+            link(weight, staged)
+            weight.unlink()
+            blob.unlink()
+            self.assertFalse(staged.is_symlink())
+            self.assertEqual(staged.read_bytes(), b"weights")

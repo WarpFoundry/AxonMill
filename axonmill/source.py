@@ -37,6 +37,7 @@ def digest(path):
 
 
 def link(source, dest):
+    source = Path(source).resolve(strict=True)
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -51,7 +52,7 @@ def link(source, dest):
 def acquire(weights, hub, revision, dest):
     from transformers.models.auto.configuration_auto import model_type_to_module_name
 
-    weights = Path(weights).resolve()
+    weights = Path(weights).absolute()
     folder = weights if weights.is_dir() else weights.parent
     checkpoint = dest / "checkpoint"
     checkpoint.mkdir(parents=True)

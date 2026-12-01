@@ -194,7 +194,7 @@ def dispatch(args):
             fcntl.flock(lock, fcntl.LOCK_EX)
             result = optimize(
                 settings,
-                args.weights.resolve(),
+                args.weights.absolute(),
                 args.hub,
                 args.revision,
                 work,

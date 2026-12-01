@@ -71,7 +71,7 @@ def main():
         settings.setdefault("cache", str(work / "cache"))
         result = optimize(
             settings,
-            args.weights.resolve(),
+            args.weights.absolute(),
             args.hub,
             args.revision,
             work,
