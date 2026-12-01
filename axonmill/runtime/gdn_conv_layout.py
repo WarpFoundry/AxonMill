@@ -90,6 +90,16 @@ def bind(model, root, stage):
             or layer.activation not in ("silu", "swish")
         ):
             raise ValueError("unsupported prefill convolution geometry")
+        if stage.get("share_encoding"):
+            from .gdn_prefill_precision import input_pair, project_output
+            projections = (layer.in_proj_qkv, layer.in_proj_z, layer.out_proj)
+            if (not all(hasattr(op, "project_encoded") and op.w.dtype == torch.float8_e4m3fn
+                        for op in projections) or layer.norm.bias is not None
+                    or layer.norm.activation not in ("swish", "silu")
+                    or type(layer.norm).__name__ != "FusedRMSNormGated"):
+                raise ValueError("shared GDN encoding requires FP8 projections and BF16 gated RMS")
+            layer.prefill_input_pair = MethodType(input_pair, layer)
+            layer.prefill_output = MethodType(project_output, layer)
         path = root / f"layout_{cls.__name__}.py"
         scope = dict(cls.forward.__globals__)
         exec(compile(path.read_text(), str(path), "exec"), scope)

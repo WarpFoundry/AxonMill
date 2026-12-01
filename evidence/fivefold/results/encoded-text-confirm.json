@@ -1,0 +1,674 @@
+{
+  "strategy": "encoded-text-stack",
+  "stage": "confirm",
+  "recipe": [
+    {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache",
+      "fuse_gate_up": true,
+      "fuse_swiglu_encode": true
+    },
+    {
+      "plugin": "int8_decode",
+      "include_head": true,
+      "bits": 4
+    },
+    {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": true
+    },
+    {
+      "plugin": "gdn_conv_layout",
+      "share_encoding": true
+    },
+    {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true,
+      "decoder_layer": true,
+      "direct_recurrent": true,
+      "direct_conv": true
+    },
+    {
+      "plugin": "gdn_graph",
+      "prefill_backend": "flashinfer"
+    },
+    {
+      "plugin": "gdn_graph",
+      "decoder_layer": true,
+      "prefill_width": 384,
+      "capture_recurrence": true,
+      "prefill_widths": [
+        256,
+        320,
+        384
+      ]
+    },
+    {
+      "plugin": "mxfp8",
+      "maximum_rows": 32768,
+      "minimum_rows": 512
+    },
+    {
+      "plugin": "varlen_attention",
+      "decode_attention": true,
+      "packed_prefill": true
+    },
+    {
+      "plugin": "grouped_decode"
+    },
+    {
+      "plugin": "kv_append",
+      "block_tokens": 128
+    },
+    {
+      "plugin": "stack_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "fuse_norms": true,
+      "live_tiles": true,
+      "compact": true,
+      "fused_rope": true
+    },
+    {
+      "plugin": "last_query"
+    },
+    {
+      "plugin": "text_step"
+    }
+  ],
+  "source": {
+    "hub": "Qwen/Qwen3.5-0.8B",
+    "hub_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights_sha256": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "module": "transformers.models.qwen3_5.modeling_qwen3_5",
+    "transformers": "5.5.4",
+    "source_url": "https://raw.githubusercontent.com/huggingface/transformers/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/models/qwen3_5/modeling_qwen3_5.py",
+    "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048"
+  },
+  "reference": "BF16 auto attention",
+  "kind": "provisional, full-vocabulary cached decode sample",
+  "fixture_hashes": {
+    "confirm-short.jsonl": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+    "confirm-long.jsonl": "75b7dbf73034efe66d67cdc271dc9e080e6bb1bb2787113c6c6303cd1bd5d984",
+    "confirm-flat.jsonl": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff",
+    "confirm-agent.jsonl": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8"
+  },
+  "packages": {
+    "base": {
+      "muxrt_model.json": "f05dd6d7c5c1c888553bb7d28ff37057a44821ddfc019804362456ee6b0bd3ca",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+      "checkpoint/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "recipe.json": "2e09c89d2f74af2ded014117e20e32e0a333717e7626825bcb89006b1f83ba32",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "cached_worker.py": "3b3727fb71c88613c2ac8d7f6d6a2ad66b484754146a3a7544c9cf5d4834a4cd"
+    },
+    "candidate": {
+      "muxrt_model.json": "aef9a9d0ed62f18a2b4bdfb99192d1134bb120796a7c9b35a941e6e131d409a2",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "832956c1368f90df88eee4cb1103252123dc313b1852c433a090320d81b1ae21",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+      "gdn_conv_layout.py": "eb59f5760c12da6f8c7fe8b3aab62885a0b077c132529d7d864b6ae942a517c0",
+      "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+      "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "da9c41c6f3fe66beb25738da1e766921d749894f3ed8b4e233a2fb8f54b75dfb",
+      "gdn_prefill_middle.py": "08501d4ab68bcac20c37443389a63933bb3e4b7ca2afff30331c99e39bf4fc20",
+      "gdn_prefill_precision.py": "3bb6fefd9b3e68d7323a4b030ec1b8002ba7bb2f00a344bae24f3c47b52dd09d",
+      "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+      "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+      "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+      "layout_Qwen3_5GatedDeltaNet.py": "577e4862a212046ab2f00fd4fe7908f1333555365485041c0802938502efa01f",
+      "libint8_decode.so": "36eca930e98a989dcc66c2047e4a813714a226bf189a6b6edf403bd595e0f30a",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "mxfp8.py": "a1e16a1edb8f6bb4c43d32db3adcf3deab803d9e518a2067d8342dbb52e61e41",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "c05557299e10ce7c0e0f844b8d738f40a9a409eddbf9ba943c886f972c466f51",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+      "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+      "text_step.py": "d818d7d0e8bab3db1a94d7161ad5f577a705ca89148b8bc2d8d112ed46a453eb",
+      "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401",
+      "cached_worker.py": "3b3727fb71c88613c2ac8d7f6d6a2ad66b484754146a3a7544c9cf5d4834a4cd"
+    }
+  },
+  "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+  "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+  "phase_ratios": {
+    "short/b1/prefill": 2.49486213470076,
+    "short/b1/decode": 6.371385063938623,
+    "short/b4/prefill": 3.1683800831379587,
+    "short/b4/decode": 5.682517009423146,
+    "long/b1/prefill": 2.883274103371358,
+    "long/b1/decode": 6.212260429550509,
+    "long/b4/prefill": 3.4185803122405605,
+    "long/b4/decode": 5.210885988367093
+  },
+  "speedup": {
+    "prefill": 2.971008444342754,
+    "decode": 5.851051970158826
+  },
+  "bank_mean_kl": {
+    "flat": 0.17511598745196455,
+    "agent": 0.1704791274016516
+  },
+  "scores": {
+    "flat": [
+      {
+        "id": "BoolQ/boolq-train.pq/3619",
+        "positions": 1,
+        "mean_kl": 0.21716274415724857
+      },
+      {
+        "id": "CMRC2018/TRAIN_3770_QUERY_1",
+        "positions": 8,
+        "mean_kl": 0.17207458616888338
+      },
+      {
+        "id": "CrossWOZ/9956",
+        "positions": 8,
+        "mean_kl": 0.11765778264953243
+      },
+      {
+        "id": "Dolly15k/8850",
+        "positions": 8,
+        "mean_kl": 0.07880691021686827
+      },
+      {
+        "id": "GSM8K/gsm-train/3435",
+        "positions": 8,
+        "mean_kl": 0.17719461312628737
+      },
+      {
+        "id": "HumanEval+/HumanEval/129",
+        "positions": 8,
+        "mean_kl": 0.010670759571470286
+      },
+      {
+        "id": "LogiQA-zh/159",
+        "positions": 8,
+        "mean_kl": 0.26320939532537674
+      },
+      {
+        "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+        "positions": 8,
+        "mean_kl": 0.27720126954995755
+      },
+      {
+        "id": "MBPP/31",
+        "positions": 8,
+        "mean_kl": 0.12172236728450207
+      },
+      {
+        "id": "MMLU-Pro/1569",
+        "positions": 8,
+        "mean_kl": 0.05317901128941546
+      },
+      {
+        "id": "OPUS-100/trans-test.pq/591",
+        "positions": 8,
+        "mean_kl": 0.17938605955248998
+      },
+      {
+        "id": "PC-events/timeout/1/retry",
+        "positions": 8,
+        "mean_kl": 0.16768796806793781
+      },
+      {
+        "id": "QMSum/qms-train/131/5",
+        "positions": 8,
+        "mean_kl": 0.11736412162093411
+      },
+      {
+        "id": "SGD/test/23_00102",
+        "positions": 8,
+        "mean_kl": 0.2628857993658939
+      },
+      {
+        "id": "Spider/spider-train.pq/3517",
+        "positions": 8,
+        "mean_kl": 0.2693134958817415
+      },
+      {
+        "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+        "positions": 8,
+        "mean_kl": 0.3163389154028932
+      }
+    ],
+    "agent": [
+      {
+        "id": "PC-workflow/storage/9@14/compact",
+        "positions": 8,
+        "mean_kl": 0.05277068096388724
+      },
+      {
+        "id": "PC-workflow/batch/3@4/full",
+        "positions": 8,
+        "mean_kl": 0.28058219027637626
+      },
+      {
+        "id": "SGD/train/53_00114@25/compact",
+        "positions": 5,
+        "mean_kl": 0.1928883841805204
+      },
+      {
+        "id": "SGD/test/22_00001@47/full",
+        "positions": 8,
+        "mean_kl": 0.3275303157706039
+      },
+      {
+        "id": "SGD/train/91_00029@5/full",
+        "positions": 8,
+        "mean_kl": 0.03810375869835917
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "mean_kl": 0.09075967839124532
+      },
+      {
+        "id": "PC-workflow/release/10@10/compact",
+        "positions": 8,
+        "mean_kl": 0.16796523273287292
+      },
+      {
+        "id": "PC-workflow/media/9@14/full",
+        "positions": 8,
+        "mean_kl": 0.030353136265036586
+      },
+      {
+        "id": "SGD/train/55_00030@27/compact",
+        "positions": 4,
+        "mean_kl": 0.6920330357246912
+      },
+      {
+        "id": "SGD/train/65_00069@5/full",
+        "positions": 8,
+        "mean_kl": 0.03461230270541266
+      },
+      {
+        "id": "SGD/train/18_00041@15/compact",
+        "positions": 8,
+        "mean_kl": 0.268527558334856
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "mean_kl": 0.06961353479334735
+      },
+      {
+        "id": "PC-workflow/docs/9@14/compact",
+        "positions": 8,
+        "mean_kl": 0.04241172257293412
+      },
+      {
+        "id": "PC-workflow/l10n/3@14/full",
+        "positions": 8,
+        "mean_kl": 0.03628418670114144
+      },
+      {
+        "id": "SGD/train/41_00090@17/compact",
+        "positions": 8,
+        "mean_kl": 0.2731512692167737
+      },
+      {
+        "id": "SGD/train/121_00035@9/full",
+        "positions": 8,
+        "mean_kl": 0.13007905109836768
+      }
+    ]
+  },
+  "trials": [
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 0,
+      "phase_seconds": {
+        "prefill": [
+          0.039622537999093765,
+          10.709873967000021
+        ],
+        "decode": [
+          0.21350998399793752,
+          0.20174699499693816
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 1,
+      "phase_seconds": {
+        "prefill": [
+          0.021250833000522107,
+          0.00840737999897101
+        ],
+        "decode": [
+          0.20431685500443564,
+          0.031853225991653744
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 2,
+      "phase_seconds": {
+        "prefill": [
+          0.020737950999318855,
+          0.008532866999303224
+        ],
+        "decode": [
+          0.20363928399819997,
+          0.032132406005985104
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 3,
+      "phase_seconds": {
+        "prefill": [
+          0.021099891000631033,
+          0.008129067999107065
+        ],
+        "decode": [
+          0.20456125201599207,
+          0.032148640992090805
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 1,
+      "repeat": 4,
+      "phase_seconds": {
+        "prefill": [
+          0.020711365003080573,
+          0.0084121280015097
+        ],
+        "decode": [
+          0.20339237700682133,
+          0.03188074599893298
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 0,
+      "phase_seconds": {
+        "prefill": [
+          0.11582725600237609,
+          0.05141774000003352
+        ],
+        "decode": [
+          0.2232027019999805,
+          0.2173413470009109
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 1,
+      "phase_seconds": {
+        "prefill": [
+          0.05586330599908251,
+          0.01745043099799659
+        ],
+        "decode": [
+          0.2170301490041311,
+          0.03884884999570204
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 2,
+      "phase_seconds": {
+        "prefill": [
+          0.055398191998392576,
+          0.01764562999960617
+        ],
+        "decode": [
+          0.21941248700386495,
+          0.038526628999534296
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 3,
+      "phase_seconds": {
+        "prefill": [
+          0.05589143800170859,
+          0.017480959999375045
+        ],
+        "decode": [
+          0.21945977300129016,
+          0.038705786002537934
+        ]
+      }
+    },
+    {
+      "panel": "short",
+      "batch": 4,
+      "repeat": 4,
+      "phase_seconds": {
+        "prefill": [
+          0.0554378490014642,
+          0.017825237002398353
+        ],
+        "decode": [
+          0.21995488900211058,
+          0.03853316900131176
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 0,
+      "phase_seconds": {
+        "prefill": [
+          0.04404110300311004,
+          0.017343425999570172
+        ],
+        "decode": [
+          0.20763394399909885,
+          0.033311922001303174
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 1,
+      "phase_seconds": {
+        "prefill": [
+          0.04406860500239418,
+          0.015088453001226299
+        ],
+        "decode": [
+          0.20604520599590614,
+          0.0330834869928367
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 2,
+      "phase_seconds": {
+        "prefill": [
+          0.043586892999883275,
+          0.015315872999053681
+        ],
+        "decode": [
+          0.20511274300224613,
+          0.0331014769981266
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 3,
+      "phase_seconds": {
+        "prefill": [
+          0.04384714499974507,
+          0.014965542999561876
+        ],
+        "decode": [
+          0.20785628900193842,
+          0.03310725199844455
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 1,
+      "repeat": 4,
+      "phase_seconds": {
+        "prefill": [
+          0.04363706000003731,
+          0.015390492997539695
+        ],
+        "decode": [
+          0.20366111299881595,
+          0.03305215499858605
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 0,
+      "phase_seconds": {
+        "prefill": [
+          0.19647540399819263,
+          0.05901055200229166
+        ],
+        "decode": [
+          0.2209342829992238,
+          0.04190884799027117
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 1,
+      "phase_seconds": {
+        "prefill": [
+          0.19681879400013713,
+          0.05747788599910564
+        ],
+        "decode": [
+          0.22103052400052547,
+          0.042409318000864005
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 2,
+      "phase_seconds": {
+        "prefill": [
+          0.19618310499936342,
+          0.05754879500091192
+        ],
+        "decode": [
+          0.2197296620142879,
+          0.042244313004630385
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 3,
+      "phase_seconds": {
+        "prefill": [
+          0.1970551449994673,
+          0.057443387999228435
+        ],
+        "decode": [
+          0.22236336099376786,
+          0.04211168800247833
+        ]
+      }
+    },
+    {
+      "panel": "long",
+      "batch": 4,
+      "repeat": 4,
+      "phase_seconds": {
+        "prefill": [
+          0.1965667479998956,
+          0.05759508899791399
+        ],
+        "decode": [
+          0.2217647130091791,
+          0.04256574900864507
+        ]
+      }
+    }
+  ]
+}

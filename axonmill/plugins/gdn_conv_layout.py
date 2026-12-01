@@ -46,6 +46,25 @@ def apply(root, stage):
                 branch.orelse = separate
                 fn.body[first] = branch
                 del fn.body[second]
+            if stage.get("share_encoding"):
+                if (root / "joint_prefill.safetensors").is_file():
+                    raise ValueError("shared activation encoding requires separate original FP8 matrices")
+                assignments = [i for i, n in enumerate(fn.body) if isinstance(n, ast.Assign)
+                               and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute)
+                               and n.value.func.attr in ("in_proj_qkv", "in_proj_z")]
+                first, second = assignments
+                separate = [fn.body[first], fn.body[second]]
+                branch = ast.parse("if not use_precomputed_states and seq_len >= 64:\n"
+                                   "    mixed_qkv, z = self.prefill_input_pair(hidden_states)").body[0]
+                branch.orelse = separate
+                fn.body[first] = branch
+                del fn.body[second]
+                end = next(i for i, n in enumerate(fn.body) if isinstance(n, ast.Assign)
+                           and ast.unparse(n.targets[0]) == "core_attn_out"
+                           and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute)
+                           and n.value.func.attr == "reshape")
+                fn.body.insert(end, ast.parse("if not use_precomputed_states and seq_len >= 64:\n"
+                                              "    return self.prefill_output(core_attn_out, z)").body[0])
             filename = root / f"layout_{cls.name}.py"
             filename.write_text(
                 "from __future__ import annotations\n" + ast.unparse(fn) + "\n"
@@ -58,6 +77,10 @@ def apply(root, stage):
         root / "gdn_conv_layout.py",
     )
     binding = dict(module="gdn_conv_layout", classes=classes)
+    if stage.get("share_encoding"):
+        source = Path(__file__).parents[1] / "runtime/gdn_prefill_precision.py"
+        shutil.copyfile(source, root / source.name)
+        binding["share_encoding"] = True
     if stage.get("tune_tiles"):
         binding["tune_tiles"] = True
     return [binding]
