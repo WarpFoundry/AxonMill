@@ -43,6 +43,8 @@ def emit(
             from .plugins import resolve
 
             bindings.extend(resolve(stage["plugin"])(root, stage))
+        if any(b["module"] in {"projections", "gate_up_region", "swiglu"} for b in bindings):
+            shutil.copyfile(HERE / "runtime/mlp_contract.py", root / "mlp_contract.py")
         (root / "recipe.json").write_text(
             json.dumps({"stages": recipe, "bindings": bindings}, indent=2)
         )

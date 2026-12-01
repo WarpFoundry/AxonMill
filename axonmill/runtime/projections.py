@@ -1,8 +1,11 @@
 """Group independent projections into a single matrix multiplication."""
 
 from types import MethodType
+
 import torch
 from torch import nn
+
+from .mlp_contract import plain_call, standard_mlp
 
 
 def bind(model, root, stage):
@@ -19,10 +22,12 @@ def bind(model, root, stage):
             continue
         g, u = layer.gate_proj, layer.up_proj
         if (
-            not all(isinstance(x, nn.Linear) and x.bias is None for x in (g, u))
+            not all(type(x) is nn.Linear and x.bias is None and plain_call(x) for x in (g, u))
             or g.weight.shape != u.weight.shape
+            or (g.weight.dtype, g.weight.device) != (u.weight.dtype, u.weight.device)
+            or not standard_mlp(layer)
         ):
-            raise ValueError("unsupported grouped projection")
+            continue
         linear = nn.Linear(
             g.in_features,
             2 * g.out_features,

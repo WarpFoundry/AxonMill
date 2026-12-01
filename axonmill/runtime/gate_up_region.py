@@ -2,10 +2,13 @@
 
 from types import MethodType
 
+
 import torch
 import triton
 import triton.language as tl
 from transformers.activations import ACT2FN
+
+from .mlp_contract import plain_call, standard_mlp
 
 
 @triton.jit
@@ -48,7 +51,8 @@ def _gate_up(
     )
 
 
-def forward(layer, hidden):
+def forward(layer, x):
+    hidden = x
     gate = layer.gate_proj.weight
     up = layer.up_proj.weight
     width = hidden.shape[-1]
@@ -75,14 +79,13 @@ def forward(layer, hidden):
 def bind(model, root, stage):
     matched = 0
     for layer in model.modules():
-        if not isinstance(
-            getattr(layer, "act_fn", None), (torch.nn.SiLU, type(ACT2FN["silu"]))
-        ):
+        if type(getattr(layer, "act_fn", None)) not in (torch.nn.SiLU, type(ACT2FN["silu"])):
             continue
         linears = [getattr(layer, k, None) for k in ("gate_proj", "up_proj")]
         if not all(
             type(p) is torch.nn.Linear
             and p.bias is None
+            and plain_call(p)
             and p.weight.dtype == torch.bfloat16
             and p.weight.is_contiguous()
             for p in linears
@@ -91,6 +94,8 @@ def bind(model, root, stage):
         if (
             not hasattr(layer, "down_proj")
             or linears[0].weight.shape != linears[1].weight.shape
+            or not plain_call(layer.act_fn)
+            or not standard_mlp(layer)
         ):
             continue
         layer.forward = MethodType(forward, layer)

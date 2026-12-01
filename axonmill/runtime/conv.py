@@ -1,5 +1,7 @@
 """Channel-parallel causal depthwise convolution on projected B,T,C CUDA data."""
 
+from functools import partial
+
 import torch
 import triton
 import triton.language as tl
@@ -67,7 +69,11 @@ def run(x, weight, state=None):
 
 
 def bind(model, root, stage):
-    def prefill(x, weight, bias, activation, seq_idx=None):
+    def prefill(original, x, weight, bias, activation, seq_idx=None):
+        if seq_idx is not None or bias is not None or activation not in ("silu", "swish"):
+            if original is None:
+                raise ValueError("segmented or non-SiLU convolution requires the reference operator")
+            return original(x, weight, bias, activation=activation, seq_idx=seq_idx)
         return run(x, weight)
 
     def update(x, conv_state, weight, bias, activation):
@@ -82,7 +88,7 @@ def bind(model, root, stage):
             continue
         if layer.conv1d.bias is not None or layer.activation not in ("silu", "swish"):
             raise ValueError("unsupported causal convolution bias or activation")
-        layer.causal_conv1d_fn = prefill
+        layer.causal_conv1d_fn = partial(prefill, layer.causal_conv1d_fn)
         layer.causal_conv1d_update = update
         matches += 1
     if not matches:

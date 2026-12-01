@@ -4,8 +4,11 @@ import ctypes as ct
 import json
 from types import MethodType
 
+
 import torch
 from transformers.activations import ACT2FN
+
+from .mlp_contract import plain_call, standard_mlp
 
 
 class Activation:
@@ -69,9 +72,12 @@ def bind(model, root, stage):
 
     count = 0
     for layer in model.modules():
-        if all(
-            hasattr(layer, k) for k in ("up_proj", "gate_proj", "down_proj", "act_fn")
-        ) and isinstance(layer.act_fn, (torch.nn.SiLU, type(ACT2FN["silu"]))):
+        if (
+            all(hasattr(layer, k) for k in ("up_proj", "gate_proj", "down_proj", "act_fn"))
+            and type(layer.act_fn) in (torch.nn.SiLU, type(ACT2FN["silu"]))
+            and plain_call(layer.act_fn)
+            and standard_mlp(layer)
+        ):
             layer.forward = MethodType(forward, layer)
             count += 1
     if not count:
