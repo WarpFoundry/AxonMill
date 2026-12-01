@@ -50,3 +50,5 @@ The throughput sweep loads one model at a time with a dedicated 13,824 MiB fixed
 The first subset experiment is archived in [the pilot report](first-qualification.md). Its 0.05 threshold and eager-reference measurements apply only to that historical screen.
 
 If both roles exhaust the fixed grant at the same batch, the capacity result remains visible. The speed ratio uses feasible, fully covered pairs, and each named dataset must have a complete pair. A candidate that fails a required shape that the base can run cannot pass. For a running job, `python -m axonmill status /experiments/qwen-08b/full-bank` reads the on-disk counts without sending inference work.
+
+The bundled RSI throughput fixtures have 16 warmup prompts per file (eight per long-context width). For capacity probes above those counts the warmup wave is smaller than the requested batch. Inspect the saved per-wave timings for cold kernel dispatch before interpreting a single large-batch ratio as steady-state throughput.
