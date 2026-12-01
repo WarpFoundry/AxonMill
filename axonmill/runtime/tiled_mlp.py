@@ -47,9 +47,13 @@ def bind(model, root, stage):
                     _encode[(triton.cdiv(size * hidden, 512),)](
                         source[start:], a.view(torch.uint8), valid * hidden, size * hidden, 512)
                     write(layer.gate_up, a[:size], pair[:size])
-                _swiglu_encode[(size, triton.cdiv(mid, 256))](
-                    pair, packed.view(torch.uint8), valid, mid, 256)
-                write(layer.down_proj, packed[:size], output[start:start + size])
+                down = getattr(layer, "wide_residual_down", None)
+                if down is not None and valid >= down.minimum_rows:
+                    output[start:start + valid].copy_(down(pair[:valid]))
+                else:
+                    _swiglu_encode[(size, triton.cdiv(mid, 256))](
+                        pair, packed.view(torch.uint8), valid, mid, 256)
+                    write(layer.down_proj, packed[:size], output[start:start + size])
             return output[:rows].view_as(x)
         return MethodType(forward, layer)
 

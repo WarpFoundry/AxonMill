@@ -101,9 +101,13 @@ class PrefixGraph:
                     shape = (*x.shape[:-1], mlp.gate_up.out_features)
                     pair = svd(mlp_input, self.buffer("gate_up", shape), self.buffers)
                 rows, mid = batch * x.size(1), mlp.down_proj.in_features
-                mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
-                _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)
-                x.add_(self.project(mlp.down_proj, mid_codes, "mlp_out"))
+                down = getattr(mlp, "wide_residual_down", None)
+                if down is not None and rows >= down.minimum_rows:
+                    x.add_(down(pair))
+                else:
+                    mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
+                    _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)
+                    x.add_(self.project(mlp.down_proj, mid_codes, "mlp_out"))
             last_hidden = self.buffer("last_hidden", (batch, 1, x.size(-1)))
             last_hidden.copy_(x[:, :1])
             logits = model.lm_head(self.norm(last_hidden, body.norm))

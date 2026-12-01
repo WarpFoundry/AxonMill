@@ -1,0 +1,118 @@
+{
+  "records": {
+    "flat/fit": {
+      "ids": [
+        "BoolQ/boolq-train.pq/303",
+        "CMRC2018/TRAIN_2337_QUERY_4",
+        "CrossWOZ/9889",
+        "Dolly15k/14589",
+        "GSM8K/gsm-train/6795",
+        "HumanEval+/HumanEval/91",
+        "LogiQA-zh/513",
+        "LongBench/multifieldqa_zh/70b977394f382bfbf272b90da86e4abb33d264f140398ce6",
+        "MBPP/816",
+        "MMLU-Pro/9516",
+        "OPUS-100/trans-validation.pq/1914",
+        "PC-events/cancel/1/skip",
+        "QMSum/qms-test/34/2",
+        "SGD/train/110_00002",
+        "Spider/spider-validation.pq/684",
+        "Taskmaster-2/dlg-52481e99-5e8f-4362-ab51-2dc7fc8ca057",
+        "BoolQ/boolq-train.pq/1963",
+        "CMRC2018/TRAIN_2733_QUERY_1",
+        "CrossWOZ/51",
+        "Dolly15k/3945",
+        "GSM8K/gsm-train/5947",
+        "HumanEval+/HumanEval/122",
+        "LogiQA-zh/596",
+        "LongBench/vcsum/7873d5d876674492f82b8e51bd3f3db6901e297f23032eb3"
+      ],
+      "panel": "6ac4e05de3ac36ac63d7406b203504806c1dec7194640e8af1cc7e6ccea538fe"
+    },
+    "flat/check": {
+      "ids": [
+        "MBPP/943",
+        "MMLU-Pro/1702",
+        "OPUS-100/trans-test.pq/888",
+        "PC-events/permission/4/preview",
+        "QMSum/qms-train/58/3",
+        "SGD/train/56_00042",
+        "Spider/spider-train.pq/665",
+        "Taskmaster-2/dlg-b19184a8-5ebd-419b-87ee-3a8a27523f9e",
+        "BoolQ/boolq-validation.pq/1256",
+        "CMRC2018/TRAIN_1308_QUERY_3",
+        "CrossWOZ/9961",
+        "Dolly15k/9322"
+      ],
+      "panel": "6ac4e05de3ac36ac63d7406b203504806c1dec7194640e8af1cc7e6ccea538fe"
+    },
+    "agent/fit": {
+      "ids": [
+        "SGD/dev/14_00037@7/full",
+        "OpenHands/pandas-dev__pandas-48619/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@12/full",
+        "SGD/train/35_00027@7/full",
+        "OpenHands/dask__dask-9027/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@18/full",
+        "SGD/train/68_00110@25/full",
+        "OpenHands/pandas-dev__pandas-55807/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/compact",
+        "SGD/test/25_00039@7/full",
+        "OpenHands/dask__dask-9240/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@38/compact",
+        "SGD/train/29_00115@5/full",
+        "OpenHands/pandas-dev__pandas-57173/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@4/full",
+        "SGD/dev/16_00108@17/compact",
+        "OpenHands/pandas-dev__pandas-48686/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/full",
+        "SGD/test/5_00075@13/full",
+        "OpenHands/pydantic__pydantic-8316/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t0-run_1@22/full",
+        "SGD/train/89_00030@27/full",
+        "OpenHands/dask__dask-7894/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@30/full",
+        "SGD/test/27_00072@31/full",
+        "OpenHands/dask__dask-8501/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/full",
+        "SGD/train/114_00098@11/full",
+        "OpenHands/dask__dask-9378/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t03-run_1@2/full",
+        "SGD/train/45_00100@19/compact",
+        "OpenHands/dask__dask-8597/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@20/compact",
+        "SGD/train/61_00017@3/full",
+        "OpenHands/pandas-dev__pandas-53122/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@22/full"
+      ],
+      "panel": "1a20751f17134413a8df99e6e091f893f24daac287b4ca53dd187355cc214bf4"
+    },
+    "agent/check": {
+      "ids": [
+        "SGD/train/94_00020@35/compact",
+        "OpenHands/bokeh__bokeh-13289/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t08-run_1@22/compact",
+        "SGD/train/30_00021@1/full",
+        "OpenHands/dask__dask-8185/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/full",
+        "SGD/test/22_00056@55/compact",
+        "OpenHands/dask__dask-8685/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@12/full",
+        "SGD/train/51_00093@15/full",
+        "OpenHands/pandas-dev__pandas-53495/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@24/full",
+        "SGD/dev/6_00092@9/full",
+        "OpenHands/modin-project__modin-7225/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/compact",
+        "SGD/train/1_00055@15/full",
+        "OpenHands/dask__dask-7656/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t03-run_1@18/full"
+      ],
+      "panel": "1a20751f17134413a8df99e6e091f893f24daac287b4ca53dd187355cc214bf4"
+    }
+  },
+  "source": {
+    "source": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "fp8": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48"
+  },
+  "ranking": "450deba86f307de7f0ff97feeb7ed3fdc399ddcfbdb2a21816737345ca0d721a",
+  "names": [
+    "model.language_model.layers.20.mlp",
+    "model.language_model.layers.18.mlp",
+    "model.language_model.layers.17.mlp",
+    "model.language_model.layers.22.mlp",
+    "model.language_model.layers.19.mlp",
+    "model.language_model.layers.21.mlp"
+  ],
+  "counts": [
+    3,
+    6
+  ],
+  "extra": 256,
+  "factors": {
+    "down3x256.safetensors": "d6443ede1b7e33e9c43aaabaa211e4bc464c02cb6f0206c3f837559ee2561c1e",
+    "down6x256.safetensors": "91538e06dec731de1b81a3956c644394d69710271cda8d06bed0c24d82313d12"
+  }
+}

@@ -387,6 +387,19 @@ A hardware-compatible block fit propagated weight error using the covariance of 
 
 A separate test used 24 development episodes per bank for fitting and 12 more per bank to check three layers. Moving channels with similar RMS or co-activation into the same 16-channel FP4 block increased held-out output error at all three layers in both banks relative to the original order. At 1,208 rows the original fitted FP4 SwiGLU/down path took about 0.068 ms against 0.081–0.082 ms for deployed FP8, while explicitly permuting the input raised FP4 time above 0.17 ms. [Channel layouts, sample identities and native timings](results/down-channel-groups.json)
 
+### Correcting selected output channels in one native FP4 GEMM
+
+For each high-error 16-channel block, append two groups to the down projection: the original quantized SwiGLU values and the quantized difference from BF16. An offline ridge fit absorbs both errors into the extra columns of the same weight matrix. The runtime launches one fused SwiGLU/packing kernel and one expanded FP4 GEMM. The decoder and hidden widths stay fixed. The encoder reads selected blocks directly from the existing SwiGLU pair. After fitting 24 distinct episodes per bank, a 256-channel correction reduced held-out agent relative output RMS from 0.091 to 0.075, 0.102 to 0.084, and 0.105 to 0.079 at layers 0, 9 and 21. At 4,096 rows the corresponding operator took 0.290–0.295 ms versus 0.363–0.364 ms for FP8; FP8 had lower output error. These are per-operator results. [Per-layer inputs, errors and timing](results/down-residual-columns.json)
+
+To repeat the model-level experiment on a compatible gated MLP, collect an independent development panel, rank down projections, and generate a catalog referencing a fingerprinted calibration. The last decoder is excluded because generation selects its last row. The additional columns preserve the activation and weight contracts at the MLP boundary. The ordinary, graph and tiled routes share one packed projection.
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.residual_down_catalog "$RUN" "$CANDIDATE" \
+  "$DEVELOPMENT" "$DOWN_RANKING" "$PARENT_CATALOG" "$FACTORS" fit.json \
+  --parent "$PARENT" --counts 3 6 --extra 256
+export AXONMILL_DOWN_COLUMNS="$FACTORS"
+```
+
 ### Fitted FP4 residual with a BF16 subspace
 
 For gate/up, calibrate an output subspace on balanced flat and agent activations, retain its two factors in BF16 and pack the residual in NVFP4. On layer zero at 4,096 input rows, the complete FP8 projection took 0.395 ms. Uncompensated FP4 took 0.227 ms and FP4 with a fused 32-rank correction took 0.270 ms. Computing the same correction with separate BF16 matrix products took 0.828 ms. The fused 32-rank path reduced held-out agent relative projection RMS from 0.1048 to 0.0961. FP8 gave 0.0303. For this comparison both NVFP4 implementations consumed the same torchao activation packing; the fused path used FlashInfer 0.7.3, CuTe DSL 4.8.1 and an isolated CUDA 13.0 toolkit on SM120. [Fused products](results/svd-gate-products-fused.json) · [Separate correction](results/svd-gate-products.json)
