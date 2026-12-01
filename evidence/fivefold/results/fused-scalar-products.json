@@ -1,0 +1,196 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "seed": 438,
+  "fp8_sha256": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "block_scaled": false,
+  "cases": {
+    "297": {
+      "current_ms": 0.056790399551391604,
+      "fused": {
+        "32x128x64/4": {
+          "ms": 0.09783679842948914,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x64/4": {
+          "ms": 0.0985376000404358,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x128/4": {
+          "ms": 0.09907839894294738,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x256x64/8": {
+          "ms": 0.105513596534729,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x128x64/8": {
+          "ms": 0.13274879455566407,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x256x128/8": {
+          "ms": 0.15192960500717162,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        }
+      }
+    },
+    "1024": {
+      "current_ms": 0.11202239990234375,
+      "fused": {
+        "32x128x64/4": {
+          "ms": 0.30022079944610597,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x64/4": {
+          "ms": 0.3011039972305298,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x128/4": {
+          "ms": 0.30304319858551027,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x256x64/8": {
+          "ms": 0.3363327980041504,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x128x64/8": {
+          "ms": 0.3422303915023804,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x256x128/8": {
+          "ms": 0.3541599988937378,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        }
+      }
+    },
+    "1208": {
+      "current_ms": 0.13707200288772584,
+      "fused": {
+        "32x128x64/4": {
+          "ms": 0.3610559940338135,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x64/4": {
+          "ms": 0.36018240451812744,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x128/4": {
+          "ms": 0.3625184059143066,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x256x64/8": {
+          "ms": 0.38855040073394775,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x128x64/8": {
+          "ms": 0.421779203414917,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x256x128/8": {
+          "ms": 0.40686402320861814,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        }
+      }
+    },
+    "4096": {
+      "current_ms": 0.553769588470459,
+      "fused": {
+        "32x128x64/4": {
+          "ms": 1.1980159759521485,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x64/4": {
+          "ms": 1.194268798828125,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x128x128/4": {
+          "ms": 1.2028608322143555,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "64x256x64/8": {
+          "ms": 1.291436767578125,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x128x64/8": {
+          "ms": 1.3188223838806152,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        },
+        "128x256x128/8": {
+          "ms": 1.2674304008483888,
+          "relative_l2": 0.0,
+          "identical_fraction": 1.0,
+          "native_block_scale": false,
+          "spills": 0
+        }
+      }
+    }
+  }
+}
