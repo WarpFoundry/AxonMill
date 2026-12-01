@@ -726,6 +726,10 @@ Use the CUPTI library built from [the existing trace probe](../bonsai_ternary/tr
   "$PANEL_ROOT" "$ACTIVITY_LIB" "$FRESH_TRACE_OUTPUT"
 ```
 
+## Sharing weights across two prefill streams
+
+On the retained hardware-packed package, two batch-two streams produced identical logits and cache tensors to serial execution of the same halves across six four-request batches, including eight subsequent decode steps. Concurrent halves took 15.10 ms at width 302 and 49.26 ms at width 1024. A single batch-four graph took 14.73 and 48.53 ms, respectively, and used less device memory. These times include exporting an independent cache and retrieving the greedy token. Use the [raw timings and checks](results/prefill-microbatches.json) with `python -m evidence.fivefold.prefill_microbatches RUN CANDIDATE OUTPUT` to repeat the comparison on another device.
+
 ## What to transfer
 
 - Package FP8 versions of the large MLP, attention and DeltaNet projections. Above 16 input rows the candidate uses FP8 activations and a scaled GEMM. For small row counts it keeps a BF16 expansion of the quantized weights, built once at worker load. This choice trades extra device memory for lower short-row dispatch cost. Profile the memory grant and both row ranges on each device.

@@ -47,7 +47,7 @@ def errors(a, b):
 
 
 class Capture:
-    def __init__(self, worker, state, variable=False, grouped=False, split_recurrence=False):
+    def __init__(self, worker, state, variable=False, grouped=False, split_recurrence=False, stream=None):
         self.model = worker.model
         self.body = self.model.model.language_model
         self.graph = torch.cuda.CUDAGraph()
@@ -94,7 +94,7 @@ class Capture:
             self.rotary = kwargs["position_embeddings"]
             self.rotary_tables = [table.clone() for table in self.rotary]
             self.hidden = args[0] if args else kwargs["hidden_states"]
-            manager = torch.cuda.graph(self.graph)
+            manager = torch.cuda.graph(self.graph, stream=stream)
             manager.__enter__()
 
         def stop(module, args, output):
