@@ -1,0 +1,469 @@
+{
+  "timing": "single paired sweep with 17 generated tokens; one dedicated MuxRT worker at a time",
+  "resource_note": "Larger batches can exceed the count of distinct warmup prompts. Rates include any residual first-use overhead.",
+  "complete": false,
+  "rates": {
+    "prefill": 1.2658815870852984,
+    "decode": 1.0962822915183636
+  },
+  "worst_shape_speedup": 0.9854210877572476,
+  "candidate_operating_points": {
+    "excerpt": {
+      "prefill": {
+        "batch": 4,
+        "tokens_per_second": 22229.217150665754
+      },
+      "decode": {
+        "batch": 64,
+        "tokens_per_second": 2487.144743938639
+      }
+    },
+    "long-4k": {
+      "prefill": {
+        "batch": 1,
+        "tokens_per_second": 22779.439851145955
+      },
+      "decode": {
+        "batch": 16,
+        "tokens_per_second": 481.1269112532597
+      }
+    },
+    "long-8k": {
+      "prefill": {
+        "batch": 1,
+        "tokens_per_second": 21548.27107029509
+      },
+      "decode": {
+        "batch": 8,
+        "tokens_per_second": 248.87702029614
+      }
+    },
+    "mixed": {
+      "prefill": {
+        "batch": 1,
+        "tokens_per_second": 16388.365195531565
+      },
+      "decode": {
+        "batch": 8,
+        "tokens_per_second": 455.98782652386143
+      }
+    }
+  },
+  "panels": [
+    {
+      "dataset": "excerpt",
+      "batch": 1,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 14088.748839826108,
+        "candidate": 15331.76874533073,
+        "speedup": 1.0882278419209839
+      },
+      "decode": {
+        "base": 77.10155962019988,
+        "candidate": 90.01197991915538,
+        "speedup": 1.1674469409250847
+      }
+    },
+    {
+      "dataset": "excerpt",
+      "batch": 4,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 21168.539117024,
+        "candidate": 22229.217150665754,
+        "speedup": 1.0501063407247004
+      },
+      "decode": {
+        "base": 284.66496263635327,
+        "candidate": 320.49485964121595,
+        "speedup": 1.1258669021752206
+      }
+    },
+    {
+      "dataset": "excerpt",
+      "batch": 8,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 20740.970779351763,
+        "candidate": 21781.26857427038,
+        "speedup": 1.0501566588172557
+      },
+      "decode": {
+        "base": 564.7601146159651,
+        "candidate": 646.7444765458508,
+        "speedup": 1.1451666996449188
+      }
+    },
+    {
+      "dataset": "excerpt",
+      "batch": 16,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 19970.759491950826,
+        "candidate": 21833.834171214072,
+        "speedup": 1.0932901264979007
+      },
+      "decode": {
+        "base": 1079.5632622796998,
+        "candidate": 1281.0153955533433,
+        "speedup": 1.1866052137122929
+      }
+    },
+    {
+      "dataset": "excerpt",
+      "batch": 32,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 14324.807149159404,
+        "candidate": 21706.151212026067,
+        "speedup": 1.5152840094813989
+      },
+      "decode": {
+        "base": 2045.8457426826517,
+        "candidate": 2154.5059801459884,
+        "speedup": 1.0531126248652813
+      }
+    },
+    {
+      "dataset": "excerpt",
+      "batch": 64,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 2069.227336474404,
+        "candidate": 21289.011156766726,
+        "speedup": 10.28838677196263
+      },
+      "decode": {
+        "base": 2482.4756220652903,
+        "candidate": 2487.144743938639,
+        "speedup": 1.001880832920109
+      }
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 1,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 21291.525932574965,
+        "candidate": 22779.439851145955,
+        "speedup": 1.069882916014702
+      },
+      "decode": {
+        "base": 76.88524404247165,
+        "candidate": 88.37601449296521,
+        "speedup": 1.1494535212003232
+      }
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 4,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 16088.251843076318,
+        "candidate": 17878.68009469662,
+        "speedup": 1.1112879304155614
+      },
+      "decode": {
+        "base": 272.6048143935303,
+        "candidate": 298.6617309832157,
+        "speedup": 1.0955849464641876
+      }
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 8,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 16094.12492820771,
+        "candidate": 17942.577851425005,
+        "speedup": 1.114852651601925
+      },
+      "decode": {
+        "base": 397.5844781231618,
+        "candidate": 404.2946148432218,
+        "speedup": 1.0168772602787108
+      }
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 16,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 10706.245791450136,
+        "candidate": 17969.810144127052,
+        "speedup": 1.6784417707351256
+      },
+      "decode": {
+        "base": 488.2449921467302,
+        "candidate": 481.1269112532597,
+        "speedup": 0.9854210877572476
+      }
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 32,
+      "complete": false,
+      "expected": 64,
+      "grant_mib": 14848,
+      "base_measured": 32,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "long-4k",
+      "batch": 64,
+      "complete": false,
+      "expected": 64,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 1,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 19133.28139039851,
+        "candidate": 21548.27107029509,
+        "speedup": 1.1262193154755187
+      },
+      "decode": {
+        "base": 75.22112932149821,
+        "candidate": 89.55042836602082,
+        "speedup": 1.1904956648986031
+      }
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 4,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 13171.215793084493,
+        "candidate": 14391.917103490136,
+        "speedup": 1.0926794708690877
+      },
+      "decode": {
+        "base": 205.99365615200603,
+        "candidate": 208.95098038026424,
+        "speedup": 1.014356384965933
+      }
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 8,
+      "complete": true,
+      "expected": 64,
+      "grant_mib": 13824,
+      "base_measured": 64,
+      "candidate_measured": 64,
+      "prefill": {
+        "base": 13167.699349170423,
+        "candidate": 14395.348046178655,
+        "speedup": 1.0932318292250176
+      },
+      "decode": {
+        "base": 251.88308392817282,
+        "candidate": 248.87702029614,
+        "speedup": 0.9880656390847984
+      }
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 16,
+      "complete": false,
+      "expected": 64,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 32,
+      "complete": false,
+      "expected": 64,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "long-8k",
+      "batch": 64,
+      "complete": false,
+      "expected": 64,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "mixed",
+      "batch": 1,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 15091.024897778483,
+        "candidate": 16388.365195531565,
+        "speedup": 1.0859676732720824
+      },
+      "decode": {
+        "base": 75.50454666581986,
+        "candidate": 89.03348358093471,
+        "speedup": 1.179180427040949
+      }
+    },
+    {
+      "dataset": "mixed",
+      "batch": 4,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 2045.0760281225312,
+        "candidate": 6022.184386196547,
+        "speedup": 2.9447239630133333
+      },
+      "decode": {
+        "base": 277.40770241017515,
+        "candidate": 305.1294103624314,
+        "speedup": 1.099931284212386
+      }
+    },
+    {
+      "dataset": "mixed",
+      "batch": 8,
+      "complete": true,
+      "expected": 128,
+      "grant_mib": 13824,
+      "base_measured": 128,
+      "candidate_measured": 128,
+      "prefill": {
+        "base": 1546.8202463934963,
+        "candidate": 3342.137139147744,
+        "speedup": 2.160649983047569
+      },
+      "decode": {
+        "base": 439.15384273103115,
+        "candidate": 455.98782652386143,
+        "speedup": 1.03833277124058
+      }
+    },
+    {
+      "dataset": "mixed",
+      "batch": 16,
+      "complete": false,
+      "expected": 128,
+      "grant_mib": 14848,
+      "base_measured": 128,
+      "candidate_measured": 0,
+      "errors": [
+        null,
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ]
+    },
+    {
+      "dataset": "mixed",
+      "batch": 32,
+      "complete": false,
+      "expected": 128,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    },
+    {
+      "dataset": "mixed",
+      "batch": 64,
+      "complete": false,
+      "expected": 128,
+      "grant_mib": 14848,
+      "base_measured": 0,
+      "candidate_measured": 0,
+      "errors": [
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\"",
+        "fixed memory exhausted during tick: \"Allocation on device ; fixed 14848 MiB, pool 14092861440 bytes, peak used 14092861440 bytes\""
+      ],
+      "status": "both_exceeded_device_capacity"
+    }
+  ]
+}
