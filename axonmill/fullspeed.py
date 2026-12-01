@@ -28,37 +28,37 @@ def run(exp, packages, work, batches, output_tokens=65):
     for side, package in packages.items():
         directory = work / side
         directory.mkdir(exist_ok=True)
-        checkout = directory / ("session-" + uuid.uuid4().hex[:12])
-        checkout.mkdir()
-        deployed = bench_package(
-            package, checkout / "package", side, 13824, max(batches), 16384
-        )
-        with ExitStack() as stack:
-            url = stack.enter_context(
-                endpoints(
-                    settings["muxrt"],
-                    [deployed],
-                    settings["worker_python"],
-                    Path(settings["cache"]),
-                    checkout,
-                    1280,
+        for name in cfg["speed"]["datasets"]:
+            spec = cfg["datasets"][name]
+            rows = list(load_rows(root, spec))
+            warm = warm_rows(root, cfg["datasets"], name, cfg["speed"])
+            for batch in batches:
+                dest = directory / (name + f"-b{batch}.json")
+                if dest.exists() and load(dest).get("complete"):
+                    continue
+                checkout = directory / ("session-" + uuid.uuid4().hex[:12])
+                checkout.mkdir()
+                deployed = bench_package(
+                    package, checkout / "package", side, 13824, max(batches), 16384
                 )
-            )
-            stack.enter_context(monitor(checkout))
-            profile = dict(
-                kind="engine",
-                url=url + "/base/generate",
-                timeout_s=240,
-                options={"temperature": 0},
-            )
-            for name in cfg["speed"]["datasets"]:
-                spec = cfg["datasets"][name]
-                rows = list(load_rows(root, spec))
-                warm = warm_rows(root, cfg["datasets"], name, cfg["speed"])
-                for batch in batches:
-                    dest = directory / (name + f"-b{batch}.json")
-                    if dest.exists() and load(dest).get("complete"):
-                        continue
+                with ExitStack() as stack:
+                    url = stack.enter_context(
+                        endpoints(
+                            settings["muxrt"],
+                            [deployed],
+                            settings["worker_python"],
+                            Path(settings["cache"]),
+                            checkout,
+                            1280,
+                        )
+                    )
+                    stack.enter_context(monitor(checkout))
+                    profile = dict(
+                        kind="engine",
+                        url=url + "/base/generate",
+                        timeout_s=240,
+                        options={"temperature": 0},
+                    )
                     records = []
                     failed = None
                     start = time.time_ns()
@@ -83,7 +83,12 @@ def run(exp, packages, work, batches, output_tokens=65):
                                 )
                             )
                     except Exception as error:
-                        failed = str(error)
+                        detail = (
+                            error.read().decode(errors="replace")
+                            if hasattr(error, "read")
+                            else str(error)
+                        )
+                        failed = detail
                     stop = time.time_ns()
                     total = defaultdict(float)
                     for record in records:
