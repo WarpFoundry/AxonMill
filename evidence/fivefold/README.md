@@ -27,6 +27,12 @@ To reproduce, build once with the catalog command in the Replay section using `-
 
 For another model, first verify the decoder, normalization, rotary and cache contracts and compile against the target GPU. Use its own tokenizer and chat template to regenerate both banks. Remeasure the native/scalar projection crossover, the prefill graph width and the KV block size on that device. The timings and the 512-record fidelity result above qualify only this model/device pair against the stated quality thresholds.
 
+### Remaining time on the retained package
+
+CUPTI measured 8.17 ms of device activity and 2.37 ms between activities on short/b1 prefill. Long/b4 prefill spent 69.51 ms active, including 13.64 ms in PyTorch memory-efficient attention. Short/b1 decode spent 2.75 ms active and 2.50 ms between activities. Long/b4 decode spent 3.66 ms active and 2.14 ms between activities. The measurements identify device and launch costs under instrumentation. The paired timings above determine end-to-end throughput. [Full trace summary](results/grouped-kv-activity.json)
+
+A matched synthetic decode projection sweep included activation quantization and output conversion. At batch one the 7,168 × 1,024 gate/up product took **0.0087 ms with W4A8** and **0.0485 ms with native NVFP4**. The vocabulary product took 0.342 and 0.354 ms. At batch four its NVFP4 time was 0.357 ms versus 0.364 ms with W4A8, with greater relative L2 error against BF16. This result supports keeping W4A8 for small rows on this device. Run `python -m evidence.fivefold.decode_products "$CONFIG" "$CANDIDATE_PACKAGE/libint8_decode.so" "$FRESH_OUTPUT"` to repeat the projection test. [All shapes and errors](results/decode-products.json)
+
 ## Native MXFP8 control
 
 On the original 24-layer checkpoint, `native-mxfp8-w4` measured **2.551× prefill and 3.479× decode** in the standard search screen. Five alternating paired waves per shape on the independent prompts measured **2.442× and 3.321×**. Both runs use the original BF16 package as reference.
