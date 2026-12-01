@@ -83,6 +83,12 @@ def entries(files):
                 yield len(row["input_ids"]), bank, offset, row["id"]
 
 
+class WorkerLost(RuntimeError):
+    def __init__(self, group):
+        self.ids = tuple(r[3] for r in group)
+        super().__init__("MuxRT lost a scoring worker")
+
+
 class PairedCapacityError(RuntimeError):
     def __init__(self, group):
         self.group = group
@@ -95,12 +101,18 @@ def run_quality(exp, base, candidate, files, work, token_budget=3072):
     bound = work / "paired-capacity.json"
     previous = load(bound) if bound.exists() else {}
     ceiling = previous.get("max_positions") if previous.get("version") == 2 else None
+    retried = set()
     while True:
         try:
             pending = paired_quality(
                 exp, base, candidate, files, work, token_budget, ceiling
             )
             break
+        except WorkerLost as error:
+            if error.ids in retried:
+                recover(exp, base, candidate, files, work, set(error.ids))
+            else:
+                retried.add(error.ids)
         except PairedCapacityError as error:
             # Retry only the offending wave with a dedicated worker, then continue
             # batching shorter records. A long prompt must not serialize the whole bank.
@@ -213,6 +225,8 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling
                     for s in ("base", "candidate")
                 ]
             except RuntimeError as error:
+                if "worker closed its reply channel" in str(error):
+                    raise WorkerLost(group) from error
                 if not any(
                     term in str(error).lower()
                     for term in (
