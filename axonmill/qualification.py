@@ -87,10 +87,19 @@ def summarize_speed(directory, names, batches, required):
                     )
             else:
                 row["errors"] = [r["error"] for r in (base, candidate)]
-                if batch in required:
+                capacity = lambda value: any(
+                    term in (value or "").lower()
+                    for term in ("memory exhausted", "out of memory", "outofmemory")
+                )
+                if capacity(base["error"]) and capacity(candidate["error"]):
+                    row["status"] = "both_exceeded_device_capacity"
+                elif capacity(base["error"]) and candidate["complete"]:
+                    row["status"] = "candidate_only_capacity"
+                elif batch in required:
                     all_measured = False
             rows.append(row)
     completed = [r for r in rows if r["complete"] and r["batch"] in required]
+    all_measured = all_measured and {r["dataset"] for r in completed} == set(names)
     rates = (
         {
             phase: geometric_mean(r[phase]["speedup"] for r in completed)
