@@ -90,6 +90,12 @@ def bind(model, root, stage):
             or layer.activation not in ("silu", "swish")
         ):
             raise ValueError("unsupported prefill convolution geometry")
+        if stage.get("normalize_qk"):
+            from .gdn_conv_norm import normalized_convolve
+            if (layer.head_k_dim != 128 or layer.head_v_dim != 128 or conv.weight.size(-1) != 4
+                    or layer.num_k_heads != layer.num_v_heads or torch.cuda.get_device_capability(conv.weight.device) != (12, 0)):
+                raise ValueError("fused Q/K normalization requires the calibrated SM120 DeltaNet head layout")
+            layer.normalized_qkv_prefill = normalized_convolve
         if stage.get("share_encoding"):
             from .gdn_prefill_precision import input_pair, project_output
             projections = (layer.in_proj_qkv, layer.in_proj_z, layer.out_proj)

@@ -27,14 +27,18 @@ def apply(root, stage):
                     and node.orelse
                 ):
                     node.body.extend(fn.body[i + 1 : i + 3])
-                    node.orelse = [
-                        node.orelse[0],
-                        *ast.parse(
-                            "query, key, value = self.qkv_prefill(mixed_qkv, self.conv1d.weight)"
-                        ).body,
-                    ]
+                    call = "query, key, value = self.qkv_prefill(mixed_qkv, self.conv1d.weight)"
+                    if stage.get("normalize_qk"):
+                        call = ("if seq_len >= 64:\n    " + call.replace("self.qkv_prefill", "self.normalized_qkv_prefill")
+                                + "\nelse:\n    " + call)
+                    node.orelse = [node.orelse[0], *ast.parse(call).body]
                     del fn.body[i + 1 : i + 3]
                     break
+            if stage.get("normalize_qk"):
+                chunk, = (call for call in ast.walk(fn) if isinstance(call, ast.Call)
+                          and isinstance(call.func, ast.Attribute) and call.func.attr == "chunk_gated_delta_rule")
+                normalize, = (arg for arg in chunk.keywords if arg.arg == "use_qk_l2norm_in_kernel")
+                normalize.value = ast.parse("seq_len < 64", mode="eval").body
             if (root / "joint_prefill.safetensors").is_file():
                 # The verified source calls both projections on the same hidden states.
                 first, second = [i for i, n in enumerate(fn.body) if isinstance(n, ast.Assign)
@@ -81,6 +85,10 @@ def apply(root, stage):
         source = Path(__file__).parents[1] / "runtime/gdn_prefill_precision.py"
         shutil.copyfile(source, root / source.name)
         binding["share_encoding"] = True
+    if stage.get("normalize_qk"):
+        source = Path(__file__).parents[1] / "runtime/gdn_conv_norm.py"
+        shutil.copyfile(source, root / source.name)
+        binding["normalize_qk"] = True
     if stage.get("tune_tiles"):
         binding["tune_tiles"] = True
     return [binding]

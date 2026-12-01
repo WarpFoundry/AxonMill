@@ -8,7 +8,7 @@ from safetensors import safe_open
 from axonmill.source import digest
 
 
-def generate(catalog, calibration, counts):
+def generate(catalog, calibration, counts, parent="fused-prefix-norm-stack"):
     spec = json.loads(catalog.read_text())
     with safe_open(calibration, framework="pt") as f:
         names = json.loads(f.metadata()["calibration"])["names"]
@@ -20,7 +20,7 @@ def generate(catalog, calibration, counts):
         spec["operators"][key] = dict(plugin="svd_gate", calibration="${AXONMILL_SVD_CALIBRATION}",
                                       sha256=fingerprint, names=names[:n])
         spec["requirements"][key] = dict(compute_major=[12], gate_dtype="BF16")
-        spec["strategies"][key] = [*spec["strategies"]["fused-prefix-norm-stack"], key]
+        spec["strategies"][key] = [*spec["strategies"][parent], key]
     return spec
 
 
@@ -29,5 +29,6 @@ if __name__ == "__main__":
     for k in ("catalog", "calibration", "output"):
         ap.add_argument(k, type=Path)
     ap.add_argument("--counts", type=int, nargs="+", default=[6, 12])
+    ap.add_argument("--parent", default="fused-prefix-norm-stack", help="base full-depth strategy to extend")
     a = ap.parse_args()
-    a.output.write_text(json.dumps(generate(a.catalog, a.calibration, a.counts), indent=2) + "\n")
+    a.output.write_text(json.dumps(generate(a.catalog, a.calibration, a.counts, a.parent), indent=2) + "\n")

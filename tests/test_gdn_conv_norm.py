@@ -1,0 +1,35 @@
+import importlib.util
+import unittest
+
+
+@unittest.skipUnless(importlib.util.find_spec("flashinfer") and importlib.util.find_spec("triton"),
+                     "requires the CUDA worker")
+class NormalizedConvolutionTest(unittest.TestCase):
+    def test_padded_heads_strided_input_and_captured_output(self):
+        import torch
+        if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("requires an SM120 GPU")
+        from flashinfer.gdn_kernels.qk_l2norm import normalize_qk
+        from axonmill.runtime.gdn_conv_layout import convolve
+        from axonmill.runtime.gdn_conv_norm import normalized_convolve
+
+        generator = torch.Generator(device="cuda").manual_seed(103)
+        width = 384
+        w = torch.randn(3 * width, 1, 4, device="cuda", generator=generator).bfloat16()
+        for batch, length in ((1, 67), (4, 129)):
+            storage = torch.randn(batch, length + 5, 3 * width, device="cuda", generator=generator).bfloat16()
+            x = storage[:, 3:3 + length].transpose(1, 2)
+            dst = x.new_empty(3, batch, length, width)
+            normalized_convolve(x, w, dst)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                normalized_convolve(x, w, dst)
+            for gain in (1., -1.5):
+                x.mul_(gain)
+                graph.replay()
+                q, k, v = convolve(x, w)
+                qr, kr = normalize_qk(q.view(-1, 3, 128), k.view(-1, 3, 128))
+                self.assertTrue(torch.equal(v, dst[2]))
+                for i, ref in enumerate((qr, kr)):
+                    ref = ref.view_as(dst[i]).float()
+                    self.assertLess(((ref - dst[i].float()).norm() / ref.norm()).item(), 0.0001)

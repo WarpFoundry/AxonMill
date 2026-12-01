@@ -178,9 +178,13 @@ class PrefixGraph:
         gate = self.project(layer.in_proj_z, a, "z")
         inp = mixed.transpose(1, 2)
         planes = self.buffer("planes", (3, *shape))
-        _prefill[(triton.cdiv(length, 16), triton.cdiv(heads * dim, 64), self.batch * 3)](
-            inp, layer.conv1d.weight, planes, length, self.batch, heads * dim,
-            *inp.stride(), layer.conv_kernel_size, 16, 64)
+        fuse_qk = hasattr(layer, "normalized_qkv_prefill")
+        if fuse_qk:
+            layer.normalized_qkv_prefill(inp, layer.conv1d.weight, planes.view(3, self.batch, length, -1))
+        else:
+            _prefill[(triton.cdiv(length, 16), triton.cdiv(heads * dim, 64), self.batch * 3)](
+                inp, layer.conv1d.weight, planes, length, self.batch, heads * dim,
+                *inp.stride(), layer.conv_kernel_size, 16, 64)
         q, k, v = planes.unbind(0)
         beta = self.buffer("beta", (tokens, heads), torch.float32)
         g = self.buffer("decay", beta.shape, torch.float32)
@@ -199,7 +203,7 @@ class PrefixGraph:
         core.zero_()
         chunk_gated_delta_rule(q, k, v, g=g, beta=beta, cu_seqlens=offsets,
                                output_final_state=True, output=core, output_state=state,
-                               use_qk_l2norm_in_kernel=True, backend="flashinfer",
+                               use_qk_l2norm_in_kernel=not fuse_qk, backend="flashinfer",
                                gate_domain="log", max_seqlen=length, use_cp=False)
         # Only the valid prefix contributes to the recurrence and convolution cache.
         taps = torch.arange(-layer.conv_kernel_size, 0, device=self.device)

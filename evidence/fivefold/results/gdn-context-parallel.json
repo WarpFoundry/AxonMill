@@ -1,0 +1,162 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "flashinfer": "0.7.3",
+  "source": {
+    "hub": "Qwen/Qwen3.5-0.8B",
+    "hub_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights_sha256": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "module": "transformers.models.qwen3_5.modeling_qwen3_5",
+    "transformers": "5.5.4",
+    "source_url": "https://raw.githubusercontent.com/huggingface/transformers/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/models/qwen3_5/modeling_qwen3_5.py",
+    "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048"
+  },
+  "cases": {
+    "short/b1": {
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ],
+      "lengths": [
+        290
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "routes": {
+        "serial": {
+          "graph_ms": 0.0452320009469986,
+          "output": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          },
+          "final_state": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "parallel": {
+          "graph_ms": 0.0963487982749939,
+          "output": {
+            "relative_l2": 0.0014599945861846209,
+            "max_absolute": 0.001953125
+          },
+          "final_state": {
+            "relative_l2": 0.001595263951458037,
+            "max_absolute": 0.006489276885986328
+          }
+        }
+      }
+    },
+    "short/b4": {
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ],
+      "lengths": [
+        290,
+        288,
+        298,
+        308
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "routes": {
+        "serial": {
+          "graph_ms": 0.09570559859275818,
+          "output": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          },
+          "final_state": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "parallel": {
+          "graph_ms": 0.23665599822998046,
+          "output": {
+            "relative_l2": 0.0014596349792554975,
+            "max_absolute": 0.001953125
+          },
+          "final_state": {
+            "relative_l2": 0.0017948850290849805,
+            "max_absolute": 0.013287544250488281
+          }
+        }
+      }
+    },
+    "long/b1": {
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ],
+      "lengths": [
+        1024
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "routes": {
+        "serial": {
+          "graph_ms": 0.13320319652557372,
+          "output": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          },
+          "final_state": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "parallel": {
+          "graph_ms": 0.17940160036087036,
+          "output": {
+            "relative_l2": 0.0014929960016161203,
+            "max_absolute": 0.001953125
+          },
+          "final_state": {
+            "relative_l2": 0.0024392239283770323,
+            "max_absolute": 0.01004868745803833
+          }
+        }
+      }
+    },
+    "long/b4": {
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "lengths": [
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "routes": {
+        "serial": {
+          "graph_ms": 0.4,
+          "output": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          },
+          "final_state": {
+            "relative_l2": 0.0,
+            "max_absolute": 0.0
+          }
+        },
+        "parallel": {
+          "graph_ms": 0.7241759777069092,
+          "output": {
+            "relative_l2": 0.0016858507879078388,
+            "max_absolute": 0.001953125
+          },
+          "final_state": {
+            "relative_l2": 0.002495132153853774,
+            "max_absolute": 0.01460111141204834
+          }
+        }
+      }
+    }
+  }
+}

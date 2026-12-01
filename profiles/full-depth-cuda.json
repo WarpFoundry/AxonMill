@@ -599,6 +599,11 @@
         1024
       ],
       "fuse_prefix_norm": true
+    },
+    "normalized-gdn-layout": {
+      "plugin": "gdn_conv_layout",
+      "share_encoding": true,
+      "normalize_qk": true
     }
   },
   "requirements": {
@@ -854,6 +859,12 @@
     },
     "warm-exact-long": {
       "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "normalized-gdn-layout": {
+      "compute_major": [
+        12
+      ],
       "gate_dtype": "BF16"
     }
   },
@@ -1629,6 +1640,22 @@
       "small-w4a8",
       "rms",
       "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "direct-native-medium",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "fused-prefix-norm",
+      "tiled-long-mlp"
+    ],
+    "normalized-gdn-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "normalized-gdn-layout",
       "decoder-direct-states",
       "fi-prefill",
       "direct-native-medium",
