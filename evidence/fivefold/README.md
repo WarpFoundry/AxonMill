@@ -28,6 +28,24 @@ Three independent experiments tested alternative ways to reduce the cost of pref
 | Batch-four graphs with fixed capacities of 304, 320 or 1,024 | Each graph had to preserve all four request caches across an intervening replay and eight decode steps. At capacity 1,024 the eager path took approximately 52 ms and the graph approximately 54 ms. An exact-width mixed batch reached per-lane, per-step KL of 7.74 against the eager path. | Keep the production route off for these mixed batches. [All twelve cases](results/batched-bucket-fused-gates.json) |
 | Fuse FP8 QKV multiplication, four-tap convolution, Q/K normalization and convolution-cache export | The fastest Triton tile took 0.111 vs. 0.043 ms on short/b1 and 1.358 vs. 0.583 ms on long/b4. The relative output L2 error of the fastest tiles was below 0.00001. | Keep the separate native GEMM and convolution. [Actual weights and four shape comparisons](results/qkv-conv-product.json) |
 
+## Restoring fidelity after widening four-bit coverage
+
+The eight-MLP, nine-DeltaNet recipe previously exceeded the agent-bank KL limit. A rank-128 correction at the vocabulary head reduced exact agent KL from **0.51441 to 0.40637** on the same 192 held-out trajectories. Flat KL increased from **0.07012 to 0.08121** on 320 records. The corrected model exceeded 0.5 on 45 individual trajectories and nine flat records. Both figures are sample means within each bank; exact scoring covered 498,433 positions in 110.4 seconds. [Uncorrected scores](results/feedback-98-exact.json) · [Corrected scores](results/head-aligned-exact.json)
+
+The calibration pairs pretrained and quantized final hidden states for the same real tokens on twelve distinct search episodes per bank. Ridge regression with a low-rank residual fits the map back toward the BF16 states. Each bank and episode carry equal calibration weight. The separate search validation split selected rank 128 and ridge 0.1. The correction uses the same head for uncached scoring, prefill and cached decode, including the small-row INT4 vocabulary projection. It preserves tied input embeddings. [Search controls](results/feedback-98-head-alignment.json)
+
+The standard run reached **3.283× prefill and 5.772× decode**. The independent warm run reached **3.411× and 5.909×**. Against the uncorrected quantized parent in nine alternating trials, the short/b4 prefill rate fell 2.6%; the other three prefill rates changed by less than 0.1%. Cached decode throughput fell 0.6–1.3%. The mixed-batch eight-step mean KL was 0.18749 flat and 0.14040 agent. The 50-file package reproduced its nine recorded token IDs from an empty MuxRT cache. Artifact fingerprint `5cfde9dff9fd650bb85cfe67fb9bce5eef19145e37bc533ddff42f69e004ea20`. [Standard timing](results/head-aligned-official.json) · [Independent timing](results/head-aligned-sealed.json) · [Direct comparison](results/head-aligned-direct.json) · [Cached trajectories](results/head-aligned-b4.json) · [Installation](results/head-aligned-portable.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.head_alignment "$PARENT_RUN" "$RECIPE_ID" \
+  search-alignment.json --export "$FACTORS"
+export AXONMILL_HEAD_ALIGNMENT="$FACTORS/ridge0.1-rank128.safetensors"
+python -Bm evidence.fivefold.alignment_catalog "$PARENT_CATALOG" "$AXONMILL_HEAD_ALIGNMENT" \
+  aligned.json --parent "$PARENT_STRATEGY"
+```
+
+Load the generated `-aligned` strategy through the normal package builder. The fitted tensors carry the parent package fingerprints. Compilation verifies the source and weight files, and admission checks the preceding recipe and binding order. Refit and remeasure on a new model.
+
 ## Retained candidate with fused BF16 gates and calibrated FP8 outputs and inputs
 
 On Qwen3.5-0.8B and SM120, the full-depth package achieved **3.424× prefill and 5.909× decode** in the standard MuxRT run. Independent warm replay reached **3.311× and 5.828×**. All four decode shapes exceed 5×. Prefill still needs a 31.5% aggregate time reduction at the measured BF16 rate. The release selector kept BF16. [Standard timing](results/fused-gates-official.json) · [Sealed warm replay](results/fused-gates-sealed.json)
