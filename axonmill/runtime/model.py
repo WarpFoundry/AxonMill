@@ -42,13 +42,17 @@ class Worker:
         source = json.loads((root / "source.json").read_text())
         cls = load_class(root, source)
         self.remote = bool(source.get("custom_loader"))
+        config_path = root / "runtime.json"
+        runtime = json.loads(config_path.read_text()) if config_path.exists() else {}
+        attention = runtime.get("attention", "eager")
+        attention_args = {} if attention == "auto" else {"attn_implementation": attention}
         self.model = (
             cls.from_pretrained(
                 root / "checkpoint",
                 local_files_only=True,
                 trust_remote_code=self.remote,
                 dtype="auto",
-                attn_implementation="eager",
+                **attention_args,
             )
             .eval()
             .to("cuda")
@@ -67,13 +71,9 @@ class Worker:
             raise ValueError("runtime tokenizer changed a published token ID")
         self.vocab = fingerprint(tokens, sort=True)
         self.context = context["plan"]["context"]
-        self.batch_limit = (
-            json.loads((root / "runtime.json").read_text())["max_batch"]
-            if (root / "runtime.json").exists()
-            else 1
-        )
+        self.batch_limit = runtime.get("max_batch", 1)
         self.recipe = json.loads((root / "recipe.json").read_text())
-        self.load_report = {"source_sha256": source["source_sha256"], "transforms": []}
+        self.load_report = {"source_sha256": source["source_sha256"], "initial_attention": self.model.config.get_text_config()._attn_implementation, "transforms": []}
         for step in self.recipe.get("bindings", []):
             plugin = importlib.import_module("." + step["module"], __package__)
             self.load_report["transforms"].append(plugin.bind(self.model, root, step))

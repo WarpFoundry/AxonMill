@@ -140,6 +140,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
                 context=settings.get("context", 4096),
                 max_batch=settings.get("max_batch", 1),
                 budgets=settings.get("budgets"),
+                attention=settings.get("reference_attention", "eager"),
             )
         return dest
 

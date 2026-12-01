@@ -9,7 +9,7 @@ from .source import link
 HERE = Path(__file__).parent
 
 
-def emit(source, output, name, recipe, context=4096, max_batch=1, budgets=None):
+def emit(source, output, name, recipe, context=4096, max_batch=1, budgets=None, attention="eager"):
     source, output = Path(source), Path(output)
     if output.exists():
         raise FileExistsError(output)
@@ -18,7 +18,7 @@ def emit(source, output, name, recipe, context=4096, max_batch=1, budgets=None):
         root = Path(temp) / "package"
         shutil.copytree(source, root, copy_function=link)
         shutil.copyfile(HERE / "runtime/model.py", root / "model.py")
-        (root / "runtime.json").write_text(json.dumps({"max_batch": max_batch}))
+        (root / "runtime.json").write_text(json.dumps({"max_batch": max_batch, "attention": attention}))
         bindings = []
         for stage in recipe:
             from .plugins import resolve
