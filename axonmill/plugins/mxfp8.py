@@ -18,4 +18,9 @@ def apply(root, stage):
     binding = dict(module="mxfp8", maximum_rows=stage["maximum_rows"])
     if "minimum_rows" in stage:
         binding["minimum_rows"] = stage["minimum_rows"]
+    if "direct_minimum_rows" in stage:
+        lower = stage["direct_minimum_rows"]
+        if not 17 <= lower <= stage.get("minimum_rows", 17):
+            raise ValueError("direct-output threshold must fit the native prefill range")
+        binding["direct_minimum_rows"] = lower
     return [binding]
