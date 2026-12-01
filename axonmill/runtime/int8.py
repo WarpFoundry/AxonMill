@@ -16,8 +16,9 @@ class Int8Linear(nn.Module):
         scale=flat.abs().amax(-1,keepdim=True).clamp_min(1e-12)/127
         codes=(flat/scale).round().clamp(-127,127).to(torch.int8)
         rows=len(codes)
-        if rows%16:
-            codes=F.pad(codes,(0,0,0,16-rows%16))
+        padded=max(32,((rows+15)//16)*16)
+        if padded!=rows:
+            codes=F.pad(codes,(0,0,0,padded-rows))
         y=torch._int_mm(codes,self.codes.T)[:rows].float()*scale*self.scale
         return y.to(x.dtype).view(*x.shape[:-1],-1)
 

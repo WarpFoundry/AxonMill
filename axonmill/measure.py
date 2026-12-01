@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import time
 import uuid
+from .telemetry import monitor
 
 
 def exchange(path, request):
@@ -41,7 +42,14 @@ def endpoints(binary, packages, worker_python, cache, directory):
                     name=names[["base","candidate"].index(role)]
                     task={"score":"rsi-score","generate":"rsi-generate"}[task]
                     payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                    started=time.time_ns()
                     reply=exchange(path,dict(id=uuid.uuid4().hex,model=name,task=task,input=payload))
+                    if task=="rsi-generate":
+                        with (directory/"speed-windows.jsonl").open("a") as events:
+                            events.write(json.dumps(dict(role=role,start_ns=started,end_ns=time.time_ns(),
+                                input_tokens=reply["ok"]["input_tokens"],output_tokens=reply["ok"]["output_tokens"],
+                                prefill_s=reply["ok"]["prefill_s"],decode_s=reply["ok"]["decode_s"],
+                                token_ids=reply["ok"]["token_ids"]))+"\n")
                     data=json.dumps(reply["ok"],separators=(",",":"),allow_nan=False).encode()
                     self.send_response(200)
                 except Exception as exc:
@@ -95,7 +103,7 @@ def evaluate(settings, base, candidate, data, directory):
                                 batches=[1],repeats=data["repeats"],output_tokens=data["output_tokens"]))
         config=directory/"rsi.json"
         config.write_text(json.dumps(profile,indent=2))
-        with (directory/"rsi.log").open("w") as log:
+        with (directory/"rsi.log").open("w") as log, monitor(directory):
             subprocess.run([sys.executable,root/"evaluate.py","--config",config,"--output",directory/"evaluation"],
                            stdout=log,stderr=log,check=True)
     return json.loads((directory/"evaluation/report.json").read_text())
