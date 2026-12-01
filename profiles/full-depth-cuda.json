@@ -509,6 +509,9 @@
         384
       ],
       "padded_gates": true
+    },
+    "prefill-residual": {
+      "plugin": "prefill_residual"
     }
   },
   "requirements": {
@@ -1400,6 +1403,23 @@
       "decoder-direct-states",
       "fi-prefill",
       "single-launch-short-prefill",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "text-step"
+    ],
+    "residual-text-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "encoded-gdn-layout",
+      "prefill-residual",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
       "wide-native-mxfp8",
       "packed-prefill-split-attention",
       "grouped-w4a8-decode",

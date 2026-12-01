@@ -120,9 +120,8 @@ def bind(model, root, stage):
     if stage.get("fuse_gate_up"):
         from .mlp_contract import plain_call, standard_mlp
 
-        def forward(layer, hidden):
-            pair = layer.gate_up(hidden)
-            rows = hidden.numel() // hidden.shape[-1]
+        def from_pair(layer, pair):
+            rows = pair.numel() // pair.shape[-1]
             if stage.get("fuse_swiglu_encode") and rows > 16:
                 if hasattr(layer, "nvfp4_down") and rows >= layer.nvfp4_down.minimum_rows:
                     return layer.nvfp4_down(pair)
@@ -136,9 +135,12 @@ def bind(model, root, stage):
                 _swiglu_encode[(padded, triton.cdiv(width, tile))](
                     pair, encoded.view(torch.uint8), rows, width, tile, num_warps=warps
                 )
-                return down.project_encoded(encoded, rows, hidden.shape[:-1], hidden.dtype)
+                return down.project_encoded(encoded, rows, pair.shape[:-1], pair.dtype)
             gate, up = pair.chunk(2, dim=-1)
             return layer.down_proj(layer.act_fn(gate) * up)
+
+        def forward(layer, hidden):
+            return from_pair(layer, layer.gate_up(hidden))
 
         for gate in stage["names"]:
             if not gate.endswith(".mlp.gate_proj.weight"):
@@ -167,6 +169,8 @@ def bind(model, root, stage):
             layer.gate_up = FP8Linear(codes, weights[gate + ".scale"], stage["decode"])
             del layer.gate_proj, layer.up_proj
             layer.forward = MethodType(forward, layer)
+            if stage.get("fuse_swiglu_encode"):
+                layer.finish_pair = MethodType(from_pair, layer)
             fused.update((gate, up))
 
     for key in stage["names"]:
