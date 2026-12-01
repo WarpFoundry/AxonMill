@@ -15,7 +15,7 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n")
 
 
-def export(run, strategy, destination):
+def export(run, strategy, destination, quality_dir=None):
     report = read(run / "strategy-results.json")
     experiment = read(run / "experiment.json")
     record = report["strategies"][strategy]
@@ -28,7 +28,7 @@ def export(run, strategy, destination):
         quality=read(measurement / "fidelity/summary.json"), panels=experiment["panels"]["search"],
         speed=read(measurement / "evaluation/report.json")["tasks"]["speed"],
     ))
-    confirmation = run / "independent-quality"
+    confirmation = quality_dir or run / "independent-quality"
     if not (confirmation / "summary.json").exists():
         return
     # Verify all-position coverage against the actual inputs, independent of
@@ -66,7 +66,9 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--measure-independent", action="store_true",
                         help="score the original package pair on both complete frozen confirmation banks")
+    parser.add_argument("--quality-dir", type=Path, help="separate confirmation checkpoint for this candidate")
     args = parser.parse_args()
+    quality_dir = args.quality_dir or args.run / "independent-quality"
     if args.measure_independent:
         from axonmill.fidelity import evaluate_panel
 
@@ -74,5 +76,5 @@ if __name__ == "__main__":
         recipe = read(run / "strategy-results.json")["strategies"][args.strategy]
         files = {bank: run / "fidelity-panels" / f"confirm-{bank}.jsonl" for bank in ("flat", "agent")}
         evaluate_panel(read(run / "experiment.json"), run / "packages/base",
-                       run / "packages" / recipe["recipe_id"], files, run / "independent-quality")
-    export(args.run, args.strategy, args.destination)
+                       run / "packages" / recipe["recipe_id"], files, quality_dir)
+    export(args.run, args.strategy, args.destination, quality_dir)

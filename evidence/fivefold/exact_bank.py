@@ -63,9 +63,9 @@ def score_tile(teacher, candidate):
 
 
 @torch.inference_mode()
-def measure(run, candidate_id):
+def measure(run, candidate_id, quality_dir=None):
     start = time.monotonic()
-    prior = run / "independent-quality"
+    prior = quality_dir or run / "independent-quality"
     stamp = json.loads((prior / "identity.json").read_text())
     if stamp["worker"] != digest(inspect.getfile(BankWorker)):
         raise ValueError("reference campaign used a different bank worker")
@@ -114,8 +114,9 @@ if __name__ == "__main__":
     parser.add_argument("run", type=Path)
     parser.add_argument("candidate")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--quality-dir", type=Path, help="paired confirmation checkpoint for this candidate")
     args = parser.parse_args()
     sys.dont_write_bytecode = True
-    report = measure(args.run, args.candidate)
+    report = measure(args.run, args.candidate, args.quality_dir)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(json.dumps(report["banks"], indent=2))
