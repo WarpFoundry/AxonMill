@@ -28,7 +28,16 @@ def exchange(path, request):
 
 
 @contextmanager
-def endpoints(binary, packages, worker_python, cache, directory, outside):
+def endpoints(
+    binary,
+    packages,
+    worker_python,
+    cache,
+    directory,
+    outside,
+    native=False,
+    worker_env=None,
+):
     deployment = directory / "deployment.json"
     deployment.write_text(
         json.dumps(
@@ -52,6 +61,7 @@ def endpoints(binary, packages, worker_python, cache, directory, outside):
             os.environ,
             MUXRT_MODEL_PYTHON=str(worker_python),
             MUXRT_CACHE=str(cache.resolve()),
+            **(worker_env or {}),
         )
         proc = subprocess.Popen(
             [str(binary), "serve", str(deployment), str(path)],
@@ -132,7 +142,7 @@ def endpoints(binary, packages, worker_python, cache, directory, outside):
                 thread = Thread(target=http.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    yield f"http://127.0.0.1:{http.server_port}"
+                    yield path if native else f"http://127.0.0.1:{http.server_port}"
                     (directory / "instances.json").write_text(
                         json.dumps(exchange(path, {"instances": True}), indent=2)
                     )
