@@ -37,6 +37,11 @@ def export(package, output, result):
         shutil.copytree(package, stage)
         manifest = json.loads((stage / "muxrt_model.json").read_text())
         manifest["model"] = result["model"]
+        recipe = json.loads((stage / "recipe.json").read_text())
+        requirements = manifest["targets"]["cuda"]["requires"]
+        for binding in recipe["bindings"]:
+            if (target := binding.get("sm")) and target not in requirements:
+                requirements.append(target)
         save(stage / "muxrt_model.json", manifest)
         result["package_sha256"] = {
             name: digest(stage / name)
@@ -62,7 +67,26 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     info = json.loads((source / "source.json").read_text())
     if info["hub"] != hub:
         raise ValueError("workspace has a different source repository")
+    if revision not in ("main", info["hub_revision"], info.get("requested_revision")):
+        raise ValueError("workspace has a different source revision")
+    entry = info.get("architecture_path", "architecture.py")
+    if digest(source / entry) != info["source_sha256"]:
+        raise ValueError("architecture source digest changed")
+    folder = weights if weights.is_dir() else weights.parent
+    index = folder / "model.safetensors.index.json"
+    if index.exists():
+        requested = set(json.loads(index.read_text())["weight_map"].values())
+        if (weights.is_file() and weights.name not in requested) or requested != set(info["weights_sha256"]):
+            raise ValueError("checkpoint index differs from the prepared source")
+        shards = {name: folder / name for name in requested}
+    else:
+        paths = [weights] if weights.is_file() else list(folder.glob("*.safetensors"))
+        if len(paths) != 1 or set(info["weights_sha256"]) != {"model.safetensors"}:
+            raise ValueError("checkpoint does not match the prepared source")
+        shards = {"model.safetensors": paths[0]}
     for name, sha in info["weights_sha256"].items():
+        if not shards[name].samefile(source / "checkpoint" / name) and digest(shards[name]) != sha:
+            raise ValueError(f"requested weight digest differs: {name}")
         if digest(source / "checkpoint" / name) != sha:
             raise ValueError(f"source weight digest changed: {name}")
     panels = (

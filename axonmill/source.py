@@ -1,5 +1,6 @@
 """Acquire a versioned model implementation and pair it with local safetensors."""
 
+import errno
 import hashlib
 import importlib.metadata
 import json
@@ -40,8 +41,11 @@ def link(source, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.link(source, dest)
-    except OSError:
-        shutil.copyfile(source, dest)
+    except OSError as error:
+        if error.errno not in (errno.EXDEV, errno.EPERM, errno.EOPNOTSUPP):
+            raise
+        with Path(source).open("rb") as src, dest.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
 
 
 def acquire(weights, hub, revision, dest):
@@ -158,6 +162,8 @@ def acquire(weights, hub, revision, dest):
     receipt = dict(
         hub=hub,
         hub_revision=pinned,
+        requested_revision=revision,
+        architecture_path=str(path.relative_to(dest)),
         weights_sha256=hashes,
         architecture=architecture,
         module=f"transformers.models.{module}.modeling_{module}",
