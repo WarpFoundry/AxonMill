@@ -16,25 +16,38 @@ from axonmill.source import digest, link
 def summarize(path):
     times = Counter()
     rows = []
+    fp8_intervals = []
+    other_intervals = []
     for line in path.read_text().splitlines():
         start, end, name = line.split("\t")
         start, end = int(start), int(end)
         if end < start:
             raise ValueError("negative CUPTI interval")
         times[name] += end - start
-        rows.append((start, end))
-    rows.sort()
-    end = rows[0][0]
-    active = 0
-    for begin, stop in rows:
-        active += max(0, stop - max(end, begin))
-        end = max(end, stop)
-    span = end - rows[0][0]
+        interval = start, end
+        rows.append(interval)
+        fp8_gemm = (name.startswith("sm89_xmma_gemm_e4m3") or
+                    (name.startswith("cutlass3x_sm120_bstensorop_") and "ue8m0xe4m3" in name))
+        (fp8_intervals if fp8_gemm else other_intervals).append(interval)
+
+    def union_duration(intervals):
+        active = end = 0
+        for begin, stop in sorted(intervals):
+            active += max(0, stop - max(end, begin))
+            end = max(end, stop)
+        return active
+
+    active = union_duration(rows)
+    fp8_only = active - union_duration(other_intervals)
+    span = max(e for _, e in rows) - min(b for b, _ in rows)
     return dict(
         events=len(rows),
         span_ms=span / 1e6,
         active_ms=active / 1e6,
         gap_ms=(span - active) / 1e6,
+        fp8_gemm_events=len(fp8_intervals),
+        fp8_gemm_exclusive_ms=fp8_only / 1e6,
+        span_if_fp8_halved_ms=(span - fp8_only / 2) / 1e6,
         top_kernel_ms={k: v / 1e6 for k, v in times.most_common(8)},
     )
 

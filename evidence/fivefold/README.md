@@ -2,6 +2,25 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Shared prefill encoding with cached text decode
+
+The retained `encoded-text-stack` package (`dcbf6eff6318aeb2`) encodes the DeltaNet QKV/Z input once and writes gated RMS output directly in the FP8 input format for the output projection. All 24 layers, heads and channels are present. The standard screen reached **2.837× prefill and 5.823× decode**. Independent alternating replay on the sealed package reached **2.955× and 5.899×**. The release gate kept BF16 because prefill missed 5× in all four cases. [Standard run](results/encoded-text-official.json) · [Independent timing, discarded first wave and package hashes](results/encoded-text-sealed.json)
+
+| Confirmation prompt | Batch | Prefill | Decode |
+| --- | ---: | ---: | ---: |
+| Short | 1 | 2.498× | 6.362× |
+| Short | 4 | 3.174× | 5.706× |
+| Long | 1 | 2.816× | 6.239× |
+| Long | 4 | 3.414× | 5.347× |
+
+Over 320 flat and 192 agent records, mean all-position KL was 0.04686 and 0.39465 respectively. Fifty-six individual records exceeded 0.5. Cached full-vocabulary KL at batch one was 0.17052 and 0.12642. Batch four gave 0.19017 and 0.11658. [All-position receipt](results/encoded-text-independent.json) · [Cached batch-four receipt](results/encoded-text-b4.json)
+
+The sealed candidate's first short singleton took 10.536 s for prefill versus 0.051 s for BF16. The table measures subsequent requests. Disabling short prefill capture and enabling native block-scaled FP8 from 17 rows reduced the first prefill to 5.021 s in a separate rebuilt screen, but warm short singleton speed fell to 1.396×. [Uncaptured experiment](results/uncaptured-encoded-confirm.json)
+
+The CUPTI trace of the sealed long/b4 prefill contained 126 FP8 GEMMs. They occupied 25.53 ms exclusively out of a 58.40 ms kernel span. Halving those exclusive intervals with all other work fixed would leave 45.64 ms. This is a projection from one instrumented request. The short/b1 trace had 8.47 ms of gaps between kernels in a 15.97 ms span. [Per-shape trace and interval accounting](results/encoded-text-activity.json)
+
+To repeat the sealed-package and independent-bank checks below, select `encoded-text-stack` in both the build and replay commands. Retargeting the fusion requires checking the supplied architecture's gate rounding, normalization and FP8 activation scale against its original operators.
+
 ## Cached text decode and prefill controls
 
 All measurements in this section keep the original layer count and channel dimensions. The reference remains the unmodified BF16 checkpoint. Changes to a decode-only operator require a cached-logits check because the independent all-position pass scores a full forward with no KV cache.
