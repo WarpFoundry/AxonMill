@@ -103,7 +103,7 @@ class PrefixGraph:
                 rows, mid = batch * x.size(1), mlp.down_proj.in_features
                 down = getattr(mlp, "wide_residual_down", None)
                 if down is not None and rows >= down.minimum_rows:
-                    x.add_(down(pair))
+                    x.add_(down(pair, self.buffer))
                 else:
                     mid_codes = self.buffer("mid_codes", (rows, mid), torch.float8_e4m3fn)
                     _swiglu_encode[(rows, triton.cdiv(mid, 256))](pair, mid_codes.view(torch.uint8), rows, mid, 256)

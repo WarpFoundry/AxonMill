@@ -69,7 +69,7 @@ def _pack_pair(
     tl.store(Scales + address, tl.where(row[:, None] < Rows, scale.to(tl.uint8, bitcast=True), 0))
 
 
-def encode(pair, groups, tile=128):
+def encode(pair, groups, tile=128, buffer=None):
     m = pair.numel() // pair.size(-1)
     k = pair.size(-1) // 2
     extra = groups.numel() * 16
@@ -78,8 +78,12 @@ def encode(pair, groups, tile=128):
     width = k + 2 * extra
     n = triton.cdiv(m, 16) * 16
     h = triton.cdiv(m, 128) * 128
-    codes = pair.new_empty((n, width // 2), dtype=torch.uint8)
-    scales = codes.new_empty(h * (width // 16))
+    if buffer is None:
+        codes = pair.new_empty((n, width // 2), dtype=torch.uint8)
+        scales = codes.new_empty(h * (width // 16))
+    else:
+        codes = buffer("residual_fp4_codes", (n, width // 2), torch.uint8)
+        scales = buffer("residual_fp4_scales", (h * (width // 16),), torch.uint8)
     _pack_pair[(h // 8, width // tile)](
         pair, groups, codes, scales, m, n, k, extra, 8, tile, enable_fp_fusion=False
     )
@@ -87,9 +91,10 @@ def encode(pair, groups, tile=128):
 
 
 def projection(matmul, weight, scales, alpha, groups):
-    def call(pair):
-        a, s = encode(pair, groups)
-        y = pair.new_empty(a.size(0), weight.size(0))
+    def call(pair, buffer=None):
+        a, s = encode(pair, groups, buffer=buffer)
+        shape = (a.size(0), weight.size(0))
+        y = pair.new_empty(shape) if buffer is None else buffer("residual_fp4_output", shape, pair.dtype)
         matmul.project(a, weight, s, scales, alpha / 16.0, 2 * a.size(1), y)
         return y[: pair.numel() // pair.size(-1)].view(*pair.shape[:-1], weight.size(0))
 
