@@ -215,10 +215,12 @@ def bind(model, root, stage):
         weight = getattr(projection, "decode_weight", None)
         if weight is None:
             weight = getattr(projection, "weight", None)
+        supported_projection = weight is not None and weight.dtype == torch.bfloat16
+        if getattr(projection, "decode", None) == "fp8-graph-mm":
+            supported_projection = projection.w.dtype == torch.float8_e4m3fn
         if (
             layer.num_k_heads != layer.num_v_heads
-            or weight is None
-            or weight.dtype != torch.bfloat16
+            or not supported_projection
             or layer.conv1d.bias is not None
             or type(layer.norm).__name__ != "FusedRMSNormGated"
             or layer.norm.activation not in ("silu", "swish")

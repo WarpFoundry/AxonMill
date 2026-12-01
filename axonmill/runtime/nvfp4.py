@@ -28,15 +28,25 @@ def pack(weight):
 
 
 class NVFP4Linear(nn.Module):
-    def __init__(self, codes, blocks, scale, bias=None):
+    def __init__(self, codes, blocks, scale, bias=None, cache_decode=False):
         super().__init__()
         self.register_buffer("codes", codes)
         self.register_buffer("blocks", blocks)
         self.register_buffer("scale", scale)
         self.register_buffer("bias", bias)
+        self.register_buffer("decode_weight", None)
+        if cache_decode:
+            from torchao.prototype.mx_formats.nvfp4_tensor import NVFP4Tensor
+
+            logical = NVFP4Tensor(
+                codes, blocks, 16, torch.bfloat16, scale, None, is_swizzled_scales=True
+            )
+            self.decode_weight = logical.to_dtype(torch.bfloat16).contiguous()
 
     def forward(self, hidden):
         rows = hidden.reshape(-1, hidden.shape[-1]).contiguous()
+        if self.decode_weight is not None and len(rows) <= 16:
+            return nn.functional.linear(hidden, self.decode_weight, self.bias)
         # Both operands use matching nibble order and swizzled E4M3 block scales.
         blocks, codes = triton_quantize_nvfp4(rows)
         fp4 = torch.float4_e2m1fn_x2
@@ -73,7 +83,11 @@ def bind(model, root, stage):
         model.set_submodule(
             path,
             NVFP4Linear(
-                codes, packed[name + ".blocks"], packed[name + ".scale"], layer.bias
+                codes,
+                packed[name + ".blocks"],
+                packed[name + ".scale"],
+                layer.bias,
+                cache_decode=stage.get("decode") == "bf16-cache",
             ),
         )
     return {

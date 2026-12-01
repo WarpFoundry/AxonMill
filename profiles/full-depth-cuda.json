@@ -90,6 +90,72 @@
       ],
       "whole_block": true,
       "decoder_layer": true
+    },
+    "fp4-gate-cache": {
+      "plugin": "weights",
+      "mode": "nvfp4",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight"
+      ],
+      "decode": "bf16-cache"
+    },
+    "fp8-other": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache"
+    },
+    "fp8-wide-paired": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache",
+      "fuse_gate_up": true
+    },
+    "conv-layout": {
+      "plugin": "gdn_conv_layout"
+    },
+    "fp8-native-decode": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "fp8-graph-mm"
     }
   },
   "requirements": {
@@ -150,6 +216,32 @@
     "decoder-graph": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
+    },
+    "fp8-other": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
+    },
+    "fp4-gate-cache": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "fp8-wide-paired": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
+    },
+    "conv-layout": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "fp8-native-decode": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89
     }
   },
   "strategies": {
@@ -210,6 +302,37 @@
       "rms",
       "fi-prefill",
       "decoder-graph"
+    ],
+    "mixed-fp4-fp8-graph": [
+      "fp4-gate-cache",
+      "fp8-other",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "paired-fp8-graph": [
+      "fp8-wide-paired",
+      "rms",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "wide-fp8-layout-graph": [
+      "fp8-wide",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "native-fp8-layout-graph": [
+      "fp8-native-decode",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
     ]
   }
 }

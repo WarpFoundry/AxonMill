@@ -26,7 +26,9 @@ class NVFP4Test(unittest.TestCase):
             return x.to("cuda", torch.bfloat16)
 
         w = matrix(192) * 0.0625
-        linear = NVFP4Linear(**{k: v.cuda() for k, v in pack(w).items()})
-        for rows in (1, 4, 129):
-            x = matrix(rows)
-            torch.testing.assert_close(linear(x), x @ w.T, rtol=0.009, atol=0.125)
+        packed = {k: v.cuda() for k, v in pack(w).items()}
+        for cache_decode in (False, True):
+            linear = NVFP4Linear(**packed, cache_decode=cache_decode)
+            for rows in (1, 4, 129):
+                x = matrix(rows)
+                torch.testing.assert_close(linear(x), x @ w.T, rtol=0.009, atol=0.125)

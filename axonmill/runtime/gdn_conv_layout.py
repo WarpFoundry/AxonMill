@@ -1,0 +1,94 @@
+"""Tile depthwise convolution across time and write separate contiguous Q/K/V planes."""
+
+from types import MethodType
+
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _prefill(
+    X,
+    W,
+    Y,
+    T,
+    B,
+    C: tl.constexpr,
+    SXB,
+    SXC: tl.constexpr,
+    SXT: tl.constexpr,
+    K: tl.constexpr,
+    BT: tl.constexpr,
+    BC: tl.constexpr,
+):
+    tile = tl.program_id(0)
+    seq = tl.program_id(2) % B
+    part = tl.program_id(2) // B
+    t = tile * BT + tl.arange(0, BT)
+    c = tl.program_id(1) * BC + tl.arange(0, BC)
+    channel = part * C + c
+    acc = tl.full((BT, BC), 0, tl.float32)
+    for tap in tl.static_range(K):
+        pos = t - K + 1 + tap
+        x = tl.load(
+            X + seq * SXB + pos[:, None] * SXT + channel[None, :] * SXC,
+            (pos[:, None] >= 0) & (pos[:, None] < T) & (c[None, :] < C),
+            0,
+        )
+        w = tl.load(W + channel * K + tap, c < C, 0)
+        acc = tl.fma(x.to(tl.float32), w[None, :].to(tl.float32), acc)
+    z = acc.to(tl.bfloat16).to(tl.float32)
+    tl.store(
+        Y + ((part * B + seq) * T + t[:, None]) * C + c[None, :],
+        z * tl.sigmoid(z),
+        (t[:, None] < T) & (c[None, :] < C),
+    )
+
+
+def convolve(x, weights):
+    batch, channels, length = x.shape
+    width = channels // 3
+    out = x.new_empty(3, batch, length, width)
+    _prefill[(triton.cdiv(length, 16), triton.cdiv(width, 64), batch * 3)](
+        x,
+        weights,
+        out,
+        length,
+        batch,
+        width,
+        *x.stride(),
+        weights.size(-1),
+        16,
+        64,
+    )
+    return out.unbind(0)
+
+
+def bind(model, root, stage):
+    count = 0
+    for layer in model.modules():
+        cls = type(layer)
+        if cls.__name__ not in stage["classes"]:
+            continue
+        conv = layer.conv1d
+        if (
+            conv.bias is not None
+            or not conv.weight.is_contiguous()
+            or conv.weight.dtype != torch.bfloat16
+            or conv.groups != conv.out_channels
+            or conv.in_channels != conv.out_channels
+            or conv.weight.size(1) != 1
+            or layer.key_dim != layer.value_dim
+            or layer.activation not in ("silu", "swish")
+        ):
+            raise ValueError("unsupported prefill convolution geometry")
+        path = root / f"layout_{cls.__name__}.py"
+        scope = dict(cls.forward.__globals__)
+        exec(compile(path.read_text(), str(path), "exec"), scope)
+        layer.qkv_prefill = convolve
+        layer.forward = MethodType(scope["forward"], layer)
+        count += 1
+    if not count:
+        raise ValueError("no matching convolution blocks")
+    return dict(operator="gdn-prefill-conv-layout", bound_layers=count)

@@ -1,5 +1,7 @@
 """FP8 tensor-core prefill and a BF16-activation, FP8-weight GEMV decode path."""
 
+from types import MethodType
+
 import torch
 from torch import nn
 import triton
@@ -47,6 +49,9 @@ class FP8Linear(nn.Module):
             # Small GEMMs run directly on the values represented by the FP8 package.
             # The expanded matrix is resident on the device for the life of this worker.
             self.decode_weight = (w.float() * s).to(torch.bfloat16)
+        self.register_buffer("decode_input", None)
+        if decode == "fp8-graph-mm":
+            self.decode_input = torch.zeros((16, w.shape[1]), dtype=w.dtype, device=w.device)
         self.in_features = w.shape[1]
         self.out_features = w.shape[0]
 
@@ -70,11 +75,17 @@ class FP8Linear(nn.Module):
                 triton.next_power_of_2(k),
             )
             return out
-        padded = triton.cdiv(rows, 16) * 16
-        a = torch.empty((padded, k), dtype=self.w.dtype, device=x.device)
-        _encode[(triton.cdiv(a.numel(), 512),)](
-            x.contiguous(), a.view(torch.uint8), rows * k, a.numel(), 512
-        )
+        if self.decode_input is not None and rows <= 16:
+            # Each row is independent. The single-session worker reuses this
+            # fixed address inside captured GEMMs for all short-row shapes.
+            a = self.decode_input
+            a[:rows].copy_((x.reshape(rows, k) * 4).clamp(-448, 448))
+        else:
+            padded = triton.cdiv(rows, 16) * 16
+            a = torch.empty((padded, k), dtype=self.w.dtype, device=x.device)
+            _encode[(triton.cdiv(a.numel(), 512),)](
+                x.contiguous(), a.view(torch.uint8), rows * k, a.numel(), 512
+            )
         y = torch._scaled_mm(
             a,
             self.w.T,
@@ -88,20 +99,55 @@ class FP8Linear(nn.Module):
 
 def bind(model, root, stage):
     weights = load_file(str(root / "fp8.safetensors"), device="cuda")
+    fused = set()
+    if stage.get("fuse_gate_up"):
+        from .mlp_contract import plain_call, standard_mlp
+
+        def forward(layer, hidden):
+            gate, up = layer.gate_up(hidden).chunk(2, dim=-1)
+            return layer.down_proj(layer.act_fn(gate) * up)
+
+        for gate in stage["names"]:
+            if not gate.endswith(".mlp.gate_proj.weight"):
+                continue
+            parent = gate.removesuffix(".gate_proj.weight")
+            layer = model.get_submodule(parent)
+            up = parent + ".up_proj.weight"
+            pair = (layer.gate_proj, layer.up_proj)
+            if not standard_mlp(layer) or any(
+                type(p) is not nn.Linear or p.bias is not None or not plain_call(p)
+                for p in pair
+            ):
+                raise ValueError(f"unsupported packed FP8 MLP at {parent}")
+            if not torch.equal(weights[gate + ".scale"], weights[up + ".scale"]):
+                raise ValueError("FP8 gate and up must share one pack scale")
+            codes = torch.cat((weights[gate + ".codes"], weights[up + ".codes"]))
+            layer.gate_up = FP8Linear(codes, weights[gate + ".scale"], stage["decode"])
+            del layer.gate_proj, layer.up_proj
+            layer.forward = MethodType(forward, layer)
+            fused.update((gate, up))
+
     for key in stage["names"]:
+        if key in fused:
+            continue
         path = key.removesuffix(".weight")
         layer = model.get_submodule(path)
         codes = weights[key + ".codes"]
-        if type(layer) is not nn.Linear or layer.bias is not None or layer.weight.shape != codes.shape:
-            raise ValueError(f"FP8 requires an unmodified bias-free projection of the packed shape: {path}")
+        if (
+            type(layer) is not nn.Linear
+            or layer.bias is not None
+            or layer.weight.shape != codes.shape
+        ):
+            raise ValueError(
+                f"FP8 requires an unmodified bias-free projection of the packed shape: {path}"
+            )
         model.set_submodule(
             path,
-            FP8Linear(
-                codes, weights[key + ".scale"], stage["decode"]
-            ),
+            FP8Linear(codes, weights[key + ".scale"], stage["decode"]),
         )
     return {
         "operator": "fp8",
         "decode": stage["decode"],
         "packed_linears": len(stage["names"]),
+        "fused_pairs": len(fused) // 2,
     }

@@ -37,7 +37,7 @@ def apply(root, stage):
         for k in active
         if k.startswith(prefix) and k.endswith(".mlp.gate_proj.weight")
     )
-    if not projections:
+    if mode in ("prune", "int8") and not projections:
         raise ValueError("no compatible gated feed-forward projections")
     rules = {}
     if mode == "prune":
@@ -84,6 +84,18 @@ def apply(root, stage):
         rules = {k: None for k in projections}
     else:
         raise ValueError(f"unknown weight transform {mode}")
+    shared_scales = {}
+    if mode == "fp8" and stage.get("fuse_gate_up"):
+        for gate in rules:
+            if not gate.endswith(".mlp.gate_proj.weight"):
+                continue
+            up = gate.removesuffix("gate_proj.weight") + "up_proj.weight"
+            if up not in rules or read(up).shape != read(gate).shape:
+                raise ValueError("packed FP8 requires matching selected gate and up projections")
+            peak = torch.maximum(read(gate).abs().amax(), read(up).abs().amax())
+            shared_scales[gate] = shared_scales[up] = peak.float().clamp_min(1e-12) / 448
+        if not shared_scales:
+            raise ValueError("packed FP8 requires at least one gate and up projection pair")
     packed = {}
     new_index = {}
     total = 0
@@ -105,8 +117,10 @@ def apply(root, stage):
                         )
                         continue
                     if mode == "fp8":
-                        scale = value.float().abs().amax().clamp_min(1e-12) / 448
-                        packed[key + ".scale"] = scale.reshape(1)
+                        scale = shared_scales.get(key)
+                        if scale is None:
+                            scale = value.float().abs().amax().clamp_min(1e-12) / 448
+                        packed[key + ".scale"] = scale.reshape(1).clone()
                         packed[key + ".codes"] = (
                             (value.float() / scale)
                             .clamp(-448, 448)
@@ -146,8 +160,12 @@ def apply(root, stage):
         if mode == "nvfp4":
             from importlib.metadata import version
 
-            return [dict(module=mode, names=sorted(rules), torchao=version("torchao"))]
-        return [
-            dict(module=mode, names=sorted(rules), decode=stage.get("decode", "gemv"))
-        ]
+            binding = dict(module=mode, names=sorted(rules), torchao=version("torchao"))
+            if stage.get("decode") == "bf16-cache":
+                binding["decode"] = stage["decode"]
+            return [binding]
+        binding = dict(module=mode, names=sorted(rules), decode=stage.get("decode", "gemv"))
+        if shared_scales:
+            binding["fuse_gate_up"] = True
+        return [binding]
     return []
