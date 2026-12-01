@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import torch
 import transformers
 from transformers import AutoTokenizer
+from tokenizers import Tokenizer
 
 
 def fingerprint(data, sort=False):
@@ -36,7 +37,12 @@ class Worker:
         self.model = cls.from_pretrained(root / "checkpoint", local_files_only=True, dtype="auto",
                                          attn_implementation="eager").eval().to("cuda")
         self.tokenizer = AutoTokenizer.from_pretrained(root / "checkpoint", local_files_only=True)
-        self.vocab = fingerprint(self.tokenizer.get_vocab(), sort=True)
+        token_file = root / "checkpoint/tokenizer.json"
+        tokens = Tokenizer.from_file(str(token_file)).get_vocab() if token_file.exists() else self.tokenizer.get_vocab()
+        active = self.tokenizer.get_vocab()
+        if any(active.get(word) != index for word, index in tokens.items()):
+            raise ValueError("runtime tokenizer changed a published token ID")
+        self.vocab = fingerprint(tokens, sort=True)
         self.context = context["plan"]["context"]
         self.recipe = json.loads((root / "recipe.json").read_text())
         self.load_report = {"source_sha256": source["source_sha256"], "transforms": []}

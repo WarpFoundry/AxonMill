@@ -20,6 +20,7 @@ def digest(path):
 
 
 def link(source, dest):
+    dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
         os.link(source, dest)
