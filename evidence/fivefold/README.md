@@ -2,6 +2,51 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Cached text decode and prefill controls
+
+All measurements in this section keep the original layer count and channel dimensions. The reference remains the unmodified BF16 checkpoint. Changes to a decode-only operator require a cached-logits check because the independent all-position pass scores a full forward with no KV cache.
+
+| Package | Measurement | Prefill | Decode |
+| --- | --- | ---: | ---: |
+| Terminal query only | Standard 96-record screen | 2.829× | 4.532× |
+| Terminal query and compact DeltaNet gates | Standard screen | 2.783× | 5.073× |
+| Add fused Q/K normalization, partial RoPE and KV append | Standard screen | 2.794× | 5.265× |
+| Add direct cached text entry | Rebuilt package, separate confirmation prompts | 2.737× | 5.875× |
+
+The terminal layer still fills K/V for the entire prefix. Comparing selective and full queries covered equal and left-padded batches at lengths 63, 64, 297 and 1,024. All final-layer KV tensors matched. The largest first-step full-vocabulary KL was 0.00231, and all five subsequent teacher-forced steps had zero KL. [Terminal query timings](results/last-query-official.json) · [Final queries, cache and later logits](results/last-query-parity.json)
+
+The compact graph uses a fused beta and decay projection. The grouped QKV/Z matvec writes into a stable buffer that the convolution and gated RMS read using their actual row strides. Rotary fusion in the full-attention layers preserves both BF16 multiplication boundaries and writes K and V to the current request's storage. The compact package scored 0.04686 flat and 0.39472 agent over all 498,433 independent positions. At long/b4 its official decode speed was 4.521×. Adding rotary fusion raised this to 4.685× on its own official screen. [Compact screen](results/compact-terminal-official.json) · [Independent compact scores](results/compact-terminal-independent.json) · [Rotary screen](results/rotary-terminal-official.json)
+
+The direct text entry reuses the model's default positional tables and accepts single-token generation from a text cache initialized by the same model instance. On separate confirmation prompts, short/b1, short/b4, long/b1 and long/b4 decode measured 6.267×, 5.639×, 6.285× and 5.362×. A separate comparison interleaved two caches at each of 12 prefix and padding configurations, including the 2,048-token storage transition. All 96 direct decoder calls produced logits identical to the usual model entry with the same operators and weights. [Paired timing and cached KL](results/text-step-confirm.json) · [Full-logit parity](results/text-step-parity.json)
+
+The sealed `text-step-stack` package is `packages/1ebda018ee9de394`. Its standard screen measured **2.741× prefill and 5.838× decode**. Independent replay of those exact weight and operator files measured **2.832× and 5.914×**. Decode cleared 5× at every shape in both runs. Prefill remains below target at every shape, so the release gate retains BF16. [Standard timings](results/text-step-official.json) · [Sealed paired timings, hashes and sample selection](results/text-step-sealed.json)
+
+| Frozen confirmation case | Prefill | Decode |
+| --- | ---: | ---: |
+| Short, batch 1 | 2.541× | 6.430× |
+| Short, batch 4 | 3.000× | 5.748× |
+| Long, batch 1 | 2.511× | 6.253× |
+| Long, batch 4 | 3.359× | 5.293× |
+
+Across the 512 independent records, grouped all-position KL was 0.04686 flat and 0.39472 agent. Fifty-six records individually exceeded 0.5, with a maximum of 1.47713. Full-vocabulary cached KL against BF16 was 0.17052 flat and 0.12642 agent at batch one, and 0.19017 and 0.11658 at batch four. [Independent all-position scores](results/text-step-independent.json) · [Sealed batch-four cached KL](results/text-step-b4.json)
+
+### Prefill experiments and startup cost
+
+- Three calibrated NVFP4 down projections kept the independent means at 0.05276 flat and 0.40745 agent. The standard timing was 2.805× prefill and 4.562× decode. Applying the overlay to all 24 layers pushed agent search KL to 0.757. Select precision on full-position data before transferring a layer list. [Layer calibration](results/fused-down-calibration.json) · [Three-layer screen](results/calibrated-down-official.json) · [Independent scores](results/calibrated-down-independent.json)
+- Separate graph capacities for every 16 GEMM rows reproduced the eager logits at every checked short boundary. Unprepared captures took 11.5 seconds for the first short/b1 wave. Preparing 15 lengths at admission cost 86.57 seconds and restored standard throughput to 2.843× prefill and 4.513× decode. These settings are opt-in. [Boundary comparison](results/aligned-native-boundaries.json) · [Cold timing](results/aligned-terminal-cold.json) · [Admission receipt](results/prepared-terminal-admission.json) · [Prepared timing](results/prepared-terminal-official.json)
+- Row-scaled INT8 cut the synthetic 1,024-row gate/up projection error from 0.03768 to 0.01161 relative RMS against BF16. Complete latency nearly doubled from 0.105 ms to 0.206 ms. A separate FP8 GEMM that writes encoded SwiGLU output matched the existing encoded values at all tested shapes. Its fastest tested scalar tile reached just 0.37× the deployed path's throughput at 1,024 rows. These results are operator measurements. [INT8 checkpoint products](results/rowwise-int8-products.json) · [Fused FP8 tiles](results/fused-scalar-products.json) · [Block-scale lowering](results/fused-block-products.json)
+- An activation-weighted low-rank study fitted covariances on 12 flat prompts and 12 independent agent episodes, then evaluated 6 new records per bank. Rank 384 used 42–43% of the original multiply-adds in the studied projections. The agent projection RMS error ranged from 0.119 to 0.244 across six groups. Whole-model KL and runtime must be measured before packaging a factorization. [Held-out rank curves and input IDs](results/prefill-rank.json)
+
+To repeat a depth-preserving build, select the named strategy in the catalog runner. Use the fresh run directory and its frozen panels for the independent passes.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.archive "$RUN" text-step-stack "$RECEIPTS" --measure-independent
+"$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$RUN" profiles/full-depth-cuda.json \
+  text-step-stack "$FRESH_OUTPUT" --sealed --stage confirm --samples-per-bank 32
+PYTORCH_CUDA_ALLOC_CONF=backend:cudaMallocAsync "$WORKER_PYTHON" -m evidence.fivefold.text_step_parity \
+  "$CANDIDATE_PACKAGE" "$RUN/fidelity-panels/confirm-agent.jsonl" "$FRESH_RESULT_JSON"
+```
+
 ## Whole-stack decode on SM120
 
 The `live-stack-decode` recipe keeps all 24 layers. MuxRT runs one CUDA graph through the hybrid decoder after the model computes the causal mask and rotary embeddings. The graph reads request-owned convolution, recurrent and KV state via device address slots. The live sequence length bounds each attention read. Padded and equal-length batches share a graph, with the mask reset for every dense batch. The compiler checks the supplied decoder source contract. Reusing this approach on another architecture requires validating its attention layout, cache updates and residual equations.
