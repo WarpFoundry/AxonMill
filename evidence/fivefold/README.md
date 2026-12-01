@@ -23,6 +23,8 @@ On the corrected candidate, CUPTI reported 8.21 ms active and 6.46 ms between GP
 
 The native NVFP4 overlay folds the global weight scale into cuBLASLt's alpha, using CUDA 12 E2M1 operands and UE4M3 block-scale descriptors. It keeps one library handle and one 16 MiB workspace per worker and bounds its shape-plan cache. A packed gate/up overlay applied to all 24 MLPs from 512 input rows measured 2.404× prefill and 3.378× decode. Independent all-position means rose to **0.13680 flat and 0.92308 agent**. The agent quality gate rejected it. The overlay stores additional weights alongside FP8 so short requests can continue selecting the verified precision. [Standard results](results/nvfp4-overlay-official.json) · [512-sample fidelity](results/nvfp4-overlay-independent.json)
 
+Selecting only the six packed MLPs with smallest relative weight reconstruction error also missed the agent gate: 2.247× prefill, 3.347× decode, mean KL 0.08614 flat and 0.53987 agent on the standard 96-sample screen. The selected layers were 15, 23, 12, 6, 14 and 16. A weight-only ranking did not adequately predict the end-to-end trajectory score on this checkpoint. [Six-layer selection and measured rates](results/selective-nvfp4-official.json)
+
 A separate cached-step control fused depthwise convolution, SiLU and Q/K/V layout writes, and fused gated RMS normalization. Its provisional result was 2.185× prefill and 3.333× decode. The corrected decoder graph without this extra transform measured 2.192× and 3.385× in its provisional run. [Control](results/fused-step-w4.json) · [Matched configuration](results/exact-gates-search.json)
 
 ## Initial short-prefill graph experiment
