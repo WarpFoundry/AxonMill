@@ -143,7 +143,6 @@ def publish(work, output, bank):
     render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
     files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
     batches = settings.get("qualification_batches", [1, 4, 8, 16, 32, 64])
-    required = settings.get("required_batches", [1, 4, 8, 16])
     run_speed(
         experiment,
         {"base": base, "candidate": candidate},
@@ -152,6 +151,14 @@ def publish(work, output, bank):
         settings.get("qualification_output_tokens", 17),
     )
     run_quality(experiment, base, candidate, files, bank / "quality-results")
+    return finalize(result, settings, base, candidate, bank, output)
+
+
+def finalize(result, settings, base, candidate, bank, output):
+    root = Path(settings["rsi"])
+    batches = settings.get("qualification_batches", [1, 4, 8, 16, 32, 64])
+    required = settings.get("required_batches", [1, 4, 8, 16])
+    files = {k: bank / (k + ".jsonl") for k in ("flat", "agent")}
     quality = summarize_quality(files, bank / "quality-results/scores.jsonl")
     from .coverage import named_panels, panel_quality
 
