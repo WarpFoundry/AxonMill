@@ -46,3 +46,49 @@ class DecodeKernelsTest(unittest.TestCase):
             norm = x * torch.rsqrt(x.square().mean(-1, keepdim=True) + 1e-6)
             expected = (norm * weight.float() * F.silu(z.float())).bfloat16()
             torch.testing.assert_close(out, expected, rtol=0.008, atol=0.0001)
+
+    def test_grouped_decode_views_and_compact_gates(self):
+        import torch
+        from torch.nn import functional as F
+        from axonmill.runtime.gdn_decode_kernels import conv_qkv, gated_rms, project_gates
+
+        if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
+            self.skipTest("requires BF16 CUDA support")
+        rng = torch.Generator(device="cuda").manual_seed(82)
+
+        def sample(*shape):
+            return torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=rng)
+
+        heads, dim, hidden = 4, 64, 1024
+        channels = heads * dim
+        for batch in (1, 4):
+            packed, z = sample(batch, 1, 4 * channels).split([3 * channels, channels], -1)
+            weights = sample(3 * channels, 1, 4)
+            state = sample(batch, 3 * channels, 4)
+            original = state.clone()
+            expected = [sample(batch, heads, dim) for _ in range(3)]
+            actual = [torch.empty_like(t) for t in expected]
+            conv_qkv[(2, 3, batch)](packed.contiguous(), weights, original, *expected, channels, 4,
+                                    *original.stride(), 128)
+            conv_qkv[(2, 3, batch)](packed, weights, state, *actual, channels, 4,
+                                    *state.stride(), 128, False, packed.stride(0))
+            self.assertTrue(torch.equal(original, state))
+            for left, right in zip(expected, actual):
+                self.assertTrue(torch.equal(left, right))
+            gain = sample(dim)
+            before, after = (torch.empty_like(actual[0]) for _ in range(2))
+            gated_rms[(batch * heads,)](actual[0], z.contiguous(), gain, before, dim, 1e-6, dim)
+            gated_rms[(batch * heads,)](actual[0], z, gain, after, dim, 1e-6, dim, heads, z.stride(0))
+            self.assertTrue(torch.equal(before, after))
+
+            x = sample(batch, hidden)
+            wa, wb = [sample(heads, hidden) / hidden ** 0.5 for _ in range(2)]
+            bias = sample(heads)
+            decay = -sample(heads).float().exp()
+            beta = sample(batch, heads)
+            gate = beta.float()
+            project_gates[(heads, batch)](x, wa, wb, decay, bias, beta, gate, hidden, heads, hidden,
+                                          enable_fp_fusion=False)
+            torch.testing.assert_close(beta, F.linear(x, wb).sigmoid(), rtol=0.008, atol=1e-4)
+            torch.testing.assert_close(gate, decay * F.softplus(F.linear(x, wa).float() + bias),
+                                       rtol=0.008, atol=1e-4)

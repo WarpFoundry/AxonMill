@@ -19,14 +19,14 @@ def group(layers, wide=None):
     for p, w, s in zip(projections, weight.split(widths), scales.split(widths)):
         p.weight, p.scales = w, s
 
-    def run(x):
+    def run(x, *, output=None):
         rows = x.numel() // first.width
         if wide is not None and rows > 16 and x.dtype == torch.bfloat16:
             return wide.parts(x)
         if rows not in (1, 4) or x.dtype != torch.bfloat16:
             return tuple(layer(x) for layer in layers)
         x = x.contiguous()
-        out = x.new_empty((*x.shape[:-1], weight.size(0)))
+        out = output if output is not None else x.new_empty((*x.shape[:-1], weight.size(0)))
         rc = first.project(x.data_ptr(), weight.data_ptr(), scales.data_ptr(), first.scratch.data_ptr(),
                            first.x_scales.data_ptr(), out.data_ptr(), rows, first.width,
                            weight.size(0), torch.cuda.current_stream().cuda_stream)

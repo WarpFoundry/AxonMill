@@ -8,6 +8,8 @@ from textwrap import indent
 
 
 def apply(root, stage):
+    if stage.get("compact") and not stage.get("fuse_norms"):
+        raise ValueError("compact decode requires fused normalization")
     architecture = root / "architecture.py"
     source = architecture.read_text()
     matches = [n for n in ast.parse(source).body if isinstance(n, ast.ClassDef)
@@ -32,4 +34,5 @@ def apply(root, stage):
     temp.replace(architecture)
     shutil.copyfile(Path(__file__).parents[1] / "runtime/stack_graph.py", root / "stack_graph.py")
     return [dict(module="stack_graph", decoder=cls.name, batches=stage["batches"],
-                 fuse_norms=stage.get("fuse_norms", False), live_tiles=stage.get("live_tiles", False))]
+                 fuse_norms=stage.get("fuse_norms", False), live_tiles=stage.get("live_tiles", False),
+                 **({"compact": True} if stage.get("compact") else {}))]

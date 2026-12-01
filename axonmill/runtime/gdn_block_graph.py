@@ -39,9 +39,9 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
         input_gain = 1 + decoder.input_layernorm.weight.float()
         output_gain = 1 + decoder.post_attention_layernorm.weight.float()
 
-    def capture(x, state, deferred=False, fuse_norms=False):
+    def capture(x, state, deferred=False, fuse_norms=False, compact=False):
         batch = x.size(0)
-        hidden = torch.empty_like(x, memory_format=torch.contiguous_format)
+        hidden = x if compact else torch.empty_like(x, memory_format=torch.contiguous_format)
         if direct_recurrent or direct_conv:
             from .gdn_indirect import RequestMemory
 
@@ -81,27 +81,48 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             gate_buffer = torch.empty_like(v)
             norm_buffer = torch.empty_like(v)
 
+        if compact:
+            from .gdn_decode_kernels import project_gates
+
+            # Triton needs an address while capture is in progress. Give the
+            # grouped matvec its final buffer before entering the CUDA graph.
+            grouped_output = hidden.new_empty(batch, 1, 3 * channels + layer.value_dim)
+            projections = (layer.in_proj_a, layer.in_proj_b)
+            if not all(type(op) is torch.nn.Linear and op.bias is None and op.weight.is_contiguous()
+                       and op.weight.shape == (heads, width) and op.weight.dtype == x.dtype
+                       for op in projections):
+                raise ValueError("compact decode requires dense bias-free BF16 decay and beta projections")
+
         def run():
             x_in = fused_rms(hidden, input_gain, decoder.input_layernorm.eps) if fuse_norms else (
                 hidden
                 if decoder is None
                 else rms(hidden, input_gain, decoder.input_layernorm.eps)
             )
-            if hasattr(layer, "grouped_decode_inputs"):
+            if compact:
+                packed_qkv, packed_z = layer.grouped_decode_inputs(x_in, output=grouped_output)
+            elif hasattr(layer, "grouped_decode_inputs"):
                 packed_qkv, packed_z = layer.grouped_decode_inputs(x_in)
             else:
                 packed_qkv, packed_z = layer.in_proj_qkv(x_in), layer.in_proj_z(x_in)
             qkv = packed_qkv.transpose(1, 2)
             z = packed_z.reshape_as(v)
-            beta.copy_(layer.in_proj_b(x_in).sigmoid())
-            g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
+            if compact:
+                project_gates[(heads, batch)](
+                    x_in, layer.in_proj_a.weight, layer.in_proj_b.weight, decay, layer.dt_bias,
+                    beta, g, width, heads, triton.next_power_of_2(width), enable_fp_fusion=False,
+                )
+            else:
+                beta.copy_(layer.in_proj_b(x_in).sigmoid())
+                g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
             if fused_update or direct_conv:
-                packed.copy_(qkv.reshape_as(packed))
-                if fused_update or fuse_norms:
-                    gate_buffer.copy_(z)
+                if not compact:
+                    packed.copy_(qkv.reshape_as(packed))
+                    if fused_update or fuse_norms:
+                        gate_buffer.copy_(z)
                 conv_qkv[(triton.cdiv(channels, 128), 3, batch)](
-                    packed, layer.conv1d.weight, conv_slot.slot if direct_conv else conv, q, k, v,
-                    channels, layer.conv_kernel_size, *conv.stride(), 128, direct_conv
+                    packed_qkv if compact else packed, layer.conv1d.weight, conv_slot.slot if direct_conv else conv, q, k, v,
+                    channels, layer.conv_kernel_size, *conv.stride(), 128, direct_conv, packed_qkv.stride(0) if compact else 0,
                 )
             else:
                 mixed = layer.causal_conv1d_update(
@@ -151,8 +172,9 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
                 )
             if fused_update or fuse_norms:
                 gated_rms[(batch * heads,)](
-                    recurrent, gate_buffer, layer.norm.weight, norm_buffer, value_width,
-                    layer.norm.eps, triton.next_power_of_2(value_width), enable_fp_fusion=False,
+                    recurrent, packed_z if compact else gate_buffer, layer.norm.weight, norm_buffer, value_width,
+                    layer.norm.eps, triton.next_power_of_2(value_width), heads,
+                    packed_z.stride(0) if compact else 0, enable_fp_fusion=False,
                 )
                 gated = norm_buffer
             else:
@@ -165,16 +187,21 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
                 )
             mixed = layer.out_proj(gated.reshape(batch, 1, -1))
             if decoder is not None:
-                residual = hidden + mixed
+                residual = torch.add(hidden, mixed, out=residual_buffer) if compact else hidden + mixed
                 if fuse_norms:
-                    residual_buffer.copy_(residual)
+                    if not compact:
+                        residual_buffer.copy_(residual)
                     mlp_input = fused_rms(residual_buffer, output_gain, decoder.post_attention_layernorm.eps)
                 else:
                     mlp_input = rms(residual, output_gain, decoder.post_attention_layernorm.eps)
+                if compact:
+                    torch.add(residual, decoder.mlp(mlp_input), out=output)
+                    return
                 mixed = residual + decoder.mlp(mlp_input)
             output.copy_(mixed)
 
-        hidden.copy_(x)
+        if not compact:
+            hidden.copy_(x)
         if deferred:
             # The caller records several blocks in one graph. The closure owns
             # every static tensor used by its kernels and starts on scratch state.

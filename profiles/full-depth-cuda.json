@@ -462,6 +462,16 @@
         512,
         1024
       ]
+    },
+    "compact-stack-graph": {
+      "plugin": "stack_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "fuse_norms": true,
+      "live_tiles": true,
+      "compact": true
     }
   },
   "requirements": {
@@ -1250,6 +1260,21 @@
       "live-stack-graph",
       "last-query-prefill",
       "warm-exact-long"
+    ],
+    "compact-terminal-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "compact-stack-graph",
+      "last-query-prefill"
     ]
   }
 }

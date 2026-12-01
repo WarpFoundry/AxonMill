@@ -134,7 +134,8 @@ def attention_block(decoder, hidden, embeddings, mask, length, cap, mode, scratc
 
 
 class Stack:
-    def __init__(self, decoder, batches, fuse_norms, live_tiles):
+    def __init__(self, decoder, batches, fuse_norms, live_tiles, compact=False):
+        self.compact = compact
         self.live_tiles = live_tiles
         self.fuse_norms = fuse_norms
         self.decoder = decoder
@@ -160,8 +161,11 @@ class Stack:
         src = hidden
         for i, decoder in enumerate(self.decoder.layers):
             if i in self.linear:
-                run, dest, out, memory, conv = decoder._axon_build_decode_block(x, cache.layers[i], deferred=True, fuse_norms=self.fuse_norms)
-                blocks.append((src, dest, run))
+                run, dest, out, memory, conv = decoder._axon_build_decode_block(
+                    src if self.compact else x, cache.layers[i], deferred=True, fuse_norms=self.fuse_norms,
+                    compact=self.compact,
+                )
+                blocks.append((src, None if self.compact else dest, run))
                 linear.append((i, memory, conv))
             else:
                 state = cache.layers[i]
@@ -265,5 +269,5 @@ class Stack:
 
 def bind(model, root, stage):
     decoder, = [m for m in model.modules() if type(m).__name__ == stage["decoder"]]
-    decoder._axon_stack = Stack(decoder, stage["batches"], stage.get("fuse_norms", False), stage.get("live_tiles", False))
+    decoder._axon_stack = Stack(decoder, stage["batches"], stage.get("fuse_norms", False), stage.get("live_tiles", False), stage.get("compact", False))
     return dict(operator="whole-stack-decode", layers=len(decoder.layers))
