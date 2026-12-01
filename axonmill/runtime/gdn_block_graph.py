@@ -39,7 +39,7 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
         input_gain = 1 + decoder.input_layernorm.weight.float()
         output_gain = 1 + decoder.post_attention_layernorm.weight.float()
 
-    def capture(x, state):
+    def capture(x, state, deferred=False, fuse_norms=False):
         batch = x.size(0)
         hidden = torch.empty_like(x, memory_format=torch.contiguous_format)
         if direct_recurrent or direct_conv:
@@ -68,12 +68,21 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             if channels != layer.value_dim or conv.size(-1) != layer.conv_kernel_size:
                 raise ValueError("fused update requires equal QKV widths and a complete convolution state")
             packed = hidden.new_empty(batch, 3 * channels)
-        if fused_update:
+        if fuse_norms:
+            from .norm import _rms
+            residual_buffer = torch.empty_like(hidden)
+            normalized = torch.empty_like(hidden)
+            width = hidden.size(-1)
+            def fused_rms(inp, gain, eps):
+                _rms[(batch,)](inp, gain, normalized, width, eps, triton.next_power_of_2(width),
+                               enable_fp_fusion=False)
+                return normalized
+        if fused_update or fuse_norms:
             gate_buffer = torch.empty_like(v)
             norm_buffer = torch.empty_like(v)
 
         def run():
-            x_in = (
+            x_in = fused_rms(hidden, input_gain, decoder.input_layernorm.eps) if fuse_norms else (
                 hidden
                 if decoder is None
                 else rms(hidden, input_gain, decoder.input_layernorm.eps)
@@ -88,7 +97,7 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
             if fused_update or direct_conv:
                 packed.copy_(qkv.reshape_as(packed))
-                if fused_update:
+                if fused_update or fuse_norms:
                     gate_buffer.copy_(z)
                 conv_qkv[(triton.cdiv(channels, 128), 3, batch)](
                     packed, layer.conv1d.weight, conv_slot.slot if direct_conv else conv, q, k, v,
@@ -140,7 +149,7 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
                     num_warps=1,
                     num_stages=3,
                 )
-            if fused_update:
+            if fused_update or fuse_norms:
                 gated_rms[(batch * heads,)](
                     recurrent, gate_buffer, layer.norm.weight, norm_buffer, value_width,
                     layer.norm.eps, triton.next_power_of_2(value_width), enable_fp_fusion=False,
@@ -157,13 +166,19 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             mixed = layer.out_proj(gated.reshape(batch, 1, -1))
             if decoder is not None:
                 residual = hidden + mixed
-                normalized = rms(
-                    residual, output_gain, decoder.post_attention_layernorm.eps
-                )
-                mixed = residual + decoder.mlp(normalized)
+                if fuse_norms:
+                    residual_buffer.copy_(residual)
+                    mlp_input = fused_rms(residual_buffer, output_gain, decoder.post_attention_layernorm.eps)
+                else:
+                    mlp_input = rms(residual, output_gain, decoder.post_attention_layernorm.eps)
+                mixed = residual + decoder.mlp(mlp_input)
             output.copy_(mixed)
 
         hidden.copy_(x)
+        if deferred:
+            # The caller records several blocks in one graph. The closure owns
+            # every static tensor used by its kernels and starts on scratch state.
+            return run, hidden, output, memory, conv_slot
         run()
         graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph):
@@ -258,6 +273,8 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             **kwargs,
         )
 
+    if direct_conv and direct_recurrent:
+        decoder._axon_build_decode_block = capture
     return run_decoder
 
 

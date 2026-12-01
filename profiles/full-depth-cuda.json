@@ -309,6 +309,30 @@
       "decoder_layer": true,
       "direct_recurrent": true,
       "direct_conv": true
+    },
+    "cached-stack-graph": {
+      "plugin": "stack_graph",
+      "batches": [
+        1,
+        4
+      ]
+    },
+    "fused-stack-graph": {
+      "plugin": "stack_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "fuse_norms": true
+    },
+    "live-stack-graph": {
+      "plugin": "stack_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "fuse_norms": true,
+      "live_tiles": true
     }
   },
   "requirements": {
@@ -504,6 +528,18 @@
       "gate_dtype": "BF16"
     },
     "decoder-direct-states": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "cached-stack-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "fused-stack-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "live-stack-graph": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
     }
@@ -861,6 +897,48 @@
       "packed-prefill-split-attention",
       "grouped-w4a8-decode",
       "reserved-kv"
+    ],
+    "whole-stack-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "cached-stack-graph"
+    ],
+    "fused-stack-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "fused-stack-graph"
+    ],
+    "live-stack-decode": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph"
     ]
   }
 }
