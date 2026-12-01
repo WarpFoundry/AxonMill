@@ -73,7 +73,7 @@ def study(package, panel):
                         unequal_scales=(scales != expected[1]).sum().item(),
                     )
                 )
-            results[f"{role}/{m}"] = dict(name=name, reference_ms=reference_ms, trials=trials)
+            results[f"{role}/{m}"] = dict(name=name, width=k, reference_ms=reference_ms, trials=trials)
             print(role, m, reference_ms, min(trials, key=lambda x: x["ms"]), flush=True)
     return dict(package=package_hashes(package), panel=digest(panel), results=results)
 

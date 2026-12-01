@@ -9,8 +9,12 @@ from axonmill.source import digest
 from .conv_catalog import measured_routes
 
 
-def extend(spec, parent, receipt, convolution):
+def extend(spec, parent, receipt, convolution, legacy_width=None):
     cases = json.loads(receipt.read_text())["results"]
+    widths = {case.get("width", legacy_width) for case in cases.values()}
+    if len(widths) != 1 or None in widths:
+        raise ValueError("supply one measured input width; older receipts require --legacy-width")
+    width, = widths
     coverage = []
     for case in cases.values():
         coverage.append(
@@ -26,7 +30,7 @@ def extend(spec, parent, receipt, convolution):
         raise ValueError("no verified tile clears five percent across all measured shapes")
     name = parent + "-hardware-pack"
     spec["operators"][name] = dict(
-        plugin="hardware_fp4_pack", width=1024, tile=list(tile), timing_sha256=digest(receipt)
+        plugin="hardware_fp4_pack", width=width, tile=list(tile), timing_sha256=digest(receipt)
     )
     spec["requirements"][name] = dict(compute_major=[12], gate_dtype="BF16")
     members = list(spec["strategies"][parent])
@@ -47,8 +51,9 @@ if __name__ == "__main__":
         p.add_argument(key, type=Path)
     p.add_argument("--parent", required=True)
     p.add_argument("--convolution", type=Path, required=True)
+    p.add_argument("--legacy-width", type=int)
     a = p.parse_args()
     a.output.write_text(
-        json.dumps(extend(json.loads(a.catalog.read_text()), a.parent, a.receipt, a.convolution), indent=2)
+        json.dumps(extend(json.loads(a.catalog.read_text()), a.parent, a.receipt, a.convolution, a.legacy_width), indent=2)
         + "\n"
     )

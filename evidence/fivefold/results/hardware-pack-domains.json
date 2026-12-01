@@ -1,0 +1,261 @@
+{
+  "exact_report_sha256": "7eb38d9cd54627054627fb9058bc4e02faee770062493388bfb6f62755e4af62",
+  "banks": {
+    "flat": [
+      {
+        "source": "BoolQ",
+        "domain": "binary_qa",
+        "search_records": 3,
+        "records": 20,
+        "positions": 7501,
+        "mean_exact": 0.1068413732567906,
+        "over_half": 0
+      },
+      {
+        "source": "CMRC2018",
+        "domain": "reading_zh",
+        "search_records": 3,
+        "records": 20,
+        "positions": 12388,
+        "mean_exact": 0.11239443615933607,
+        "over_half": 0
+      },
+      {
+        "source": "CrossWOZ",
+        "domain": "dialogue",
+        "search_records": 4,
+        "records": 21,
+        "positions": 10996,
+        "mean_exact": 0.07761815701705438,
+        "over_half": 0
+      },
+      {
+        "source": "Dolly15k",
+        "domain": "classification",
+        "search_records": 1,
+        "records": 2,
+        "positions": 769,
+        "mean_exact": 0.14549469837070292,
+        "over_half": 0
+      },
+      {
+        "source": "Dolly15k",
+        "domain": "extraction",
+        "search_records": 1,
+        "records": 7,
+        "positions": 11155,
+        "mean_exact": 0.11957462572285095,
+        "over_half": 0
+      },
+      {
+        "source": "Dolly15k",
+        "domain": "grounded_qa",
+        "search_records": 2,
+        "records": 5,
+        "positions": 1920,
+        "mean_exact": 0.09320351126642311,
+        "over_half": 0
+      },
+      {
+        "source": "Dolly15k",
+        "domain": "summary",
+        "search_records": 1,
+        "records": 6,
+        "positions": 8507,
+        "mean_exact": 0.1032677938597388,
+        "over_half": 0
+      },
+      {
+        "source": "Dolly15k",
+        "domain": "writing",
+        "search_records": 1,
+        "records": 1,
+        "positions": 1011,
+        "mean_exact": 0.13840887012103154,
+        "over_half": 0
+      },
+      {
+        "source": "GSM8K",
+        "domain": "math",
+        "search_records": 4,
+        "records": 21,
+        "positions": 7280,
+        "mean_exact": 0.06637336499354977,
+        "over_half": 0
+      },
+      {
+        "source": "HumanEval+",
+        "domain": "code",
+        "search_records": 4,
+        "records": 20,
+        "positions": 7375,
+        "mean_exact": 0.06552191649542075,
+        "over_half": 0
+      },
+      {
+        "source": "LogiQA-zh",
+        "domain": "logic_zh",
+        "search_records": 4,
+        "records": 20,
+        "positions": 5662,
+        "mean_exact": 0.08388054124555674,
+        "over_half": 0
+      },
+      {
+        "source": "LongBench",
+        "domain": "long_qa",
+        "search_records": 1,
+        "records": 7,
+        "positions": 12530,
+        "mean_exact": 0.10264461221284002,
+        "over_half": 0
+      },
+      {
+        "source": "LongBench",
+        "domain": "long_summary",
+        "search_records": 4,
+        "records": 15,
+        "positions": 20694,
+        "mean_exact": 0.12319104615292151,
+        "over_half": 0
+      },
+      {
+        "source": "MBPP",
+        "domain": "code",
+        "search_records": 4,
+        "records": 20,
+        "positions": 5669,
+        "mean_exact": 0.05816066948807287,
+        "over_half": 0
+      },
+      {
+        "source": "MMLU-Pro",
+        "domain": "knowledge",
+        "search_records": 4,
+        "records": 23,
+        "positions": 13561,
+        "mean_exact": 0.06608704248331078,
+        "over_half": 0
+      },
+      {
+        "source": "OPUS-100",
+        "domain": "translation",
+        "search_records": 4,
+        "records": 20,
+        "positions": 5524,
+        "mean_exact": 0.08484637463523531,
+        "over_half": 0
+      },
+      {
+        "source": "PC-events",
+        "domain": "event_decision",
+        "search_records": 4,
+        "records": 20,
+        "positions": 2681,
+        "mean_exact": 0.05395306231029344,
+        "over_half": 0
+      },
+      {
+        "source": "QMSum",
+        "domain": "long_summary",
+        "search_records": 1,
+        "records": 9,
+        "positions": 29843,
+        "mean_exact": 0.06936370285887675,
+        "over_half": 0
+      },
+      {
+        "source": "SGD",
+        "domain": "tool_call",
+        "search_records": 4,
+        "records": 15,
+        "positions": 10495,
+        "mean_exact": 0.6809848631967581,
+        "over_half": 9
+      },
+      {
+        "source": "SGD",
+        "domain": "tool_result",
+        "search_records": 1,
+        "records": 8,
+        "positions": 10439,
+        "mean_exact": 0.31017607372362294,
+        "over_half": 0
+      },
+      {
+        "source": "Spider",
+        "domain": "sql",
+        "search_records": 4,
+        "records": 20,
+        "positions": 12658,
+        "mean_exact": 0.07104867850398001,
+        "over_half": 0
+      },
+      {
+        "source": "Taskmaster-2",
+        "domain": "dialogue",
+        "search_records": 5,
+        "records": 20,
+        "positions": 11053,
+        "mean_exact": 0.0808853292569252,
+        "over_half": 0
+      }
+    ],
+    "agent": [
+      {
+        "source": "PC-workflow",
+        "domain": "agent_after_tool",
+        "search_records": 10,
+        "records": 11,
+        "positions": 8521,
+        "mean_exact": 0.5029683120021219,
+        "over_half": 3
+      },
+      {
+        "source": "PC-workflow",
+        "domain": "agent_reply",
+        "search_records": 2,
+        "records": 27,
+        "positions": 18903,
+        "mean_exact": 0.5930615331867848,
+        "over_half": 27
+      },
+      {
+        "source": "SGD",
+        "domain": "agent_after_tool",
+        "search_records": 2,
+        "records": 25,
+        "positions": 43997,
+        "mean_exact": 0.24783524657074257,
+        "over_half": 0
+      },
+      {
+        "source": "SGD",
+        "domain": "agent_call",
+        "search_records": 8,
+        "records": 30,
+        "positions": 33815,
+        "mean_exact": 0.37894192832133644,
+        "over_half": 7
+      },
+      {
+        "source": "SGD",
+        "domain": "agent_reply",
+        "search_records": 8,
+        "records": 76,
+        "positions": 122367,
+        "mean_exact": 0.2897992744270687,
+        "over_half": 8
+      },
+      {
+        "source": "SWE-Gym/OpenHands",
+        "domain": "agent_call",
+        "search_records": 2,
+        "records": 23,
+        "positions": 61119,
+        "mean_exact": 1.3534340732650014,
+        "over_half": 23
+      }
+    ]
+  }
+}
