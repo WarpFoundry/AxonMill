@@ -21,7 +21,15 @@ def main():
     opt.add_argument(
         "--prepared", type=Path, help="Previously acquired, pinned source directory"
     )
+    report = commands.add_parser("report")
+    report.add_argument("path", type=Path, help="RSI evaluation/report.json")
+    report.add_argument("--max-mean-kl", type=float, default=0.05)
     args = parser.parse_args()
+    if args.command == "report":
+        from .report import read_report
+
+        print(read_report(args.path, args.max_mean_kl))
+        return
     if args.command == "optimize":
         import json
         import os
