@@ -2,9 +2,35 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
-## Retained candidate with admission-prepared DeltaNet kernels
+## Retained six-gate, six-DeltaNet candidate
 
-The current candidate retains the complete model and six compensated FP4 gate/up projections. It reaches **3.260× prefill and 5.835× decode** in standard MuxRT testing. An independent alternating warm replay gives **3.348× and 5.867×**. Every decode case passes 5×. Prefill needs another 34.8% reduction in aggregate time at the same BF16 throughput. The release selector kept BF16. [Standard token rates](results/normalized-gdn-ready-official.json) · [Sealed timing and package hashes](results/normalized-gdn-ready-sealed.json)
+The full 24-layer model with joint compensated FP4 QKV/Z in six DeltaNet blocks reaches **3.278× prefill and 5.799× decode** against BF16 on the standard panel. Independent warm timing gives **3.381× and 5.889×**. All four decode cases cross 5×. Standard prefill still needs a 34.4% reduction in aggregate elapsed time at the measured BF16 rate. The release selector kept BF16. [Standard measurements](results/gdn-pair-six-official.json) · [Sealed independent replay](results/gdn-pair-six-sealed.json)
+
+| Prompt | Batch | Standard prefill | Standard decode | Warm prefill | Warm decode | Prefill vs. preceding six-gate package |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Short | 1 | 3.222× | 6.136× | 3.475× | 6.269× | +1.2% |
+| Short | 4 | 3.131× | 5.739× | 3.167× | 5.754× | +8.1% |
+| Long | 1 | 3.144× | 6.288× | 3.145× | 6.323× | +1.6% |
+| Long | 4 | 3.641× | 5.107× | 3.777× | 5.273× | +1.7% |
+
+The last column compares both optimized packages directly on the same held-out prompts over nine repeats. Decode ratios ranged from 0.9977 to 1.0035. The joint projection alone took 0.295 ms for 4,096 rows, down from 0.459 ms for separate FP8 products. The two downstream kernels read strided QKV and Z views directly. Both eager prefill and the singleton CUDA graph use these weights. The optimization retains all layers, heads and intermediate channels. [Direct package comparison](results/gdn-pair-six-direct.json) · [Layer timing and calibration](results/gdn-fp4-pair.json)
+
+Exact forward KL averaged **0.07349 flat and 0.47584 agent** over 498,433 real positions and 248,320 vocabulary entries. Individual record means exceeded 0.5 for 11 of 320 flat records and 74 of 192 agent records. The full-vocabulary replay took 110.3 s; the separate top-127-plus-tail service pass took 94.0 s. In mixed batch-four generation on 32 additional records per bank, the first prediction averaged 0.0000696 flat and 0.0000140 agent, and the next eight cached positions averaged 0.17268 and 0.11448. [Exact scores](results/gdn-pair-six-exact.json) · [Grouped service scores](results/gdn-pair-six-independent.json) · [Mixed batch-four replay](results/gdn-pair-six-b4.json)
+
+The retained MuxRT artifact is `13d10a7a7fd46d8abd02271b0e23317ab37bd9ee92a964183594abc0407d44d5`. A new service cache installed the standalone package and reproduced all nine token IDs recorded for a 290-token prompt. To rebuild, start from the preceding six-gate package and catalog below. Set `GATE_RUN` and `GATE_ID` to that run and recipe. Supply its original MLP calibration via `AXONMILL_SVD_CALIBRATION`. Choose a new file for `AXONMILL_SVD_GDN_CALIBRATION`. The following commands fit and export the recurrent factors and extend that catalog. Run the resulting strategy `compensated-gdn-6` with the original settings. Recalibrate on the target checkpoint and repeat independent timing and fidelity checks on its deployment hardware. [Fresh installation replay](results/gdn-pair-six-portable.json)
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.gdn_fp4_pair "$GATE_RUN" "$GATE_ID" \
+  recurrent-search.json --export "$AXONMILL_SVD_GDN_CALIBRATION"
+"$WORKER_PYTHON" -m evidence.fivefold.svd_catalog "$GATE_CATALOG" \
+  "$AXONMILL_SVD_GDN_CALIBRATION" "$CATALOG" --parent compensated-gate-6 --counts 6
+```
+
+Two separate experiments inform the next round. Error compensation across adjacent 16-channel weight blocks reduced agent search KL from 0.44191 to 0.42216 for twelve converted MLPs. Converting all 24 still reached 0.65530. These calibration results used 12 held-out search episodes per bank and the first 2,048 positions. The retained package above uses its original MLP factors. A separate cuSPARSELt 2:4 FP8 test removed half the coefficients in each group of four and measured pre-encoded operands. At 4,096 rows the four measured projections gained only 3.4–9.5% over dense FP8 using the searched algorithm with default split-K. The retained package keeps dense coefficients. [Correlated FP4 fit](results/svd-correlated-model.json) · [Previous fit](results/svd-regression-model.json) · [Sparse and dense products](results/sparse-fp8-products.json)
+
+## Preceding six-gate candidate with admission-prepared DeltaNet kernels
+
+This candidate retains the complete model and six compensated FP4 gate/up projections. It reaches **3.260× prefill and 5.835× decode** in standard MuxRT testing. An independent alternating warm replay gives **3.348× and 5.867×**. Every decode case passes 5×. Prefill needs another 34.8% reduction in aggregate time at the same BF16 throughput. The release selector kept BF16. [Standard token rates](results/normalized-gdn-ready-official.json) · [Sealed timing and package hashes](results/normalized-gdn-ready-sealed.json)
 
 | Prompt | Batch | Standard prefill | Standard decode | Warm prefill | Warm decode |
 | --- | ---: | ---: | ---: | ---: | ---: |
