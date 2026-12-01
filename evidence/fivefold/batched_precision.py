@@ -10,6 +10,7 @@ import torch
 
 from axonmill.package import package_hashes
 from axonmill.source import digest
+
 from .batch_prefix_parity import divergences
 from .exact_bank import load_worker
 
@@ -17,27 +18,37 @@ from .exact_bank import load_worker
 def assignments(worker):
     bindings = [s for s in worker.recipe["bindings"] if s["module"] == "svd_gate"]
     mlp, gdn = sorted(bindings, key=lambda s: s.get("projection") == "gdn-input-pair")
-    pair = importlib.import_module(type(worker).__module__.rsplit(".", 1)[0] + ".gdn_prefill_precision").input_pair
+    pair = importlib.import_module(
+        type(worker).__module__.rsplit(".", 1)[0] + ".gdn_prefill_precision"
+    ).input_pair
     entries = []
     for stage, attr in ((mlp, "forward"), (gdn, "prefill_input_pair")):
         branch = []
         for name in stage["names"]:
             layer = worker.model.get_submodule(name)
-            native = type(layer).forward.__get__(layer) if attr == "forward" else lambda x, layer=layer: pair(layer, x)
+            native = (
+                type(layer).forward.__get__(layer)
+                if attr == "forward"
+                else lambda x, layer=layer: pair(layer, x)
+            )
             branch.append((layer, attr, getattr(layer, attr), native))
         entries.append(branch)
+
     def select(counts):
         for count, branch in zip(counts, entries, strict=True):
             for i, (layer, attr, fp4, fp8) in enumerate(branch):
                 setattr(layer, attr, fp4 if i < count else fp8)
+
     return select
 
 
 @torch.inference_mode()
 def study(run, candidate):
     parent = run / "packages" / candidate
-    workers = {key: load_worker(path, "mix_" + key) for key, path in
-               (("base", run / "packages/base"), ("candidate", parent))}
+    workers = {
+        key: load_worker(path, "mix_" + key)
+        for key, path in (("base", run / "packages/base"), ("candidate", parent))
+    }
     select = assignments(workers["candidate"])
     configs = [(18, 15), (0, 0), (6, 6), (18, 0), (0, 15), (6, 15), (18, 6)]
     src = {split: run / "panels" / (split + "-short.jsonl") for split in ("search", "confirm")}
@@ -50,9 +61,12 @@ def study(run, candidate):
             raise ValueError("selection probe expects an untiled prefill")
 
         teacher_tokens = []
+
         def outputs(key):
             worker, state = workers[key], states[key]
-            resp = worker.model(input_ids=state.ids, attention_mask=state.mask, use_cache=True, **worker.last_logits)
+            resp = worker.model(
+                input_ids=state.ids, attention_mask=state.mask, use_cache=True, **worker.last_logits
+            )
             logits = [resp.logits]
             mask = state.mask
             for i in range(8):
@@ -60,8 +74,13 @@ def study(run, candidate):
                     teacher_tokens.append(resp.logits[:, -1].argmax(-1, keepdim=True))
                 ids = teacher_tokens[i]
                 mask = torch.cat((mask, torch.ones_like(mask[:, :1])), 1)
-                resp = worker.model(input_ids=ids, attention_mask=mask, past_key_values=resp.past_key_values,
-                                    use_cache=True, **worker.last_logits)
+                resp = worker.model(
+                    input_ids=ids,
+                    attention_mask=mask,
+                    past_key_values=resp.past_key_values,
+                    use_cache=True,
+                    **worker.last_logits,
+                )
                 logits.append(resp.logits)
             return logits
 
@@ -86,9 +105,15 @@ def study(run, candidate):
                     timings[str(tag)].append(state.prefill * 1000)
         ms = {k: median(v) for k, v in timings.items()}
         print(split, ms, flush=True)
-        results[split] = dict(ms=timings, median_ms=ms, kl=checks, ids=[r["id"] for r in rows],
-                              lengths=states["base"].lengths, panel=digest(path),
-                              teacher_tokens=torch.cat(teacher_tokens, 1).tolist())
+        results[split] = dict(
+            ms=timings,
+            median_ms=ms,
+            kl=checks,
+            ids=[r["id"] for r in rows],
+            lengths=states["base"].lengths,
+            panel=digest(path),
+            teacher_tokens=torch.cat(teacher_tokens, 1).tolist(),
+        )
     return dict(package=package_hashes(parent), configs=configs, results=results)
 
 

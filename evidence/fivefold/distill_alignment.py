@@ -17,7 +17,7 @@ from .head_alignment import transforms
 
 
 @torch.no_grad()
-def collect(run, workers, extra=None):
+def collect(run, workers, extra=None, batched=False):
     fit, check, ids, fingerprints = {}, {}, {}, {}
     for bank in ("flat", "agent"):
         panel = run / "fidelity-panels" / f"search-{bank}.jsonl"
@@ -42,6 +42,31 @@ def collect(run, workers, extra=None):
                 indices = torch.linspace(0, len(x)-1, min(192, len(x)), device=x.device).long()
                 fit[bank].append((x[indices], y[indices]))
                 ids[bank]["fit"].append(row["id"])
+        if batched:
+            # Exercise the serving route on fresh disjoint four-lane contexts. Each
+            # group contributes terminal states from several lengths of one episode.
+            windows = [r for r in training if len(r["input_ids"]) >= 320]
+            ids[bank]["batched_fit"] = []
+            for start in range(0, len(windows) - 3, 4):
+                group = windows[start:start + 4]
+                observations = [[], []]
+                for width in range(256, 321, 8):
+                    payload = dict(input_ids=[r["input_ids"][:width - pad] for r, pad in
+                                             zip(group, (0, 7, 13, 11), strict=True)], output_tokens=1)
+                    for worker, samples in zip(workers, observations, strict=True):
+                        state = worker.open("rsi-generate", payload)
+                        def save_head_input(module, args):
+                            samples.append(args[0][:, -1].detach().clone())
+                        hook = worker.model.get_output_embeddings().register_forward_pre_hook(save_head_input)
+                        try:
+                            worker.model(input_ids=state.ids, attention_mask=state.mask, use_cache=True,
+                                         **worker.last_logits)
+                        finally:
+                            hook.remove()
+                fit[bank].append(tuple(torch.cat(values) for values in observations))
+                ids[bank]["batched_fit"].append([r["id"] for r in group])
+            if not ids[bank]["batched_fit"]:
+                raise ValueError("insufficient long disjoint episodes for batched calibration")
     return fit, check, ids, fingerprints
 
 
@@ -71,7 +96,9 @@ def evaluate(check, weight, options):
     return result
 
 
-def measure(run, recipe, calibration, epochs, export, extra=None):
+def measure(run, recipe, calibration, epochs, export, extra=None, batched=False):
+    if batched and extra is None:
+        raise ValueError("batched calibration requires a disjoint training panel")
     torch.manual_seed(3721)
     rng = torch.Generator(device="cpu").manual_seed(3721)
     packages = [run / "packages" / name for name in (recipe, "base")]
@@ -88,7 +115,7 @@ def measure(run, recipe, calibration, epochs, export, extra=None):
             if json.loads(source.metadata()["parent"]) != package_hashes(packages[0]):
                 raise ValueError("reference correction was fitted to a different parent package")
     initial = load_file(calibration, device="cuda")
-    fit, check, ids, panels = collect(run, workers, extra)
+    fit, check, ids, panels = collect(run, workers, extra, batched)
     # Equalize bank contribution to the starting ridge when panel sizes differ.
     pairs = [pair for rows in fit.values() for pair in rows]
     weights = [1 / (len(fit) * len(rows)) for rows in fit.values() for _ in rows]
