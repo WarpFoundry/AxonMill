@@ -50,6 +50,24 @@ Use the resulting `-b12x` strategy in the same catalog workflow and repeat the i
 
 The tactic probe now discovers all distinct eligible weight geometries through the deployed modules, and accepts workload-specific physical sizes with `--rows`. Replaying a legacy report still reconstructs the original four routes. On this package, profiling 304, 320, 1,024, 1,216, 1,232 and 4,096 physical rows covered 42 cases across seven weight geometries. Seventeen cases cleared the 5% operator threshold. The largest relative output RMS across all tested tiles was 0.000019. With the same six/six weights, the seventeen-route package increased prefill throughput over the four-route package by 2.0% on short/b1 and 1.5% on short/b4. Long/b1 changed −0.3% and long/b4 +0.1%. First-prediction and eight-step cached KL against the four-route package were zero in this 32-record-per-bank mixed-batch check. These are package-to-package results; the seventeen-route table has no independent BF16 release qualification. [Complete geometry sweep](results/all-geometry-b12x.json) · [Nine-repeat service replay](results/all-geometry-b12x-paired.json) · [Cached parity](results/all-geometry-b12x-cached.json)
 
+### Selecting compensated FP4 input and product kernels
+
+The calibrated six/six package uses a BF16 rank-32 correction alongside its FP4 products. We measured the full activation preparation and the corrected product separately. At 320 rows the selected 64×128×128 GEMM tile accelerated the product by 14% on a 7,168-output MLP and 17% on an 8,192-output recurrent projection. At 4,096 rows, one Triton kernel packed activations and accumulated the BF16 correction while reading the inputs once. It improved the complete one-layer operation by 4.6% and 3.7%, respectively. At 320 rows this fused preparation was slower than the deployed two-step preparation after including every padded scale row. The configuration applies each winner only to its measured geometry. [GEMM sweep](results/fp4-tactics.json) · [MLP preparation](results/fp4-input-pair.json) · [Recurrent preparation](results/fp4-input-gdn.json)
+
+The resulting package reached 3.473× prefill and 5.878× decode in standard MuxRT timing. Against its identical-weight six/six parent, nine alternating service runs measured prefill ratios of 1.007× short/b1, 1.031× short/b4, 1.001× long/b1 and 1.001× long/b4. These are measured differences for the complete packages. The long MLP splits 4,096 rows into four 1,024-row calls, so its 4,096-row preparation improvement does not apply to those calls. A separate mixed-batch comparison with the parent produced zero KL on first predictions and eight cached steps over 32 records per bank. [Standard BF16 timing](results/measured-fp4-official.json) · [Direct comparison](results/measured-fp4-direct.json) · [Cached parity](results/measured-fp4-b4.json)
+
+To transfer this procedure, use real activations from the installed parent. Run the three probes before generating the catalog. The generator verifies package fingerprints and accepts exact-output tiles whose measured speedup clears the configured threshold.
+
+```sh
+parent=compensated-gdn-6-fp8-feedback-b12x
+panel="$RUN/panels/search-long.jsonl"
+"$WORKER_PYTHON" -Bm evidence.fivefold.fp4_tactics "$PACKAGE" "$panel" products.json
+"$WORKER_PYTHON" -Bm evidence.fivefold.fp4_input_pair "$PACKAGE" "$panel" mlp.json --projection mlp
+"$WORKER_PYTHON" -Bm evidence.fivefold.fp4_input_pair "$PACKAGE" "$panel" gdn.json --projection gdn
+"$WORKER_PYTHON" -Bm evidence.fivefold.fp4_route_catalog "$CATALOG" "$PACKAGE" products.json routed.json \
+  --preparation mlp.json gdn.json --parent "$parent" --minimum 1.03
+```
+
 ### Prefill controls on the six/six package
 
 Three independent experiments tested alternative ways to reduce the cost of prefill while keeping decode intact.

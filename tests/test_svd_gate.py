@@ -31,7 +31,12 @@ class CompensatedGateTest(unittest.TestCase):
         down, up = sample((k, rank)), sample((n, rank))
         gate = Gate(dict(**{key: pack[key] for key in ("codes", "blocks")}, scale=scale, alpha=alpha,
                          down=down, up=up))
-        for m in (97, 256):
+        from axonmill.runtime.fp4_input_kernel import configure
+        configure(gate, [
+            dict(shape=[97, n, k, rank], prepare=[16, 64, 4]),
+            dict(shape=[256, n, k, rank], product=[[64, 128], 128, False]),
+        ])
+        for m in (97, 128, 256):
             x = sample((m, k))
             out = x.new_empty((m, n))
             scratch = {}

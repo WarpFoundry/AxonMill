@@ -34,6 +34,10 @@ def apply(root, stage):
     shutil.copyfile(Path(__file__).parents[1] / "runtime/svd_gate.py", root / "svd_gate.py")
     binding = dict(module="svd_gate", names=names, rank=meta["rank"], versions={
         lib: version(lib) for lib in ("flashinfer-python", "torchao", "nvidia-cutlass-dsl")})
+    if stage.get("sm120_routes"):
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/fp4_input_kernel.py", root / "fp4_input_kernel.py")
+        binding["sm120_routes"] = stage["sm120_routes"]
+        binding["versions"].update(stage["route_versions"])
     if target == "gdn-input-pair":
         binding["projection"] = target
     return [binding]

@@ -16,6 +16,7 @@ class Gate:
         self.scale, self.alpha = tensors["scale"], tensors["alpha"]
         self.down, self.up = tensors["down"], tensors["up"]
         self.minimum_rows = 64
+        self.routes = {}
 
     def __call__(self, x, out=None, scratch=None):
         k = x.size(-1)
@@ -37,12 +38,22 @@ class Gate:
         if out is None:
             out = x.new_empty((m, n))
         target = out.view(m, n)
-        quantize_nvfp4_triton_kernel[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
-            rows, self.scale, a, sf, *rows.stride(), m, k, USE_TENSOR_SCALE=True,
-            MASK_SCALES=(m % 128 != 0 or k % 64 != 0))
-        torch.mm(rows, self.down, out=correction)
-        mm_nvfp4_svdquant(a, self.codes, sf.view(torch.uint8).flatten(), self.blocks, self.alpha,
-                          correction, self.up, out=target, backend="cute-dsl")
+        route = self.routes.get(m)
+        if route and route[0] and rows.is_contiguous():
+            from .fp4_input_kernel import prepare
+            prepare(rows, self.down, self.scale, a, sf.view(torch.uint8), correction, route[0])
+        else:
+            quantize_nvfp4_triton_kernel[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
+                rows, self.scale, a, sf, *rows.stride(), m, k, USE_TENSOR_SCALE=True,
+                MASK_SCALES=(m % 128 != 0 or k % 64 != 0))
+            torch.mm(rows, self.down, out=correction)
+        blocks = sf.view(torch.uint8).flatten()
+        if route and route[1] is not None:
+            args = [a, self.codes, blocks, self.blocks, self.alpha, correction, self.up, None, target]
+            route[1](inputs=args, tactic=route[2])
+        else:
+            mm_nvfp4_svdquant(a, self.codes, blocks, self.blocks, self.alpha,
+                              correction, self.up, out=target, backend="cute-dsl")
         return target.view(*x.shape[:-1], n)
 
 
@@ -53,9 +64,18 @@ def bind(model, root, stage):
     filename = "svd_gdn_pair.safetensors" if recurrent else "svd_gate.safetensors"
     data = load_file(root / filename, device="cuda")
     prepared = set()
+    routes_by_shape = {}
     for name in stage["names"]:
         layer = model.get_submodule(name)
         gate = Gate({key: data[f"{name}.{key}"] for key in ("codes", "blocks", "scale", "alpha", "down", "up")})
+        if stage.get("sm120_routes"):
+            from .fp4_input_kernel import configure
+            geometry = (*gate.up.shape, gate.down.size(0))
+            if geometry not in routes_by_shape:
+                configure(gate, stage["sm120_routes"])
+                routes_by_shape[geometry] = gate.routes
+            else:
+                gate.routes = routes_by_shape[geometry]
         if recurrent:
             if not hasattr(layer, "prefill_input_pair") or not hasattr(layer, "normalized_qkv_prefill"):
                 raise ValueError(f"compensated QKV/Z needs the normalized paired prefill path at {name}")
