@@ -535,6 +535,10 @@
       ],
       "max_graphs": 2,
       "grouped_export": true
+    },
+    "tiled-long-mlp": {
+      "plugin": "tiled_mlp",
+      "rows": 1024
     }
   },
   "requirements": {
@@ -1480,6 +1484,22 @@
       "rotary-stack-graph",
       "last-query-prefill",
       "grouped-prefix"
+    ],
+    "tiled-prefix-text-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "grouped-prefix",
+      "tiled-long-mlp"
     ]
   }
 }
