@@ -1,0 +1,5021 @@
+{
+  "strategy": "calibrated-down-live-stack",
+  "recipe_id": "13cf77dc18117388",
+  "banks": {
+    "flat": {
+      "samples": 320,
+      "positions": 209711,
+      "sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff"
+    },
+    "agent": {
+      "samples": 192,
+      "positions": 288722,
+      "sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8"
+    }
+  },
+  "summary": {
+    "mean_kl": 0.18576698357490126,
+    "max_kl": 1.4905614591232246,
+    "p95_kl": 0.7448425647187387,
+    "bank_mean_kl": {
+      "flat": 0.05275604520726238,
+      "agent": 0.4074518808542994
+    },
+    "measured_rows": 512,
+    "wall_s": 96.10543440499896
+  },
+  "scores": [
+    {
+      "id": "OPUS-100/trans-validation.pq/55",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 246,
+      "kl": 0.01965941223875764
+    },
+    {
+      "id": "Dolly15k/2815",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 513,
+      "kl": 0.02048274718917142
+    },
+    {
+      "id": "Taskmaster-2/dlg-cf83c126-b39b-4035-b430-88634d55370b",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 516,
+      "kl": 0.015191141407802412
+    },
+    {
+      "id": "PC-workflow/l10n/4@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/4",
+      "view": "full",
+      "bank": "agent",
+      "positions": 694,
+      "kl": 0.4808345406933562
+    },
+    {
+      "id": "PC-workflow/l10n/11@12/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/11",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 711,
+      "kl": 0.4760736149866429
+    },
+    {
+      "id": "LongBench/multi_news/676c95b1b4d773fc7ada84cef6392d0ce2fe2e29c50f4880",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 1141,
+      "kl": 0.018160845372804175
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-49395/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-49395/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3466,
+      "kl": 0.7565325074061842
+    },
+    {
+      "id": "PC-events/stale/1/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 132,
+      "kl": 0.01961884403646597
+    },
+    {
+      "id": "PC-events/duplicate/1/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.022121424872429567
+    },
+    {
+      "id": "PC-events/duplicate/3/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.028677044936633814
+    },
+    {
+      "id": "PC-events/duplicate/0/notify",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.025872031567458
+    },
+    {
+      "id": "PC-events/duplicate/1/notify",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.023066981791159076
+    },
+    {
+      "id": "PC-events/signoff/3/wait",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.03244604230623851
+    },
+    {
+      "id": "PC-events/duplicate/5/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.023482010193612603
+    },
+    {
+      "id": "PC-events/duplicate/2/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.02078596059181407
+    },
+    {
+      "id": "PC-events/duplicate/4/ignore",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.02262504673919228
+    },
+    {
+      "id": "PC-events/signoff/2/wait",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 133,
+      "kl": 0.02830725320589147
+    },
+    {
+      "id": "PC-events/two_jobs/3/release",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.019782979369220455
+    },
+    {
+      "id": "PC-events/two_jobs/3/retain",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.023429768762693783
+    },
+    {
+      "id": "PC-events/two_jobs/2/release",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.020791876449096462
+    },
+    {
+      "id": "PC-events/two_jobs/1/release",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.02005957466575462
+    },
+    {
+      "id": "PC-events/two_jobs/4/release",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.02118573785198008
+    },
+    {
+      "id": "PC-events/two_jobs/0/retain",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 134,
+      "kl": 0.020866415393080987
+    },
+    {
+      "id": "PC-events/timeout/3/check",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 136,
+      "kl": 0.021006856845454586
+    },
+    {
+      "id": "PC-events/timeout/0/check",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 136,
+      "kl": 0.021932680912384227
+    },
+    {
+      "id": "PC-events/timeout/1/retry",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 138,
+      "kl": 0.022946081478155942
+    },
+    {
+      "id": "PC-events/timeout/3/retry",
+      "source": "PC-events",
+      "domain": "event_decision",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 138,
+      "kl": 0.02464449069053845
+    },
+    {
+      "id": "CMRC2018/TRAIN_332_QUERY_3",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 190,
+      "kl": 0.04544649138924521
+    },
+    {
+      "id": "HumanEval+/HumanEval/89",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.016909322774361517
+    },
+    {
+      "id": "MBPP/34",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.013349677514412586
+    },
+    {
+      "id": "HumanEval+/HumanEval/57",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.009365918418821903
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/855",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.02570259445198183
+    },
+    {
+      "id": "MBPP/915",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.012301167803909774
+    },
+    {
+      "id": "Taskmaster-2/dlg-69b78bfc-2469-4ec3-897e-b128b0a769ab",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.02207265618417309
+    },
+    {
+      "id": "Spider/spider-train.pq/5760",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 191,
+      "kl": 0.020690473420489987
+    },
+    {
+      "id": "GSM8K/gsm-train/3435",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.015247379937221726
+    },
+    {
+      "id": "Dolly15k/2613",
+      "source": "Dolly15k",
+      "domain": "grounded_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.027248186883677555
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/20",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.020011794815154166
+    },
+    {
+      "id": "CrossWOZ/9344",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.026665467741039596
+    },
+    {
+      "id": "MMLU-Pro/2657",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.02298292253099034
+    },
+    {
+      "id": "MBPP/714",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.012802686436818487
+    },
+    {
+      "id": "Taskmaster-2/dlg-81b9be17-4995-469f-a5c0-aa2cffb68fed",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.027235992674509754
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/962",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.03883256779584924
+    },
+    {
+      "id": "Spider/spider-train.pq/2801",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.018428964101628517
+    },
+    {
+      "id": "LogiQA-zh/350",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.020509696641467786
+    },
+    {
+      "id": "CrossWOZ/7917",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.02360312646222744
+    },
+    {
+      "id": "GSM8K/gsm-train/5689",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.013259498510747321
+    },
+    {
+      "id": "Dolly15k/883",
+      "source": "Dolly15k",
+      "domain": "grounded_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.015036195452162268
+    },
+    {
+      "id": "CrossWOZ/7925",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.021799923834001467
+    },
+    {
+      "id": "MMLU-Pro/7395",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.01710750345931967
+    },
+    {
+      "id": "Taskmaster-2/dlg-a82f8685-d128-47c6-952d-f74e4ad7b763",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.01804194220553755
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/2090",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.03305516008516045
+    },
+    {
+      "id": "Spider/spider-train.pq/4804",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.020700942533101955
+    },
+    {
+      "id": "LogiQA-zh/593",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.029868066303951363
+    },
+    {
+      "id": "MMLU-Pro/8863",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.011625539962517868
+    },
+    {
+      "id": "GSM8K/gsm-train/2996",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.012210861023172157
+    },
+    {
+      "id": "Dolly15k/4968",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.01381119417656341
+    },
+    {
+      "id": "CrossWOZ/7555",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.026602250824735302
+    },
+    {
+      "id": "MMLU-Pro/301",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.013382445243036516
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/6909",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.026153228283443925
+    },
+    {
+      "id": "LogiQA-zh/649",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 192,
+      "kl": 0.019005156945536037
+    },
+    {
+      "id": "CMRC2018/TRAIN_2100_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 193,
+      "kl": 0.02634564795626933
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1727",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 193,
+      "kl": 0.022188082081068504
+    },
+    {
+      "id": "CMRC2018/TRAIN_3570_QUERY_0",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 194,
+      "kl": 0.0309248668833454
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/102",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 210,
+      "kl": 0.02037110143408471
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/407",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 212,
+      "kl": 0.01983842300581133
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/1702",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 221,
+      "kl": 0.01511454100182434
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/754",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 222,
+      "kl": 0.01962892527012789
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/946",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 223,
+      "kl": 0.015329578487968138
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1007",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 234,
+      "kl": 0.021643080784548234
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/505",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 241,
+      "kl": 0.026804339924103006
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1210",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 247,
+      "kl": 0.010554821909375808
+    },
+    {
+      "id": "HumanEval+/HumanEval/1",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 250,
+      "kl": 0.013971249773914942
+    },
+    {
+      "id": "HumanEval+/HumanEval/25",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 253,
+      "kl": 0.011616683633652472
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/438",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 253,
+      "kl": 0.021565166462071655
+    },
+    {
+      "id": "MBPP/520",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 254,
+      "kl": 0.013994614335516072
+    },
+    {
+      "id": "LogiQA-zh/317",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 255,
+      "kl": 0.023480366037813505
+    },
+    {
+      "id": "LogiQA-zh/501",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 255,
+      "kl": 0.020284010577133044
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/3514",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 255,
+      "kl": 0.022190043694544852
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/3619",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.03412812081124072
+    },
+    {
+      "id": "Spider/spider-train.pq/3517",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.01813692318003391
+    },
+    {
+      "id": "GSM8K/gsm-train/3869",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.016404641913664333
+    },
+    {
+      "id": "Dolly15k/973",
+      "source": "Dolly15k",
+      "domain": "classification",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.017336677691495394
+    },
+    {
+      "id": "CrossWOZ/9984",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.029030761593916966
+    },
+    {
+      "id": "MMLU-Pro/8580",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.012331987704849418
+    },
+    {
+      "id": "CMRC2018/TRAIN_2183_QUERY_3",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.03487002148386567
+    },
+    {
+      "id": "MBPP/382",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.011777093090343384
+    },
+    {
+      "id": "Taskmaster-2/dlg-30973397-64a9-45d6-9895-e4ca290c20c8",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.02182379546916033
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/1532",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.03604294831944058
+    },
+    {
+      "id": "Spider/spider-train.pq/4339",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.019936408392654956
+    },
+    {
+      "id": "GSM8K/gsm-train/2833",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.011331737649200393
+    },
+    {
+      "id": "GSM8K/gsm-train/187",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.012211534774970452
+    },
+    {
+      "id": "Dolly15k/471",
+      "source": "Dolly15k",
+      "domain": "grounded_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.01769096636368992
+    },
+    {
+      "id": "CrossWOZ/12246",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.026280763730946614
+    },
+    {
+      "id": "MMLU-Pro/9238",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.008925363443607216
+    },
+    {
+      "id": "CMRC2018/TRAIN_2374_QUERY_3",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.02677023032400317
+    },
+    {
+      "id": "Taskmaster-2/dlg-d5358f7b-42ef-44ff-bfad-5d61f5e5304f",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.01490499228090449
+    },
+    {
+      "id": "Spider/spider-train.pq/182",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.022205298338013508
+    },
+    {
+      "id": "GSM8K/gsm-test/362",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.014070164873096317
+    },
+    {
+      "id": "Dolly15k/7458",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.018694852344317343
+    },
+    {
+      "id": "CrossWOZ/10158",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.02060707791550708
+    },
+    {
+      "id": "MMLU-Pro/10902",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 256,
+      "kl": 0.010095201222939451
+    },
+    {
+      "id": "LogiQA-zh/369",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 258,
+      "kl": 0.020736641088861887
+    },
+    {
+      "id": "HumanEval+/HumanEval/96",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 262,
+      "kl": 0.010092869724185943
+    },
+    {
+      "id": "LogiQA-zh/631",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 273,
+      "kl": 0.02082402797491534
+    },
+    {
+      "id": "LogiQA-zh/367",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 273,
+      "kl": 0.024605582021265053
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1657",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 274,
+      "kl": 0.01671777746545457
+    },
+    {
+      "id": "MBPP/39",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 276,
+      "kl": 0.014108443065695173
+    },
+    {
+      "id": "MBPP/18",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 277,
+      "kl": 0.01916184444800175
+    },
+    {
+      "id": "MBPP/709",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 277,
+      "kl": 0.014287444204949068
+    },
+    {
+      "id": "MBPP/839",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 277,
+      "kl": 0.011221888245558951
+    },
+    {
+      "id": "MBPP/117",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 280,
+      "kl": 0.013082369496711488
+    },
+    {
+      "id": "MBPP/428",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 281,
+      "kl": 0.015318777305241798
+    },
+    {
+      "id": "LogiQA-zh/391",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 281,
+      "kl": 0.021154977305430638
+    },
+    {
+      "id": "MBPP/689",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 282,
+      "kl": 0.016106115056675207
+    },
+    {
+      "id": "LogiQA-zh/21",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 284,
+      "kl": 0.025950878858762443
+    },
+    {
+      "id": "LogiQA-zh/249",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 290,
+      "kl": 0.01908000869428672
+    },
+    {
+      "id": "MBPP/391",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 291,
+      "kl": 0.015422313568073652
+    },
+    {
+      "id": "LogiQA-zh/326",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 295,
+      "kl": 0.019217728376712404
+    },
+    {
+      "id": "LogiQA-zh/52",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 297,
+      "kl": 0.018290284602711728
+    },
+    {
+      "id": "LogiQA-zh/425",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 298,
+      "kl": 0.0216056282112518
+    },
+    {
+      "id": "MBPP/859",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 302,
+      "kl": 0.010537876720663607
+    },
+    {
+      "id": "HumanEval+/HumanEval/119",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 307,
+      "kl": 0.015303819202175967
+    },
+    {
+      "id": "LogiQA-zh/422",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 308,
+      "kl": 0.018613125093950824
+    },
+    {
+      "id": "MBPP/231",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 309,
+      "kl": 0.014566825836303095
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1336",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 313,
+      "kl": 0.028324594202602076
+    },
+    {
+      "id": "LogiQA-zh/470",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 314,
+      "kl": 0.028656821535808796
+    },
+    {
+      "id": "MBPP/463",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 318,
+      "kl": 0.016364330718010318
+    },
+    {
+      "id": "LogiQA-zh/558",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 325,
+      "kl": 0.019225916220370717
+    },
+    {
+      "id": "LogiQA-zh/434",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 326,
+      "kl": 0.022764598024443253
+    },
+    {
+      "id": "MBPP/721",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 327,
+      "kl": 0.011862765345867566
+    },
+    {
+      "id": "LogiQA-zh/91",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 328,
+      "kl": 0.019747458171141406
+    },
+    {
+      "id": "HumanEval+/HumanEval/46",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 329,
+      "kl": 0.009604044217186152
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/1862",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 332,
+      "kl": 0.021501749426979352
+    },
+    {
+      "id": "HumanEval+/HumanEval/107",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 336,
+      "kl": 0.012576046075362885
+    },
+    {
+      "id": "OPUS-100/trans-validation.pq/994",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 337,
+      "kl": 0.01774667371458655
+    },
+    {
+      "id": "SGD/dev/17_00004",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 340,
+      "kl": 0.9031893470096233
+    },
+    {
+      "id": "SGD/train/91_00029",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 341,
+      "kl": 0.878162605248538
+    },
+    {
+      "id": "SGD/test/13_00105",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 342,
+      "kl": 0.8390440338594192
+    },
+    {
+      "id": "SGD/test/13_00089",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 342,
+      "kl": 0.839058365315692
+    },
+    {
+      "id": "SGD/test/13_00052",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 342,
+      "kl": 0.8411573034811188
+    },
+    {
+      "id": "SGD/dev/16_00124",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 343,
+      "kl": 0.875770374283375
+    },
+    {
+      "id": "MBPP/940",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 347,
+      "kl": 0.01661367506525068
+    },
+    {
+      "id": "MBPP/306",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 360,
+      "kl": 0.010393103236917927
+    },
+    {
+      "id": "HumanEval+/HumanEval/87",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 361,
+      "kl": 0.012168715794319598
+    },
+    {
+      "id": "GSM8K/gsm-train/1971",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 372,
+      "kl": 0.011295095450774133
+    },
+    {
+      "id": "GSM8K/gsm-train/2549",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 373,
+      "kl": 0.014909284862231071
+    },
+    {
+      "id": "HumanEval+/HumanEval/78",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 374,
+      "kl": 0.013079088357659169
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/319",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 375,
+      "kl": 0.02655950468495853
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/7171",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 378,
+      "kl": 0.02390358568313583
+    },
+    {
+      "id": "MBPP/31",
+      "source": "MBPP",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 381,
+      "kl": 0.012321820104227684
+    },
+    {
+      "id": "GSM8K/gsm-test/1102",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 381,
+      "kl": 0.01105941842799716
+    },
+    {
+      "id": "GSM8K/gsm-train/1205",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 383,
+      "kl": 0.012265152714396274
+    },
+    {
+      "id": "HumanEval+/HumanEval/130",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 384,
+      "kl": 0.010602095888455652
+    },
+    {
+      "id": "GSM8K/gsm-train/839",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 385,
+      "kl": 0.012827755402053097
+    },
+    {
+      "id": "GSM8K/gsm-train/3822",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 388,
+      "kl": 0.016137141020707492
+    },
+    {
+      "id": "GSM8K/gsm-test/796",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 390,
+      "kl": 0.011653593014731142
+    },
+    {
+      "id": "HumanEval+/HumanEval/109",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 391,
+      "kl": 0.013316236724756573
+    },
+    {
+      "id": "GSM8K/gsm-train/4851",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 396,
+      "kl": 0.013491286521685103
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/988",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 396,
+      "kl": 0.03085954929746987
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/4998",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 397,
+      "kl": 0.026382042882027296
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/9126",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 397,
+      "kl": 0.016391177911901967
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1855",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 398,
+      "kl": 0.013670557216946997
+    },
+    {
+      "id": "HumanEval+/HumanEval/115",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 400,
+      "kl": 0.009868066396532697
+    },
+    {
+      "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 402,
+      "kl": 0.10024537819028846
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/1258",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 402,
+      "kl": 0.016884476684279278
+    },
+    {
+      "id": "GSM8K/gsm-train/2512",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 403,
+      "kl": 0.012670044277897256
+    },
+    {
+      "id": "GSM8K/gsm-train/3518",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 410,
+      "kl": 0.008869329801031679
+    },
+    {
+      "id": "HumanEval+/HumanEval/127",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 412,
+      "kl": 0.014303122391076832
+    },
+    {
+      "id": "HumanEval+/HumanEval/39",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 412,
+      "kl": 0.01607341810067866
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/3011",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 413,
+      "kl": 0.01970688327983652
+    },
+    {
+      "id": "GSM8K/gsm-test/1011",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 415,
+      "kl": 0.010995568198508368
+    },
+    {
+      "id": "HumanEval+/HumanEval/153",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 416,
+      "kl": 0.015937300321769723
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/256",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 419,
+      "kl": 0.018579388085812793
+    },
+    {
+      "id": "LogiQA-zh/159",
+      "source": "LogiQA-zh",
+      "domain": "logic_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 426,
+      "kl": 0.018482519870390256
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/6716",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 429,
+      "kl": 0.022488850989581845
+    },
+    {
+      "id": "GSM8K/gsm-train/6274",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 439,
+      "kl": 0.010323850859679693
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/6628",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 440,
+      "kl": 0.030443760572463615
+    },
+    {
+      "id": "HumanEval+/HumanEval/94",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 445,
+      "kl": 0.011015629936790935
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/6648",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 471,
+      "kl": 0.0285964510056209
+    },
+    {
+      "id": "GSM8K/gsm-train/3331",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 472,
+      "kl": 0.014694754813972774
+    },
+    {
+      "id": "GSM8K/gsm-train/7364",
+      "source": "GSM8K",
+      "domain": "math",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 473,
+      "kl": 0.014982179444076153
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/200",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 477,
+      "kl": 0.022639044157691895
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/1587",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 485,
+      "kl": 0.02066419443849798
+    },
+    {
+      "id": "Spider/spider-train.pq/5098",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 494,
+      "kl": 0.02107099852304496
+    },
+    {
+      "id": "OPUS-100/trans-test.pq/591",
+      "source": "OPUS-100",
+      "domain": "translation",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 500,
+      "kl": 0.011535138449147917
+    },
+    {
+      "id": "HumanEval+/HumanEval/105",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 500,
+      "kl": 0.009577033073210586
+    },
+    {
+      "id": "PC-workflow/docs/2@4/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/2",
+      "view": "full",
+      "bank": "agent",
+      "positions": 501,
+      "kl": 0.6573855375387045
+    },
+    {
+      "id": "PC-workflow/batch/3@4/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/3",
+      "view": "full",
+      "bank": "agent",
+      "positions": 503,
+      "kl": 0.6553372079555926
+    },
+    {
+      "id": "PC-workflow/planning/4@4/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/planning/4",
+      "view": "full",
+      "bank": "agent",
+      "positions": 503,
+      "kl": 0.62126824207419
+    },
+    {
+      "id": "SGD/train/7_00042@1/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/7_00042",
+      "view": "full",
+      "bank": "agent",
+      "positions": 504,
+      "kl": 0.5543303752560196
+    },
+    {
+      "id": "SGD/train/33_00086@1/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/33_00086",
+      "view": "full",
+      "bank": "agent",
+      "positions": 508,
+      "kl": 0.6263715555848755
+    },
+    {
+      "id": "Spider/spider-train.pq/5164",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 508,
+      "kl": 0.02120486154517399
+    },
+    {
+      "id": "SGD/train/6_00009@1/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/6_00009",
+      "view": "full",
+      "bank": "agent",
+      "positions": 509,
+      "kl": 0.5647778422660008
+    },
+    {
+      "id": "SGD/train/29_00078@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/29_00078",
+      "view": "full",
+      "bank": "agent",
+      "positions": 509,
+      "kl": 0.5942681073748797
+    },
+    {
+      "id": "SGD/dev/4_00003@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/dev/4_00003",
+      "view": "full",
+      "bank": "agent",
+      "positions": 509,
+      "kl": 0.6662706470304424
+    },
+    {
+      "id": "CMRC2018/TRAIN_3120_QUERY_1",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 511,
+      "kl": 0.025018177706912524
+    },
+    {
+      "id": "CMRC2018/TRAIN_1184_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 511,
+      "kl": 0.033953497479129326
+    },
+    {
+      "id": "SGD/train/126_00024",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 511,
+      "kl": 0.5820236053188225
+    },
+    {
+      "id": "MMLU-Pro/10860",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 511,
+      "kl": 0.008064887179893676
+    },
+    {
+      "id": "CMRC2018/TRAIN_3770_QUERY_1",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.028477015634137025
+    },
+    {
+      "id": "SGD/dev/3_00107",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.6059562760519737
+    },
+    {
+      "id": "Dolly15k/9285",
+      "source": "Dolly15k",
+      "domain": "grounded_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.016740098972672854
+    },
+    {
+      "id": "Dolly15k/13268",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.02086574397484879
+    },
+    {
+      "id": "CrossWOZ/7948",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.026437279184084783
+    },
+    {
+      "id": "MMLU-Pro/1036",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.015322766883031271
+    },
+    {
+      "id": "SGD/train/126_00101",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.5860433331183218
+    },
+    {
+      "id": "MMLU-Pro/1523",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.015010447586268873
+    },
+    {
+      "id": "MMLU-Pro/5021",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 512,
+      "kl": 0.01793972520544343
+    },
+    {
+      "id": "SGD/test/14_00041@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/14_00041",
+      "view": "full",
+      "bank": "agent",
+      "positions": 513,
+      "kl": 0.5863369519133015
+    },
+    {
+      "id": "SGD/train/34_00114@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/34_00114",
+      "view": "full",
+      "bank": "agent",
+      "positions": 513,
+      "kl": 0.5752195704590858
+    },
+    {
+      "id": "Dolly15k/4106",
+      "source": "Dolly15k",
+      "domain": "classification",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 513,
+      "kl": 0.02137445660488502
+    },
+    {
+      "id": "CrossWOZ/11032",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 513,
+      "kl": 0.020857256483403145
+    },
+    {
+      "id": "SGD/train/6_00014@1/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/6_00014",
+      "view": "full",
+      "bank": "agent",
+      "positions": 515,
+      "kl": 0.567336837688745
+    },
+    {
+      "id": "SGD/train/28_00102@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/28_00102",
+      "view": "full",
+      "bank": "agent",
+      "positions": 515,
+      "kl": 0.5851062127790725
+    },
+    {
+      "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 515,
+      "kl": 0.01955955355521537
+    },
+    {
+      "id": "SGD/dev/3_00047@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/dev/3_00047",
+      "view": "full",
+      "bank": "agent",
+      "positions": 518,
+      "kl": 0.5566877729738191
+    },
+    {
+      "id": "SGD/train/31_00082@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/31_00082",
+      "view": "full",
+      "bank": "agent",
+      "positions": 518,
+      "kl": 0.553554895919326
+    },
+    {
+      "id": "Taskmaster-2/dlg-f63b3257-bb9a-4475-b401-a9f8241afc0b",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 518,
+      "kl": 0.01779495142073874
+    },
+    {
+      "id": "SGD/train/32_00008@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/32_00008",
+      "view": "full",
+      "bank": "agent",
+      "positions": 519,
+      "kl": 0.5660180948056964
+    },
+    {
+      "id": "SGD/test/5_00115@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/5_00115",
+      "view": "full",
+      "bank": "agent",
+      "positions": 520,
+      "kl": 0.5557264905884235
+    },
+    {
+      "id": "SGD/train/31_00066@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/31_00066",
+      "view": "full",
+      "bank": "agent",
+      "positions": 521,
+      "kl": 0.5619385153189684
+    },
+    {
+      "id": "Spider/spider-train.pq/5142",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 522,
+      "kl": 0.020100821698798264
+    },
+    {
+      "id": "Spider/spider-train.pq/5133",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 523,
+      "kl": 0.02028002538250688
+    },
+    {
+      "id": "Spider/spider-train.pq/5151",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 527,
+      "kl": 0.0197366800688049
+    },
+    {
+      "id": "Spider/spider-train.pq/5125",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 529,
+      "kl": 0.019575578336529453
+    },
+    {
+      "id": "Spider/spider-train.pq/5135",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 534,
+      "kl": 0.01984658271898036
+    },
+    {
+      "id": "HumanEval+/HumanEval/81",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 535,
+      "kl": 0.008429229620014694
+    },
+    {
+      "id": "Taskmaster-2/dlg-27fd3ebc-d614-4255-a5a3-5e33c6296998",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 544,
+      "kl": 0.021072235287922892
+    },
+    {
+      "id": "Taskmaster-2/dlg-2fc5ddba-aaf4-439e-8591-f0d78e008361",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 546,
+      "kl": 0.018151151293799798
+    },
+    {
+      "id": "LongBench/multi_news/bd055a3f0452f7edde9adca712d720fc631bd09ebc59f476",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 548,
+      "kl": 0.07981189769138607
+    },
+    {
+      "id": "Taskmaster-2/dlg-c117c1a6-5e45-4e84-b3d5-ec812f0ee81b",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 562,
+      "kl": 0.015331842005684836
+    },
+    {
+      "id": "SGD/dev/3_00079@11/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/dev/3_00079",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 564,
+      "kl": 0.521281164803066
+    },
+    {
+      "id": "Taskmaster-2/dlg-1befbc68-461f-4712-a037-8d6ca0fb5a2d",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 571,
+      "kl": 0.019418806767770577
+    },
+    {
+      "id": "PC-workflow/release/10@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/release/10",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 577,
+      "kl": 0.5763865480804139
+    },
+    {
+      "id": "Taskmaster-2/dlg-5d9109dd-e5ba-4007-84b5-cc5e498145e2",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 577,
+      "kl": 0.01675193311449111
+    },
+    {
+      "id": "PC-workflow/batch/4@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/4",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 578,
+      "kl": 0.5749665504606235
+    },
+    {
+      "id": "PC-workflow/storage/10@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/10",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 579,
+      "kl": 0.578341018896236
+    },
+    {
+      "id": "SGD/train/20_00077@15/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/20_00077",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 581,
+      "kl": 0.5729350091070106
+    },
+    {
+      "id": "BoolQ/boolq-validation.pq/941",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 581,
+      "kl": 0.02588255431064839
+    },
+    {
+      "id": "BoolQ/boolq-train.pq/5618",
+      "source": "BoolQ",
+      "domain": "binary_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 583,
+      "kl": 0.02824570813194245
+    },
+    {
+      "id": "SGD/test/5_00057@11/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/5_00057",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 587,
+      "kl": 0.5026250742607168
+    },
+    {
+      "id": "Taskmaster-2/dlg-09046cdb-3a01-4b9a-b6b4-f4c7eb27b4d1",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 593,
+      "kl": 0.01900022482330077
+    },
+    {
+      "id": "Taskmaster-2/dlg-cce7982c-a8cb-4226-8917-5d95197cc6d4",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 596,
+      "kl": 0.01980572565445107
+    },
+    {
+      "id": "SGD/train/20_00082@13/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/20_00082",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 600,
+      "kl": 0.5561637879543243
+    },
+    {
+      "id": "Taskmaster-2/dlg-7f7d5604-0ba0-43ed-8306-c216cbcfad80",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 600,
+      "kl": 0.016974051745294455
+    },
+    {
+      "id": "HumanEval+/HumanEval/129",
+      "source": "HumanEval+",
+      "domain": "code",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 626,
+      "kl": 0.012736887913755527
+    },
+    {
+      "id": "LongBench/multi_news/d80c94e46a531d82db264ffd18fd03828a7069b78b87c00a",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 636,
+      "kl": 0.018819737013672806
+    },
+    {
+      "id": "Taskmaster-2/dlg-b66b7dfc-1eaf-42db-9a02-0b29650f02c9",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 641,
+      "kl": 0.015636533922630914
+    },
+    {
+      "id": "PC-workflow/media/8@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/media/8",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 642,
+      "kl": 0.5215289521558826
+    },
+    {
+      "id": "PC-workflow/storage/8@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/8",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 643,
+      "kl": 0.4682735296446699
+    },
+    {
+      "id": "PC-workflow/batch/2@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/2",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 643,
+      "kl": 0.5479627510974882
+    },
+    {
+      "id": "PC-workflow/docs/8@10/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/8",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 644,
+      "kl": 0.5224567015211058
+    },
+    {
+      "id": "CrossWOZ/10724",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 649,
+      "kl": 0.02765441805487604
+    },
+    {
+      "id": "CrossWOZ/7847",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 654,
+      "kl": 0.02549024847472335
+    },
+    {
+      "id": "CrossWOZ/7292",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 663,
+      "kl": 0.02540076352228783
+    },
+    {
+      "id": "PC-workflow/release/8@10/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/release/8",
+      "view": "full",
+      "bank": "agent",
+      "positions": 664,
+      "kl": 0.4998393224191845
+    },
+    {
+      "id": "CrossWOZ/2461",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 664,
+      "kl": 0.026427468297517843
+    },
+    {
+      "id": "PC-workflow/storage/2@10/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/2",
+      "view": "full",
+      "bank": "agent",
+      "positions": 666,
+      "kl": 0.45713285640521995
+    },
+    {
+      "id": "PC-workflow/media/2@10/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/media/2",
+      "view": "full",
+      "bank": "agent",
+      "positions": 667,
+      "kl": 0.47647954062054787
+    },
+    {
+      "id": "Taskmaster-2/dlg-8e49a773-2c84-4354-bd98-a0120d1f3735",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 671,
+      "kl": 0.020180989544440982
+    },
+    {
+      "id": "CrossWOZ/8112",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 672,
+      "kl": 0.025105056685339317
+    },
+    {
+      "id": "CrossWOZ/468",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 675,
+      "kl": 0.02390504136787438
+    },
+    {
+      "id": "CrossWOZ/8985",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 683,
+      "kl": 0.024953641923555266
+    },
+    {
+      "id": "Taskmaster-2/dlg-17423a73-d5ce-43e7-a576-0fc3e02be729",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 684,
+      "kl": 0.017432286747233794
+    },
+    {
+      "id": "CrossWOZ/11406",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 689,
+      "kl": 0.027776880684803294
+    },
+    {
+      "id": "PC-workflow/batch/10@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/10",
+      "view": "full",
+      "bank": "agent",
+      "positions": 695,
+      "kl": 0.488002258151787
+    },
+    {
+      "id": "PC-workflow/docs/5@12/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/5",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 708,
+      "kl": 0.47567444415582394
+    },
+    {
+      "id": "PC-workflow/planning/11@12/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/planning/11",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 709,
+      "kl": 0.47790048243219985
+    },
+    {
+      "id": "CrossWOZ/11932",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 718,
+      "kl": 0.02247094601262062
+    },
+    {
+      "id": "PC-workflow/l10n/1@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 732,
+      "kl": 0.46481405964053324
+    },
+    {
+      "id": "PC-workflow/release/7@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/release/7",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 733,
+      "kl": 0.4628834508183162
+    },
+    {
+      "id": "PC-workflow/planning/1@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/planning/1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 735,
+      "kl": 0.4616086394511481
+    },
+    {
+      "id": "PC-workflow/media/7@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/media/7",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 735,
+      "kl": 0.46297967948499175
+    },
+    {
+      "id": "PC-workflow/release/5@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/release/5",
+      "view": "full",
+      "bank": "agent",
+      "positions": 752,
+      "kl": 0.4274345216068109
+    },
+    {
+      "id": "CrossWOZ/83",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 752,
+      "kl": 0.020620071948802412
+    },
+    {
+      "id": "PC-workflow/docs/11@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/11",
+      "view": "full",
+      "bank": "agent",
+      "positions": 753,
+      "kl": 0.44715136981463527
+    },
+    {
+      "id": "PC-workflow/media/5@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/media/5",
+      "view": "full",
+      "bank": "agent",
+      "positions": 755,
+      "kl": 0.44707832885294035
+    },
+    {
+      "id": "CrossWOZ/8220",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 760,
+      "kl": 0.027817798766933768
+    },
+    {
+      "id": "CMRC2018/TRAIN_2585_QUERY_0",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 760,
+      "kl": 0.028877678513409295
+    },
+    {
+      "id": "SGD/train/33_00103@17/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/33_00103",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 764,
+      "kl": 0.4281411930264408
+    },
+    {
+      "id": "CMRC2018/TRAIN_1326_QUERY_4",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 764,
+      "kl": 0.027772957396863758
+    },
+    {
+      "id": "SGD/dev/6_00103@9/compact",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/dev/6_00103",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 766,
+      "kl": 0.3583733338257628
+    },
+    {
+      "id": "SGD/test/5_00112@15/compact",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/5_00112",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 766,
+      "kl": 0.38408027100737185
+    },
+    {
+      "id": "SGD/train/41_00077@11/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/41_00077",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 766,
+      "kl": 0.3898553543237241
+    },
+    {
+      "id": "SGD/train/112_00043@23/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/112_00043",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 767,
+      "kl": 0.39420083141512813
+    },
+    {
+      "id": "SGD/test/16_00102@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/16_00102",
+      "view": "full",
+      "bank": "agent",
+      "positions": 767,
+      "kl": 0.439270995722338
+    },
+    {
+      "id": "SGD/train/40_00041@15/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/40_00041",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 767,
+      "kl": 0.411018656834373
+    },
+    {
+      "id": "SGD/train/5_00038@3/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/5_00038",
+      "view": "full",
+      "bank": "agent",
+      "positions": 767,
+      "kl": 0.3908867533420705
+    },
+    {
+      "id": "SGD/test/23_00102",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 767,
+      "kl": 0.4330489917201964
+    },
+    {
+      "id": "SGD/train/21_00035",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 767,
+      "kl": 0.40831954110056834
+    },
+    {
+      "id": "SGD/train/113_00110",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 767,
+      "kl": 0.4226468718024176
+    },
+    {
+      "id": "SGD/train/91_00029@5/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/91_00029",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.38625235139102104
+    },
+    {
+      "id": "SGD/train/65_00069@5/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/65_00069",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.4459362745345351
+    },
+    {
+      "id": "SGD/train/41_00090@17/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/41_00090",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.4024527764542666
+    },
+    {
+      "id": "SGD/train/48_00009@3/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/48_00009",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.4400287775380525
+    },
+    {
+      "id": "SGD/dev/10_00000@7/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/dev/10_00000",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.42694171842982487
+    },
+    {
+      "id": "SGD/train/12_00120@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/12_00120",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.4110521629365057
+    },
+    {
+      "id": "SGD/dev/17_00043@5/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/dev/17_00043",
+      "view": "full",
+      "bank": "agent",
+      "positions": 768,
+      "kl": 0.41372016325978556
+    },
+    {
+      "id": "Dolly15k/14763",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 768,
+      "kl": 0.01831507604954312
+    },
+    {
+      "id": "CMRC2018/TRAIN_1092_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 768,
+      "kl": 0.02516466785283234
+    },
+    {
+      "id": "Dolly15k/1561",
+      "source": "Dolly15k",
+      "domain": "grounded_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 768,
+      "kl": 0.017407311081340943
+    },
+    {
+      "id": "Dolly15k/4756",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 768,
+      "kl": 0.019680808448163584
+    },
+    {
+      "id": "SGD/train/65_00102@5/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/65_00102",
+      "view": "full",
+      "bank": "agent",
+      "positions": 769,
+      "kl": 0.44571182732188547
+    },
+    {
+      "id": "SGD/train/110_00044@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/110_00044",
+      "view": "full",
+      "bank": "agent",
+      "positions": 769,
+      "kl": 0.3285572713180532
+    },
+    {
+      "id": "SGD/test/33_00032@7/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/33_00032",
+      "view": "full",
+      "bank": "agent",
+      "positions": 769,
+      "kl": 0.42989146932720046
+    },
+    {
+      "id": "SGD/train/3_00022@11/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/3_00022",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 770,
+      "kl": 0.4030788786595869
+    },
+    {
+      "id": "SGD/train/112_00035@5/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/112_00035",
+      "view": "full",
+      "bank": "agent",
+      "positions": 771,
+      "kl": 0.39468454847460605
+    },
+    {
+      "id": "SGD/train/96_00092@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/96_00092",
+      "view": "full",
+      "bank": "agent",
+      "positions": 771,
+      "kl": 0.3797291885900833
+    },
+    {
+      "id": "SGD/train/92_00125@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/92_00125",
+      "view": "full",
+      "bank": "agent",
+      "positions": 771,
+      "kl": 0.4062976386610525
+    },
+    {
+      "id": "CMRC2018/DEV_437_QUERY_0",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 771,
+      "kl": 0.032613024800732075
+    },
+    {
+      "id": "PC-workflow/storage/1@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 773,
+      "kl": 0.46492848510053525
+    },
+    {
+      "id": "MMLU-Pro/10240",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 774,
+      "kl": 0.006978746851092529
+    },
+    {
+      "id": "MMLU-Pro/8782",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 775,
+      "kl": 0.0066048563011736885
+    },
+    {
+      "id": "PC-workflow/docs/7@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/7",
+      "view": "full",
+      "bank": "agent",
+      "positions": 777,
+      "kl": 0.456886157842193
+    },
+    {
+      "id": "PC-workflow/batch/7@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/7",
+      "view": "full",
+      "bank": "agent",
+      "positions": 779,
+      "kl": 0.4302905202648033
+    },
+    {
+      "id": "PC-workflow/storage/7@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/7",
+      "view": "full",
+      "bank": "agent",
+      "positions": 779,
+      "kl": 0.4361620331576404
+    },
+    {
+      "id": "MMLU-Pro/1303",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 779,
+      "kl": 0.0178587544188552
+    },
+    {
+      "id": "PC-workflow/l10n/7@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/7",
+      "view": "full",
+      "bank": "agent",
+      "positions": 780,
+      "kl": 0.4305668664231217
+    },
+    {
+      "id": "CMRC2018/TRAIN_3524_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 780,
+      "kl": 0.02984697543096502
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/8414105f165ae3a956c95b69bb375252d9c7d5b442987af1",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 783,
+      "kl": 0.02634812448879922
+    },
+    {
+      "id": "PC-workflow/batch/0@12/compact",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/0",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 784,
+      "kl": 0.38953462363632557
+    },
+    {
+      "id": "PC-workflow/l10n/0@12/compact",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/0",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 784,
+      "kl": 0.3922308842495958
+    },
+    {
+      "id": "MMLU-Pro/7663",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 791,
+      "kl": 0.011177310783424143
+    },
+    {
+      "id": "CMRC2018/TRAIN_2357_QUERY_1",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 800,
+      "kl": 0.030174253102100534
+    },
+    {
+      "id": "CMRC2018/TRAIN_1330_QUERY_3",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 802,
+      "kl": 0.025113173563178194
+    },
+    {
+      "id": "MMLU-Pro/10094",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 802,
+      "kl": 0.008971293557633311
+    },
+    {
+      "id": "MMLU-Pro/914",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 818,
+      "kl": 0.013643063724397381
+    },
+    {
+      "id": "CMRC2018/DEV_56_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 819,
+      "kl": 0.024618152477654087
+    },
+    {
+      "id": "CMRC2018/TRAIN_2168_QUERY_2",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 824,
+      "kl": 0.026817007957476335
+    },
+    {
+      "id": "MMLU-Pro/9412",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 831,
+      "kl": 0.008472954910009588
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/e2ac2e89d5bbb92fa33c1cd2ee31eee105fba65d1e78dfd5",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 833,
+      "kl": 0.02668032971845656
+    },
+    {
+      "id": "MMLU-Pro/1346",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 834,
+      "kl": 0.014043078923417343
+    },
+    {
+      "id": "CMRC2018/TRAIN_3081_QUERY_1",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 849,
+      "kl": 0.02954161937331306
+    },
+    {
+      "id": "CrossWOZ/9956",
+      "source": "CrossWOZ",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 856,
+      "kl": 0.019577797134989847
+    },
+    {
+      "id": "PC-workflow/batch/6@12/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/batch/6",
+      "view": "full",
+      "bank": "agent",
+      "positions": 857,
+      "kl": 0.35865108558033654
+    },
+    {
+      "id": "MMLU-Pro/1503",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 859,
+      "kl": 0.015162831130614386
+    },
+    {
+      "id": "MMLU-Pro/1391",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 863,
+      "kl": 0.014785026879213027
+    },
+    {
+      "id": "MMLU-Pro/9978",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 874,
+      "kl": 0.0074616650923323485
+    },
+    {
+      "id": "PC-workflow/storage/3@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/3",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 896,
+      "kl": 0.346782533364669
+    },
+    {
+      "id": "PC-workflow/docs/9@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/docs/9",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 900,
+      "kl": 0.34577302624882755
+    },
+    {
+      "id": "CMRC2018/TRAIN_2006_QUERY_3",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 902,
+      "kl": 0.03254473014686521
+    },
+    {
+      "id": "PC-workflow/storage/9@14/compact",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/storage/9",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 905,
+      "kl": 0.34109568500463805
+    },
+    {
+      "id": "CMRC2018/TRAIN_2006_QUERY_1",
+      "source": "CMRC2018",
+      "domain": "reading_zh",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 926,
+      "kl": 0.03082953782513036
+    },
+    {
+      "id": "PC-workflow/l10n/3@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "PC-workflow/l10n/3",
+      "view": "full",
+      "bank": "agent",
+      "positions": 943,
+      "kl": 0.33018441328388265
+    },
+    {
+      "id": "PC-workflow/media/9@14/full",
+      "source": "PC-workflow",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "PC-workflow/media/9",
+      "view": "full",
+      "bank": "agent",
+      "positions": 945,
+      "kl": 0.32673838574466535
+    },
+    {
+      "id": "MMLU-Pro/1569",
+      "source": "MMLU-Pro",
+      "domain": "knowledge",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 978,
+      "kl": 0.015274910913727423
+    },
+    {
+      "id": "Dolly15k/6474",
+      "source": "Dolly15k",
+      "domain": "writing",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 1011,
+      "kl": 0.018660208934794344
+    },
+    {
+      "id": "LongBench/multi_news/44916c0c85c6e879c4857c68d32509354e7fcfffe6447efa",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1013,
+      "kl": 0.02058960965955777
+    },
+    {
+      "id": "SGD/train/22_00001",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1019,
+      "kl": 0.2937010157896355
+    },
+    {
+      "id": "SGD/train/41_00100@23/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/41_00100",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1023,
+      "kl": 0.30749832608332106
+    },
+    {
+      "id": "SGD/train/107_00052@7/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/107_00052",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1023,
+      "kl": 0.2870464638808474
+    },
+    {
+      "id": "SGD/train/125_00111@13/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/125_00111",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1023,
+      "kl": 0.3379409749939751
+    },
+    {
+      "id": "SGD/train/70_00087@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/70_00087",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1023,
+      "kl": 0.27997072237371456
+    },
+    {
+      "id": "SGD/train/112_00000",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1023,
+      "kl": 0.2574782916437432
+    },
+    {
+      "id": "SGD/train/14_00018@15/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/14_00018",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.3165509906870484
+    },
+    {
+      "id": "SGD/train/88_00114@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/88_00114",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.2751156366949717
+    },
+    {
+      "id": "SGD/dev/17_00050@15/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/dev/17_00050",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.3192250979608412
+    },
+    {
+      "id": "SGD/test/14_00061@5/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/test/14_00061",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.284075314458525
+    },
+    {
+      "id": "SGD/train/109_00102@11/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/109_00102",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.27733221751502013
+    },
+    {
+      "id": "SGD/train/107_00027@13/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/107_00027",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.2904090543700521
+    },
+    {
+      "id": "SGD/test/23_00016@7/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/23_00016",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1024,
+      "kl": 0.3771332295569259
+    },
+    {
+      "id": "SGD/dev/20_00004",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1024,
+      "kl": 0.2881294643647594
+    },
+    {
+      "id": "SGD/train/77_00021",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1024,
+      "kl": 0.31966319736286314
+    },
+    {
+      "id": "SGD/train/79_00063@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/79_00063",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.3117783332829447
+    },
+    {
+      "id": "SGD/train/125_00053@13/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/125_00053",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.33749355630828387
+    },
+    {
+      "id": "SGD/dev/8_00028@5/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/dev/8_00028",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.2744990867333712
+    },
+    {
+      "id": "SGD/train/91_00013@13/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/91_00013",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.28955917243043344
+    },
+    {
+      "id": "SGD/test/20_00010@3/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/20_00010",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.2722743999043549
+    },
+    {
+      "id": "SGD/train/107_00066@17/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/107_00066",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.2886303905646844
+    },
+    {
+      "id": "SGD/train/29_00007@23/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/29_00007",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.29295845028100825
+    },
+    {
+      "id": "SGD/train/110_00000@21/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/110_00000",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.24940766091207217
+    },
+    {
+      "id": "SGD/train/61_00002@15/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/61_00002",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1025,
+      "kl": 0.29640816866347075
+    },
+    {
+      "id": "SGD/train/75_00085",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1025,
+      "kl": 0.3179878928201055
+    },
+    {
+      "id": "Dolly15k/4897",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1032,
+      "kl": 0.020031559415135305
+    },
+    {
+      "id": "Spider/spider-train.pq/3687",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1045,
+      "kl": 0.016727614905087958
+    },
+    {
+      "id": "LongBench/multi_news/604c0b723e4c77d2814cae6b70f452e09711db9412c90869",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1050,
+      "kl": 0.034085132718501256
+    },
+    {
+      "id": "Spider/spider-train.pq/3664",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1077,
+      "kl": 0.01679467648491114
+    },
+    {
+      "id": "LongBench/multi_news/06cd46f7837045391d9579b1f09cc12e8cd8e5b14c440512",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1084,
+      "kl": 0.021394764395937623
+    },
+    {
+      "id": "Spider/spider-train.pq/3657",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1090,
+      "kl": 0.0166889741877632
+    },
+    {
+      "id": "LongBench/multi_news/cd5fba73cf0b38e75ea2e39da56340e1dfa26ae1f746b866",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1095,
+      "kl": 0.018333609643191723
+    },
+    {
+      "id": "Spider/spider-train.pq/3700",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1107,
+      "kl": 0.016725816027874107
+    },
+    {
+      "id": "Spider/spider-train.pq/3635",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1109,
+      "kl": 0.016828639091537145
+    },
+    {
+      "id": "LongBench/multi_news/fcf426010aa777afc5b37ea3c7ae03b2499938e4f1355f3b",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1113,
+      "kl": 0.01884253774572426
+    },
+    {
+      "id": "Spider/spider-train.pq/3662",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1122,
+      "kl": 0.01701443810133869
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/908b7ce39b31bd2330caac483bc48effdc9f815a2ba7960c",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 1127,
+      "kl": 0.028706187527410134
+    },
+    {
+      "id": "Spider/spider-train.pq/3673",
+      "source": "Spider",
+      "domain": "sql",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1128,
+      "kl": 0.01686860640945787
+    },
+    {
+      "id": "LongBench/2wikimqa/cc32d31bbeb3e0d8787e963cf0843ae6b22f33817eb5a587",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1152,
+      "kl": 0.02254603862279695
+    },
+    {
+      "id": "LongBench/multi_news/1f0ed1dcfa414cfcf54092ede4021392d314cf4617efb3ca",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1234,
+      "kl": 0.020549362318923573
+    },
+    {
+      "id": "SGD/train/44_00062@27/compact",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/44_00062",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1509,
+      "kl": 0.2128930145390668
+    },
+    {
+      "id": "SGD/train/88_00112@29/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/88_00112",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1510,
+      "kl": 0.19328502464739897
+    },
+    {
+      "id": "SGD/train/117_00001@29/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/117_00001",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1510,
+      "kl": 0.19669118957747275
+    },
+    {
+      "id": "SGD/train/68_00123@25/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/68_00123",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1510,
+      "kl": 0.19420862966113736
+    },
+    {
+      "id": "SGD/dev/20_00000@13/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/dev/20_00000",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1511,
+      "kl": 0.21793363522955134
+    },
+    {
+      "id": "SGD/train/77_00077@9/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/77_00077",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1511,
+      "kl": 0.2188554989440903
+    },
+    {
+      "id": "Dolly15k/9136",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1514,
+      "kl": 0.01959129198630738
+    },
+    {
+      "id": "SGD/train/80_00078@29/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/80_00078",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1535,
+      "kl": 0.2098549067375102
+    },
+    {
+      "id": "SGD/train/46_00045@31/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/46_00045",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1535,
+      "kl": 0.21777401112442818
+    },
+    {
+      "id": "SGD/train/78_00062@37/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/78_00062",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1535,
+      "kl": 0.19558427548382173
+    },
+    {
+      "id": "SGD/test/28_00080@7/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/28_00080",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1535,
+      "kl": 0.19801200315299072
+    },
+    {
+      "id": "SGD/train/60_00028",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1535,
+      "kl": 0.21302018330212769
+    },
+    {
+      "id": "SGD/train/18_00041@15/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/18_00041",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.19492767169861316
+    },
+    {
+      "id": "SGD/train/121_00035@9/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/121_00035",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.20523220548569343
+    },
+    {
+      "id": "SGD/train/79_00028@29/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/79_00028",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.202355806023401
+    },
+    {
+      "id": "SGD/test/30_00004@5/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/30_00004",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.19424728359567725
+    },
+    {
+      "id": "SGD/train/65_00020@25/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/65_00020",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.20648187897787929
+    },
+    {
+      "id": "SGD/train/25_00113@11/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/25_00113",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.18522508841422913
+    },
+    {
+      "id": "SGD/train/102_00089@23/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/102_00089",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1536,
+      "kl": 0.20509451999056072
+    },
+    {
+      "id": "SGD/train/118_00100",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1536,
+      "kl": 0.2189505658051918
+    },
+    {
+      "id": "SGD/train/1_00084@15/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/1_00084",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.21658995971921122
+    },
+    {
+      "id": "SGD/train/55_00078@1/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/55_00078",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.1915674781914287
+    },
+    {
+      "id": "SGD/train/64_00091@27/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/64_00091",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.22553610821307926
+    },
+    {
+      "id": "SGD/train/74_00002@23/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/74_00002",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.1726382123547447
+    },
+    {
+      "id": "SGD/train/92_00020@13/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/92_00020",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.21179936474250705
+    },
+    {
+      "id": "SGD/test/16_00020@41/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/16_00020",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.21336449577343264
+    },
+    {
+      "id": "SGD/train/89_00055@11/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/89_00055",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.1949809886079798
+    },
+    {
+      "id": "SGD/train/118_00060@5/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/118_00060",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.1794117995374316
+    },
+    {
+      "id": "SGD/train/9_00084@15/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/9_00084",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1537,
+      "kl": 0.1994126115211139
+    },
+    {
+      "id": "SGD/test/11_00015",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1537,
+      "kl": 0.2355189595252616
+    },
+    {
+      "id": "SGD/train/52_00051@29/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/52_00051",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1538,
+      "kl": 0.22268434153919867
+    },
+    {
+      "id": "SGD/train/89_00069",
+      "source": "SGD",
+      "domain": "tool_call",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1538,
+      "kl": 0.2057683165883792
+    },
+    {
+      "id": "LongBench/vcsum/37b52b3c0585ef3553c2cd1925be0f3a4d3d5a80bdfe147f",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1547,
+      "kl": 0.028253208588974756
+    },
+    {
+      "id": "LongBench/vcsum/22e3d2e82e1955aeb2e4e660582c173a1c7d41eff07fed20",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1568,
+      "kl": 0.02688005807331112
+    },
+    {
+      "id": "LongBench/multi_news/e938aa4da9ec12d68b474d25c4054b1cae4b847e686490f8",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1578,
+      "kl": 0.018846662744199282
+    },
+    {
+      "id": "Dolly15k/673",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1579,
+      "kl": 0.022113589207873135
+    },
+    {
+      "id": "Dolly15k/11833",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1623,
+      "kl": 0.018046423353069406
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1689,
+      "kl": 1.4905614591232246
+    },
+    {
+      "id": "QMSum/qms-train/131/5",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1706,
+      "kl": 0.018515280936266424
+    },
+    {
+      "id": "SGD/train/31_00013",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1711,
+      "kl": 0.1954246888380339
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1717,
+      "kl": 1.4638259576894745
+    },
+    {
+      "id": "SGD/train/75_00045@5/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/75_00045",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1733,
+      "kl": 0.16591594148663316
+    },
+    {
+      "id": "SGD/test/18_00002@19/compact",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/test/18_00002",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1797,
+      "kl": 0.17493154200831773
+    },
+    {
+      "id": "Taskmaster-2/dlg-18193738-6d5a-44a9-a6e5-290990f092c8",
+      "source": "Taskmaster-2",
+      "domain": "dialogue",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 1832,
+      "kl": 0.012404221217727246
+    },
+    {
+      "id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1864,
+      "kl": 1.334620894973364
+    },
+    {
+      "id": "SGD/train/88_00042@19/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/88_00042",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1870,
+      "kl": 0.16892978848612786
+    },
+    {
+      "id": "OpenHands/dask__dask-10521/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/dask__dask-10521/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1880,
+      "kl": 1.3356714383894706
+    },
+    {
+      "id": "OpenHands/dask__dask-8686/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/dask__dask-8686/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1899,
+      "kl": 1.323851229103435
+    },
+    {
+      "id": "SGD/dev/14_00105@11/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/dev/14_00105",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1920,
+      "kl": 0.14836335724482896
+    },
+    {
+      "id": "SGD/train/95_00048@25/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/95_00048",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1923,
+      "kl": 0.1533986027068947
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-51793/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-51793/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 1984,
+      "kl": 1.2292161375905923
+    },
+    {
+      "id": "SGD/train/82_00058@45/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/82_00058",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 1996,
+      "kl": 0.1484218423082519
+    },
+    {
+      "id": "SGD/train/78_00003@21/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/78_00003",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.16178463732065373
+    },
+    {
+      "id": "SGD/train/53_00108@23/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/53_00108",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.14874989923163415
+    },
+    {
+      "id": "SGD/train/122_00021@25/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/122_00021",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.18188435718305407
+    },
+    {
+      "id": "SGD/dev/17_00123@25/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "confirmation",
+      "episode_id": "SGD/dev/17_00123",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.15438127609898117
+    },
+    {
+      "id": "SGD/train/53_00002@15/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/53_00002",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.1424306506625761
+    },
+    {
+      "id": "SGD/train/67_00054@17/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/67_00054",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2047,
+      "kl": 0.15436489704602444
+    },
+    {
+      "id": "SGD/train/59_00086@29/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/59_00086",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2048,
+      "kl": 0.16255765126642444
+    },
+    {
+      "id": "SGD/train/106_00054@17/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/106_00054",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2048,
+      "kl": 0.14856028034071478
+    },
+    {
+      "id": "SGD/train/56_00049@7/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/56_00049",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2048,
+      "kl": 0.15522410982212997
+    },
+    {
+      "id": "SGD/train/47_00082@21/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/47_00082",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2048,
+      "kl": 0.16832936689718786
+    },
+    {
+      "id": "SGD/train/53_00114@25/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/53_00114",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2049,
+      "kl": 0.15790806200775223
+    },
+    {
+      "id": "SGD/train/89_00124@15/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/89_00124",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2049,
+      "kl": 0.17559704451184135
+    },
+    {
+      "id": "SGD/train/105_00112@17/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/105_00112",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2049,
+      "kl": 0.17220147407272968
+    },
+    {
+      "id": "SGD/train/88_00073@23/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/88_00073",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2051,
+      "kl": 0.16549214214491778
+    },
+    {
+      "id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1@4/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2055,
+      "kl": 1.2670643858006865
+    },
+    {
+      "id": "SGD/dev/2_00043",
+      "source": "SGD",
+      "domain": "tool_result",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 2076,
+      "kl": 0.1633691176116833
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-49118/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-49118/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2147,
+      "kl": 1.193049943568263
+    },
+    {
+      "id": "SGD/train/72_00016@21/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/72_00016",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2177,
+      "kl": 0.14601918287388782
+    },
+    {
+      "id": "SGD/test/23_00096@37/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/test/23_00096",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2228,
+      "kl": 0.125364477207625
+    },
+    {
+      "id": "SGD/train/110_00008@25/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/110_00008",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2230,
+      "kl": 0.1234384258005752
+    },
+    {
+      "id": "SGD/train/106_00014@29/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/106_00014",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2231,
+      "kl": 0.14182352572622164
+    },
+    {
+      "id": "SGD/test/27_00003@11/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/27_00003",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2280,
+      "kl": 0.15098168573178625
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/73d5823be46a51a23d52c23bc6e787c231fa3931b6446afe",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2380,
+      "kl": 0.018171159307784613
+    },
+    {
+      "id": "SGD/train/77_00065@35/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/77_00065",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2384,
+      "kl": 0.12745929718919796
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-58549/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-58549/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2445,
+      "kl": 1.0493591694717075
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2447,
+      "kl": 1.0594509070946585
+    },
+    {
+      "id": "SGD/train/115_00127@23/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/115_00127",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2461,
+      "kl": 0.13951963263078035
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-48966/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@6/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-48966/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2556,
+      "kl": 1.02611112404084
+    },
+    {
+      "id": "LongBench/vcsum/92c7cd13589aa7fd88c41dc45bb916be8d9c8a55fb485323",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2600,
+      "kl": 0.029339027081151058
+    },
+    {
+      "id": "LongBench/qasper/be6e56c9310a931e883d529da75b125058563bcf4d8d16d0",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2614,
+      "kl": 0.018338493995443957
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-53652/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "confirmation",
+      "episode_id": "OpenHands/pandas-dev__pandas-53652/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2640,
+      "kl": 1.044961227929425
+    },
+    {
+      "id": "SGD/dev/8_00041@39/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/dev/8_00041",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2657,
+      "kl": 0.13085206022449858
+    },
+    {
+      "id": "SGD/train/67_00118@37/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/67_00118",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2686,
+      "kl": 0.10965510038635021
+    },
+    {
+      "id": "SGD/train/94_00019@33/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/94_00019",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2706,
+      "kl": 0.11080200725808692
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-54189/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-54189/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2708,
+      "kl": 0.9804547782460241
+    },
+    {
+      "id": "QMSum/qms-train/125/5",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2719,
+      "kl": 0.016975753434764995
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-56194/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-56194/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2735,
+      "kl": 0.9562700957089267
+    },
+    {
+      "id": "OpenHands/dask__dask-8925/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/dask__dask-8925/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 2741,
+      "kl": 0.9271806854371376
+    },
+    {
+      "id": "QMSum/qms-val/33/0",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2768,
+      "kl": 0.018049393170502963
+    },
+    {
+      "id": "QMSum/qms-train/40/4",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2943,
+      "kl": 0.017838838908675308
+    },
+    {
+      "id": "QMSum/qms-train/154/2",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2979,
+      "kl": 0.01612718442015511
+    },
+    {
+      "id": "SGD/train/76_00041@27/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/76_00041",
+      "view": "full",
+      "bank": "agent",
+      "positions": 2988,
+      "kl": 0.13351714006323168
+    },
+    {
+      "id": "Dolly15k/12700",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 2993,
+      "kl": 0.019902096123474
+    },
+    {
+      "id": "SGD/dev/17_00064@31/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/dev/17_00064",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3022,
+      "kl": 0.10163585020906409
+    },
+    {
+      "id": "OpenHands/pydantic__pydantic-8072/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@14/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pydantic__pydantic-8072/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3030,
+      "kl": 0.8423059387609877
+    },
+    {
+      "id": "SGD/test/26_00094@49/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/26_00094",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3065,
+      "kl": 0.10536469287595121
+    },
+    {
+      "id": "SGD/dev/15_00123@23/compact",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/dev/15_00123",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3066,
+      "kl": 0.1137491888465649
+    },
+    {
+      "id": "SGD/test/12_00110@21/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/12_00110",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3072,
+      "kl": 0.11368452260034648
+    },
+    {
+      "id": "SGD/train/117_00069@35/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "confirmation",
+      "episode_id": "SGD/train/117_00069",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3072,
+      "kl": 0.10184036901029915
+    },
+    {
+      "id": "SGD/test/31_00037@21/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/31_00037",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3072,
+      "kl": 0.10880259107584214
+    },
+    {
+      "id": "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3090,
+      "kl": 0.8292865555725901
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-50988/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-50988/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3120,
+      "kl": 0.8522104066970277
+    },
+    {
+      "id": "SGD/train/69_00075@33/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/train/69_00075",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3196,
+      "kl": 0.12253437015691447
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-57089/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@35/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-57089/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3199,
+      "kl": 0.8070035818442521
+    },
+    {
+      "id": "SGD/train/68_00080@41/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/68_00080",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3270,
+      "kl": 0.09426302942209665
+    },
+    {
+      "id": "SGD/train/55_00030@27/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/55_00030",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3322,
+      "kl": 0.099685716435478
+    },
+    {
+      "id": "SGD/train/75_00051@37/full",
+      "source": "SGD",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "SGD/train/75_00051",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3514,
+      "kl": 0.10007827650905454
+    },
+    {
+      "id": "Dolly15k/13565",
+      "source": "Dolly15k",
+      "domain": "summary",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 3568,
+      "kl": 0.020413492235954636
+    },
+    {
+      "id": "SGD/train/66_00115@43/compact",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/train/66_00115",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3629,
+      "kl": 0.0929987321952506
+    },
+    {
+      "id": "SGD/test/22_00096@59/full",
+      "source": "SGD",
+      "domain": "agent_after_tool",
+      "profile": "development",
+      "episode_id": "SGD/test/22_00096",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3639,
+      "kl": 0.1019407133813797
+    },
+    {
+      "id": "LongBench/multifieldqa_zh/6a5ea38b61e745244a8b1242b8a9bcb416c6fc09ff58196c",
+      "source": "LongBench",
+      "domain": "long_qa",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 3641,
+      "kl": 0.0268375144831254
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-54687/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@18/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-54687/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 3700,
+      "kl": 0.7352780661562831
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-51401/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/compact",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "development",
+      "episode_id": "OpenHands/pandas-dev__pandas-51401/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "compact",
+      "bank": "agent",
+      "positions": 3902,
+      "kl": 0.6837764028286738
+    },
+    {
+      "id": "LongBench/multi_news/60e83cb150d2208659417f01bbf493c5035d314d87cf398c",
+      "source": "LongBench",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 4085,
+      "kl": 0.020530616803971787
+    },
+    {
+      "id": "QMSum/qms-train/27/1",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 4094,
+      "kl": 0.015278676821880686
+    },
+    {
+      "id": "QMSum/qms-train/25/0",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 4103,
+      "kl": 0.015486739650212345
+    },
+    {
+      "id": "OpenHands/pandas-dev__pandas-54186/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@14/full",
+      "source": "SWE-Gym/OpenHands",
+      "domain": "agent_call",
+      "profile": "confirmation",
+      "episode_id": "OpenHands/pandas-dev__pandas-54186/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1",
+      "view": "full",
+      "bank": "agent",
+      "positions": 4105,
+      "kl": 0.6804146599125817
+    },
+    {
+      "id": "QMSum/qms-train/62/2",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 4163,
+      "kl": 0.014771583341463562
+    },
+    {
+      "id": "Dolly15k/8850",
+      "source": "Dolly15k",
+      "domain": "extraction",
+      "profile": "development",
+      "bank": "flat",
+      "positions": 4344,
+      "kl": 0.02196897588833614
+    },
+    {
+      "id": "QMSum/qms-train/105/1",
+      "source": "QMSum",
+      "domain": "long_summary",
+      "profile": "confirmation",
+      "bank": "flat",
+      "positions": 4368,
+      "kl": 0.01601895040213002
+    },
+    {
+      "id": "SGD/test/22_00001@47/full",
+      "source": "SGD",
+      "domain": "agent_reply",
+      "profile": "development",
+      "episode_id": "SGD/test/22_00001",
+      "view": "full",
+      "bank": "agent",
+      "positions": 6073,
+      "kl": 0.058186617544275385
+    }
+  ]
+}

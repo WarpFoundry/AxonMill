@@ -358,6 +358,24 @@
       "fuse_gate_up": true,
       "fuse_swiglu_encode": true,
       "tune_tiles": true
+    },
+    "wide-nvfp4-down": {
+      "plugin": "nvfp4_down",
+      "prefix": "model.language_model.",
+      "gain": 16,
+      "minimum_rows": 512
+    },
+    "calibrated-nvfp4-down": {
+      "plugin": "nvfp4_down",
+      "prefix": "model.language_model.",
+      "gain": 16,
+      "minimum_rows": 512,
+      "names": [
+        "model.language_model.layers.20.mlp",
+        "model.language_model.layers.18.mlp",
+        "model.language_model.layers.23.mlp"
+      ],
+      "source_manifest_sha256": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
     }
   },
   "requirements": {
@@ -577,6 +595,18 @@
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16",
       "minimum_cc": 120
+    },
+    "wide-nvfp4-down": {
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "calibrated-nvfp4-down": {
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
     }
   },
   "strategies": {
@@ -980,6 +1010,36 @@
       "small-w4a8",
       "rms",
       "sm120-conv-tiles",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph"
+    ],
+    "nvfp4-down-live-stack": [
+      "wide-nvfp4-down",
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph"
+    ],
+    "calibrated-down-live-stack": [
+      "calibrated-nvfp4-down",
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
       "decoder-direct-states",
       "fi-prefill",
       "tiled-short-prefill-graphs",

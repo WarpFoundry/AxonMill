@@ -13,6 +13,7 @@ import uuid
 from axonmill.campaign import bench_package, load
 from axonmill.controller import save
 from axonmill.measure import endpoints, exchange
+from axonmill.search import identity
 from axonmill.source import digest
 
 
@@ -39,12 +40,19 @@ def main():
         parser.add_argument(arg, type=str if arg == "strategy" else Path)
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--package", type=Path, help="an emitted exploratory package for the same source and strategy")
     args = parser.parse_args()
     root = args.output
     root.mkdir(parents=True, exist_ok=False)
-    record = load(args.run / "strategy-results.json")["strategies"][args.strategy]
-    pkg = args.run / "packages" / record["recipe_id"]
-    stage, = (s for s in load(pkg / "recipe.json")["bindings"] if s["module"] == "nvfp4_overlay")
+    catalog = load(args.catalog)
+    stages = catalog["strategies"][args.strategy]
+    recipe = [catalog["operators"][s] for s in stages]
+    recipe_id = identity(recipe)
+    pkg = args.package or args.run / "packages" / recipe_id
+    package_recipe = load(pkg / "recipe.json")
+    if package_recipe["stages"] != recipe or load(pkg / "source.json") != load(args.run / "packages/base/source.json"):
+        raise ValueError("calibration package differs from the requested recipe or reference source")
+    stage, = (s for s in package_recipe["bindings"] if s["module"] in ("nvfp4_overlay", "nvfp4_down"))
     names = stage["names"]
     banks, hashes = {}, {}
     for bank in ("agent", "flat"):
@@ -91,7 +99,7 @@ def main():
         sizes = sorted({n for n in (3, 6, 9, 12, 18, len(names)) if n <= len(names)})
         combos = {str(n): ranked[:n] for n in sizes}
         score(combos)
-    result = dict(recipe_id=record["recipe_id"], panels=hashes, protocol="search-only, all input positions, grouped 127+tail",
+    result = dict(recipe_id=recipe_id, panels=hashes, protocol="search-only, all input positions, grouped 127+tail",
                   sample_ids={b: [r["id"] for r in rr] for b, rr in banks.items()},
                   positions={b: sum(len(r["input_ids"]) for r in rr) for b, rr in banks.items()},
                   ranked=ranked, means={label: means(label) for label in scores}, scores=scores)
@@ -101,14 +109,16 @@ def main():
     save(root / "sensitivity.json", result)
     print("baseline", baseline, "groups", {n: means(str(n)) for n in sizes}, flush=True)
     if result["selected"]:
-        catalog = load(args.catalog)
-        stages = list(catalog["strategies"][args.strategy])
-        base_op = stages[-1]
-        name = "calibrated-nvfp4-overlay"
-        catalog["operators"][name] = dict(catalog["operators"][base_op], names=result["selected"],
-                                           fp8_sha256=digest(pkg / "fp8.safetensors"))
+        base_op, = [op for op in stages if catalog["operators"][op]["plugin"] == stage["module"]]
+        if stage["module"] == "nvfp4_down":
+            name, strategy = "calibrated-nvfp4-down", "calibrated-down-live-stack"
+            fingerprint = dict(source_manifest_sha256=digest(pkg / "source.json"))
+        else:
+            name, strategy = "calibrated-nvfp4-overlay", "calibrated-nvfp4-prefill"
+            fingerprint = dict(fp8_sha256=digest(pkg / "fp8.safetensors"))
+        catalog["operators"][name] = dict(catalog["operators"][base_op], names=result["selected"], **fingerprint)
         catalog["requirements"][name] = catalog["requirements"][base_op]
-        catalog["strategies"]["calibrated-nvfp4-prefill"] = [*stages[:-1], name]
+        catalog["strategies"][strategy] = [name if op == base_op else op for op in stages]
         save(root / "catalog.json", catalog)
 
 

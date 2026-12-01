@@ -124,6 +124,8 @@ def bind(model, root, stage):
             pair = layer.gate_up(hidden)
             rows = hidden.numel() // hidden.shape[-1]
             if stage.get("fuse_swiglu_encode") and rows > 16:
+                if hasattr(layer, "nvfp4_down") and rows >= layer.nvfp4_down.minimum_rows:
+                    return layer.nvfp4_down(pair)
                 down = layer.down_proj
                 width = down.in_features
                 padded = triton.cdiv(rows, 16) * 16
