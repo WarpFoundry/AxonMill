@@ -49,10 +49,31 @@ class Gate:
 def bind(model, root, stage):
     if torch.cuda.get_device_capability() != (12, 0) or any(version(k) != v for k, v in stage["versions"].items()):
         raise ValueError("SVD gate requires the calibrated SM120 kernel environment")
-    data = load_file(str(root / "svd_gate.safetensors"), device="cuda")
+    recurrent = stage.get("projection") == "gdn-input-pair"
+    filename = "svd_gdn_pair.safetensors" if recurrent else "svd_gate.safetensors"
+    data = load_file(root / filename, device="cuda")
+    prepared = set()
     for name in stage["names"]:
         layer = model.get_submodule(name)
         gate = Gate({key: data[f"{name}.{key}"] for key in ("codes", "blocks", "scale", "alpha", "down", "up")})
+        if recurrent:
+            if not hasattr(layer, "prefill_input_pair") or not hasattr(layer, "normalized_qkv_prefill"):
+                raise ValueError(f"compensated QKV/Z needs the normalized paired prefill path at {name}")
+            widths = (layer.in_proj_qkv.out_features, layer.in_proj_z.out_features)
+            if (gate.up.size(0) != sum(widths) or gate.down.size(0) != layer.in_proj_z.in_features
+                    or gate.codes.shape != (sum(widths), gate.down.size(0) // 2)):
+                raise ValueError(f"calibration has incompatible QKV/Z geometry at {name}")
+            def input_pair(x, out=None, scratch=None, gate=gate, widths=widths):
+                return gate(x, out, scratch).split(widths, dim=-1)
+            layer.svd_input_pair = layer.prefill_input_pair = input_pair
+            if widths not in prepared:
+                import json
+                from .gdn_conv_norm import prepare_convolution
+                maximum = json.loads((root / "runtime.json").read_text())["max_batch"]
+                context = json.loads((root / "muxrt_model.json").read_text())["targets"]["cuda"]["context"]
+                prepare_convolution(layer.conv1d.weight, maximum, context, row_gap=widths[1])
+                prepared.add(widths)
+            continue
         if (not hasattr(layer, "native_into") or layer.w.shape != (gate.up.size(0), gate.down.size(0))
                 or gate.codes.shape != (gate.up.size(0), gate.down.size(0) // 2)):
             raise ValueError(f"incompatible calibrated gate/up projection at {name}")
@@ -62,4 +83,4 @@ def bind(model, root, stage):
             return original(x)
         layer.forward = forward
         layer.svd_prefill = gate
-    return dict(operator="nvfp4-svd-gate", rank=stage["rank"], layers=len(stage["names"]))
+    return dict(operator="nvfp4-svd-gdn-pair" if recurrent else "nvfp4-svd-gate", rank=stage["rank"], layers=len(stage["names"]))

@@ -18,14 +18,22 @@ def apply(root, stage):
     names = stage["names"]
     if not names or len(set(names)) != len(names):
         raise ValueError("expected unique selected projection names")
+    target = stage.get("projection", "mlp-gate-up")
+    if target not in ("mlp-gate-up", "gdn-input-pair"):
+        raise ValueError("unsupported compensated projection")
+    filename = "svd_gdn_pair.safetensors" if target == "gdn-input-pair" else "svd_gate.safetensors"
     with safe_open(path, framework="pt") as pack:
         meta = json.loads(pack.metadata()["calibration"])
-        if (meta["source"] != digest(root / "source.json") or meta["fp8"] != digest(root / "fp8.safetensors")
-                or not set(names) <= set(meta["names"])):
+        available = {key.removesuffix(".codes") for key in pack.keys() if key.endswith(".codes")}
+        if (meta.get("projection", "mlp-gate-up") != target or meta["source"] != digest(root / "source.json") or meta["fp8"] != digest(root / "fp8.safetensors")
+                or not set(names) <= available):
             raise ValueError("SVD factors do not match this checkpoint and quantization")
         tensors = {f"{name}.{key}": pack.get_tensor(f"{name}.{key}") for name in names
                    for key in ("codes", "blocks", "scale", "alpha", "down", "up")}
-        save_file(tensors, root / "svd_gate.safetensors")
+        save_file(tensors, root / filename)
     shutil.copyfile(Path(__file__).parents[1] / "runtime/svd_gate.py", root / "svd_gate.py")
-    return [dict(module="svd_gate", names=names, rank=meta["rank"], versions={
-        lib: version(lib) for lib in ("flashinfer-python", "torchao", "nvidia-cutlass-dsl")})]
+    binding = dict(module="svd_gate", names=names, rank=meta["rank"], versions={
+        lib: version(lib) for lib in ("flashinfer-python", "torchao", "nvidia-cutlass-dsl")})
+    if target == "gdn-input-pair":
+        binding["projection"] = target
+    return [binding]

@@ -20,13 +20,14 @@ def input_pair(layer, hidden):
 
 @triton.jit
 def _gated_encode(Core, Gate, Weight, Codes, Real, Physical, Dim: tl.constexpr,
-                  Eps: tl.constexpr, B: tl.constexpr, D: tl.constexpr):
+                  Eps: tl.constexpr, B: tl.constexpr, D: tl.constexpr, Heads: tl.constexpr = 1, Gap: tl.constexpr = 0):
     row = tl.program_id(0) * B + tl.arange(0, B)
     col = tl.arange(0, D)
     idx = row[:, None] * Dim + col[None, :]
     valid = (row[:, None] < Real) & (col[None, :] < Dim)
     x = tl.load(Core + idx, valid, 0).to(tl.float32)
-    gate = tl.load(Gate + idx, valid, 0).to(tl.float32)
+    gate_idx = idx + (row // Heads * Gap)[:, None]
+    gate = tl.load(Gate + gate_idx, valid, 0).to(tl.float32)
     weight = tl.load(Weight + col, col < Dim, 0).to(tl.float32)
     inv = 1.0 / tl.sqrt(tl.sum(x * x, 1) / Dim + Eps)
     norm = x * inv[:, None] * weight[None, :]
@@ -40,9 +41,13 @@ def encode_output(core, gate, norm):
     rows = batch * length
     physical = triton.cdiv(rows, 16) * 16
     encoded = torch.empty((physical, heads * dim), device=core.device, dtype=torch.float8_e4m3fn)
+    if (gate.stride(-1) != 1 or gate.stride(-2) != dim
+            or (batch > 1 and gate.stride(0) != length * gate.stride(1))):
+        gate = gate.contiguous()
+    gap = gate.stride(1) - heads * dim
     _gated_encode[(triton.cdiv(physical * heads, 16),)](
-        core.contiguous(), gate.contiguous(), norm.weight, encoded.view(torch.uint8),
-        rows * heads, physical * heads, dim, norm.eps, 16, triton.next_power_of_2(dim), num_warps=16)
+        core.contiguous(), gate, norm.weight, encoded.view(torch.uint8),
+        rows * heads, physical * heads, dim, norm.eps, 16, triton.next_power_of_2(dim), Heads=heads if gap else 1, Gap=gap, num_warps=16)
     return encoded
 
 

@@ -37,3 +37,27 @@ class NormalizedConvolutionTest(unittest.TestCase):
                 for i, ref in enumerate((qr, kr)):
                     ref = ref.view_as(dst[i]).float()
                     self.assertLess(((ref - dst[i].float()).norm() / ref.norm()).item(), 0.0001)
+
+    def test_joint_qkv_z_rows_match_materialized_inputs(self):
+        import torch
+        if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("requires an SM120 GPU")
+        from fla.modules import FusedRMSNormGated
+        from axonmill.runtime.gdn_conv_norm import normalized_convolve
+        from axonmill.runtime.gdn_prefill_precision import encode_output
+
+        b, t, h, d = 4, 133, 4, 128
+        rng = torch.Generator(device="cuda").manual_seed(918)
+        sample = lambda shape: torch.randn(shape, device="cuda", generator=rng).bfloat16()
+        pair = sample((b, t, 4*h*d))
+        qkv, z = pair.split((3*h*d, h*d), -1)
+        weight = sample((3*h*d, 1, 4))
+        x = qkv.transpose(1, 2)
+        expected = normalized_convolve(qkv.contiguous().transpose(1, 2), weight)
+        actual = normalized_convolve(x, weight)
+        self.assertTrue(all(torch.equal(a, e) for a, e in zip(actual, expected, strict=True)))
+        core = sample((b, t, h, d))
+        gate = z.view_as(core)
+        norm = FusedRMSNormGated(d).to("cuda",torch.bfloat16)
+        a, e = (encode_output(core, g, norm) for g in (gate, gate.contiguous()))
+        self.assertTrue(torch.equal(a.view(torch.uint8), e.view(torch.uint8)))

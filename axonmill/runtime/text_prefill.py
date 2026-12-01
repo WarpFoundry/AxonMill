@@ -174,8 +174,13 @@ class PrefixGraph:
         length, heads, dim = self.cap, layer.num_v_heads, layer.head_v_dim
         tokens = self.batch * length
         shape = (tokens, heads, dim)
-        mixed = self.project(layer.in_proj_qkv, a, "mixed")
-        gate = self.project(layer.in_proj_z, a, "z")
+        if hasattr(layer, "svd_input_pair"):
+            columns = layer.in_proj_qkv.out_features + layer.in_proj_z.out_features
+            out = self.buffer("joint_qkv_z", (self.batch, length, columns))
+            mixed, gate = layer.svd_input_pair(h, out, self.buffers)
+        else:
+            mixed = self.project(layer.in_proj_qkv, a, "mixed")
+            gate = self.project(layer.in_proj_z, a, "z")
         inp = mixed.transpose(1, 2)
         planes = self.buffer("planes", (3, *shape))
         fuse_qk = hasattr(layer, "normalized_qkv_prefill")
@@ -215,9 +220,10 @@ class PrefixGraph:
         self.saved[index] = ("linear", conv_buffer, rec_buffer)
         encoded = self.buffer("out_codes", (tokens, heads * dim), torch.float8_e4m3fn)
         rows = tokens * heads
+        gap = gate.stride(1) - heads * dim
         _gated_encode[(triton.cdiv(rows, 16),)](core, gate, layer.norm.weight, encoded.view(torch.uint8),
                                                 rows, rows, dim, layer.norm.eps, 16,
-                                                triton.next_power_of_2(dim), num_warps=16)
+                                                triton.next_power_of_2(dim), Heads=heads if gap else 1, Gap=gap, num_warps=16)
         return self.project(layer.out_proj, encoded, "attn_out")
 
     def packing(self, end):
