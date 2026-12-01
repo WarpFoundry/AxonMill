@@ -16,9 +16,10 @@ from .telemetry import monitor
 from .source import digest
 
 
-def run(exp, packages, work, batches, output_tokens=65):
+def run(exp, packages, work, batches, output_tokens=65, cases=None):
     settings = exp["settings"]
     root = Path(settings["rsi"])
+    grant = settings.get("throughput_grant_mib", 13824)
     sys.path.insert(0, str(root))
     from eval_api import time_batch
     from eval_data import load_rows
@@ -30,6 +31,7 @@ def run(exp, packages, work, batches, output_tokens=65):
     inputs = dict(
         environment=exp["environment"],
         output_tokens=output_tokens,
+        grant_mib=grant,
         batches=batches,
         packages={
             side: {
@@ -57,13 +59,15 @@ def run(exp, packages, work, batches, output_tokens=65):
             rows = list(load_rows(root, spec))
             warm = warm_rows(root, cfg["datasets"], name, cfg["speed"])
             for batch in batches:
+                if cases is not None and (name, batch) not in cases:
+                    continue
                 dest = directory / (name + f"-b{batch}.json")
                 if dest.exists() and load(dest).get("complete"):
                     continue
                 checkout = directory / ("session-" + uuid.uuid4().hex[:12])
                 checkout.mkdir()
                 deployed = bench_package(
-                    package, checkout / "package", side, 13824, max(batches), 16384
+                    package, checkout / "package", side, grant, max(batches), 16384
                 )
                 with ExitStack() as stack:
                     url = stack.enter_context(
@@ -134,6 +138,7 @@ def run(exp, packages, work, batches, output_tokens=65):
                         dest,
                         dict(
                             dataset=name,
+                            fixed_grant_mib=grant,
                             batch=batch,
                             expected=len(rows),
                             measured=sum(len(x["ids"]) for x in records),
