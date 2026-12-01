@@ -172,13 +172,7 @@ def qualify_candidates(work, output, bank, experiment, result):
         if recipe != first and not confirmed:
             attempts.append(dict(candidate=key, status="rejected_at_confirmation"))
             continue
-        run_speed(
-            experiment,
-            {"base": base, "candidate": candidate},
-            case / "speed-results",
-            settings.get("qualification_batches", [1, 4, 8, 16, 32, 64]),
-            settings.get("qualification_output_tokens", 17),
-        )
+        measure_throughput(experiment, base, candidate, case)
         run_quality(experiment, base, candidate, files, case / "quality-results")
         receipt = assess_recipe(
             result, settings, case, files, recipe, confirmed, output
@@ -199,6 +193,34 @@ def qualify_candidates(work, output, bank, experiment, result):
         else base
     )
     return write_release(package, output, bank, receipt)
+
+
+def measure_throughput(experiment, base, candidate, case):
+    settings = experiment["settings"]
+    batches = settings.get("qualification_batches", [1, 4, 8, 16, 32, 64])
+    cap = settings.get("qualification_output_tokens", 17)
+    roles = {"base": base, "candidate": candidate}
+    speed_dir = case / "speed-results"
+    run_speed(experiment, roles, speed_dir, batches, cap)
+    larger = settings.get("capacity_recheck_mib")
+    if larger is None or larger <= settings.get("throughput_grant_mib", 13824):
+        return
+    names = load(Path(settings["rsi"]) / "evaluation.example.json")["speed"]["datasets"]
+    failed = {
+        (name, batch)
+        for name in names
+        for batch in batches
+        if any(
+            not load(speed_dir / side / (name + f"-b{batch}.json"))["complete"]
+            for side in roles
+        )
+    }
+    if failed:
+        recheck = {
+            **experiment,
+            "settings": {**settings, "throughput_grant_mib": larger},
+        }
+        run_speed(recheck, roles, case / "speed-headroom", batches, cap, failed)
 
 
 def confirm_alternative(work, experiment, result, base, candidate):

@@ -6,6 +6,7 @@
   "max_batch": 4,
   "context": 4096,
   "outside_pool_mib": 1280,
+  "capacity_recheck_mib": 14848,
   "proposer": "axonmill.search:seeded_neighborhood",
   "recipes": {
     "attention": {
