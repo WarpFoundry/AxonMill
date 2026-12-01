@@ -1,53 +1,64 @@
 """Pack parallel decoder projections that read the same hidden state."""
+
 import torch
 from torch import nn
 
 
 class Group:
-    def __init__(self,linear,widths):
-        self.linear=linear
-        self.widths=widths
-        self.input=None
-        self.parts={}
+    def __init__(self, linear, widths):
+        self.linear = linear
+        self.widths = widths
+        self.input = None
+        self.parts = {}
 
-    def take(self,x,index):
+    def take(self, x, index):
         if self.input is not x or index not in self.parts:
-            self.parts=dict(enumerate(self.linear(x).split(self.widths,-1)))
-            self.input=x
-        result=self.parts.pop(index)
+            self.parts = dict(enumerate(self.linear(x).split(self.widths, -1)))
+            self.input = x
+        result = self.parts.pop(index)
         if not self.parts:
-            self.input=None
+            self.input = None
         return result
 
 
 class Projection(nn.Module):
-    def __init__(self,group,index):
+    def __init__(self, group, index):
         super().__init__()
-        self.group=group
-        self.index=index
+        self.group = group
+        self.index = index
 
-    def forward(self,x):
-        return self.group.take(x,self.index)
+    def forward(self, x):
+        return self.group.take(x, self.index)
 
 
-def bind(model,root,stage):
-    kinds=[("in_proj_qkv","in_proj_z","in_proj_b","in_proj_a"),("q_proj","k_proj","v_proj")]
-    groups=0
+def bind(model, root, stage):
+    kinds = [
+        ("in_proj_qkv", "in_proj_z", "in_proj_b", "in_proj_a"),
+        ("q_proj", "k_proj", "v_proj"),
+    ]
+    groups = 0
     for layer in list(model.modules()):
         for names in kinds:
-            if not all(isinstance(getattr(layer,n,None),nn.Linear) for n in names):
+            if not all(isinstance(getattr(layer, n, None), nn.Linear) for n in names):
                 continue
-            parts=[getattr(layer,n) for n in names]
-            if any(p.bias is not None or p.in_features!=parts[0].in_features for p in parts):
+            parts = [getattr(layer, n) for n in names]
+            if any(
+                p.bias is not None or p.in_features != parts[0].in_features
+                for p in parts
+            ):
                 continue
-            widths=[p.out_features for p in parts]
-            linear=nn.Linear(parts[0].in_features,sum(widths),bias=False,device="meta")
-            linear.weight=nn.Parameter(torch.cat([p.weight for p in parts]),requires_grad=False)
-            layer.packed_projections=linear
-            group=Group(linear,widths)
-            for i,n in enumerate(names):
-                setattr(layer,n,Projection(group,i))
-            groups+=1
+            widths = [p.out_features for p in parts]
+            linear = nn.Linear(
+                parts[0].in_features, sum(widths), bias=False, device="meta"
+            )
+            linear.weight = nn.Parameter(
+                torch.cat([p.weight for p in parts]), requires_grad=False
+            )
+            layer.packed_projections = linear
+            group = Group(linear, widths)
+            for i, n in enumerate(names):
+                setattr(layer, n, Projection(group, i))
+            groups += 1
     if not groups:
         raise ValueError("no supported sets of parallel projections")
-    return {"operator":"grouped-projections","bound_groups":groups}
+    return {"operator": "grouped-projections", "bound_groups": groups}

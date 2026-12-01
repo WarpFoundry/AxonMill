@@ -1,0 +1,112 @@
+{
+  "rsi": "${RSI_ROOT}",
+  "muxrt": "${MUXRT_BIN}",
+  "worker_python": "${WORKER_PYTHON}",
+  "model": "AxonMill-Qwen3.5-0.8B",
+  "max_batch": 4,
+  "context": 4096,
+  "outside_pool_mib": 1280,
+  "proposer": "axonmill.search:seeded_neighborhood",
+  "recipes": {
+    "attention": {
+      "plugin": "lowering",
+      "kind": "attention"
+    },
+    "grouped": {
+      "plugin": "lowering",
+      "kind": "grouped"
+    },
+    "projections": {
+      "plugin": "lowering",
+      "kind": "projections"
+    },
+    "norm": {
+      "plugin": "lowering",
+      "kind": "norm"
+    },
+    "graphs": {
+      "plugin": "lowering",
+      "kind": "graphs"
+    },
+    "conv": {
+      "plugin": "lowering",
+      "kind": "conv"
+    },
+    "triton": {
+      "plugin": "swiglu",
+      "compiler": "triton"
+    },
+    "tvm": {
+      "plugin": "swiglu",
+      "compiler": "tvm"
+    },
+    "fp8": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model."
+    },
+    "int8": {
+      "plugin": "weights",
+      "mode": "int8",
+      "prefix": "model.language_model."
+    },
+    "prune": {
+      "plugin": "weights",
+      "mode": "prune",
+      "prefix": "model.language_model.",
+      "remove_channels": 32
+    }
+  },
+  "seeds": [
+    [
+      "attention",
+      "grouped",
+      "projections",
+      "norm"
+    ],
+    [
+      "fp8",
+      "attention",
+      "grouped",
+      "norm"
+    ],
+    [
+      "prune",
+      "attention",
+      "grouped",
+      "projections",
+      "norm"
+    ],
+    [
+      "int8",
+      "attention"
+    ],
+    [
+      "tvm",
+      "attention",
+      "grouped",
+      "norm"
+    ],
+    [
+      "triton",
+      "attention",
+      "grouped",
+      "norm"
+    ]
+  ],
+  "neighbors": [
+    "graphs",
+    "conv",
+    "norm",
+    "projections",
+    "grouped",
+    "attention"
+  ],
+  "max_trials": 32,
+  "policy": {
+    "max_mean_kl": 0.05,
+    "min_speedup": 1.01,
+    "shape_floor": 1,
+    "min_increment": 0.02
+  }
+}

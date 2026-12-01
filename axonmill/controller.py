@@ -1,6 +1,6 @@
 """Run a bounded, resumable hardware search and export the independently confirmed release."""
+
 import fcntl
-import hashlib
 from importlib import import_module
 import json
 from pathlib import Path
@@ -12,137 +12,208 @@ from .measure import evaluate
 from .package import emit
 from .panels import emit_panel
 from .search import accepts, identity, metrics, propose
-from .source import acquire, digest, link
+from .source import acquire, digest
 
 
 def save(path, value):
-    stage=path.with_suffix(".tmp")
-    stage.write_text(json.dumps(value,indent=2,allow_nan=False)+"\n")
+    stage = path.with_suffix(".tmp")
+    stage.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
     stage.replace(path)
 
 
 def git(path):
-    return subprocess.check_output(["git","-C",path,"rev-parse","HEAD"],text=True).strip()
+    return subprocess.check_output(
+        ["git", "-C", path, "rev-parse", "HEAD"], text=True
+    ).strip()
 
 
 def export(package, output, result):
     if output.exists():
         raise FileExistsError(output)
-    output.parent.mkdir(parents=True,exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
-        stage=Path(temp)/"package"
+        stage = Path(temp) / "package"
         # The deployment owns these files independently of both the input and the run.
-        shutil.copytree(package,stage)
-        manifest=json.loads((stage/"muxrt_model.json").read_text())
-        manifest["model"]=result["model"]
-        save(stage/"muxrt_model.json",manifest)
-        result["package_sha256"]={name:digest(stage/name) for name in ["muxrt_model.json",*manifest["files"]]}
+        shutil.copytree(package, stage)
+        manifest = json.loads((stage / "muxrt_model.json").read_text())
+        manifest["model"] = result["model"]
+        save(stage / "muxrt_model.json", manifest)
+        result["package_sha256"] = {
+            name: digest(stage / name)
+            for name in ["muxrt_model.json", *manifest["files"]]
+        }
         stage.rename(output)
 
 
 def optimize(settings, weights, hub, revision, work, output, prepared=None):
-    work.mkdir(parents=True,exist_ok=True)
-    with (work/"run.lock").open("w") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        return locked(settings,weights,hub,revision,work,output,prepared)
+    work.mkdir(parents=True, exist_ok=True)
+    with (work / "run.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return locked(settings, weights, hub, revision, work, output, prepared)
 
 
-def locked(settings,weights,hub,revision,work,output,prepared):
-    source=prepared or work/"source"
+def locked(settings, weights, hub, revision, work, output, prepared):
+    source = prepared or work / "source"
     if not source.exists():
         with TemporaryDirectory(dir=work) as tmp:
-            stage=Path(tmp)/"source"
-            acquire(weights,hub,revision,stage)
+            stage = Path(tmp) / "source"
+            acquire(weights, hub, revision, stage)
             stage.rename(source)
-    info=json.loads((source/"source.json").read_text())
-    if info["hub"]!=hub:
+    info = json.loads((source / "source.json").read_text())
+    if info["hub"] != hub:
         raise ValueError("workspace has a different source repository")
-    for name,sha in info["weights_sha256"].items():
-        if digest(source/"checkpoint"/name)!=sha:
+    for name, sha in info["weights_sha256"].items():
+        if digest(source / "checkpoint" / name) != sha:
             raise ValueError(f"source weight digest changed: {name}")
-    panels=(json.loads(Path(settings["panels_file"]).read_text()) if settings.get("panels_file") else
-            emit_panel(Path(settings["rsi"]),work/"panels"))
-    panel_hashes={phase:{k:digest(v["path"]) for k,v in panel["datasets"].items()}
-                  for phase,panel in panels.items()}
-    env=dict(hardware=subprocess.check_output(["nvidia-smi","--query-gpu=uuid,name,driver_version,compute_cap,memory.total",
-            "--format=csv,noheader,nounits"],text=True).strip(),evaluator=git(settings["rsi"]),
-            muxrt_sha256=digest(settings["muxrt"]),worker_python_sha256=digest(settings["worker_python"]))
-    identity_data=dict(source=info,panels=panels,panel_hashes=panel_hashes,settings=settings,environment=env,
-                       optimizer=git(Path(__file__).parent))
-    stamp=work/"experiment.json"
-    if stamp.exists() and json.loads(stamp.read_text())!=identity_data:
+    panels = (
+        json.loads(Path(settings["panels_file"]).read_text())
+        if settings.get("panels_file")
+        else emit_panel(Path(settings["rsi"]), work / "panels")
+    )
+    panel_hashes = {
+        phase: {k: digest(v["path"]) for k, v in panel["datasets"].items()}
+        for phase, panel in panels.items()
+    }
+    env = dict(
+        hardware=subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=uuid,name,driver_version,compute_cap,memory.total",
+                "--format=csv,noheader,nounits",
+            ],
+            text=True,
+        ).strip(),
+        evaluator=git(settings["rsi"]),
+        muxrt_sha256=digest(settings["muxrt"]),
+        worker_python_sha256=digest(settings["worker_python"]),
+    )
+    identity_data = dict(
+        source=info,
+        panels=panels,
+        panel_hashes=panel_hashes,
+        settings=settings,
+        environment=env,
+        optimizer=git(Path(__file__).parent),
+    )
+    stamp = work / "experiment.json"
+    if stamp.exists() and json.loads(stamp.read_text()) != identity_data:
         raise ValueError("run inputs or tools changed; use a fresh workspace")
-    save(stamp,identity_data)
-    policy=settings.get("policy",{})
-    space=propose
-    if plugin:=settings.get("proposer"):
-        module,symbol=plugin.split(":")
-        space=getattr(import_module(module),symbol)
-    def package(name,stages):
-        dest=work/"packages"/name
+    save(stamp, identity_data)
+    policy = settings.get("policy", {})
+    space = propose
+    if plugin := settings.get("proposer"):
+        module, symbol = plugin.split(":")
+        space = getattr(import_module(module), symbol)
+
+    def package(name, stages):
+        dest = work / "packages" / name
         if not dest.exists():
-            emit(source,dest,name,stages,context=settings.get("context",4096),max_batch=settings.get("max_batch",1),budgets=settings.get("budgets"))
+            emit(
+                source,
+                dest,
+                name,
+                stages,
+                context=settings.get("context", 4096),
+                max_batch=settings.get("max_batch", 1),
+                budgets=settings.get("budgets"),
+            )
         return dest
-    base=package("base",[])
-    self_model=package("self",[])
-    def measure(name,candidate,phase):
-        directory=work/"measurements"/phase/name
-        report=directory/"evaluation/report.json"
-        if not (directory/"instances.json").exists() or not report.exists():
+
+    base = package("base", [])
+    self_model = package("self", [])
+
+    def measure(name, candidate, phase):
+        directory = work / "measurements" / phase / name
+        report = directory / "evaluation/report.json"
+        if not (directory / "instances.json").exists() or not report.exists():
             if directory.exists():
                 # Keep the log of an interrupted worker and retry only the unfinished trial.
                 from time import time_ns
-                directory.rename(directory.with_name(name+f"-attempt-{time_ns()}"))
-            evaluate(settings,base,candidate,panels[phase],directory)
+
+                directory.rename(directory.with_name(name + f"-attempt-{time_ns()}"))
+            evaluate(settings, base, candidate, panels[phase], directory)
         return metrics(json.loads(report.read_text()))
-    baseline=measure("self",self_model,"search")
-    if baseline["mean_kl"]>policy.get("max_mean_kl",0.05):
+
+    baseline = measure("self", self_model, "search")
+    if baseline["mean_kl"] > policy.get("max_mean_kl", 0.05):
         raise RuntimeError("reference self-replay already exceeds the quality ceiling")
-    done={}
-    winner=[]
-    best=1.0
-    trace=[]
-    rounds=0
-    reason="neighborhood_exhausted"
+    done = {}
+    winner = []
+    best = 1.0
+    trace = []
+    rounds = 0
+    reason = "neighborhood_exhausted"
     while True:
-        moves=space(winner,set(done),settings)
+        moves = space(winner, set(done), settings)
         if not moves:
             break
-        rounds+=1
-        chosen=winner
-        score=best
+        rounds += 1
+        chosen = winner
+        score = best
         for recipe in moves:
-            key=identity(recipe)
+            key = identity(recipe)
             if key in done:
                 continue
-            if len(done)>=settings.get("max_trials",64):
-                reason="trial_budget"
+            if len(done) >= settings.get("max_trials", 64):
+                reason = "trial_budget"
                 break
-            candidate=package(key,recipe)
-            measured=measure(key,candidate,"search")
-            ok=accepts(measured,baseline,policy)
-            done[key]=dict(recipe=recipe,metrics=measured,eligible=ok,round=rounds)
-            save(work/"trials.json",done)
-            if ok and measured["objective"]>score and measured["objective"]>=best*(1+policy.get("min_increment",0.015)):
-                chosen,score=recipe,measured["objective"]
-        trace.append(dict(round=rounds,incumbent=winner,selected=chosen,objective=score))
-        unchanged=chosen==winner
-        winner,best=chosen,score
-        if unchanged or reason=="trial_budget":
+            try:
+                candidate = package(key, recipe)
+                measured = measure(key, candidate, "search")
+            except (
+                subprocess.CalledProcessError,
+                RuntimeError,
+                ValueError,
+                OSError,
+            ) as exc:
+                done[key] = dict(
+                    recipe=recipe, error=str(exc), eligible=False, round=rounds
+                )
+                save(work / "trials.json", done)
+                continue
+            ok = accepts(measured, baseline, policy)
+            done[key] = dict(recipe=recipe, metrics=measured, eligible=ok, round=rounds)
+            save(work / "trials.json", done)
+            if (
+                ok
+                and measured["objective"] > score
+                and measured["objective"]
+                >= best * (1 + policy.get("min_increment", 0.015))
+            ):
+                chosen, score = recipe, measured["objective"]
+        trace.append(
+            dict(round=rounds, incumbent=winner, selected=chosen, objective=score)
+        )
+        unchanged = chosen == winner
+        winner, best = chosen, score
+        if unchanged or reason == "trial_budget":
             break
-    final_base=measure("self",self_model,"confirm")
-    key=identity(winner)
-    final=measure(key,package(key,winner),"confirm") if winner else final_base
-    qualified=bool(winner) and accepts(final,final_base,policy)
-    selected=package(key,winner) if qualified else base
-    result=dict(model=settings.get("model",info["hub"].split("/")[-1]),search_stop=reason,
-                search_rounds=trace,attempted=len(done),search_winner=winner,
-                qualified=qualified,release_recipe=winner if qualified else [],confirmation=final,
-                calibration=dict(search=baseline,confirmation=final_base),policy=policy,output=str(output))
-    if output.exists() and (work/"result.json").exists():
-        old=json.loads((work/"result.json").read_text())
-        if all(old.get(k)==v for k,v in result.items()) and all(digest(output/k)==v for k,v in old["package_sha256"].items()):
+    if any("error" in row for row in done.values()):
+        reason = "incomplete_trials"
+    final_base = measure("self", self_model, "confirm")
+    key = identity(winner)
+    final = measure(key, package(key, winner), "confirm") if winner else final_base
+    qualified = bool(winner) and accepts(final, final_base, policy)
+    selected = package(key, winner) if qualified else base
+    result = dict(
+        model=settings.get("model", info["hub"].split("/")[-1]),
+        search_stop=reason,
+        search_rounds=trace,
+        attempted=len(done),
+        search_winner=winner,
+        qualified=qualified,
+        release_recipe=winner if qualified else [],
+        confirmation=final,
+        calibration=dict(search=baseline, confirmation=final_base),
+        policy=policy,
+        output=str(output),
+    )
+    if output.exists() and (work / "result.json").exists():
+        old = json.loads((work / "result.json").read_text())
+        if all(old.get(k) == v for k, v in result.items()) and all(
+            digest(output / k) == v for k, v in old["package_sha256"].items()
+        ):
             return old
-    export(selected,output,result)
-    save(work/"result.json",result)
+    export(selected, output, result)
+    save(work / "result.json", result)
     return result

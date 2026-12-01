@@ -1,4 +1,5 @@
 """MuxRT ABI 1 model worker used for inference and RSI measurements."""
+
 import hashlib
 import importlib
 import importlib.util
@@ -14,14 +15,18 @@ from tokenizers import Tokenizer
 
 
 def fingerprint(data, sort=False):
-    return hashlib.sha256(json.dumps(data, sort_keys=sort, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(data, sort_keys=sort, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 def load_class(root, source):
     if transformers.__version__ != source["transformers"]:
-        raise RuntimeError(f"package needs transformers {source['transformers']}, found {transformers.__version__}")
+        raise RuntimeError(
+            f"package needs transformers {source['transformers']}, found {transformers.__version__}"
+        )
     if source.get("custom_loader"):
-        return getattr(transformers,source["custom_loader"])
+        return getattr(transformers, source["custom_loader"])
     name = source["module"]
     importlib.import_module(name.rpartition(".")[0])
     spec = importlib.util.spec_from_file_location(name, root / "architecture.py")
@@ -37,17 +42,36 @@ class Worker:
         source = json.loads((root / "source.json").read_text())
         cls = load_class(root, source)
         self.remote = bool(source.get("custom_loader"))
-        self.model = cls.from_pretrained(root / "checkpoint", local_files_only=True, trust_remote_code=self.remote, dtype="auto",
-                                         attn_implementation="eager").eval().to("cuda")
-        self.tokenizer = AutoTokenizer.from_pretrained(root / "checkpoint", local_files_only=True, trust_remote_code=self.remote)
+        self.model = (
+            cls.from_pretrained(
+                root / "checkpoint",
+                local_files_only=True,
+                trust_remote_code=self.remote,
+                dtype="auto",
+                attn_implementation="eager",
+            )
+            .eval()
+            .to("cuda")
+        )
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            root / "checkpoint", local_files_only=True, trust_remote_code=self.remote
+        )
         token_file = root / "checkpoint/tokenizer.json"
-        tokens = Tokenizer.from_file(str(token_file)).get_vocab() if token_file.exists() else self.tokenizer.get_vocab()
+        tokens = (
+            Tokenizer.from_file(str(token_file)).get_vocab()
+            if token_file.exists()
+            else self.tokenizer.get_vocab()
+        )
         active = self.tokenizer.get_vocab()
         if any(active.get(word) != index for word, index in tokens.items()):
             raise ValueError("runtime tokenizer changed a published token ID")
         self.vocab = fingerprint(tokens, sort=True)
         self.context = context["plan"]["context"]
-        self.batch_limit=json.loads((root/"runtime.json").read_text())["max_batch"] if (root/"runtime.json").exists() else 1
+        self.batch_limit = (
+            json.loads((root / "runtime.json").read_text())["max_batch"]
+            if (root / "runtime.json").exists()
+            else 1
+        )
         self.recipe = json.loads((root / "recipe.json").read_text())
         self.load_report = {"source_sha256": source["source_sha256"], "transforms": []}
         for step in self.recipe.get("bindings", []):
@@ -68,22 +92,50 @@ class Worker:
             return SimpleNamespace(task=task, data=data)
         chat = task == "chat"
         if chat:
-            encoded = self.tokenizer.apply_chat_template(data["messages"], tools=data.get("tools"),
-                add_generation_prompt=True, tokenize=True, return_dict=True, **data.get("chat_template_kwargs", {}))
+            encoded = self.tokenizer.apply_chat_template(
+                data["messages"],
+                tools=data.get("tools"),
+                add_generation_prompt=True,
+                tokenize=True,
+                return_dict=True,
+                **data.get("chat_template_kwargs", {}),
+            )
             rows, limit = [encoded["input_ids"]], data.get("max_tokens", 32)
         else:
             rows, limit = data["input_ids"], data["output_tokens"]
         lengths = [len(row) for row in rows]
-        if not 1 <= len(rows) <= self.batch_limit or min(lengths)<1 or limit<1 or max(lengths)+limit>self.context:
+        if (
+            not 1 <= len(rows) <= self.batch_limit
+            or min(lengths) < 1
+            or limit < 1
+            or max(lengths) + limit > self.context
+        ):
             raise ValueError("generation exceeds the configured batch or context")
         width = max(lengths)
         pad = self.tokenizer.pad_token_id
         if pad is None:
             pad = self.tokenizer.eos_token_id
-        ids = torch.tensor([[pad]*(width-len(row))+list(row) for row in rows],device="cuda")
-        mask = None if len(rows)==1 else torch.tensor([[0]*(width-n)+[1]*n for n in lengths],device="cuda")
-        return SimpleNamespace(task=task, ids=ids, lengths=lengths, mask=mask, limit=limit, cache=None,
-                               generated=[], prefill=0.0, decode=0.0)
+        ids = torch.tensor(
+            [[pad] * (width - len(row)) + list(row) for row in rows], device="cuda"
+        )
+        mask = (
+            None
+            if len(rows) == 1
+            else torch.tensor(
+                [[0] * (width - n) + [1] * n for n in lengths], device="cuda"
+            )
+        )
+        return SimpleNamespace(
+            task=task,
+            ids=ids,
+            lengths=lengths,
+            mask=mask,
+            limit=limit,
+            cache=None,
+            generated=[],
+            prefill=0.0,
+            decode=0.0,
+        )
 
     @torch.inference_mode()
     def score(self, data):
@@ -91,55 +143,109 @@ class Worker:
         if not 0 <= start < end <= len(ids):
             raise ValueError("invalid scoring span")
         forced = data.get("token_ids_by_position")
-        logits = self.model(input_ids=torch.tensor([ids], device="cuda"), use_cache=False).logits[0]
+        logits = self.model(
+            input_ids=torch.tensor([ids], device="cuda"), use_cache=False
+        ).logits[0]
         width = logits.shape[-1]
         rows = []
         for begin in range(start, end, 16):
-            stop = min(begin+16,end)
+            stop = min(begin + 16, end)
             block = logits[begin:stop].float()
-            index = (block.topk(k).indices if forced is None else
-                     torch.tensor(forced[begin-start:stop-start],device="cuda"))
-            selected = block.gather(-1,index)
+            index = (
+                block.topk(k).indices
+                if forced is None
+                else torch.tensor(forced[begin - start : stop - start], device="cuda")
+            )
+            selected = block.gather(-1, index)
             argmax = block.argmax(-1).tolist()
-            labels = ids[begin+1:stop+1]
-            observed = block[:len(labels)].gather(-1,torch.tensor(labels,device="cuda",dtype=torch.long)[:,None]).flatten()
-            tail = block.scatter(-1,index,-torch.inf).logsumexp(-1)
-            norm = torch.cat((selected,tail[:,None]),-1).logsumexp(-1)
-            gold = (observed-norm[:len(labels)]).tolist()
-            for j,(tokens,values,remaining) in enumerate(zip(index.tolist(),(selected-norm[:,None]).tolist(),(tail-norm).tolist())):
-                rows.append(dict(ids=tokens,logp=values,tail_logp=remaining,
-                                 gold_logp=gold[j] if j<len(gold) else None,argmax=argmax[j]))
-        return dict(vocab_sha256=self.vocab,vocab_size=width,input_sha256=fingerprint(ids),
-                    logits_span=[start,end],rows=rows)
+            labels = ids[begin + 1 : stop + 1]
+            observed = (
+                block[: len(labels)]
+                .gather(
+                    -1, torch.tensor(labels, device="cuda", dtype=torch.long)[:, None]
+                )
+                .flatten()
+            )
+            tail = block.scatter(-1, index, -torch.inf).logsumexp(-1)
+            norm = torch.cat((selected, tail[:, None]), -1).logsumexp(-1)
+            gold = (observed - norm[: len(labels)]).tolist()
+            for j, (tokens, values, remaining) in enumerate(
+                zip(
+                    index.tolist(),
+                    (selected - norm[:, None]).tolist(),
+                    (tail - norm).tolist(),
+                )
+            ):
+                rows.append(
+                    dict(
+                        ids=tokens,
+                        logp=values,
+                        tail_logp=remaining,
+                        gold_logp=gold[j] if j < len(gold) else None,
+                        argmax=argmax[j],
+                    )
+                )
+        return dict(
+            vocab_sha256=self.vocab,
+            vocab_size=width,
+            input_sha256=fingerprint(ids),
+            logits_span=[start, end],
+            rows=rows,
+        )
 
     @torch.inference_mode()
     def step(self, state):
         if state.task == "rsi-score":
-            return {"phase":"score","output":self.score(state.data)}
+            return {"phase": "score", "output": self.score(state.data)}
         prefill = not state.generated
         torch.cuda.synchronize()
         start = time.perf_counter()
-        out = self.model(input_ids=state.ids,attention_mask=state.mask,past_key_values=state.cache,use_cache=True,logits_to_keep=1)
+        out = self.model(
+            input_ids=state.ids,
+            attention_mask=state.mask,
+            past_key_values=state.cache,
+            use_cache=True,
+            logits_to_keep=1,
+        )
         state.cache = out.past_key_values
-        state.ids = out.logits[:,-1].argmax(-1,keepdim=True)
+        state.ids = out.logits[:, -1].argmax(-1, keepdim=True)
         tokens = state.ids.flatten().tolist()
         if state.mask is not None:
-            state.mask=torch.cat([state.mask,torch.ones_like(state.mask[:,:1])],dim=1)
-        elapsed = time.perf_counter()-start
+            state.mask = torch.cat(
+                [state.mask, torch.ones_like(state.mask[:, :1])], dim=1
+            )
+        elapsed = time.perf_counter() - start
         state.generated.append(tokens)
         if prefill:
             state.prefill = elapsed
         else:
             state.decode += elapsed
-        report = {"phase":"prefill" if prefill else "decode","work":{"unit":"tokens","count":sum(state.lengths) if prefill else len(state.lengths)}}
-        if len(state.generated)==state.limit or (state.task=="chat" and tokens[0]==self.tokenizer.eos_token_id):
-            if state.task=="chat":
-                ids=[row[0] for row in state.generated]
-                report["output"]=dict(token_ids=ids,text=self.tokenizer.decode(ids,skip_special_tokens=True))
+        report = {
+            "phase": "prefill" if prefill else "decode",
+            "work": {
+                "unit": "tokens",
+                "count": sum(state.lengths) if prefill else len(state.lengths),
+            },
+        }
+        if len(state.generated) == state.limit or (
+            state.task == "chat" and tokens[0] == self.tokenizer.eos_token_id
+        ):
+            if state.task == "chat":
+                ids = [row[0] for row in state.generated]
+                report["output"] = dict(
+                    token_ids=ids,
+                    text=self.tokenizer.decode(ids, skip_special_tokens=True),
+                )
             else:
-                report["output"]=dict(input_tokens=state.lengths,output_tokens=[len(state.generated)]*len(tokens),
-                                      prefill_s=state.prefill,decode_s=state.decode,cached_input_tokens=[0]*len(tokens),
-                                      vocab_sha256=self.vocab,token_ids=list(map(list,zip(*state.generated))))
+                report["output"] = dict(
+                    input_tokens=state.lengths,
+                    output_tokens=[len(state.generated)] * len(tokens),
+                    prefill_s=state.prefill,
+                    decode_s=state.decode,
+                    cached_input_tokens=[0] * len(tokens),
+                    vocab_sha256=self.vocab,
+                    token_ids=list(map(list, zip(*state.generated))),
+                )
         return report
 
 
