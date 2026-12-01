@@ -15,6 +15,7 @@ class Gate:
         self.blocks = tensors["blocks"].view(torch.uint8).flatten()
         self.scale, self.alpha = tensors["scale"], tensors["alpha"]
         self.down, self.up = tensors["down"], tensors["up"]
+        self.quantize = quantize_nvfp4_triton_kernel
         self.minimum_rows = 64
         self.routes = {}
 
@@ -43,7 +44,7 @@ class Gate:
             from .fp4_input_kernel import prepare
             prepare(rows, self.down, self.scale, a, sf.view(torch.uint8), correction, route[0])
         else:
-            quantize_nvfp4_triton_kernel[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
+            self.quantize[(triton.cdiv(k, 64), triton.cdiv(m, 128))](
                 rows, self.scale, a, sf, *rows.stride(), m, k, USE_TENSOR_SCALE=True,
                 MASK_SCALES=(m % 128 != 0 or k % 64 != 0))
             torch.mm(rows, self.down, out=correction)
@@ -68,6 +69,9 @@ def bind(model, root, stage):
     for name in stage["names"]:
         layer = model.get_submodule(name)
         gate = Gate({key: data[f"{name}.{key}"] for key in ("codes", "blocks", "scale", "alpha", "down", "up")})
+        if stage.get("activation_scaling") == "minimum-block-mse":
+            from .adaptive_fp4_input import quantize_nvfp4_triton_kernel as adaptive_quantize
+            gate.quantize = adaptive_quantize
         if stage.get("sm120_routes"):
             from .fp4_input_kernel import configure
             geometry = (*gate.up.shape, gate.down.size(0))

@@ -71,6 +71,12 @@ panel="$RUN/panels/search-long.jsonl"
   --preparation mlp.json gdn.json --parent "$parent" --minimum 1.03
 ```
 
+### Adaptive activation scale and wider projection coverage
+
+The optional `svd_gate` setting `activation_scaling: minimum-block-mse` selects an E4M3 scale separately for each token and 16-channel block by comparing two representable scales. Both choices keep the calibrated tensor gain, packed weights and rank-32 residual. The fused absmax input producer is incompatible with this setting. Append `--adaptive --counts 24 18` to the frontier workflow above to cover every MLP gate/up and recurrent input pair. Its strategy name ends in `-g24-r18-adaptive`.
+
+On the twelve held-out search episodes per bank, after rank-128 output alignment, the conventional scale gave 0.122 flat and 0.529 agent KL. The adaptive scale gave 0.116 and 0.488. The packaged adaptive model then scored 0.14239 and 0.69840 on full-vocabulary independent confirmation (320 and 192 records, 498,433 positions). The 23 SWE-Gym/OpenHands records averaged 1.775. Standard speed was 3.428× prefill and 5.795× decode. This wider configuration failed confirmation and stays out of the portable candidate store. [Search comparison](results/adaptive-fp4-full.json) · [Timings](results/aligned-adaptive24-official.json) · [Exact positions](results/aligned-adaptive24-exact.json) · [Domain breakdown](results/aligned-adaptive24-domains.json)
+
 ### Native CUTLASS ABI and FP4 byte order
 
 A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)

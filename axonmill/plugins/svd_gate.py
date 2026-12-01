@@ -34,6 +34,13 @@ def apply(root, stage):
     shutil.copyfile(Path(__file__).parents[1] / "runtime/svd_gate.py", root / "svd_gate.py")
     binding = dict(module="svd_gate", names=names, rank=meta["rank"], versions={
         lib: version(lib) for lib in ("flashinfer-python", "torchao", "nvidia-cutlass-dsl")})
+    if "activation_scaling" in stage:
+        if stage["activation_scaling"] != "minimum-block-mse":
+            raise ValueError("unknown FP4 activation scaling policy")
+        if any(route.get("prepare") for route in stage.get("sm120_routes", ())):
+            raise ValueError("fused preparation requires absmax activation scaling")
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/adaptive_fp4_input.py", root / "adaptive_fp4_input.py")
+        binding["activation_scaling"] = stage["activation_scaling"]
     if stage.get("sm120_routes"):
         shutil.copyfile(Path(__file__).parents[1] / "runtime/fp4_input_kernel.py", root / "fp4_input_kernel.py")
         binding["sm120_routes"] = stage["sm120_routes"]

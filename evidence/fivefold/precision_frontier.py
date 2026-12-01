@@ -27,8 +27,10 @@ def expanded_names(calibration, count, current):
     return names[:count]
 
 
-def catalog(spec, parent, calibrations, counts):
+def catalog(spec, parent, calibrations, counts, adaptive=False):
     name = parent + "-g%d-r%d" % tuple(counts)
+    if adaptive:
+        name += "-adaptive"
     members = list(spec["strategies"][parent])
     for path,count in zip(calibrations,counts,strict=True):
         checksum = digest(path)
@@ -36,14 +38,18 @@ def catalog(spec, parent, calibrations, counts):
                 and spec["operators"][key]["plugin"] == "svd_gate"]
         stage = spec["operators"][old]
         key = old + "-frontier-" + str(count)
+        if adaptive:
+            key += "-adaptive"
         spec["operators"][key] = dict(stage,names=expanded_names(path,count,stage["names"]))
+        if adaptive:
+            spec["operators"][key]["activation_scaling"] = "minimum-block-mse"
         spec["requirements"][key] = spec["requirements"][old]
         members[members.index(old)] = key
     spec["strategies"][name] = members
     return spec
 
 
-def expand(parent, destination, calibrations, counts):
+def expand(parent, destination, calibrations, counts, adaptive=False):
     manifest = json.loads((parent / "muxrt_model.json").read_text())
     recipe = json.loads((parent / "recipe.json").read_text())
     rewritten = {"svd_gate.py", "svd_gate.safetensors", "svd_gdn_pair.safetensors", "recipe.json"}
@@ -59,11 +65,15 @@ def expand(parent, destination, calibrations, counts):
         old = list(stage["names"])
         names = expanded_names(path,count,old)
         binding_index, = [i for i,b in enumerate(recipe["bindings"]) if b.get("names") == old and b["module"]=="svd_gate"]
+        if adaptive:
+            stage["activation_scaling"] = "minimum-block-mse"
         stage["names"] = names
         # Seal using the production plugin and preserve the portable path in the recipe.
         binding, = apply(destination, dict(stage,calibration=str(path.resolve())))
         recipe["bindings"][binding_index] = binding
     (destination / "recipe.json").write_text(json.dumps(recipe,indent=2))
+    if adaptive and "adaptive_fp4_input.py" not in manifest["files"]:
+        manifest["files"].append("adaptive_fp4_input.py")
     manifest["model"] = destination.name
     (destination / "muxrt_model.json").write_text(json.dumps(manifest,indent=2)+"\n")
 
@@ -91,12 +101,12 @@ def speed(base,candidate,panels):
     return cases
 
 
-def study(run, recipe, calibrations, counts, export=None):
+def study(run, recipe, calibrations, counts, export=None, adaptive=False):
     parent = run / "packages" / recipe
     with TemporaryDirectory(dir=run.parent,prefix="frontier-") as temp:
         root = Path(temp)
         candidate = root / "packages" / "probe"
-        expand(parent,candidate,calibrations,counts)
+        expand(parent,candidate,calibrations,counts,adaptive)
         (candidate.parent / "base").symlink_to((run / "packages/base").resolve())
         (root / "fidelity-panels").symlink_to((run / "fidelity-panels").resolve())
         cases = speed(candidate.parent / "base",candidate,run/"panels")
@@ -118,10 +128,11 @@ if __name__=="__main__":
     p.add_argument("--catalog",type=Path)
     p.add_argument("--parent-strategy")
     p.add_argument("--catalog-output",type=Path)
+    p.add_argument("--adaptive", action="store_true")
     a=p.parse_args()
     if a.catalog:
         if not a.parent_strategy or not a.catalog_output:
             p.error("catalog generation needs --parent-strategy and --catalog-output")
-        spec=catalog(json.loads(a.catalog.read_text()),a.parent_strategy,a.calibrations,a.counts)
+        spec=catalog(json.loads(a.catalog.read_text()),a.parent_strategy,a.calibrations,a.counts,a.adaptive)
         a.catalog_output.write_text(json.dumps(spec,indent=2)+"\n")
-    a.output.write_text(json.dumps(study(a.run,a.recipe,a.calibrations,a.counts,a.export),indent=2,allow_nan=False)+"\n")
+    a.output.write_text(json.dumps(study(a.run,a.recipe,a.calibrations,a.counts,a.export,a.adaptive),indent=2,allow_nan=False)+"\n")
