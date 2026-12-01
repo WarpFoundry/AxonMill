@@ -490,6 +490,13 @@
     "encoded-gdn-layout": {
       "plugin": "gdn_conv_layout",
       "share_encoding": true
+    },
+    "fitted-down": {
+      "plugin": "nvfp4_down",
+      "prefix": "model.language_model.",
+      "gain": 16,
+      "minimum_rows": 512,
+      "fit_block_scales": true
     }
   },
   "requirements": {
@@ -1330,6 +1337,23 @@
       "small-w4a8",
       "rms",
       "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "text-step"
+    ],
+    "fitted-down-text-stack": [
+      "fitted-down",
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
       "decoder-direct-states",
       "fi-prefill",
       "tiled-short-prefill-graphs",

@@ -14,6 +14,10 @@ from ..runtime.nvfp4 import pack
 def apply(root, stage):
     if "source_manifest_sha256" in stage and digest(root / "source.json") != stage["source_manifest_sha256"]:
         raise ValueError("calibrated down projections were selected for a different source")
+    pack_weight = pack
+    if stage.get("fit_block_scales"):
+        from ..compilers.nvfp4_scales import pack_fitted
+        pack_weight = pack_fitted
     parameters = {}
     names = []
     selected = stage.get("names")
@@ -26,7 +30,7 @@ def apply(root, stage):
                 if selected is not None and name not in selected:
                     continue
                 names.append(name)
-                for field, data in pack(reader.get_tensor(key)).items():
+                for field, data in pack_weight(reader.get_tensor(key)).items():
                     parameters[name + "." + field] = data
     if not names or (selected is not None and set(names) != set(selected)):
         raise ValueError("requested original BF16 down projections were not found")
