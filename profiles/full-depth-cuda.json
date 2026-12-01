@@ -282,6 +282,11 @@
     },
     "grouped-w4a8-decode": {
       "plugin": "grouped_decode"
+    },
+    "packed-prefill-split-attention": {
+      "plugin": "varlen_attention",
+      "decode_attention": true,
+      "packed_prefill": true
     }
   },
   "requirements": {
@@ -465,6 +470,10 @@
       "gate_dtype": "BF16"
     },
     "grouped-w4a8-decode": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "packed-prefill-split-attention": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
     }
@@ -768,6 +777,19 @@
       "short-recurrence-graph",
       "wide-native-mxfp8",
       "split-decode-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv"
+    ],
+    "packed-prefill-grouped-kv": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
       "grouped-w4a8-decode",
       "reserved-kv"
     ]
