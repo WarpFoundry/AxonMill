@@ -106,6 +106,12 @@ The 54-file artifact reproduced the recorded nine-token answer from a new MuxRT 
 
 For this recipe, run `evidence.fivefold.distill_frontier` on the routed six/six parent with `--counts 18 15 --epochs 12 --extra-panel training-panel` and both original SVD calibration paths. Supply its generated catalog to `alignment_catalog`, select the exported `kl_epoch12.safetensors`, then apply `conv_catalog` using the measured convolution receipt. On another architecture, remeasure the eligible FP4 shapes and convolution schedules, rerender a disjoint panel with that tokenizer, and refit the residuals and output correction.
 
+### Fused dense MLP and trained width controls
+
+A one-expert configuration sends every real row through both dense matrices and SwiGLU, with a fixed routing weight of one. Three FlashInfer SM120 implementations ran against the deployed layer on the same four input shapes. Relative to the deployed MLP, the fused FP8 path ran at 0.47–0.65× throughput, B12x NVFP4 at 0.51–0.96×, and B12x W4A16 at 0.21–0.37×. The NVFP4 operator also showed repeat-to-repeat relative output L2 differences up to 0.0074 at batch four. The experiment records BF16 errors, graph drift and operator times for each case. [SM12x FP8](results/fused-dense-sm12x_fp8.json) · [B12x NVFP4](results/fused-dense-b12x_nvfp4.json) · [B12x W4A16](results/fused-dense-b12x_w4a16.json)
+
+A narrower prefill-only student trained all three MLP matrices on paired BF16 targets from 96 development episodes. The 1,024-channel layer was 2.80–3.31× faster than its 3,584-channel parent at layer 14. Full-vocabulary agent KL on twelve separate search episodes rose from 0.321 to 0.481 for one replacement, 0.649 for three and 0.849 for six. These are operator timings and search quality. All distributed candidate packages retain the original FFN width. [Layer selection, timings and episode scores](results/distilled-ffn-1024.json)
+
 ### Native CUTLASS ABI and FP4 byte order
 
 A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)

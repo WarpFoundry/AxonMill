@@ -1,0 +1,253 @@
+{
+  "backend": "sm12x_fp8",
+  "protocol": "One fixed expert, routing score one, full dense MLP graph including input packing",
+  "cases": {
+    "short/b1": {
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ],
+      "tokens": 290,
+      "hidden": 1024,
+      "times": {
+        "bf16": {
+          "ms": 0.25838398933410645,
+          "relative_l2": 0.0,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "deployed": {
+          "ms": 0.07800639867782592,
+          "relative_l2": 0.1332555115222931,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "fused": {
+          "ms": 0.11960959434509277,
+          "relative_l2": 0.05191754922270775,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        }
+      },
+      "deployed_over_fused": 0.6521750960275395
+    },
+    "short/b4": {
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ],
+      "tokens": 1232,
+      "hidden": 1024,
+      "times": {
+        "bf16": {
+          "ms": 0.676585578918457,
+          "relative_l2": 0.0,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "deployed": {
+          "ms": 0.18468799591064453,
+          "relative_l2": 0.12883028388023376,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "fused": {
+          "ms": 0.39311680793762205,
+          "relative_l2": 0.050502751022577286,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        }
+      },
+      "deployed_over_fused": 0.4698043741237082
+    },
+    "long/b1": {
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ],
+      "tokens": 1024,
+      "hidden": 1024,
+      "times": {
+        "bf16": {
+          "ms": 0.5429567813873291,
+          "relative_l2": 0.0,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "deployed": {
+          "ms": 0.14659839868545532,
+          "relative_l2": 0.13174155354499817,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "fused": {
+          "ms": 0.30448958873748777,
+          "relative_l2": 0.05139536038041115,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        }
+      },
+      "deployed_over_fused": 0.48145619458878597
+    },
+    "long/b4": {
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "tokens": 4096,
+      "hidden": 1024,
+      "times": {
+        "bf16": {
+          "ms": 2.2595903396606447,
+          "relative_l2": 0.0,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "deployed": {
+          "ms": 0.5768991947174072,
+          "relative_l2": 0.1271377056837082,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        },
+        "fused": {
+          "ms": 1.1632255554199218,
+          "relative_l2": 0.050226736813783646,
+          "graph_matches_eager": true,
+          "replay_relative_l2": {
+            "eager_repeat": 0.0,
+            "eager_to_graph": 0.0,
+            "graph_repeat": 0.0
+          }
+        }
+      },
+      "deployed_over_fused": 0.4959478340459499
+    }
+  },
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "packages": [
+    {
+      "muxrt_model.json": "fcf144db13344ab8debb7a410acff0400d20603d7145c28fa9b228bd7853887e",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+      "checkpoint/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "recipe.json": "2e09c89d2f74af2ded014117e20e32e0a333717e7626825bcb89006b1f83ba32",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    {
+      "muxrt_model.json": "7965a7bb12fd7a236a9e7c7e70bea431f1d7c4a887f33510ebf230cb96c2846c",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "adaptive_fp4_input.py": "5d2d92f5573c2defe22fd7742544b29659ca157530060ac020893c9df68d027b",
+      "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+      "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+      "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+      "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+      "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+      "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+      "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+      "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+      "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+      "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+      "head_alignment.py": "d2920bcd9f576a4d4656e0e6c4b383fc75391f58ca61c1bfcb181a2e01feeffe",
+      "head_alignment.safetensors": "ba7910f76e6bedd00d9c80fe6befda1e1a752518358131feccb8c013593bb705",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+      "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+      "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+      "libint8_decode.so": "883ff90f5c87463beea19074d3654349d957cd7b9bccadcb597573e23238fa28",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+      "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+      "recipe.json": "a129ca6d01d88dccc869b378d896376afd4eabb7815c97d58014fd954c9d6caa",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+      "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+      "svd_gate.py": "bde896964def75c67adba9ef54e4f0e38ea501ea4ae529e5fc1b1418501b3e24",
+      "svd_gate.safetensors": "b405fdaafc0879302ae5b87a646234c99585079134ff37c10b6605b512b390b1",
+      "svd_gdn_pair.safetensors": "ae9611b6d0cd8bca5511193cbee4a1dbe3d3999f170e72dccf4ee85e8bc12261",
+      "text_prefill.py": "0469adfdef3924a6dabded73a5cd3594f09fa16e0b435305da81dc338de127c6",
+      "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+      "tiled_mlp.py": "c3dcdf4c6169fb5370dc023b8695c21016030d495b78a0c4e5da5e91ac449c51",
+      "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+    }
+  ],
+  "fp8_dlpack_byte_view": true
+}
