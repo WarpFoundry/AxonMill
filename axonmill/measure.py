@@ -193,7 +193,7 @@ def evaluate(settings, base, candidate, data, directory):
             for role in ("base", "candidate")
         }
         profile = dict(
-            tasks=["quality", "speed"],
+            tasks=["speed"] if settings.get("fidelity_panel") else ["quality", "speed"],
             base="base",
             candidate="candidate",
             models=models,

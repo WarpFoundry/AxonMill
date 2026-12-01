@@ -37,8 +37,8 @@ def propose(incumbent, evaluated, settings):
     return list(proposals.values())
 
 
-def metrics(report):
-    q = report["tasks"]["quality"]["quality"]["metrics"]
+def metrics(report, fidelity=None):
+    q = fidelity or report["tasks"]["quality"]["quality"]["metrics"]
     rows = {
         (name, row["batch_size"]): row
         for name, section in report["tasks"]["speed"].items()
@@ -52,6 +52,7 @@ def metrics(report):
     if not all(math.isfinite(v) for v in values):
         raise ValueError("nonfinite measurement")
     return dict(
+        **({"bank_mean_kl": q["bank_mean_kl"]} if "bank_mean_kl" in q else {}),
         mean_kl=q["mean_kl"],
         max_kl=q["max_kl"],
         p95_kl=q["p95_kl"],
@@ -66,6 +67,10 @@ def metrics(report):
 def accepts(current, baseline, policy):
     return (
         current["mean_kl"] <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
+        and all(
+            v <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
+            for v in current.get("bank_mean_kl", {}).values()
+        )
         and (
             "max_sample_kl" not in policy
             or current["max_kl"] <= policy["max_sample_kl"]

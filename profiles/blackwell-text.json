@@ -115,6 +115,7 @@
     "shape_floor": 1,
     "min_increment": 0.02
   },
+  "fidelity_panel": "v1",
   "reference_attention": "auto",
   "speed_offset": 32,
   "speed_batches": [

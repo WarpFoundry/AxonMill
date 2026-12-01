@@ -33,7 +33,17 @@ class ReleaseSearchTest(unittest.TestCase):
                 )
 
             with (
-                patch("axonmill.qualification.run_speed"),
+                patch(
+                    "axonmill.qualification.measure_throughput",
+                    side_effect=[
+                        dict(complete=False, rates={}),
+                        dict(
+                            complete=True,
+                            rates={"prefill": 1.1, "decode": 1.1},
+                            worst_shape_speedup=1.02,
+                        ),
+                    ],
+                ),
                 patch("axonmill.qualification.run_quality") as score,
                 patch("axonmill.qualification.confirm_alternative", return_value=True),
                 patch("axonmill.qualification.assess_recipe", side_effect=assess),
@@ -47,17 +57,16 @@ class ReleaseSearchTest(unittest.TestCase):
                     work / "release",
                     bank,
                     {"settings": {}},
-                    {"search_winner": first, "qualified": True},
+                    {"search_winner": first, "qualified": True, "policy": {}},
                 )
             self.assertEqual(pack, work / "packages" / identity(second))
             self.assertEqual(
                 [a["status"] for a in receipt["qualification_attempts"]],
-                ["rejected_at_full_bank", "qualified"],
+                ["rejected_at_throughput", "qualified"],
             )
             self.assertEqual(
                 [call.args[-1] for call in score.call_args_list],
                 [
-                    bank / "quality-results",
                     bank / "alternatives" / identity(second) / "quality-results",
                 ],
             )

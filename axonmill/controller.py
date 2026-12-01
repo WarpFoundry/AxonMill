@@ -50,6 +50,31 @@ def export(package, output, result):
         stage.rename(output)
 
 
+def measure_candidate(work, experiment, base, candidate, name, phase, fidelity_files):
+    from time import time_ns
+
+    directory = work / "measurements" / phase / name
+    report = directory / "evaluation/report.json"
+    if not (directory / "instances.json").exists() or not report.exists():
+        if directory.exists():
+            directory.rename(directory.with_name(name + f"-attempt-{time_ns()}"))
+        evaluate(
+            experiment["settings"],
+            base,
+            candidate,
+            experiment["panels"][phase],
+            directory,
+        )
+    quality = None
+    if fidelity_files:
+        from .fidelity import evaluate_panel
+
+        quality = evaluate_panel(
+            experiment, base, candidate, fidelity_files[phase], directory / "fidelity"
+        )
+    return metrics(json.loads(report.read_text()), quality)
+
+
 def optimize(settings, weights, hub, revision, work, output, prepared=None):
     work.mkdir(parents=True, exist_ok=True)
     with (work / "run.lock").open("w") as lock:
@@ -129,6 +154,18 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         environment=env,
         optimizer=git(Path(__file__).parent),
     )
+    fidelity_files = None
+    if settings.get("fidelity_panel"):
+        from .fidelity import prepare
+
+        if settings["fidelity_panel"] != "v1":
+            raise ValueError("unsupported fidelity panel version")
+        fidelity_files = prepare(
+            Path(settings["rsi"]), source / "checkpoint", work / "fidelity-panels"
+        )
+        identity_data["fidelity_sha256"] = digest(
+            work / "fidelity-panels/manifest.json"
+        )
     stamp = work / "experiment.json"
     if stamp.exists() and json.loads(stamp.read_text()) != identity_data:
         raise ValueError("run inputs or tools changed; use a fresh workspace")
@@ -158,16 +195,9 @@ def locked(settings, weights, hub, revision, work, output, prepared):
     self_model = package("self", [])
 
     def measure(name, candidate, phase):
-        directory = work / "measurements" / phase / name
-        report = directory / "evaluation/report.json"
-        if not (directory / "instances.json").exists() or not report.exists():
-            if directory.exists():
-                # Keep the log of an interrupted worker and retry only the unfinished trial.
-                from time import time_ns
-
-                directory.rename(directory.with_name(name + f"-attempt-{time_ns()}"))
-            evaluate(settings, base, candidate, panels[phase], directory)
-        return metrics(json.loads(report.read_text()))
+        return measure_candidate(
+            work, identity_data, base, candidate, name, phase, fidelity_files
+        )
 
     baseline = measure("self", self_model, "search")
     if baseline["mean_kl"] > policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL):

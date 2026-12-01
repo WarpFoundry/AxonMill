@@ -24,9 +24,11 @@ def project(job):
             yield snapshot(raw, step, view)
 
 
-def render_job(job):
+def render_job(job, selected=None):
     rows = []
     for sample in project(job):
+        if selected is not None and sample["id"] not in selected:
+            continue
         tags = {
             k: sample[k]
             for k in ("id", "domain", "source", "profile", "view", "episode_id")
@@ -49,7 +51,7 @@ def render_job(job):
     return rows
 
 
-def render(root, checkpoint, output, workers):
+def configure(root, checkpoint):
     from transformers import AutoTokenizer
 
     global tokenizer, render_sample, snapshot
@@ -59,6 +61,10 @@ def render(root, checkpoint, output, workers):
 
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
+
+
+def render(root, checkpoint, output, workers):
+    configure(root, checkpoint)
     output.mkdir(exist_ok=True, parents=True)
     from .controller import save
     from .source import digest

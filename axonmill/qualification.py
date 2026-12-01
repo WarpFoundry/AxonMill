@@ -6,11 +6,10 @@ from pathlib import Path
 from statistics import geometric_mean, mean, quantiles
 
 from .campaign import entries, load, run_quality
-from .controller import export, save
+from .controller import export, measure_candidate, save
 from .fullbank import render
 from .fullspeed import run as run_speed
-from .search import accepts, identity, metrics
-from .measure import evaluate
+from .search import accepts, identity
 from .source import digest
 import json
 
@@ -19,6 +18,7 @@ def summarize_quality(files, scores):
     expected = {rid: (bank, size) for size, bank, _, rid in entries(files)}
     groups = defaultdict(list)
     values = []
+    banks = defaultdict(list)
     positions = 0
     with scores.open() as stream:
         for line in stream:
@@ -30,6 +30,7 @@ def summarize_quality(files, scores):
             if not isfinite(kl) or kl < 0:
                 raise ValueError(f"invalid sample KL for {rid}")
             groups[row["bank"] + "/" + row.get("source", row["domain"])].append(kl)
+            banks[row["bank"]].append(kl)
             values.append(kl)
             positions += row["positions"]
     if expected or not values:
@@ -38,6 +39,7 @@ def summarize_quality(files, scores):
         samples=len(values),
         positions=positions,
         mean_kl=fsum(values) / len(values),
+        bank_mean_kl={k: mean(v) for k, v in banks.items()},
         p95_kl=quantiles(values, n=100, method="inclusive")[94]
         if len(values) > 1
         else values[0],
@@ -159,6 +161,15 @@ def qualify_candidates(work, output, bank, experiment, result):
         key=lambda row: (-row["metrics"]["objective"], identity(row["recipe"])),
     )
     attempts = []
+    receipt = dict(
+        model=result.get("model"),
+        qualified=False,
+        release_recipe=[],
+        attempted=result.get("attempted"),
+        search_stop=result.get("search_stop"),
+        stage="confirmation",
+        output=str(output),
+    )
     for recipe in [first, *(row["recipe"] for row in alternatives)]:
         key = identity(recipe)
         candidate = work / "packages" / key if recipe else base
@@ -169,10 +180,31 @@ def qualify_candidates(work, output, bank, experiment, result):
             if recipe == first
             else confirm_alternative(work, experiment, result, base, candidate)
         )
-        if recipe != first and not confirmed:
+        if not confirmed:
             attempts.append(dict(candidate=key, status="rejected_at_confirmation"))
             continue
-        measure_throughput(experiment, base, candidate, case)
+        speed = measure_throughput(experiment, base, candidate, case)
+        if (
+            not speed["complete"]
+            or not speed["rates"]
+            or speed["worst_shape_speedup"] < result["policy"].get("shape_floor", 1)
+            or min(speed["rates"].values()) < result["policy"].get("min_speedup", 1.01)
+        ):
+            receipt = dict(
+                model=result.get("model"),
+                qualified=False,
+                stage="throughput",
+                speed=speed,
+                evaluated_recipe=recipe,
+                release_recipe=[],
+                attempted=result.get("attempted"),
+                search_stop=result.get("search_stop"),
+                policy=result["policy"],
+                output=str(output),
+            )
+            save(case / "assessment.json", receipt)
+            attempts.append(dict(candidate=key, status="rejected_at_throughput"))
+            continue
         run_quality(experiment, base, candidate, files, case / "quality-results")
         receipt = assess_recipe(
             result, settings, case, files, recipe, confirmed, output
@@ -203,48 +235,46 @@ def measure_throughput(experiment, base, candidate, case):
     speed_dir = case / "speed-results"
     run_speed(experiment, roles, speed_dir, batches, cap)
     larger = settings.get("capacity_recheck_mib")
-    if larger is None or larger <= settings.get("throughput_grant_mib", 13824):
-        return
     names = load(Path(settings["rsi"]) / "evaluation.example.json")["speed"]["datasets"]
-    failed = {
-        (name, batch)
-        for name in names
-        for batch in batches
-        if any(
-            not load(speed_dir / side / (name + f"-b{batch}.json"))["complete"]
-            for side in roles
-        )
-    }
-    if failed:
-        recheck = {
-            **experiment,
-            "settings": {**settings, "throughput_grant_mib": larger},
+    if larger is not None and larger > settings.get("throughput_grant_mib", 13824):
+        failed = {
+            (name, batch)
+            for name in names
+            for batch in batches
+            if any(
+                not load(speed_dir / side / (name + f"-b{batch}.json"))["complete"]
+                for side in roles
+            )
         }
-        run_speed(recheck, roles, case / "speed-headroom", batches, cap, failed)
+        if failed:
+            recheck = {
+                **experiment,
+                "settings": {**settings, "throughput_grant_mib": larger},
+            }
+            run_speed(recheck, roles, case / "speed-headroom", batches, cap, failed)
+    return summarize_speed(
+        speed_dir,
+        names,
+        batches,
+        settings.get("required_batches", [1, 4, 8, 16]),
+        case / "speed-headroom",
+    )
 
 
 def confirm_alternative(work, experiment, result, base, candidate):
-    from time import time_ns
+    files = None
+    if experiment["settings"].get("fidelity_panel"):
+        from .fidelity import prepare
 
-    directory = work / "measurements/confirm" / candidate.name
-    report = directory / "evaluation/report.json"
-    if report.exists() and (directory / "instances.json").exists():
-        observed = load(report)
-    else:
-        if directory.exists():
-            directory.rename(
-                directory.with_name(directory.name + f"-attempt-{time_ns()}")
-            )
-        observed = evaluate(
-            experiment["settings"],
-            base,
-            candidate,
-            experiment["panels"]["confirm"],
-            directory,
+        files = prepare(
+            Path(experiment["settings"]["rsi"]),
+            base / "checkpoint",
+            work / "fidelity-panels",
         )
-    return accepts(
-        metrics(observed), result["calibration"]["confirmation"], result["policy"]
+    observed = measure_candidate(
+        work, experiment, base, candidate, candidate.name, "confirm", files
     )
+    return accepts(observed, result["calibration"]["confirmation"], result["policy"])
 
 
 def finalize(result, settings, base, candidate, bank, output):
