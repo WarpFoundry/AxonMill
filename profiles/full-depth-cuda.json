@@ -230,6 +230,28 @@
       "plugin": "nvfp4_overlay",
       "minimum_rows": 512,
       "max_layers": 6
+    },
+    "varlen-attention": {
+      "plugin": "varlen_attention"
+    },
+    "rotated-nvfp4-overlay": {
+      "plugin": "nvfp4_overlay",
+      "minimum_rows": 512,
+      "rotation_seed": 1701
+    },
+    "decoder-direct-state": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true,
+      "decoder_layer": true,
+      "direct_recurrent": true
+    },
+    "native-mxfp8": {
+      "plugin": "mxfp8",
+      "maximum_rows": 32768
     }
   },
   "requirements": {
@@ -364,6 +386,27 @@
     },
     "nvfp4-overlay-six": {
       "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "varlen-attention": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "rotated-nvfp4-overlay": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "decoder-direct-state": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "native-mxfp8": {
       "gate_dtype": "BF16",
       "compute_major": [
         12
@@ -552,6 +595,45 @@
       "fi-prefill",
       "short-prefill-graph",
       "nvfp4-overlay-six"
+    ],
+    "packed-attention-w4": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph",
+      "varlen-attention"
+    ],
+    "rotated-nvfp4-prefill": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph",
+      "rotated-nvfp4-overlay"
+    ],
+    "direct-recurrent-w4": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-prefill-graph"
+    ],
+    "native-mxfp8-w4": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-state",
+      "fi-prefill",
+      "short-prefill-graph",
+      "native-mxfp8"
     ]
   }
 }

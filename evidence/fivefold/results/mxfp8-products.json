@@ -1,0 +1,82 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "torch": "2.8.0+cu128",
+  "panels": {
+    "short": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+    "long": "75b7dbf73034efe66d67cdc271dc9e080e6bb1bb2787113c6c6303cd1bd5d984"
+  },
+  "results": {
+    "short/b1/gate-up": {
+      "rows": 304,
+      "n": 7168,
+      "k": 1024,
+      "plan_status": 0,
+      "relative_l2": 0.0,
+      "scalar_ms": 0.051660799980163576,
+      "mxfp8_ms": 0.04013760089874267
+    },
+    "short/b1/down": {
+      "rows": 304,
+      "n": 1024,
+      "k": 3584,
+      "plan_status": 0,
+      "relative_l2": 2.933806086957702e-08,
+      "scalar_ms": 0.03471679985523224,
+      "mxfp8_ms": 0.027513599395751952
+    },
+    "short/b4/gate-up": {
+      "rows": 1216,
+      "n": 7168,
+      "k": 1024,
+      "plan_status": 0,
+      "relative_l2": 0.0,
+      "scalar_ms": 0.1846336007118225,
+      "mxfp8_ms": 0.1199295997619629
+    },
+    "short/b4/down": {
+      "rows": 1216,
+      "n": 1024,
+      "k": 3584,
+      "plan_status": 0,
+      "relative_l2": 5.720154558352952e-11,
+      "scalar_ms": 0.10631359815597534,
+      "mxfp8_ms": 0.06508799791336059
+    },
+    "long/b1/gate-up": {
+      "rows": 1024,
+      "n": 7168,
+      "k": 1024,
+      "plan_status": 0,
+      "relative_l2": 0.0,
+      "scalar_ms": 0.15695040225982665,
+      "mxfp8_ms": 0.09713600277900696
+    },
+    "long/b1/down": {
+      "rows": 1024,
+      "n": 1024,
+      "k": 3584,
+      "plan_status": 0,
+      "relative_l2": 0.0,
+      "scalar_ms": 0.08647680282592773,
+      "mxfp8_ms": 0.05185279846191406
+    },
+    "long/b4/gate-up": {
+      "rows": 4096,
+      "n": 7168,
+      "k": 1024,
+      "plan_status": 0,
+      "relative_l2": 0.0,
+      "scalar_ms": 0.601635217666626,
+      "mxfp8_ms": 0.38201279640197755
+    },
+    "long/b4/down": {
+      "rows": 4096,
+      "n": 1024,
+      "k": 3584,
+      "plan_status": 0,
+      "relative_l2": 2.0414518075995147e-06,
+      "scalar_ms": 0.31673920154571533,
+      "mxfp8_ms": 0.1820191979408264
+    }
+  }
+}

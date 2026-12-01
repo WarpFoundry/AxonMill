@@ -17,6 +17,23 @@ In the standard run the short/b1, short/b4, long/b1 and long/b4 prefill ratios w
 
 A separate isolation test ran one package twice and disabled only the prefill graph binding in the reference copy. The twelve flat/agent prefixes covered lengths 191, 192, 193, 383, 384 and 385. Full-vocabulary graph-on/off KL was zero at prefill and the next eight teacher-forced steps in every case. Each bank's first request was repeated after the other five and reproduced the exact logits digest. These comparisons isolate the effect of graph capture. The table above compares the entire package to BF16. [Corrected boundary replay](results/exact-gates-boundaries.json)
 
+## Selecting NVFP4 layers by output fidelity
+
+The calibration worker tested each gate/up projection against the same teacher on eight flat and eight agent search records. It scored every position, ranked by the worst bank's change in mean KL and measured the resulting combinations together. The three-layer combination (20, 22, 21) scored 0.495 agent KL on calibration. Six layers reached 0.539. The accepted combination subsequently measured **2.226× prefill and 3.358× decode** on the standard screen. On the separate 512-record panel it scored **0.05323 flat and 0.40653 agent**. Its throughput is close to the FP8 control. A signed 16-channel Hadamard rotation with all 24 gate/up projections in NVFP4 still measured 0.903 agent KL on the standard screen. [Layer and combination scores](results/kl-layer-sensitivity.json) · [Three-layer timings](results/kl-selected-official.json) · [Independent scores](results/kl-selected-independent.json) · [Rotation control](results/rotated-nvfp4-official.json)
+
+To repeat selection on another checkpoint, build the full overlay from that checkpoint, run the sweep on its search split and use the generated catalog. It pins the selected projections to the digest of their source FP8 tensors. Keep the confirmation split independent.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.layer_sensitivity "$ALL_OVERLAY_RUN" \
+  native-nvfp4-prefill profiles/full-depth-cuda.json "$CALIBRATION_OUTPUT"
+```
+
+## Native block-scaled FP8 and request-local recurrent updates
+
+The native MXFP8 comparison holds E4M3 operand bytes fixed and uses unit block scales. At 4,096 input rows, the gate/up projection dropped from 0.602 to 0.382 ms and the down projection from 0.317 to 0.182 ms. The opt-in `native-mxfp8-w4` recipe uses a shared device scale buffer, a bounded cuBLASLt plan cache and the original tensor scales in the output epilogue. The standard screen measured **2.551× prefill and 3.479× decode** with **0.05487 flat and 0.36625 agent KL**. Short/b1, short/b4, long/b1 and long/b4 prefill ratios were 1.776×, 2.911×, 2.611× and 3.138×. [Matched-operand microbenchmarks](results/mxfp8-products.json) · [Standard timings and KL](results/native-mxfp8-official.json)
+
+For decode the captured DeltaNet kernel reads a request's state address from a stable device slot and updates that state directly. The standalone change measured **3.506× decode and 2.212× prefill**. Two-request graph replay tests exercise BF16 and FP32 cache storage and verify that the inactive request remains bit-identical. Batch-four full-vocabulary replay against the original model measured 0.18782 flat and 0.10774 agent KL. A separate packed causal attention prefill experiment measured 2.189× prefill and 3.327× decode on the small search panel. [Direct-state timings](results/direct-state-official.json) · [Cached batch-four KL](results/direct-state-batch4.json) · [Packed attention timings](results/packed-attention-search.json) · [Packed attention batch-four KL](results/packed-attention-batch4.json)
+
 ## Remaining costs on the tested device
 
 On the corrected candidate, CUPTI reported 8.21 ms active and 6.46 ms between GPU activities during short batch-one prefill. Long batch-four prefill spent 85.15 ms active and 1.31 ms between activities. A separate warmed synthetic probe used the panel dimensions and measured the complete projection and its prequantized GEMM. At 1,208 × 7,168 × 1,024, the NVFP4 gate/up GEMM took 0.067 ms versus 0.186 ms for FP8. Starting from BF16 activations and returning the scaled output took 0.291 ms for NVFP4 versus 0.190 ms for FP8. Integrating block quantization and the global output scale is a higher priority than changing the stored weight format alone. Reproduce with `python -m evidence.fivefold.prefill_products "$SOURCE/checkpoint/config.json" "$PANEL_ROOT/panels" "$OUTPUT_JSON"`. [Device intervals](results/exact-graph-activity.json) · [Projection timings](results/prefill-products.json)

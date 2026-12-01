@@ -1,0 +1,18 @@
+"""Use SM120 block-scaled FP8 GEMMs with the existing quantized operands."""
+
+from pathlib import Path
+import shutil
+
+import torch
+
+from .nvfp4_overlay import build_library
+
+
+def apply(root, stage):
+    if torch.cuda.get_device_capability() != (12, 0) or not (root / "fp8.safetensors").is_file():
+        raise ValueError("this MXFP8 path requires SM120 and packaged E4M3 projections")
+    build_library(root, mxfp8=True)
+    runtime = Path(__file__).resolve().parents[1] / "runtime"
+    for name in ("mxfp8.py", "blockscaled_matmul.py"):
+        shutil.copyfile(runtime / name, root / name)
+    return [dict(module="mxfp8", maximum_rows=stage["maximum_rows"])]

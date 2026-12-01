@@ -1,0 +1,396 @@
+{
+  "strategy": "rotated-nvfp4-prefill",
+  "source": {
+    "hub": "Qwen/Qwen3.5-0.8B",
+    "hub_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights_sha256": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "module": "transformers.models.qwen3_5.modeling_qwen3_5",
+    "transformers": "5.5.4",
+    "source_url": "https://raw.githubusercontent.com/huggingface/transformers/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/models/qwen3_5/modeling_qwen3_5.py",
+    "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048"
+  },
+  "device": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "catalog_sha256": "073b509bdd384ac53bbd9f4481c916c68078596fb428a560dcf32d31b49331b4",
+  "experiment_sha256": "75c001e06d15514ebbaf6f0ed76988c56f19dbab01bc42e0510d78f9082cfbea",
+  "policy": {
+    "max_mean_kl": 0.5,
+    "min_speedup": 5.0,
+    "shape_floor": 5,
+    "min_increment": 0.02
+  },
+  "screen": {
+    "status": "quality_rejected",
+    "reasons": [],
+    "recipe": [
+      {
+        "plugin": "weights",
+        "mode": "fp8",
+        "prefix": "model.language_model.",
+        "suffixes": [
+          ".mlp.gate_proj.weight",
+          ".mlp.up_proj.weight",
+          ".mlp.down_proj.weight",
+          ".linear_attn.in_proj_qkv.weight",
+          ".linear_attn.in_proj_z.weight",
+          ".linear_attn.out_proj.weight",
+          ".self_attn.q_proj.weight",
+          ".self_attn.k_proj.weight",
+          ".self_attn.v_proj.weight",
+          ".self_attn.o_proj.weight"
+        ],
+        "decode": "bf16-cache",
+        "fuse_gate_up": true,
+        "fuse_swiglu_encode": true
+      },
+      {
+        "plugin": "int8_decode",
+        "include_head": true,
+        "bits": 4
+      },
+      {
+        "plugin": "lowering",
+        "kind": "norm",
+        "fuse_reduction": true
+      },
+      {
+        "plugin": "gdn_conv_layout"
+      },
+      {
+        "plugin": "gdn_graph",
+        "batches": [
+          1,
+          4
+        ],
+        "whole_block": true,
+        "decoder_layer": true
+      },
+      {
+        "plugin": "gdn_graph",
+        "prefill_backend": "flashinfer"
+      },
+      {
+        "plugin": "gdn_graph",
+        "decoder_layer": true,
+        "prefill_width": 384
+      },
+      {
+        "plugin": "nvfp4_overlay",
+        "minimum_rows": 512,
+        "rotation_seed": 1701
+      }
+    ],
+    "recipe_id": "da44f05c5208592d",
+    "metrics": {
+      "bank_mean_kl": {
+        "flat": 0.1593833888926735,
+        "agent": 0.9031831198107787
+      },
+      "mean_kl": 0.4073166325320419,
+      "max_kl": 2.9948119567942615,
+      "p95_kl": 1.3943344284784955,
+      "rates": {
+        "prefill": 2.3767986777855925,
+        "decode": 3.352150395237692
+      },
+      "worst_shape_speedup": 1.8194178077731729,
+      "objective": 2.3767986777855925
+    },
+    "eligible": false,
+    "round": 1
+  },
+  "quality": {
+    "mean_kl": 0.4073166325320419,
+    "max_kl": 2.9948119567942615,
+    "p95_kl": 1.3943344284784955,
+    "bank_mean_kl": {
+      "flat": 0.1593833888926735,
+      "agent": 0.9031831198107787
+    },
+    "measured_rows": 96,
+    "wall_s": 39.57104747199992
+  },
+  "panels": {
+    "datasets": {
+      "warm": {
+        "path": "/home/deepin/Desktop/infra/AxonMill/.runs/goal-5x/rotated-nvfp4-official/run-8gn46l48/panels/warm.jsonl",
+        "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+      },
+      "short": {
+        "path": "/home/deepin/Desktop/infra/AxonMill/.runs/goal-5x/rotated-nvfp4-official/run-8gn46l48/panels/search-short.jsonl",
+        "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+      },
+      "long": {
+        "path": "/home/deepin/Desktop/infra/AxonMill/.runs/goal-5x/rotated-nvfp4-official/run-8gn46l48/panels/search-long.jsonl",
+        "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+      }
+    },
+    "batches": [
+      1,
+      4
+    ],
+    "speed_sets": [
+      "short",
+      "long"
+    ],
+    "repeats": 2,
+    "output_tokens": 9
+  },
+  "speed": {
+    "short": {
+      "dataset": {
+        "samples": 4,
+        "input_tokens": 1184,
+        "sha256": "3f6fa184ce063b90af084f6a0bc23a0c1930ab32b02f2c8f79a4c0077e618c6f",
+        "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7",
+        "warmup_samples": 4
+      },
+      "metrics": [
+        {
+          "batch_size": 1,
+          "final_batch_size": 1,
+          "output_tokens": 9,
+          "timing": "engine",
+          "timing_source": "engine",
+          "base": {
+            "prefill_s": 0.16727946200262522,
+            "decode_s": 0.8245466480038885,
+            "input_tokens": 2368,
+            "decode_tokens": 64,
+            "prefill_tok_s": 14155.95179259267,
+            "decode_tok_s": 77.61841025602978
+          },
+          "candidate": {
+            "prefill_s": 0.09194120299798669,
+            "decode_s": 0.21981393198802834,
+            "input_tokens": 2368,
+            "decode_tokens": 64,
+            "prefill_tok_s": 25755.590777421672,
+            "decode_tok_s": 291.1553395236368
+          },
+          "trials": [
+            {
+              "base": {
+                "prefill_s": 0.08407952800189378,
+                "decode_s": 0.4138922719976108,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              },
+              "candidate": {
+                "prefill_s": 0.04663696099669323,
+                "decode_s": 0.10951173501234734,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              }
+            },
+            {
+              "candidate": {
+                "prefill_s": 0.04530424200129346,
+                "decode_s": 0.110302196975681,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              },
+              "base": {
+                "prefill_s": 0.08319993400073145,
+                "decode_s": 0.41065437600627774,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              }
+            }
+          ],
+          "speedup_direction": "values above 1 favor the candidate",
+          "prefill_speedup": 1.8194178077731729,
+          "decode_speedup": 3.751111863322638
+        },
+        {
+          "batch_size": 4,
+          "final_batch_size": 4,
+          "output_tokens": 9,
+          "timing": "engine",
+          "timing_source": "engine",
+          "base": {
+            "prefill_s": 0.11229026700311806,
+            "decode_s": 0.2220820009970339,
+            "input_tokens": 2368,
+            "decode_tokens": 64,
+            "prefill_tok_s": 21088.203485474354,
+            "decode_tok_s": 288.18184144898254
+          },
+          "candidate": {
+            "prefill_s": 0.043937472997640725,
+            "decode_s": 0.07480103700072505,
+            "input_tokens": 2368,
+            "decode_tokens": 64,
+            "prefill_tok_s": 53894.76996383366,
+            "decode_tok_s": 855.6031114833294
+          },
+          "trials": [
+            {
+              "base": {
+                "prefill_s": 0.05613600300057442,
+                "decode_s": 0.11174268800095888,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              },
+              "candidate": {
+                "prefill_s": 0.022574931997951353,
+                "decode_s": 0.03738375800094218,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              }
+            },
+            {
+              "candidate": {
+                "prefill_s": 0.021362540999689372,
+                "decode_s": 0.037417278999782866,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              },
+              "base": {
+                "prefill_s": 0.05615426400254364,
+                "decode_s": 0.11033931299607502,
+                "input_tokens": 1184,
+                "decode_tokens": 32
+              }
+            }
+          ],
+          "speedup_direction": "values above 1 favor the candidate",
+          "prefill_speedup": 2.5556833231885596,
+          "decode_speedup": 2.968969547773532
+        }
+      ]
+    },
+    "long": {
+      "dataset": {
+        "samples": 4,
+        "input_tokens": 4096,
+        "sha256": "ea05117c7ce5f4914bcbcf1683780b9331dc8b77742166fc0ad175845fc68099",
+        "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7",
+        "warmup_samples": 4
+      },
+      "metrics": [
+        {
+          "batch_size": 1,
+          "final_batch_size": 1,
+          "output_tokens": 9,
+          "timing": "engine",
+          "timing_source": "engine",
+          "base": {
+            "prefill_s": 0.349098046994186,
+            "decode_s": 0.8322508939818363,
+            "input_tokens": 8192,
+            "decode_tokens": 64,
+            "prefill_tok_s": 23466.186850757236,
+            "decode_tok_s": 76.89988735704114
+          },
+          "candidate": {
+            "prefill_s": 0.14426693500354304,
+            "decode_s": 0.22276099999726284,
+            "input_tokens": 8192,
+            "decode_tokens": 64,
+            "prefill_tok_s": 56783.62820835428,
+            "decode_tok_s": 287.3034328306409
+          },
+          "trials": [
+            {
+              "base": {
+                "prefill_s": 0.17453306999595952,
+                "decode_s": 0.4152176909847185,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              },
+              "candidate": {
+                "prefill_s": 0.07327204500688822,
+                "decode_s": 0.1112982479899074,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              }
+            },
+            {
+              "candidate": {
+                "prefill_s": 0.07099488999665482,
+                "decode_s": 0.11146275200735545,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              },
+              "base": {
+                "prefill_s": 0.17456497699822648,
+                "decode_s": 0.41703320299711777,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              }
+            }
+          ],
+          "speedup_direction": "values above 1 favor the candidate",
+          "prefill_speedup": 2.4198063609351137,
+          "decode_speedup": 3.7360709190211145
+        },
+        {
+          "batch_size": 4,
+          "final_batch_size": 4,
+          "output_tokens": 9,
+          "timing": "engine",
+          "timing_source": "engine",
+          "base": {
+            "prefill_s": 0.3677724550034327,
+            "decode_s": 0.21682625699759228,
+            "input_tokens": 8192,
+            "decode_tokens": 64,
+            "prefill_tok_s": 22274.64261814697,
+            "decode_tok_s": 295.16720385350135
+          },
+          "candidate": {
+            "prefill_s": 0.12966707200394012,
+            "decode_s": 0.07144942900777096,
+            "input_tokens": 8192,
+            "decode_tokens": 64,
+            "prefill_tok_s": 63177.18040051891,
+            "decode_tok_s": 895.7384389039589
+          },
+          "trials": [
+            {
+              "base": {
+                "prefill_s": 0.18357902500065393,
+                "decode_s": 0.10815918399748625,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              },
+              "candidate": {
+                "prefill_s": 0.06528668000100879,
+                "decode_s": 0.035838147003232734,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              }
+            },
+            {
+              "candidate": {
+                "prefill_s": 0.06438039200293133,
+                "decode_s": 0.035611282004538225,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              },
+              "base": {
+                "prefill_s": 0.18419343000277877,
+                "decode_s": 0.10866707300010603,
+                "input_tokens": 4096,
+                "decode_tokens": 32
+              }
+            }
+          ],
+          "speedup_direction": "values above 1 favor the candidate",
+          "prefill_speedup": 2.8362825605582995,
+          "decode_speedup": 3.0346814524439365
+        }
+      ]
+    }
+  }
+}

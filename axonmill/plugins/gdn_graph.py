@@ -58,6 +58,12 @@ def apply(root, stage):
         shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_decode_kernels.py",
                         root / "gdn_decode_kernels.py")
         binding["fused_update"] = True
+    if stage.get("direct_recurrent"):
+        if module != "gdn_block_graph":
+            raise ValueError("direct request state requires a cached GDN block graph")
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_indirect.py",
+                        root / "gdn_indirect.py")
+        binding["direct_recurrent"] = True
     if decoder_classes:
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:

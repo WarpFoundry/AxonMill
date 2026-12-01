@@ -1,0 +1,875 @@
+{
+  "recipe_id": "0de7ea71093434e8",
+  "panels": {
+    "agent": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265",
+    "flat": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+  },
+  "protocol": "search-only, all input positions, grouped 127+tail",
+  "sample_ids": {
+    "agent": [
+      "PC-workflow/release/3@14/compact",
+      "SGD/train/109_00121@1/full",
+      "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full",
+      "PC-workflow/media/10@10/compact",
+      "SGD/train/98_00102@1/full",
+      "PC-workflow/release/9@14/full",
+      "SGD/test/31_00047@21/full",
+      "PC-workflow/planning/9@14/compact"
+    ],
+    "flat": [
+      "CMRC2018/TRAIN_1734_QUERY_4",
+      "CrossWOZ/9033",
+      "MBPP/539",
+      "MMLU-Pro/409",
+      "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef",
+      "Dolly15k/10236",
+      "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e",
+      "SGD/train/54_00126"
+    ]
+  },
+  "positions": {
+    "agent": 8102,
+    "flat": 6315
+  },
+  "ranked": [
+    "model.language_model.layers.20.mlp.gate_up",
+    "model.language_model.layers.22.mlp.gate_up",
+    "model.language_model.layers.21.mlp.gate_up",
+    "model.language_model.layers.23.mlp.gate_up",
+    "model.language_model.layers.17.mlp.gate_up",
+    "model.language_model.layers.19.mlp.gate_up",
+    "model.language_model.layers.18.mlp.gate_up",
+    "model.language_model.layers.16.mlp.gate_up",
+    "model.language_model.layers.14.mlp.gate_up",
+    "model.language_model.layers.13.mlp.gate_up",
+    "model.language_model.layers.15.mlp.gate_up",
+    "model.language_model.layers.9.mlp.gate_up",
+    "model.language_model.layers.2.mlp.gate_up",
+    "model.language_model.layers.11.mlp.gate_up",
+    "model.language_model.layers.12.mlp.gate_up",
+    "model.language_model.layers.10.mlp.gate_up",
+    "model.language_model.layers.4.mlp.gate_up",
+    "model.language_model.layers.7.mlp.gate_up",
+    "model.language_model.layers.6.mlp.gate_up",
+    "model.language_model.layers.8.mlp.gate_up",
+    "model.language_model.layers.1.mlp.gate_up",
+    "model.language_model.layers.3.mlp.gate_up",
+    "model.language_model.layers.0.mlp.gate_up",
+    "model.language_model.layers.5.mlp.gate_up"
+  ],
+  "means": {
+    "none": {
+      "agent": 0.48450601951562905,
+      "flat": 0.05837991318373044
+    },
+    "model.language_model.layers.0.mlp.gate_up": {
+      "agent": 0.5822976096916334,
+      "flat": 0.07482186443425155
+    },
+    "model.language_model.layers.1.mlp.gate_up": {
+      "agent": 0.575796055860513,
+      "flat": 0.0679203864850339
+    },
+    "model.language_model.layers.10.mlp.gate_up": {
+      "agent": 0.5631931347015949,
+      "flat": 0.11401157696142537
+    },
+    "model.language_model.layers.11.mlp.gate_up": {
+      "agent": 0.561072569985773,
+      "flat": 0.12050708838012528
+    },
+    "model.language_model.layers.12.mlp.gate_up": {
+      "agent": 0.5614166290422984,
+      "flat": 0.1092641333423894
+    },
+    "model.language_model.layers.13.mlp.gate_up": {
+      "agent": 0.5112027461266295,
+      "flat": 0.06405523666424971
+    },
+    "model.language_model.layers.14.mlp.gate_up": {
+      "agent": 0.5109396914115318,
+      "flat": 0.063274467629688
+    },
+    "model.language_model.layers.15.mlp.gate_up": {
+      "agent": 0.5313432559319072,
+      "flat": 0.06689361641238271
+    },
+    "model.language_model.layers.16.mlp.gate_up": {
+      "agent": 0.5013176305508135,
+      "flat": 0.06348893910366127
+    },
+    "model.language_model.layers.17.mlp.gate_up": {
+      "agent": 0.4975387471043795,
+      "flat": 0.06373706851680544
+    },
+    "model.language_model.layers.18.mlp.gate_up": {
+      "agent": 0.49897903010707856,
+      "flat": 0.060754607975210394
+    },
+    "model.language_model.layers.19.mlp.gate_up": {
+      "agent": 0.49785759234212307,
+      "flat": 0.0625523072867787
+    },
+    "model.language_model.layers.2.mlp.gate_up": {
+      "agent": 0.5471883195880638,
+      "flat": 0.07216786812028096
+    },
+    "model.language_model.layers.20.mlp.gate_up": {
+      "agent": 0.4868144095350601,
+      "flat": 0.06131914075480361
+    },
+    "model.language_model.layers.21.mlp.gate_up": {
+      "agent": 0.4898324226235028,
+      "flat": 0.06017799795125721
+    },
+    "model.language_model.layers.22.mlp.gate_up": {
+      "agent": 0.4877659780034527,
+      "flat": 0.060143259653038836
+    },
+    "model.language_model.layers.23.mlp.gate_up": {
+      "agent": 0.4874755232350116,
+      "flat": 0.0643801548601876
+    },
+    "model.language_model.layers.3.mlp.gate_up": {
+      "agent": 0.5761068969069856,
+      "flat": 0.0711190644221806
+    },
+    "model.language_model.layers.4.mlp.gate_up": {
+      "agent": 0.5668437550672286,
+      "flat": 0.07732545822992945
+    },
+    "model.language_model.layers.5.mlp.gate_up": {
+      "agent": 0.606202517144159,
+      "flat": 0.11884489430658322
+    },
+    "model.language_model.layers.6.mlp.gate_up": {
+      "agent": 0.5725806840494492,
+      "flat": 0.07078081252023465
+    },
+    "model.language_model.layers.7.mlp.gate_up": {
+      "agent": 0.5712795233821281,
+      "flat": 0.06708237952933566
+    },
+    "model.language_model.layers.8.mlp.gate_up": {
+      "agent": 0.5731620443963925,
+      "flat": 0.11419000510313099
+    },
+    "model.language_model.layers.9.mlp.gate_up": {
+      "agent": 0.5418413782825727,
+      "flat": 0.06903806922530874
+    },
+    "3": {
+      "agent": 0.49454308040143036,
+      "flat": 0.06607376919562913
+    },
+    "6": {
+      "agent": 0.5386316208678532,
+      "flat": 0.0838778607005009
+    },
+    "9": {
+      "agent": 0.6013363040666085,
+      "flat": 0.09396752985435593
+    },
+    "12": {
+      "agent": 0.7019341426846254,
+      "flat": 0.11184527721680519
+    },
+    "18": {
+      "agent": 0.9231292330023224,
+      "flat": 0.14506137801747354
+    },
+    "24": {
+      "agent": 1.1222794039124075,
+      "flat": 0.16985873319283915
+    }
+  },
+  "scores": {
+    "none": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.33409581568234353,
+        "SGD/train/109_00121@1/full": 0.3128800201319963,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4749141805620356,
+        "PC-workflow/media/10@10/compact": 0.5304003737511244,
+        "SGD/train/98_00102@1/full": 0.3499891343976168,
+        "PC-workflow/release/9@14/full": 0.3184600416949587,
+        "SGD/test/31_00047@21/full": 0.22168022909015864,
+        "PC-workflow/planning/9@14/compact": 0.33362836081479846
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.017240249740587202,
+        "CrossWOZ/9033": 0.01903329504519675,
+        "MBPP/539": 0.014025992811643323,
+        "MMLU-Pro/409": 0.005768832495131484,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01725468081425021,
+        "Dolly15k/10236": 0.009509467623063022,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01373031121879922,
+        "SGD/train/54_00126": 0.3704764757211723
+      }
+    },
+    "model.language_model.layers.0.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.45403162918163126,
+        "SGD/train/109_00121@1/full": 0.43453126739620906,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.50525928833864,
+        "PC-workflow/media/10@10/compact": 0.6954241436410566,
+        "SGD/train/98_00102@1/full": 0.4474720478265972,
+        "PC-workflow/release/9@14/full": 0.4322930883896115,
+        "SGD/test/31_00047@21/full": 0.23464979138906142,
+        "PC-workflow/planning/9@14/compact": 0.4547196213702599
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.02041429181253006,
+        "CrossWOZ/9033": 0.02763538215137469,
+        "MBPP/539": 0.015676057895668224,
+        "MMLU-Pro/409": 0.008120086032936968,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01963049912114118,
+        "Dolly15k/10236": 0.010065796206897043,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.015961389975180436,
+        "SGD/train/54_00126": 0.4810714122782838
+      }
+    },
+    "model.language_model.layers.1.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.42194885854064507,
+        "SGD/train/109_00121@1/full": 0.4205365284869241,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6479365097729752,
+        "PC-workflow/media/10@10/compact": 0.6119259130595981,
+        "SGD/train/98_00102@1/full": 0.4276729318539408,
+        "PC-workflow/release/9@14/full": 0.40147554625536847,
+        "SGD/test/31_00047@21/full": 0.25088426402252667,
+        "PC-workflow/planning/9@14/compact": 0.42398789489212513
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.021650649644564576,
+        "CrossWOZ/9033": 0.028137495482080534,
+        "MBPP/539": 0.015397589720782706,
+        "MMLU-Pro/409": 0.00604096501863922,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.02010351218804133,
+        "Dolly15k/10236": 0.01013690395197319,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01832113723137625,
+        "SGD/train/54_00126": 0.4235748386428134
+      }
+    },
+    "model.language_model.layers.10.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.39313474178022456,
+        "SGD/train/109_00121@1/full": 0.38528141472290445,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6226196023129633,
+        "PC-workflow/media/10@10/compact": 0.6552501890154088,
+        "SGD/train/98_00102@1/full": 0.42338814067364156,
+        "PC-workflow/release/9@14/full": 0.3744038172250624,
+        "SGD/test/31_00047@21/full": 0.25516385661177854,
+        "PC-workflow/planning/9@14/compact": 0.3963033152707755
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.14462336131784487,
+        "CrossWOZ/9033": 0.10282334521019754,
+        "MBPP/539": 0.07008531598953727,
+        "MMLU-Pro/409": 0.035940974553382236,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.057794630864435405,
+        "Dolly15k/10236": 0.031121125484299735,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.04101389672121286,
+        "SGD/train/54_00126": 0.42868996555049305
+      }
+    },
+    "model.language_model.layers.11.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3991882765218776,
+        "SGD/train/109_00121@1/full": 0.39091355489011487,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.5913259081898592,
+        "PC-workflow/media/10@10/compact": 0.6253394393250872,
+        "SGD/train/98_00102@1/full": 0.45254589693064484,
+        "PC-workflow/release/9@14/full": 0.3781446584945319,
+        "SGD/test/31_00047@21/full": 0.2526413540615857,
+        "PC-workflow/planning/9@14/compact": 0.39848147147248303
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.14696687329480843,
+        "CrossWOZ/9033": 0.10961303077060794,
+        "MBPP/539": 0.06143186062233905,
+        "MMLU-Pro/409": 0.03507378600495135,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.053239217829344064,
+        "Dolly15k/10236": 0.030108856524946985,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.041688636500603435,
+        "SGD/train/54_00126": 0.4859344454934009
+      }
+    },
+    "model.language_model.layers.12.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.4045617790246456,
+        "SGD/train/109_00121@1/full": 0.35613774897366934,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6132871739660262,
+        "PC-workflow/media/10@10/compact": 0.6115576383502169,
+        "SGD/train/98_00102@1/full": 0.4647940409813394,
+        "PC-workflow/release/9@14/full": 0.387877177404205,
+        "SGD/test/31_00047@21/full": 0.2465974025624471,
+        "PC-workflow/planning/9@14/compact": 0.40652007107583743
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.14559751909231072,
+        "CrossWOZ/9033": 0.09613485738267209,
+        "MBPP/539": 0.06471326395077577,
+        "MMLU-Pro/409": 0.03394371350751945,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.05234034119251573,
+        "Dolly15k/10236": 0.03099496140335841,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.03772187639729819,
+        "SGD/train/54_00126": 0.41266653381266477
+      }
+    },
+    "model.language_model.layers.13.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.340802078462259,
+        "SGD/train/109_00121@1/full": 0.36434725130156587,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.5079716760334574,
+        "PC-workflow/media/10@10/compact": 0.5593732842240754,
+        "SGD/train/98_00102@1/full": 0.399407589240547,
+        "PC-workflow/release/9@14/full": 0.324447331011022,
+        "SGD/test/31_00047@21/full": 0.2510127434450097,
+        "PC-workflow/planning/9@14/compact": 0.34226001529510003
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.01521270103940844,
+        "CrossWOZ/9033": 0.02166805228851186,
+        "MBPP/539": 0.015482775021367598,
+        "MMLU-Pro/409": 0.005789234592416467,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.017615193614822472,
+        "Dolly15k/10236": 0.010458043296020918,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01575653021010361,
+        "SGD/train/54_00126": 0.41045936325134635
+      }
+    },
+    "model.language_model.layers.14.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3521829909786717,
+        "SGD/train/109_00121@1/full": 0.3519263816316203,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4834354751611354,
+        "PC-workflow/media/10@10/compact": 0.5764849606653437,
+        "SGD/train/98_00102@1/full": 0.39103422053680537,
+        "PC-workflow/release/9@14/full": 0.3326567940280771,
+        "SGD/test/31_00047@21/full": 0.24714041109231988,
+        "PC-workflow/planning/9@14/compact": 0.35265629719828157
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.020783943025767398,
+        "CrossWOZ/9033": 0.02107004475970261,
+        "MBPP/539": 0.014776436268444711,
+        "MMLU-Pro/409": 0.006999625609945319,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.019866645584907788,
+        "Dolly15k/10236": 0.010535494270220746,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.015409374435658948,
+        "SGD/train/54_00126": 0.39675417708285643
+      }
+    },
+    "model.language_model.layers.15.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3513121390468087,
+        "SGD/train/109_00121@1/full": 0.3914286684224004,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.537369836340252,
+        "PC-workflow/media/10@10/compact": 0.6003786436394922,
+        "SGD/train/98_00102@1/full": 0.4162756618687758,
+        "PC-workflow/release/9@14/full": 0.3369036317429669,
+        "SGD/test/31_00047@21/full": 0.26600328663413875,
+        "PC-workflow/planning/9@14/compact": 0.3510741797604228
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.0163798768423505,
+        "CrossWOZ/9033": 0.018180547134350935,
+        "MBPP/539": 0.01795121895218302,
+        "MMLU-Pro/409": 0.006262632832358343,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01896609697965151,
+        "Dolly15k/10236": 0.011229760735520958,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01750069280692929,
+        "SGD/train/54_00126": 0.4286781050157171
+      }
+    },
+    "model.language_model.layers.16.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3396421797642337,
+        "SGD/train/109_00121@1/full": 0.33702712872902396,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.484574297595409,
+        "PC-workflow/media/10@10/compact": 0.5671645856302163,
+        "SGD/train/98_00102@1/full": 0.3728633856613357,
+        "PC-workflow/release/9@14/full": 0.32204701378450673,
+        "SGD/test/31_00047@21/full": 0.24691284794381788,
+        "PC-workflow/planning/9@14/compact": 0.34030960529796433
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.0198609547021492,
+        "CrossWOZ/9033": 0.024537650729485744,
+        "MBPP/539": 0.017795577066312542,
+        "MMLU-Pro/409": 0.0073094405116505366,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01962778679931485,
+        "Dolly15k/10236": 0.010572979921124008,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.0165481679893053,
+        "SGD/train/54_00126": 0.3916589551099479
+      }
+    },
+    "model.language_model.layers.17.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3289379763554412,
+        "SGD/train/109_00121@1/full": 0.35796115006704277,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4878283085469748,
+        "PC-workflow/media/10@10/compact": 0.5622911335382681,
+        "SGD/train/98_00102@1/full": 0.3680948840475299,
+        "PC-workflow/release/9@14/full": 0.31409354333659584,
+        "SGD/test/31_00047@21/full": 0.23088649483108598,
+        "PC-workflow/planning/9@14/compact": 0.33021648611209753
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.02441599633359541,
+        "CrossWOZ/9033": 0.0245985874264244,
+        "MBPP/539": 0.01847996760463869,
+        "MMLU-Pro/409": 0.007081466016746118,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.02015130937789342,
+        "Dolly15k/10236": 0.011034334757602925,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.017462473572044442,
+        "SGD/train/54_00126": 0.38667241304549815
+      }
+    },
+    "model.language_model.layers.18.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3461632861601182,
+        "SGD/train/109_00121@1/full": 0.3333883974106455,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4853298314150742,
+        "PC-workflow/media/10@10/compact": 0.5625488919125231,
+        "SGD/train/98_00102@1/full": 0.3608201758712073,
+        "PC-workflow/release/9@14/full": 0.32891868221567033,
+        "SGD/test/31_00047@21/full": 0.2292478067239716,
+        "PC-workflow/planning/9@14/compact": 0.34541516914741816
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.023123047204980575,
+        "CrossWOZ/9033": 0.022423355497273558,
+        "MBPP/539": 0.015782013788754833,
+        "MMLU-Pro/409": 0.006262607765784485,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.018337250672573267,
+        "Dolly15k/10236": 0.010628976678817249,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01487907909772773,
+        "SGD/train/54_00126": 0.37460053309577146
+      }
+    },
+    "model.language_model.layers.19.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3442487922537486,
+        "SGD/train/109_00121@1/full": 0.3254150778088313,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.5020747825537037,
+        "PC-workflow/media/10@10/compact": 0.5646164229940381,
+        "SGD/train/98_00102@1/full": 0.3521150799663163,
+        "PC-workflow/release/9@14/full": 0.32903328598247134,
+        "SGD/test/31_00047@21/full": 0.22076580105985716,
+        "PC-workflow/planning/9@14/compact": 0.3445914961180179
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.023198520667958897,
+        "CrossWOZ/9033": 0.020555110543686004,
+        "MBPP/539": 0.016421967903912392,
+        "MMLU-Pro/409": 0.006824094789631262,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01997466647972916,
+        "Dolly15k/10236": 0.011209723043168812,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01530284705151416,
+        "SGD/train/54_00126": 0.38693152781462886
+      }
+    },
+    "model.language_model.layers.2.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3693649621870083,
+        "SGD/train/109_00121@1/full": 0.36626249349977735,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6212132633198024,
+        "PC-workflow/media/10@10/compact": 0.6513425698214849,
+        "SGD/train/98_00102@1/full": 0.4094484557916279,
+        "PC-workflow/release/9@14/full": 0.34860098428167147,
+        "SGD/test/31_00047@21/full": 0.2400508856950227,
+        "PC-workflow/planning/9@14/compact": 0.37122294210811513
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.015721993443250513,
+        "CrossWOZ/9033": 0.02405966100372101,
+        "MBPP/539": 0.016243487705963892,
+        "MMLU-Pro/409": 0.007094180439535789,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.02087587475970396,
+        "Dolly15k/10236": 0.010937795015863462,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01692856254232614,
+        "SGD/train/54_00126": 0.4654813900518829
+      }
+    },
+    "model.language_model.layers.20.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.33065277742178883,
+        "SGD/train/109_00121@1/full": 0.3142639625746868,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4802083613523824,
+        "PC-workflow/media/10@10/compact": 0.5463816188506779,
+        "SGD/train/98_00102@1/full": 0.34951459148762154,
+        "PC-workflow/release/9@14/full": 0.3166911344014498,
+        "SGD/test/31_00047@21/full": 0.22719082534005475,
+        "PC-workflow/planning/9@14/compact": 0.32961200485181874
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.018198084196136183,
+        "CrossWOZ/9033": 0.022440152309928425,
+        "MBPP/539": 0.015908053128295314,
+        "MMLU-Pro/409": 0.006084215166477894,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.018930125125767847,
+        "Dolly15k/10236": 0.010118121259212397,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.015264276491554115,
+        "SGD/train/54_00126": 0.3836100983610567
+      }
+    },
+    "model.language_model.layers.21.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.33652942784461276,
+        "SGD/train/109_00121@1/full": 0.3265512153250524,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4834139759381664,
+        "PC-workflow/media/10@10/compact": 0.5389166710744855,
+        "SGD/train/98_00102@1/full": 0.35547926690481013,
+        "PC-workflow/release/9@14/full": 0.3215494089572186,
+        "SGD/test/31_00047@21/full": 0.219817790407131,
+        "PC-workflow/planning/9@14/compact": 0.33640162453654565
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.02017230782297841,
+        "CrossWOZ/9033": 0.02141678515274642,
+        "MBPP/539": 0.015377917983322295,
+        "MMLU-Pro/409": 0.006189983237555271,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01906803382549162,
+        "Dolly15k/10236": 0.010619849631718699,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01504830540452961,
+        "SGD/train/54_00126": 0.37353080055171534
+      }
+    },
+    "model.language_model.layers.22.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3356767950456548,
+        "SGD/train/109_00121@1/full": 0.3221166908271808,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4821611434636217,
+        "PC-workflow/media/10@10/compact": 0.5298828812206433,
+        "SGD/train/98_00102@1/full": 0.35198655889571695,
+        "PC-workflow/release/9@14/full": 0.3203949643755976,
+        "SGD/test/31_00047@21/full": 0.22506427429275658,
+        "PC-workflow/planning/9@14/compact": 0.33484451590645015
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.02088545310450507,
+        "CrossWOZ/9033": 0.021677850203674083,
+        "MBPP/539": 0.01562657932907495,
+        "MMLU-Pro/409": 0.006356269007491242,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.019856376495940208,
+        "Dolly15k/10236": 0.010485966361278264,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01585786859388723,
+        "SGD/train/54_00126": 0.3703997141284596
+      }
+    },
+    "model.language_model.layers.23.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.33770143165425864,
+        "SGD/train/109_00121@1/full": 0.3157872481063131,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4772900745557793,
+        "PC-workflow/media/10@10/compact": 0.5318611216302724,
+        "SGD/train/98_00102@1/full": 0.3548443195698008,
+        "PC-workflow/release/9@14/full": 0.32083303087791226,
+        "SGD/test/31_00047@21/full": 0.22548926243179518,
+        "PC-workflow/planning/9@14/compact": 0.3359976970539609
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.028148263121669723,
+        "CrossWOZ/9033": 0.028125418620091477,
+        "MBPP/539": 0.018887029934488805,
+        "MMLU-Pro/409": 0.008432282584651596,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.025047010895267504,
+        "Dolly15k/10236": 0.01445417731222582,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.018374711951151652,
+        "SGD/train/54_00126": 0.37357234446195414
+      }
+    },
+    "model.language_model.layers.3.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.4051262470914998,
+        "SGD/train/109_00121@1/full": 0.41047565107464307,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6769062742419938,
+        "PC-workflow/media/10@10/compact": 0.6157406583671672,
+        "SGD/train/98_00102@1/full": 0.4498399415881973,
+        "PC-workflow/release/9@14/full": 0.38523273490766247,
+        "SGD/test/31_00047@21/full": 0.2605130578879072,
+        "PC-workflow/planning/9@14/compact": 0.40502061009681406
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.016512569878898545,
+        "CrossWOZ/9033": 0.023601355742539503,
+        "MBPP/539": 0.018088644876956734,
+        "MMLU-Pro/409": 0.006850210289438569,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.02067350625762402,
+        "Dolly15k/10236": 0.010417254060857289,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.016277977731425884,
+        "SGD/train/54_00126": 0.45653099653970425
+      }
+    },
+    "model.language_model.layers.4.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.39442282629425823,
+        "SGD/train/109_00121@1/full": 0.38389093133369095,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6680518031718445,
+        "PC-workflow/media/10@10/compact": 0.610156306652147,
+        "SGD/train/98_00102@1/full": 0.4624572776596111,
+        "PC-workflow/release/9@14/full": 0.37484929237324766,
+        "SGD/test/31_00047@21/full": 0.24734226289567196,
+        "PC-workflow/planning/9@14/compact": 0.39357934015735785
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.015253571386922357,
+        "CrossWOZ/9033": 0.019446218581340675,
+        "MBPP/539": 0.01407525816075987,
+        "MMLU-Pro/409": 0.00625634004588891,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01766223578699948,
+        "Dolly15k/10236": 0.010505064488311603,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.01499726025064141,
+        "SGD/train/54_00126": 0.5204077171385713
+      }
+    },
+    "model.language_model.layers.5.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.42164098465166105,
+        "SGD/train/109_00121@1/full": 0.4489341902233759,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6557936639807151,
+        "PC-workflow/media/10@10/compact": 0.7333215853117929,
+        "SGD/train/98_00102@1/full": 0.5050662077854803,
+        "PC-workflow/release/9@14/full": 0.40167892308129066,
+        "SGD/test/31_00047@21/full": 0.26181232663211024,
+        "PC-workflow/planning/9@14/compact": 0.42137225548684515
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.1499707140540184,
+        "CrossWOZ/9033": 0.10179231601931729,
+        "MBPP/539": 0.0652241304841886,
+        "MMLU-Pro/409": 0.034625112791284426,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.055614497972528085,
+        "Dolly15k/10236": 0.033302819235708624,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.041879791292988265,
+        "SGD/train/54_00126": 0.4683497726026321
+      }
+    },
+    "model.language_model.layers.6.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3865188411238019,
+        "SGD/train/109_00121@1/full": 0.39645620205884097,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.7067892368272546,
+        "PC-workflow/media/10@10/compact": 0.6060382886284839,
+        "SGD/train/98_00102@1/full": 0.4655308599204553,
+        "PC-workflow/release/9@14/full": 0.3709677262285424,
+        "SGD/test/31_00047@21/full": 0.26001915665137837,
+        "PC-workflow/planning/9@14/compact": 0.38832516095683567
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.01507203054911603,
+        "CrossWOZ/9033": 0.018357118835058254,
+        "MBPP/539": 0.013344573732665743,
+        "MMLU-Pro/409": 0.0068801573056723716,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.019399639284390743,
+        "Dolly15k/10236": 0.011355433256403293,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.017655333496554723,
+        "SGD/train/54_00126": 0.464182213702016
+      }
+    },
+    "model.language_model.layers.7.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.38899296048460047,
+        "SGD/train/109_00121@1/full": 0.4416883799915706,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6626986550256997,
+        "PC-workflow/media/10@10/compact": 0.5940127677166164,
+        "SGD/train/98_00102@1/full": 0.47765712775757796,
+        "PC-workflow/release/9@14/full": 0.3664109719196601,
+        "SGD/test/31_00047@21/full": 0.2502975187796524,
+        "PC-workflow/planning/9@14/compact": 0.3884778053816471
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.01560201048229486,
+        "CrossWOZ/9033": 0.018917004922237895,
+        "MBPP/539": 0.013236345663151213,
+        "MMLU-Pro/409": 0.006038049953478907,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.017574857361823126,
+        "Dolly15k/10236": 0.010656595275638153,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.015022004310740817,
+        "SGD/train/54_00126": 0.4396121682653203
+      }
+    },
+    "model.language_model.layers.8.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.39325781931919807,
+        "SGD/train/109_00121@1/full": 0.42314724970911055,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.676580456764121,
+        "PC-workflow/media/10@10/compact": 0.5950576941277503,
+        "SGD/train/98_00102@1/full": 0.4763383073045647,
+        "PC-workflow/release/9@14/full": 0.37315642168301794,
+        "SGD/test/31_00047@21/full": 0.25338116734248894,
+        "PC-workflow/planning/9@14/compact": 0.39437723892088866
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.14952573933713065,
+        "CrossWOZ/9033": 0.09914717308039392,
+        "MBPP/539": 0.06943115256901636,
+        "MMLU-Pro/409": 0.0341331734684008,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.05288453201538813,
+        "Dolly15k/10236": 0.031107479503139586,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.03594563396286808,
+        "SGD/train/54_00126": 0.44134515688871034
+      }
+    },
+    "model.language_model.layers.9.mlp.gate_up": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.36253742114202975,
+        "SGD/train/109_00121@1/full": 0.4343589855557183,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.5010089579075172,
+        "PC-workflow/media/10@10/compact": 0.6410077430364134,
+        "SGD/train/98_00102@1/full": 0.42239348666945953,
+        "PC-workflow/release/9@14/full": 0.33914276946265004,
+        "SGD/test/31_00047@21/full": 0.2725386328541525,
+        "PC-workflow/planning/9@14/compact": 0.3617430296326413
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.020940170625482497,
+        "CrossWOZ/9033": 0.022705087036256424,
+        "MBPP/539": 0.014166779540930834,
+        "MMLU-Pro/409": 0.007206685045927551,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.01872671308314688,
+        "Dolly15k/10236": 0.010433246361319341,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.014312623980294755,
+        "SGD/train/54_00126": 0.4438132481291116
+      }
+    },
+    "3": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3352928570091895,
+        "SGD/train/109_00121@1/full": 0.32467239585435315,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.4956574432291112,
+        "PC-workflow/media/10@10/compact": 0.557402096753974,
+        "SGD/train/98_00102@1/full": 0.35607567449604477,
+        "PC-workflow/release/9@14/full": 0.3213693519527973,
+        "SGD/test/31_00047@21/full": 0.2305403828055317,
+        "PC-workflow/planning/9@14/compact": 0.3353344411104411
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.02432820564842713,
+        "CrossWOZ/9033": 0.029507962791037002,
+        "MBPP/539": 0.020069047891096457,
+        "MMLU-Pro/409": 0.008810582755904942,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.022696873696072723,
+        "Dolly15k/10236": 0.013004569608012915,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.021034060149375176,
+        "SGD/train/54_00126": 0.38913885102510665
+      }
+    },
+    "6": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.3760112980161093,
+        "SGD/train/109_00121@1/full": 0.39518265634685046,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.5325639588765176,
+        "PC-workflow/media/10@10/compact": 0.6048433638341792,
+        "SGD/train/98_00102@1/full": 0.4185443082962455,
+        "PC-workflow/release/9@14/full": 0.3563596912859972,
+        "SGD/test/31_00047@21/full": 0.24988676238638852,
+        "PC-workflow/planning/9@14/compact": 0.37566092790053807
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.04377099797914908,
+        "CrossWOZ/9033": 0.04404656818344499,
+        "MBPP/539": 0.027448477768693004,
+        "MMLU-Pro/409": 0.011544330827083876,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.035848730471079976,
+        "Dolly15k/10236": 0.019520240229453884,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.03149384279012666,
+        "SGD/train/54_00126": 0.45734969735497577
+      }
+    },
+    "9": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.4373697209901432,
+        "SGD/train/109_00121@1/full": 0.45184153142191186,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.6039503206028303,
+        "PC-workflow/media/10@10/compact": 0.7131097102946141,
+        "SGD/train/98_00102@1/full": 0.4698156309465101,
+        "PC-workflow/release/9@14/full": 0.4125085571996759,
+        "SGD/test/31_00047@21/full": 0.28410981328419127,
+        "PC-workflow/planning/9@14/compact": 0.43798514779299125
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.05838658369362998,
+        "CrossWOZ/9033": 0.05333246100933771,
+        "MBPP/539": 0.03706859457243078,
+        "MMLU-Pro/409": 0.016292711468663647,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.042841102447592545,
+        "Dolly15k/10236": 0.025125891736178803,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.04361860008230818,
+        "SGD/train/54_00126": 0.47507429382470573
+      }
+    },
+    "12": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.5101474452310261,
+        "SGD/train/109_00121@1/full": 0.5526762596301296,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 1.7931558641739092,
+        "PC-workflow/media/10@10/compact": 0.8342556921447704,
+        "SGD/train/98_00102@1/full": 0.572009966616383,
+        "PC-workflow/release/9@14/full": 0.4740612813157194,
+        "SGD/test/31_00047@21/full": 0.36767821192561334,
+        "PC-workflow/planning/9@14/compact": 0.5114884204394519
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.0468816923056774,
+        "CrossWOZ/9033": 0.0444072575730205,
+        "MBPP/539": 0.03683423631752349,
+        "MMLU-Pro/409": 0.012310634603262163,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.04033571357008621,
+        "Dolly15k/10236": 0.025355381812446936,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.04235493989463253,
+        "SGD/train/54_00126": 0.6462823616577923
+      }
+    },
+    "18": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.6876140075239087,
+        "SGD/train/109_00121@1/full": 0.7909158812796347,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 2.308547842266915,
+        "PC-workflow/media/10@10/compact": 1.037575119683852,
+        "SGD/train/98_00102@1/full": 0.769081451936193,
+        "PC-workflow/release/9@14/full": 0.6517286203232636,
+        "SGD/test/31_00047@21/full": 0.45243161173359986,
+        "PC-workflow/planning/9@14/compact": 0.6871393292712129
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.06315636323932032,
+        "CrossWOZ/9033": 0.07184887527363201,
+        "MBPP/539": 0.051091401240102176,
+        "MMLU-Pro/409": 0.020573784773395522,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.05421524746308345,
+        "Dolly15k/10236": 0.03479334096658337,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.05133135529438885,
+        "SGD/train/54_00126": 0.8134806558892826
+      }
+    },
+    "24": {
+      "agent": {
+        "PC-workflow/release/3@14/compact": 0.8482233603374018,
+        "SGD/train/109_00121@1/full": 0.9021404795262764,
+        "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full": 2.7896643457398054,
+        "PC-workflow/media/10@10/compact": 1.354040973673144,
+        "SGD/train/98_00102@1/full": 0.925430901946193,
+        "PC-workflow/release/9@14/full": 0.8103477140015428,
+        "SGD/test/31_00047@21/full": 0.5050713626023337,
+        "PC-workflow/planning/9@14/compact": 0.8433160934725632
+      },
+      "flat": {
+        "CMRC2018/TRAIN_1734_QUERY_4": 0.07300474352807172,
+        "CrossWOZ/9033": 0.07217056061244385,
+        "MBPP/539": 0.07225788057572886,
+        "MMLU-Pro/409": 0.029164065743785942,
+        "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef": 0.06476663972051441,
+        "Dolly15k/10236": 0.040665556472589265,
+        "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e": 0.07018837666743716,
+        "SGD/train/54_00126": 0.936652042222142
+      }
+    }
+  },
+  "selected": [
+    "model.language_model.layers.20.mlp.gate_up",
+    "model.language_model.layers.22.mlp.gate_up",
+    "model.language_model.layers.21.mlp.gate_up"
+  ]
+}

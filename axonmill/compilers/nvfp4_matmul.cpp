@@ -38,14 +38,20 @@ extern "C" int create_plan(cublasLtHandle_t handle, int rows, int channels, int 
     const cublasOperation_t transpose = CUBLAS_OP_T;
     CHECK_LT(cublasLtMatmulDescSetAttribute(
         plan->operation, CUBLASLT_MATMUL_DESC_TRANSA, &transpose, sizeof(transpose)));
+#ifdef AXONMILL_MXFP8
+    const auto mode = CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_UE8M0;
+    const auto element_type = CUDA_R_8F_E4M3;
+#else
     const auto mode = CUBLASLT_MATMUL_MATRIX_SCALE_VEC16_UE4M3;
+    const auto element_type = CUDA_R_4F_E2M1;
+#endif
     CHECK_LT(cublasLtMatmulDescSetAttribute(
         plan->operation, CUBLASLT_MATMUL_DESC_A_SCALE_MODE, &mode, sizeof(mode)));
     CHECK_LT(cublasLtMatmulDescSetAttribute(
         plan->operation, CUBLASLT_MATMUL_DESC_B_SCALE_MODE, &mode, sizeof(mode)));
     CHECK_LT(set_scales(*plan, activation_scales, weight_scales));
-    CHECK_LT(cublasLtMatrixLayoutCreate(&plan->weight, CUDA_R_4F_E2M1, width, channels, width));
-    CHECK_LT(cublasLtMatrixLayoutCreate(&plan->activation, CUDA_R_4F_E2M1, width, rows, width));
+    CHECK_LT(cublasLtMatrixLayoutCreate(&plan->weight, element_type, width, channels, width));
+    CHECK_LT(cublasLtMatrixLayoutCreate(&plan->activation, element_type, width, rows, width));
     CHECK_LT(cublasLtMatrixLayoutCreate(&plan->output, CUDA_R_16BF, channels, rows, channels));
     CHECK_LT(cublasLtMatmulPreferenceCreate(&plan->preference));
     CHECK_LT(cublasLtMatmulPreferenceSetAttribute(

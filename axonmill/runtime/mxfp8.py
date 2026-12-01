@@ -1,0 +1,41 @@
+"""Route pre-encoded E4M3 projections through native block-scaled tensor cores."""
+
+import torch
+import triton
+
+from .blockscaled_matmul import Matmul
+from .fp8 import FP8Linear
+
+
+def bind(model, root, stage):
+    if torch.cuda.get_device_capability() != (12, 0):
+        raise ValueError("the native MXFP8 plan was validated on SM120")
+    layers = [layer for layer in model.modules() if isinstance(layer, FP8Linear)
+              and layer.w.is_contiguous() and layer.in_features % 128 == 0
+              and layer.out_features % 16 == 0]
+    if not layers:
+        raise ValueError("no packaged E4M3 projections fit the block-scaled layout")
+    maximum = stage["maximum_rows"]
+    def scale_bytes(rows, width):
+        return triton.cdiv(rows, 128) * 128 * triton.cdiv(width // 32, 4) * 4
+
+    size = max(scale_bytes(max(maximum, l.out_features), l.in_features) for l in layers)
+    scales = torch.full((size,), 127, device=layers[0].w.device, dtype=torch.uint8)
+    matmul = Matmul(root / "libmxfp8_matmul.so")
+
+    def projection(layer):
+        original = layer.project_encoded
+        alpha = (layer.s * layer.x_scale).item()
+        def run(a, rows, prefix, dtype):
+            physical = a.size(0)
+            if (dtype != torch.bfloat16 or a.dtype != layer.w.dtype or not a.is_contiguous()
+                    or physical > maximum or physical % 16 or physical <= 16):
+                return original(a, rows, prefix, dtype)
+            out = torch.empty((physical, layer.out_features), device=a.device, dtype=dtype)
+            matmul.project(a, layer.w, scales, scales, alpha, layer.in_features, out)
+            return out[:rows].view(*prefix, layer.out_features)
+        return run
+
+    for layer in layers:
+        layer.project_encoded = projection(layer)
+    return dict(operator="native-mxfp8", bound_layers=len(layers), scale_bytes=size)

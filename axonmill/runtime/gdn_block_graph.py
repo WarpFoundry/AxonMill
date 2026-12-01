@@ -10,7 +10,7 @@ from fla.ops.gated_delta_rule.fused_recurrent import (
 )
 
 
-def wrap(layer, batches, decoder=None, fused_update=False):
+def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=False):
     original = layer.forward
     graphs = {}
     heads = layer.num_v_heads
@@ -32,12 +32,12 @@ def wrap(layer, batches, decoder=None, fused_update=False):
         batch = x.size(0)
         hidden = torch.empty_like(x, memory_format=torch.contiguous_format)
         conv = state.conv_states.contiguous().clone()
-        memory = torch.empty_like(
-            state.recurrent_states,
-            dtype=torch.float32,
-            memory_format=torch.contiguous_format,
-        )
-        memory.copy_(state.recurrent_states)
+        if direct_recurrent:
+            from .gdn_indirect import RequestMemory
+
+            memory = RequestMemory(state.recurrent_states)
+        else:
+            memory = state.recurrent_states.contiguous().to(torch.float32, copy=True)
         q = hidden.new_empty(batch, 1, heads, key_width)
         k = torch.empty_like(q)
         v = hidden.new_empty(batch, 1, heads, value_width)
@@ -85,38 +85,41 @@ def wrap(layer, batches, decoder=None, fused_update=False):
                     dest.copy_(part.reshape_as(dest))
             # Each program owns disjoint value columns. One recurrent step
             # reads those columns before writing them back to the same address.
-            fused_recurrent_gated_delta_rule_fwd_kernel[
-                (triton.cdiv(value_width, tile), batch * heads)
-            ](
-                q=q,
-                k=k,
-                v=v,
-                g=g,
-                gk=None,
-                gv=None,
-                beta=beta,
-                A_log=None,
-                dt_bias=None,
-                o=recurrent,
-                h0=memory,
-                ht=memory,
-                cu_seqlens=None,
-                scale=key_width**-0.5,
-                T=1,
-                H=heads,
-                HV=heads,
-                K=key_width,
-                V=value_width,
-                BK=triton.next_power_of_2(key_width),
-                BV=tile,
-                IS_BETA_HEADWISE=True,
-                USE_QK_L2NORM_IN_KERNEL=True,
-                APPLY_BETA_SIGMOID=False,
-                ALLOW_NEG_EIGVAL=False,
-                STATE_V_FIRST=False,
-                num_warps=1,
-                num_stages=3,
-            )
+            if direct_recurrent:
+                memory(q, k, v, g, beta, recurrent)
+            else:
+                fused_recurrent_gated_delta_rule_fwd_kernel[
+                    (triton.cdiv(value_width, tile), batch * heads)
+                ](
+                    q=q,
+                    k=k,
+                    v=v,
+                    g=g,
+                    gk=None,
+                    gv=None,
+                    beta=beta,
+                    A_log=None,
+                    dt_bias=None,
+                    o=recurrent,
+                    h0=memory,
+                    ht=memory,
+                    cu_seqlens=None,
+                    scale=key_width**-0.5,
+                    T=1,
+                    H=heads,
+                    HV=heads,
+                    K=key_width,
+                    V=value_width,
+                    BK=triton.next_power_of_2(key_width),
+                    BV=tile,
+                    IS_BETA_HEADWISE=True,
+                    USE_QK_L2NORM_IN_KERNEL=True,
+                    APPLY_BETA_SIGMOID=False,
+                    ALLOW_NEG_EIGVAL=False,
+                    STATE_V_FIRST=False,
+                    num_warps=1,
+                    num_stages=3,
+                )
             if fused_update:
                 gated_rms[(batch * heads,)](
                     recurrent, gate_buffer, layer.norm.weight, norm_buffer, value_width,
@@ -170,17 +173,24 @@ def wrap(layer, batches, decoder=None, fused_update=False):
             value_width,
         ) or state.recurrent_states.dtype not in (torch.bfloat16, torch.float32):
             return None
-        if batch not in graphs:
-            graphs[batch] = capture(x, state)
+        if direct_recurrent and not state.recurrent_states.is_contiguous():
+            return None
+        key = (batch, state.recurrent_states.dtype) if direct_recurrent else batch
+        if key not in graphs:
+            graphs[key] = capture(x, state)
             if layer.layer_idx == 0:
                 print(f"DeltaNet block graph captured for batch {batch}", flush=True)
-        graph, hidden, conv, memory, output, _ = graphs[batch]
+        graph, hidden, conv, memory, output, _ = graphs[key]
         hidden.copy_(x)
         conv.copy_(state.conv_states)
-        memory.copy_(state.recurrent_states)
+        if direct_recurrent:
+            memory.select(state.recurrent_states)
+        else:
+            memory.copy_(state.recurrent_states)
         graph.replay()
         state.conv_states.copy_(conv)
-        state.recurrent_states.copy_(memory)
+        if not direct_recurrent:
+            state.recurrent_states.copy_(memory)
         return output.clone()
 
     if decoder is None:
@@ -258,7 +268,8 @@ def bind(model, root, stage):
             raise ValueError(
                 "incompatible DeltaNet convolution, recurrent state or gated normalization"
             )
-        module.forward = wrap(layer, frozenset(stage["batches"]), decoder, stage.get("fused_update", False))
+        module.forward = wrap(layer, frozenset(stage["batches"]), decoder,
+                              stage.get("fused_update", False), stage.get("direct_recurrent", False))
         count += 1
     if not count:
         raise ValueError("no compatible cached DeltaNet blocks")
