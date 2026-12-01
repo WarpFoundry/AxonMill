@@ -73,6 +73,10 @@ def apply(root, stage):
             raise ValueError("prefill recurrence capture requires a fixed-width decoder graph")
         shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_prefill_middle.py", root / "gdn_prefill_middle.py")
         binding["capture_recurrence"] = True
+    if stage.get("padded_gates"):
+        if not binding.get("capture_recurrence") or stage.get("hot_shapes"):
+            raise ValueError("padded gate replay requires bounded recurrence graphs")
+        binding["padded_gates"] = True
     if decoder_classes:
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:

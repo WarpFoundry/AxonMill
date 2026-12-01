@@ -497,6 +497,18 @@
       "gain": 16,
       "minimum_rows": 512,
       "fit_block_scales": true
+    },
+    "single-launch-short-prefill": {
+      "plugin": "gdn_graph",
+      "decoder_layer": true,
+      "prefill_width": 384,
+      "capture_recurrence": true,
+      "prefill_widths": [
+        256,
+        320,
+        384
+      ],
+      "padded_gates": true
     }
   },
   "requirements": {
@@ -1373,6 +1385,22 @@
       "decoder-direct-states",
       "fi-prefill",
       "native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "text-step"
+    ],
+    "single-launch-text-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "single-launch-short-prefill",
+      "wide-native-mxfp8",
       "packed-prefill-split-attention",
       "grouped-w4a8-decode",
       "reserved-kv",

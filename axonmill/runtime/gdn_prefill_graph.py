@@ -28,7 +28,7 @@ class SharedBuffers:
         return self.buffers[key][:prod(shape)].view(shape)
 
 
-def wrap(decoder, width, capture_recurrence=False, minimum=None, arena=None, exact=False, fallback=None):
+def wrap(decoder, width, capture_recurrence=False, minimum=None, arena=None, exact=False, fallback=None, padded_gates=False):
     minimum = width // 2 if minimum is None else minimum
     original = fallback or decoder.forward
     layer = decoder.linear_attn
@@ -115,12 +115,14 @@ def wrap(decoder, width, capture_recurrence=False, minimum=None, arena=None, exa
                 middle.run()
             back()
 
-        if exact:
+        if exact or padded_gates:
             def whole():
                 front()
                 middle.beta.copy_(layer.in_proj_b(hidden).sigmoid()[0])
                 middle.gate.copy_((decay * F.softplus(layer.in_proj_a(hidden).float() + layer.dt_bias))[0])
-                middle.offsets[1:].fill_(width)
+                # For a bounded graph the caller supplies the valid prefix on device.
+                if exact:
+                    middle.offsets[1:].fill_(width)
                 finish()
             whole()
             before = torch.cuda.CUDAGraph()
@@ -171,6 +173,8 @@ def wrap(decoder, width, capture_recurrence=False, minimum=None, arena=None, exa
         static, hidden, qkv, z, gated, output, before, after, middle, _ = captured
         if middle is not None:
             static[:, :length].copy_(x)
+            if padded_gates:
+                middle.offsets[1:].fill_(length)
             before.replay()
             if after is not None:
                 # Evaluate the two BF16 projections with the real row count. The
@@ -294,7 +298,8 @@ def bind(model, root, stage):
         widths = stage.get("prefill_widths", [width])
         lower = [width // 2, *(w + 1 for w in widths[:-1])]
         for start, end in reversed(list(zip(lower, widths))):
-            decoder.forward = wrap(decoder, end, stage.get("capture_recurrence", False), start, arena)
+            decoder.forward = wrap(decoder, end, stage.get("capture_recurrence", False), start, arena,
+                                   padded_gates=stage.get("padded_gates", False))
         count += 1
     if not count:
         raise ValueError("no compatible linear-attention decoder layers")
