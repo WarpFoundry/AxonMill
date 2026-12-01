@@ -48,7 +48,10 @@ def apply(root, stage):
                 rules[key]=(axis,indices)
         text["intermediate_size"]=keep
         replace_json(folder/"config.json",config)
-    elif mode=="int8":
+    elif mode in ("int8","fp8"):
+        if mode=="fp8":
+            suffixes=stage.get("suffixes",[".mlp.gate_proj.weight",".mlp.up_proj.weight",".mlp.down_proj.weight"])
+            projections=[k for k in keys if k.startswith(prefix) and any(k.endswith(s) for s in suffixes)]
         rules={k:None for k in projections}
     else:
         raise ValueError(f"unknown weight transform {mode}")
@@ -62,6 +65,11 @@ def apply(root, stage):
             for key in src.keys():
                 value=src.get_tensor(key)
                 if key in rules:
+                    if mode=="fp8":
+                        scale=value.float().abs().amax().clamp_min(1e-12)/448
+                        packed[key+".scale"]=scale.reshape(1)
+                        packed[key+".codes"]=(value.float()/scale).clamp(-448,448).to(torch.float8_e4m3fn)
+                        continue
                     if mode=="int8":
                         scale=value.float().abs().amax(dim=1).clamp_min(1e-12)/127
                         packed[key+".scale"]=scale
@@ -82,7 +90,7 @@ def apply(root, stage):
     if index.is_file():
         replace_json(index,dict(metadata={"total_size":total},weight_map=new_index))
     if packed:
-        save_file(packed,str(root/"int8.safetensors"))
-        shutil.copyfile(Path(__file__).parents[1]/"runtime/int8.py",root/"int8.py")
-        return [dict(module="int8",names=sorted(rules))]
+        save_file(packed,str(root/(mode+".safetensors")))
+        shutil.copyfile(Path(__file__).parents[1]/"runtime"/(mode+".py"),root/(mode+".py"))
+        return [dict(module=mode,names=sorted(rules),decode=stage.get("decode","gemv"))]
     return []

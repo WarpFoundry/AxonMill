@@ -73,6 +73,10 @@ def endpoints(binary, packages, worker_python, cache, directory):
                     if time.monotonic()>until:
                         raise TimeoutError("MuxRT startup timed out")
                     time.sleep(.05)
+            plan_ids=list(snapshot["instances"])
+            for name in names:
+                plan,=[plan for plan in plan_ids if plan.startswith(name+"@")]
+                subprocess.run([str(binary),"start",str(path),plan],stdout=log,stderr=log,timeout=240,check=True)
             with HTTPServer(("127.0.0.1",0),Bridge) as http:
                 thread=Thread(target=http.serve_forever,daemon=True)
                 thread.start()
@@ -83,6 +87,19 @@ def endpoints(binary, packages, worker_python, cache, directory):
                     http.shutdown()
                     thread.join()
         finally:
+            # Release all fixed grants before the next comparison samples free memory.
+            if proc.poll() is None and path.exists():
+                try:
+                    for plan in exchange(path,{"instances":True})["instances"]:
+                        exchange(path,{"stop_model":plan})
+                    limit=time.monotonic()+30
+                    while time.monotonic()<limit:
+                        states=exchange(path,{"instances":True})["instances"]
+                        if all(r["state"] in ("unloaded","backoff") for r in states.values()):
+                            break
+                        time.sleep(.05)
+                except (OSError,RuntimeError,ValueError):
+                    pass
             proc.terminate()
             try:
                 proc.wait(10)

@@ -11,7 +11,26 @@ def main():
     p.add_argument("--hub", required=True)
     p.add_argument("--revision", default="main")
     p.add_argument("--output", type=Path, required=True)
+    opt = commands.add_parser("optimize")
+    opt.add_argument("weights",type=Path)
+    opt.add_argument("--hub",required=True)
+    opt.add_argument("--revision",default="main")
+    opt.add_argument("--settings",type=Path,required=True)
+    opt.add_argument("--workspace",type=Path,required=True)
+    opt.add_argument("--output",type=Path,required=True)
+    opt.add_argument("--prepared",type=Path,help="Previously acquired, pinned source directory")
     args = parser.parse_args()
+    if args.command == "optimize":
+        import json
+        import os
+        from .controller import optimize
+        settings=json.loads(os.path.expandvars(args.settings.read_text()))
+        work=args.workspace.resolve()
+        settings.setdefault("cache",str(work/"cache"))
+        result=optimize(settings,args.weights.resolve(),args.hub,args.revision,work,args.output.resolve(),
+                        args.prepared.resolve() if args.prepared else None)
+        print(json.dumps({k:result[k] for k in ("model","qualified","attempted","search_stop","output")},indent=2))
+        return
     if args.command == "acquire":
         acquire(args.weights, args.hub, args.revision, args.output)
 
