@@ -66,10 +66,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("base", "candidate", "panel_root", "output"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--batch", type=int, choices=(1, 4), default=4)
+    parser.add_argument("--include-prefill", action="store_true", help="also compare the first next-token logits")
+    parser.add_argument("--samples-per-bank", type=int, default=16)
     parser.add_argument("--isolate-graph-width", type=int)
     parser.add_argument("--transitions", nargs="*", type=int, default=[])
     parser.add_argument("--lengths", nargs="+", type=int, help="explicit graph and fallback request lengths")
     args = parser.parse_args()
+    if args.samples_per_bank < args.batch or args.samples_per_bank % args.batch:
+        parser.error("sample count must be a positive multiple of the batch size")
     if args.lengths and not args.isolate_graph_width:
         parser.error("explicit graph lengths require a binding to isolate")
     if args.isolate_graph_width and args.base.resolve() != args.candidate.resolve():
@@ -133,13 +138,13 @@ def main():
                 start, end = row["target_token_span"]
                 if 2 <= start <= 1024 and end - start >= 4:
                     chosen.append(row)
-                if len(chosen) == 16:
+                if len(chosen) == args.samples_per_bank:
                     break
-            if len(chosen) != 16:
+            if len(chosen) != args.samples_per_bank:
                 raise ValueError("insufficient eligible records in " + bank)
             scores[bank] = []
-            for offset in range(0, 16, 4):
-                rows = chosen[offset : offset + 4]
+            for offset in range(0, len(chosen), args.batch):
+                rows = chosen[offset : offset + args.batch]
                 steps = min(
                     8,
                     min(
@@ -154,7 +159,7 @@ def main():
                             id=uuid.uuid4().hex,
                             model=role,
                             task="rsi-score",
-                            input=dict(role=role, rows=rows, steps=steps),
+                            input=dict(role=role, rows=rows, steps=steps, include_prefill=args.include_prefill),
                         ),
                     )["ok"]
                 for row, kl in zip(rows, res["kl"], strict=True):
@@ -162,17 +167,20 @@ def main():
                         dict(
                             id=row["id"],
                             prefix_length=row["target_token_span"][0] - 1,
-                            kl=kl,
+                            kl=kl[1:] if args.include_prefill else kl,
+                            **({"prefill_kl": kl[0]} if args.include_prefill else {}),
                         )
                     )
     summary = dict(
-        batch=4,
+        batch=args.batch,
         identity=identity,
         scores=scores,
         bank_mean_kl={
             k: mean(mean(r["kl"]) for r in rows) for k, rows in scores.items()
         },
     )
+    if args.include_prefill:
+        summary["prefill_bank_mean_kl"] = {k: mean(r["prefill_kl"] for r in rows) for k, rows in scores.items()}
     (root / "batch-kl.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(summary["bank_mean_kl"], flush=True)
 
