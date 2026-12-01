@@ -4,6 +4,7 @@ import json
 from types import MethodType
 
 import torch
+from transformers.activations import ACT2FN
 
 
 class Activation:
@@ -38,7 +39,7 @@ def bind(model,root,stage):
         return layer.down_proj(activation(layer.gate_proj(x),layer.up_proj(x)))
     count=0
     for layer in model.modules():
-        if all(hasattr(layer,k) for k in ("up_proj","gate_proj","down_proj","act_fn")) and isinstance(layer.act_fn,torch.nn.SiLU):
+        if all(hasattr(layer,k) for k in ("up_proj","gate_proj","down_proj","act_fn")) and isinstance(layer.act_fn,(torch.nn.SiLU,type(ACT2FN["silu"]))):
             layer.forward=MethodType(forward,layer)
             count+=1
     if not count:

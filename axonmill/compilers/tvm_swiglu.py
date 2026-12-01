@@ -37,7 +37,7 @@ if __name__=="__main__":
 
     tvm.tirx.build(swiglu,target=tvm.target.Target({"kind":"cuda","arch":sys.argv[2]}))
     code=(directory/"swiglu.cu").read_text()
-    signature=re.search(r"__launch_bounds__\(256\)\s+void\s+(\w+)\(([^)]*)\)",code)
+    signature=re.search(r"__launch_bounds__\(256\)\s+(\w+)\(([^)]*)\)",code)
     if not signature:
         signature=re.search(r"void\s+(\w+)\(([^)]*A_ptr[^)]*)\)\s*\{",code)
     if not signature or [s.strip().split()[-1] for s in signature[2].split(",")] != ["A_ptr","B_ptr","C_ptr","n"]:
