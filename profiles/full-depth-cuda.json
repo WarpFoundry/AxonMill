@@ -221,6 +221,15 @@
       "whole_block": true,
       "decoder_layer": true,
       "fused_update": true
+    },
+    "nvfp4-overlay": {
+      "plugin": "nvfp4_overlay",
+      "minimum_rows": 512
+    },
+    "nvfp4-overlay-six": {
+      "plugin": "nvfp4_overlay",
+      "minimum_rows": 512,
+      "max_layers": 6
     }
   },
   "requirements": {
@@ -345,6 +354,20 @@
     "decoder-fused-update": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
+    },
+    "nvfp4-overlay": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
+    },
+    "nvfp4-overlay-six": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "compute_major": [
+        12
+      ]
     }
   },
   "strategies": {
@@ -509,6 +532,26 @@
       "decoder-fused-update",
       "fi-prefill",
       "short-prefill-graph"
+    ],
+    "native-nvfp4-prefill": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph",
+      "nvfp4-overlay"
+    ],
+    "selective-nvfp4-prefill": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph",
+      "nvfp4-overlay-six"
     ]
   }
 }
