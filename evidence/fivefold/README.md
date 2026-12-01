@@ -2,11 +2,28 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Full-depth four-bit decode
+
+The `w4a8-layout` package retains 24 layers. It uses groupwise signed four-bit weights (64 weights per scale), eight-bit per-row activations and native DP4A for one and four input rows, including the vocabulary head. Long matrix multiplications use FP8. The 96-sample standard screen measured **1.929× prefill and 3.019× decode**. The independent cached replay measured 1.903× and 2.895×. Cached KL at batch one was **0.16700 flat / 0.13533 agent** (32 records per bank, 491 positions). On 16 different-prefix lanes per bank at batch four, the means were **0.21201 / 0.09714**. [Standard results and per-shape token rates](results/w4-official.json) · [Independent paired waves and batch-one KL](results/w4-confirm.json) · [Batch-four replay](results/w4-batch4-kl.json)
+
+| Standard shape | Prefill | Decode |
+| --- | ---: | ---: |
+| Short, batch 1 | 1.203× | 3.046× |
+| Short, batch 4 | 2.29× | 2.92× |
+| Long, batch 1 | 2.18× | 3.09× |
+| Long, batch 4 | 2.31× | 3.02× |
+
+Independent grouped KL covered every input position in the fixed bank (498,433 positions across 512 records). The means were 0.04777 flat and 0.38805 agent. The 95th percentile was 0.73140 and the maximum was 1.46142. This pass took 103.7 seconds. [All sample scores](results/w4-independent-quality.json)
+
+The alternate NVFP4-prefill, INT8-decode recipe measured 1.662× and 2.603× on the provisional panel. The W4A8 candidate keeps the faster FP8 prefill path. [NVFP4 control](results/nvfp4-prefill-int8-decode.json)
+
 ## Full-depth INT8 decode
 
 Adding signed DP4A kernels for the large projections and vocabulary output raised the standard screen to **1.928× prefill and 2.744× decode**. The slowest case was 1.234×. Both numbers are relative to the same BF16 reference. Quantization is per input row for activations and per output channel for weights. The path runs for one or four input rows. The wide FP8 tensor-core path serves prefill. The original layer count, heads and intermediate width are preserved. [Standard screen](results/head-official.json) · [Projections without the vocabulary head](results/int8-official.json)
 
 On the independent panel the INT8 candidate scored **0.04777 flat and 0.38805 agent** across 320 flat samples and 192 agent snapshots (498,433 scored positions, 103.0 seconds for fidelity). P95 was 0.73140 and the maximum was 1.46142. The 0.5 threshold applies separately to the mean of each bank. Most grouped positions exercise long-input projections. In a separate full-vocabulary replay of actual cached decode at batch four, KL was **0.04143 flat and 0.02096 agent**. [All 512 samples](results/head-independent-quality.json) · [Batch-four cached decode](results/head-batch4-kl.json)
+
+The independent batch-one cached replay gave 0.02804 flat and 0.03810 agent over 491 positions. The corresponding paired speeds were 1.871× and 2.597×. The CUPTI trace found 11.82 ms between device activities on short single-request prefill, compared with 7.72 ms active. Long batch-four prefill spent 91.59 ms active and 1.47 ms between events. These cases have different optimization priorities. [Batch-one replay](results/head-confirm.json) · [Device traces](results/head-activity.json)
 
 ## Fused convolution baseline
 
@@ -65,11 +82,11 @@ Use the environment and frozen RSI panels from the [catalog workflow](../../docs
 ```sh
 "$WORKER_PYTHON" -m axonmill run "$CHECKPOINT" --prepared "$SOURCE" \
   --hub Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17 \
-  --catalog profiles/full-depth-cuda.json --only int8-decode-head-layout \
+  --catalog profiles/full-depth-cuda.json --only w4a8-layout \
   --settings profiles/cuda-text-5x.json --runs "$RUNS"
 
 "$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$PANEL_ROOT" \
-  profiles/full-depth-cuda.json int8-decode-head-layout "$FRESH_OUTPUT" \
+  profiles/full-depth-cuda.json w4a8-layout "$FRESH_OUTPUT" \
   --stage confirm --samples-per-bank 32
 ```
 
