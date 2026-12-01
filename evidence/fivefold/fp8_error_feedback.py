@@ -45,13 +45,18 @@ def fit_codes(weight, scale, samples):
 
 
 @torch.inference_mode()
-def measure(run, recipe, export):
+def measure(run, recipe, export, scope="outputs"):
     start = monotonic()
     paths = {"base": run / "packages/base", "candidate": run / "packages" / recipe}
     base, optimized = (load_worker(path, role).model for role, path in paths.items())
     projections = {}
+    suffixes = ((".mlp.down_proj", ".linear_attn.out_proj", ".self_attn.o_proj") if scope == "outputs"
+                else (".linear_attn.in_proj_qkv", ".linear_attn.in_proj_z", ".self_attn.q_proj",
+                      ".self_attn.k_proj", ".self_attn.v_proj"))
     for name, module in base.named_modules():
-        if name.endswith((".mlp.down_proj", ".linear_attn.out_proj", ".self_attn.o_proj")):
+        if name.endswith(suffixes):
+            if scope == "attention-input" and hasattr(optimized.get_submodule(name.rsplit(".", 1)[0]), "svd_input_pair"):
+                continue
             op = optimized.get_submodule(name)
             if not hasattr(op, "w") or op.w.dtype != torch.float8_e4m3fn or module.weight.shape != op.w.shape:
                 raise ValueError(f"incompatible FP8 output projection at {name}")
@@ -106,15 +111,22 @@ def measure(run, recipe, export):
             scores[method][bank] = dict(mean=sum(r["kl"] for r in records)/len(records), rows=records)
         print(method, {b:v["mean"] for b,v in scores[method].items()}, flush=True)
     if export:
-        from safetensors.torch import save_file
+        from safetensors.torch import load_file, save_file
         best = min(scores, key=lambda m: max(v["mean"] for v in scores[m].values()))
         if best != "original":
-            save_file({name + ".weight.codes": methods[best] for name, methods in replacements.items()}, export,
+            updated = {name + ".weight.codes": methods[best] for name, methods in replacements.items()}
+            # Preserve any disjoint output calibration that was active in the measured control.
+            prior = paths["candidate"] / "fp8_feedback.safetensors"
+            inherited = load_file(prior) if prior.exists() else {}
+            if updated.keys() & inherited.keys():
+                raise ValueError("feedback sweep overlaps a previously fitted projection")
+            save_file(inherited | updated, export,
                       metadata={"source": digest(paths["candidate"]/"source.json"),
-                                "parent_fp8": digest(paths["candidate"]/"fp8.safetensors"), "method": best})
+                                "parent_fp8": digest(paths["candidate"]/"fp8.safetensors"), "method": best,
+                                "scope": scope, "inherited": digest(prior) if inherited else ""})
     return dict(packages={k:package_hashes(p) for k,p in paths.items()}, inputs=hashes, fit_ids=fit_ids,
-                projections=list(projections), scores=scores, seconds=monotonic()-start,
-                method="Native FP8 output projections with frozen scales; equal-weight banks; 16-column covariance compensation, damping 0.1",
+                scope=scope, projections=list(projections), scores=scores, seconds=monotonic()-start,
+                method="Native FP8 projections with frozen scales; equal-weight banks; 16-column covariance compensation, damping 0.1",
                 device=torch.cuda.get_device_name())
 
 
@@ -124,5 +136,6 @@ if __name__ == "__main__":
     p.add_argument("recipe")
     p.add_argument("output", type=Path)
     p.add_argument("--export", type=Path)
+    p.add_argument("--scope", choices=("outputs", "attention-input"), default="outputs")
     args = p.parse_args()
-    args.output.write_text(json.dumps(measure(args.run, args.recipe, args.export), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(measure(args.run, args.recipe, args.export, args.scope), indent=2, allow_nan=False)+"\n")
