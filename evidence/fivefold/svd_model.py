@@ -16,7 +16,7 @@ from .exact_bank import load_worker
 from .prefill_rank import panel
 
 
-def fit(weight, xs, rank):
+def fit(weight, xs, rank, fit_method="subspace"):
     w = weight.float()
     y = torch.cat([(x.float() @ w.T) / (2 * len(x)) ** 0.5 for x in xs])
     _, _, directions = torch.svd_lowrank(y, q=rank + 16, niter=3)
@@ -24,6 +24,29 @@ def fit(weight, xs, rank):
     down = (w.T @ up).contiguous()
     pack = {k: v.cuda() for k, v in pack_fitted((w - up @ down.T).bfloat16()).items()}
     scale = w.new_tensor([max(x.abs().amax().item() for x in xs) / 2688])
+    if fit_method == "residual-regression":
+        # Fit the available BF16 factors to the error left by *both* quantized operands.
+        # The ridge prior preserves the original subspace in weakly observed directions.
+        from .activation_fit import unpack
+
+        residual_weight = unpack(pack["codes"], pack["blocks"], pack["scale"])
+        covariance = w.new_zeros(w.size(1), w.size(1))
+        cross = torch.zeros_like(w.T, memory_format=torch.contiguous_format)
+        for batch in xs:
+            x = batch.float()
+            sf, a = triton_quantize_nvfp4(batch, scale)
+            xq = unpack(a, sf, scale)
+            difference = x @ w.T - xq @ residual_weight.T - (x @ down) @ up.T
+            normalization = 0.5 / len(x)
+            covariance.addmm_(x.T, x, alpha=normalization)
+            cross.addmm_(x.T, difference, alpha=normalization)
+        covariance.diagonal().add_(.05 * covariance.diagonal().mean())
+        chol = torch.linalg.cholesky(covariance)
+        whitened = (chol.T @ down) @ up.T + torch.linalg.solve_triangular(chol, cross, upper=False)
+        vectors, values, outputs = torch.svd_lowrank(whitened, q=rank + 16, niter=3)
+        gain = values[:rank].sqrt()
+        down = torch.linalg.solve_triangular(chol.T, vectors[:, :rank], upper=True) * gain
+        up = (outputs[:, :rank] * gain).contiguous()
     alpha = (pack["scale"] * scale).contiguous()
     left = (up / alpha).bfloat16().contiguous()
     down = down.bfloat16()
@@ -38,7 +61,7 @@ def fit(weight, xs, rank):
 
 
 @torch.inference_mode()
-def study(run, candidate, ranking, export=None):
+def study(run, candidate, ranking, export=None, fit_method="subspace"):
     start = time.monotonic()
     torch.manual_seed(418)
     root = run / "packages"
@@ -86,7 +109,7 @@ def study(run, candidate, ranking, export=None):
     artifact = {}
     for i, (src, dest) in enumerate(zip(source_layers, dest_layers, strict=True)):
         weight = torch.cat([src.mlp.gate_proj.weight, src.mlp.up_proj.weight])
-        projected, factors = fit(weight, [calibration[b][i] for b in data], 32)
+        projected, factors = fit(weight, [calibration[b][i] for b in data], 32, fit_method)
         if export is not None:
             for key, tensor in factors.items():
                 artifact[f"model.language_model.layers.{i}.mlp.gate_up.{key}"] = tensor.cpu().contiguous()
@@ -94,7 +117,7 @@ def study(run, candidate, ranking, export=None):
     if export is not None:
         from safetensors.torch import save_file
         meta = dict(source=digest(root / candidate / "source.json"), fp8=digest(root / candidate / "fp8.safetensors"),
-                    rank=32, names=[f"model.language_model.layers.{i}.mlp.gate_up" for i in order],
+                    rank=32, fit_method=fit_method, names=[f"model.language_model.layers.{i}.mlp.gate_up" for i in order],
                     panels=hashes, episodes=ids, seed=418)
         save_file(artifact, export, metadata={"calibration": json.dumps(meta, sort_keys=True)})
     del calibration, artifact
@@ -125,7 +148,7 @@ def study(run, candidate, ranking, export=None):
                                 kl={c: total / length for c, total in sums.items()}))
         banks[bank] = dict(scores=results, means={c:sum(r["kl"][c] for r in results)/len(results) for c in counts})
         print(bank,banks[bank]["means"],flush=True)
-    return dict(banks=banks, fit_episodes=ids, seed=418, rank=32, panel_sha256=hashes, ranking_sha256=digest(ranking),
+    return dict(banks=banks, fit_episodes=ids, seed=418, rank=32, fit_method=fit_method, panel_sha256=hashes, ranking_sha256=digest(ranking),
                 order=order, packages={n:package_hashes(root/n) for n in ("base", candidate)}, seconds=time.monotonic() - start,
                 method="One real prefix per forward, every logit, up to 2048 tokens, separate calibration episodes",
                 device=torch.cuda.get_device_name())
@@ -138,5 +161,6 @@ if __name__ == "__main__":
     ap.add_argument("ranking", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--export", type=Path)
+    ap.add_argument("--fit-method", choices=("subspace", "residual-regression"), default="subspace")
     a = ap.parse_args()
-    a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export), indent=2, allow_nan=False) + "\n")
+    a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export, a.fit_method), indent=2, allow_nan=False) + "\n")
