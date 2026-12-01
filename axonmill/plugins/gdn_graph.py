@@ -52,6 +52,12 @@ def apply(root, stage):
         Path(__file__).parents[1] / "runtime" / f"{module}.py", root / f"{module}.py"
     )
     binding = dict(module=module, classes=classes, batches=stage.get("batches", []))
+    if stage.get("fused_update"):
+        if module != "gdn_block_graph":
+            raise ValueError("fused decode kernels require the full cached GDN block")
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_decode_kernels.py",
+                        root / "gdn_decode_kernels.py")
+        binding["fused_update"] = True
     if decoder_classes:
         binding["decoder_classes"] = decoder_classes
     if prefill_width is not None:

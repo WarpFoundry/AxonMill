@@ -211,6 +211,16 @@
       "plugin": "gdn_graph",
       "decoder_layer": true,
       "prefill_width": 384
+    },
+    "decoder-fused-update": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true,
+      "decoder_layer": true,
+      "fused_update": true
     }
   },
   "requirements": {
@@ -329,6 +339,10 @@
       "minimum_cc": 89
     },
     "short-prefill-graph": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "decoder-fused-update": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
     }
@@ -484,6 +498,15 @@
       "rms",
       "conv-layout",
       "decoder-graph",
+      "fi-prefill",
+      "short-prefill-graph"
+    ],
+    "fused-step-w4": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-fused-update",
       "fi-prefill",
       "short-prefill-graph"
     ]

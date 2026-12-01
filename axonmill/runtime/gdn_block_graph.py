@@ -10,7 +10,7 @@ from fla.ops.gated_delta_rule.fused_recurrent import (
 )
 
 
-def wrap(layer, batches, decoder=None):
+def wrap(layer, batches, decoder=None, fused_update=False):
     original = layer.forward
     graphs = {}
     heads = layer.num_v_heads
@@ -47,6 +47,16 @@ def wrap(layer, batches, decoder=None):
         output = torch.empty_like(hidden)
         tile = min(8, triton.next_power_of_2(value_width))
 
+        if fused_update:
+            from .gdn_decode_kernels import conv_qkv, gated_rms
+
+            channels = layer.key_dim
+            if channels != layer.value_dim or conv.size(-1) != layer.conv_kernel_size:
+                raise ValueError("fused update requires equal QKV widths and a complete convolution state")
+            packed = hidden.new_empty(batch, 3 * channels)
+            gate_buffer = torch.empty_like(v)
+            norm_buffer = torch.empty_like(v)
+
         def run():
             x_in = (
                 hidden
@@ -57,14 +67,22 @@ def wrap(layer, batches, decoder=None):
             z = layer.in_proj_z(x_in).reshape_as(v)
             beta.copy_(layer.in_proj_b(x_in).sigmoid())
             g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
-            mixed = layer.causal_conv1d_update(
-                qkv, conv, layer.conv1d.weight.squeeze(1), None, layer.activation
-            ).transpose(1, 2)
-            for dest, part in zip(
-                (q, k, v),
-                mixed.split([layer.key_dim, layer.key_dim, layer.value_dim], -1),
-            ):
-                dest.copy_(part.reshape_as(dest))
+            if fused_update:
+                packed.copy_(qkv.reshape_as(packed))
+                gate_buffer.copy_(z)
+                conv_qkv[(triton.cdiv(channels, 128), 3, batch)](
+                    packed, layer.conv1d.weight, conv, q, k, v,
+                    channels, layer.conv_kernel_size, *conv.stride(), 128
+                )
+            else:
+                mixed = layer.causal_conv1d_update(
+                    qkv, conv, layer.conv1d.weight.squeeze(1), None, layer.activation
+                ).transpose(1, 2)
+                for dest, part in zip(
+                    (q, k, v),
+                    mixed.split([layer.key_dim, layer.key_dim, layer.value_dim], -1),
+                ):
+                    dest.copy_(part.reshape_as(dest))
             # Each program owns disjoint value columns. One recurrent step
             # reads those columns before writing them back to the same address.
             fused_recurrent_gated_delta_rule_fwd_kernel[
@@ -99,13 +117,20 @@ def wrap(layer, batches, decoder=None):
                 num_warps=1,
                 num_stages=3,
             )
-            values = recurrent.float()
-            norm = values * torch.rsqrt(
-                values.square().mean(-1, keepdim=True) + layer.norm.eps
-            )
-            gated = (norm * layer.norm.weight.float() * F.silu(z.float())).to(
-                hidden.dtype
-            )
+            if fused_update:
+                gated_rms[(batch * heads,)](
+                    recurrent, gate_buffer, layer.norm.weight, norm_buffer, value_width,
+                    layer.norm.eps, triton.next_power_of_2(value_width), enable_fp_fusion=False,
+                )
+                gated = norm_buffer
+            else:
+                values = recurrent.float()
+                norm = values * torch.rsqrt(
+                    values.square().mean(-1, keepdim=True) + layer.norm.eps
+                )
+                gated = (norm * layer.norm.weight.float() * F.silu(z.float())).to(
+                    hidden.dtype
+                )
             mixed = layer.out_proj(gated.reshape(batch, 1, -1))
             if decoder is not None:
                 residual = hidden + mixed
@@ -121,7 +146,10 @@ def wrap(layer, batches, decoder=None):
         with torch.cuda.graph(graph):
             run()
         # Keep every captured external allocation alive for the graph lifetime.
-        return graph, hidden, conv, memory, output, (q, k, v, beta, g, recurrent)
+        keep = (q, k, v, beta, g, recurrent)
+        if fused_update:
+            keep += (packed, gate_buffer, norm_buffer)
+        return graph, hidden, conv, memory, output, keep
 
     def replay(hidden_states, cache_params, attention_mask):
         x = hidden_states
@@ -230,7 +258,7 @@ def bind(model, root, stage):
             raise ValueError(
                 "incompatible DeltaNet convolution, recurrent state or gated normalization"
             )
-        module.forward = wrap(layer, frozenset(stage["batches"]), decoder)
+        module.forward = wrap(layer, frozenset(stage["batches"]), decoder, stage.get("fused_update", False))
         count += 1
     if not count:
         raise ValueError("no compatible cached DeltaNet blocks")
