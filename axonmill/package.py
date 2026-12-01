@@ -4,9 +4,15 @@ import json
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
-from .source import link
+from .source import digest, link
 
 HERE = Path(__file__).parent
+
+
+def package_hashes(package):
+    manifest = package / "muxrt_model.json"
+    files = json.loads(manifest.read_text())["files"]
+    return {name: digest(package / name) for name in [manifest.name, *files]}
 
 
 def emit(

@@ -11,6 +11,7 @@ import uuid
 
 from .campaign import bench_package, load
 from .controller import save
+from .package import package_hashes
 from .measure import endpoints
 from .telemetry import monitor
 from .source import digest
@@ -40,16 +41,7 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
         output_tokens=output_tokens,
         grant_mib=grant,
         batches=batches,
-        packages={
-            side: {
-                name: digest(package / name)
-                for name in [
-                    "muxrt_model.json",
-                    *load(package / "muxrt_model.json")["files"],
-                ]
-            }
-            for side, package in packages.items()
-        },
+        packages={side: package_hashes(package) for side, package in packages.items()},
         fixtures={
             name: digest(root / cfg["datasets"][name]["path"])
             for name in cfg["speed"]["datasets"]

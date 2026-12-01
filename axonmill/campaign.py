@@ -10,6 +10,7 @@ import uuid
 
 from .controller import save
 from .measure import endpoints, exchange
+from .package import package_hashes
 from .source import digest, link
 from .telemetry import monitor
 
@@ -98,6 +99,25 @@ class PairedCapacityError(RuntimeError):
 def run_quality(exp, base, candidate, files, work, token_budget=3072):
     from .serial_quality import recover
 
+    work.mkdir(exist_ok=True, parents=True)
+    statement = dict(
+        packages={
+            k: package_hashes(v) for k, v in (("base", base), ("candidate", candidate))
+        },
+        files={k: digest(v) for k, v in files.items()},
+        environment=exp["environment"],
+        worker=digest(
+            exp["settings"].get("score_worker")
+            or Path(__file__).parent / "runtime/bank_worker.py"
+        ),
+        token_budget=token_budget,
+    )
+    stamp = work / "identity.json"
+    if (not stamp.exists() and (work / "scores.jsonl").exists()) or (
+        stamp.exists() and load(stamp) != statement
+    ):
+        raise ValueError("full-bank inputs changed; use a new directory")
+    save(stamp, statement)
     bound = work / "paired-capacity.json"
     previous = load(bound) if bound.exists() else {}
     ceiling = previous.get("max_positions") if previous.get("version") == 2 else None
@@ -127,23 +147,6 @@ def run_quality(exp, base, candidate, files, work, token_budget=3072):
 
 
 def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling=None):
-    work.mkdir(exist_ok=True, parents=True)
-    statement = dict(
-        packages={
-            k: digest(v / "muxrt_model.json")
-            for k, v in (("base", base), ("candidate", candidate))
-        },
-        files={k: digest(v) for k, v in files.items()},
-        environment=exp["environment"],
-        worker=digest(
-            exp["settings"].get("score_worker")
-            or Path(__file__).parent / "runtime/bank_worker.py"
-        ),
-        token_budget=token_budget,
-    )
-    if (work / "identity.json").exists() and load(work / "identity.json") != statement:
-        raise ValueError("full-bank inputs changed; use a new directory")
-    save(work / "identity.json", statement)
     index = sorted(entries(files))
     by_id = {r[3] for r in index}
     if len(by_id) != len(index):

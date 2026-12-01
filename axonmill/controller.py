@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from .measure import evaluate
-from .package import emit
+from .package import emit, package_hashes
 from .panels import emit_panel
 from .search import DEFAULT_MAX_MEAN_KL, accepts, identity, metrics, propose
 from .source import acquire, digest
@@ -43,10 +43,7 @@ def export(package, output, result):
             if (target := binding.get("sm")) and target not in requirements:
                 requirements.append(target)
         save(stage / "muxrt_model.json", manifest)
-        result["package_sha256"] = {
-            name: digest(stage / name)
-            for name in ["muxrt_model.json", *manifest["files"]]
-        }
+        result["package_sha256"] = package_hashes(stage)
         stage.rename(output)
 
 
@@ -55,15 +52,41 @@ def measure_candidate(work, experiment, base, candidate, name, phase, fidelity_f
 
     directory = work / "measurements" / phase / name
     report = directory / "evaluation/report.json"
-    if not (directory / "instances.json").exists() or not report.exists():
+    panel = experiment["panels"][phase]
+    fixtures = {label: digest(item["path"]) for label, item in panel.get("datasets", {}).items()}
+    if fixtures != experiment["panel_hashes"][phase]:
+        raise ValueError("speed fixtures differ from the frozen experiment")
+    inputs = {
+        "packages": {
+            k: package_hashes(v) for k, v in (("base", base), ("candidate", candidate))
+        },
+        "panel": panel,
+        "fixtures": fixtures,
+        "environment": experiment["environment"],
+    }
+    stamp = directory / "speed-inputs.json"
+    reuse = (
+        stamp.is_file()
+        and json.loads(stamp.read_text()) == inputs
+        and (directory / "instances.json").exists()
+        and report.is_file()
+    )
+    if not reuse:
         if directory.exists():
             directory.rename(directory.with_name(name + f"-attempt-{time_ns()}"))
-        evaluate(
-            experiment["settings"],
-            base,
-            candidate,
-            experiment["panels"][phase],
-            directory,
+        evaluate(experiment["settings"], base, candidate, panel, directory)
+        save(stamp, inputs)
+    measured = json.loads(report.read_text())
+    # Refuse to rank a partial matrix or silently overwrite duplicate measurements.
+    actual = [
+        (label, row["batch_size"])
+        for label, section in measured["tasks"]["speed"].items()
+        for row in section["metrics"]
+    ]
+    expected = [(label, b) for label in panel["speed_sets"] for b in panel["batches"]]
+    if sorted(actual) != sorted(expected):
+        raise ValueError(
+            "speed report does not cover the configured dataset/batch pairs"
         )
     quality = None
     if fidelity_files:
@@ -72,7 +95,7 @@ def measure_candidate(work, experiment, base, candidate, name, phase, fidelity_f
         quality = evaluate_panel(
             experiment, base, candidate, fidelity_files[phase], directory / "fidelity"
         )
-    return metrics(json.loads(report.read_text()), quality)
+    return metrics(measured, quality)
 
 
 def optimize(settings, weights, hub, revision, work, output, prepared=None):
