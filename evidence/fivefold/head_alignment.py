@@ -14,16 +14,18 @@ from .exact_bank import load_worker
 from .prefill_rank import panel
 
 
-def transforms(pairs):
+def transforms(pairs, episode_weights=None):
     # Match the two banks and their episodes with equal weight. The identity prior
     # preserves directions poorly observed in the calibration corpus.
     width = pairs[0][0].size(-1)
     cov = torch.zeros((width, width), device="cuda")
     cross = torch.zeros_like(cov)
-    for student, teacher in pairs:
+    if episode_weights is None:
+        episode_weights = [1 / len(pairs)] * len(pairs)
+    for (student, teacher), weight in zip(pairs, episode_weights, strict=True):
         x, y = student.float(), teacher.float()
-        cov.addmm_(x.T, x, alpha=1 / (len(x) * len(pairs)))
-        cross.addmm_(x.T, y - x, alpha=1 / (len(x) * len(pairs)))
+        cov.addmm_(x.T, x, alpha=weight / len(x))
+        cross.addmm_(x.T, y - x, alpha=weight / len(x))
     ridge = cov.diagonal().mean()
     identity = torch.eye(width, device="cuda")
     variants = {}

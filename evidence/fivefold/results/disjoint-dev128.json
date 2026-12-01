@@ -1,0 +1,1322 @@
+{
+  "banks": {
+    "flat": {
+      "ids": [
+        {
+          "id": "BoolQ/boolq-train.pq/303",
+          "group": "66783ab6e059ba3613ca3b40c04394951b6e6a836011274532069e34cc29ae71",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_2337_QUERY_4",
+          "group": "f1dfe2fcb094d483baa054ef9500dd059b939598c6af8af5c1c33813846ea262",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/9889",
+          "group": "bc8a1d5198ddcb3c9bd61d95ece70584e09a635b7aad38b9981a81a0b9cc1ddf",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/14589",
+          "group": "32fb884ef8fd77fc0369de68a1b7ac3d0057fc45ec016563eb0ce18303a695ee",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/6795",
+          "group": "c952507a38fea2202ee6843472c5d25079941d1a26dcdfe6fdfea9f679f8af46",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/91",
+          "group": "31047e92eb56fd5128512f49717bdce567e4dc2a0678aae8313e2f2f2bf86c73",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/513",
+          "group": "84fb510a30837b43a21645bf9fc8bfcd5ce5c332f294eee1876ee4a49e40e4a2",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/multifieldqa_zh/70b977394f382bfbf272b90da86e4abb33d264f140398ce6",
+          "group": "793db504c0da40ced42540cc1d2edce2395d75d004b72fe6f2fc20d02321bc43",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/816",
+          "group": "92fd0eb2e33c552a8b7efae736339cd8ca36733eb7fc5d742408bfb529b1cc6d",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/9516",
+          "group": "013039a3e3d62387737f7be0037edf5e56f5b37b3c7332e48085ed6d5929af49",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-validation.pq/1914",
+          "group": "f3af4a8488cab3fa41531372ccd4c68ffe6cd6886fab6df76cdfa53c829a449a",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/cancel/1/skip",
+          "group": "6a002365710a156e1153e47e52e2a039ea4927ff634db39cfc7f3adf3c871453",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-test/34/2",
+          "group": "d903f7d8a76a8afb3221c64debc8051de9e61fec831bb0251aa931929e601b23",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/train/110_00002",
+          "group": "bc856fef6ec205699d5f74f90ba5d5af1dbc534e3bbb02472897083530ee7270",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-validation.pq/684",
+          "group": "3d363cff8ecbc48ca1030b2297bed26919ef9e3fa4d3b4b5e26aed2346763c1d",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-52481e99-5e8f-4362-ab51-2dc7fc8ca057",
+          "group": "ad7e28b23cd4fe96f42f3890ce9c74df8ffad779076daf62fcdd55a46b41d17f",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-train.pq/1963",
+          "group": "a180b7ac2be482a52b503bebf9123c57baa8288dd6a010d25900eadc1b2a7a50",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_2733_QUERY_1",
+          "group": "390d20d2966714f01e95affbfa74b36f4a096a8dc01abf03ef440c973dbdc788",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/51",
+          "group": "a54c2b70012a9cccbb2384a24c7634408e7b9b8a42f0d2040a946f9c9935735c",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/3945",
+          "group": "27a33984e31bf1094bf0341d2cad6090d8ff2befd48f74167a9f9da760544d61",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/5947",
+          "group": "aa1b1db476e5ebaee8fe65698c00782f629142ef04bc3293d3728718e585482d",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/122",
+          "group": "feb44e3bd15224726dfc908114bd60d821857dee6b8678b3c661426a4d0a47b5",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/596",
+          "group": "af88b3d486ccd65f70a7b9f8ea52715e0f8933eb540ccb62291cb83a2a705de9",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/vcsum/7873d5d876674492f82b8e51bd3f3db6901e297f23032eb3",
+          "group": "dc319f3980b8fb952f6392d653f023b3dbfe3e87a322647629519af4b344b2ca",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/943",
+          "group": "11a5b451f48d9ef21dfa49e4e57f05fc42e3d355f8a73e4d0cbf7e36c274312c",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/1702",
+          "group": "7ae30db4598775c127a1271b567a108acda6dc859bc40abea650173fd00b6cb8",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/888",
+          "group": "3d613e58bb160eea71eb5bc8b25231fe973b656c198a22b48508c77bef05f392",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/permission/4/preview",
+          "group": "e203f4b1ef9bbb59ab73f83cbd403bf81cb26e5504a57454536007482d873aa0",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-train/58/3",
+          "group": "fbdd3f54bd8085dba9791d145692b4a170fdadc9fca2122660f8a7fad93016dd",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/train/56_00042",
+          "group": "fd6c4e926f1ac3d970df0f33a94da55095f9f19bff6a27b894f5b0de1cec049b",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/665",
+          "group": "1033de0382d3856dedd5f073fe16e7234c7c82f05fc4c206319c1103bca395af",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-b19184a8-5ebd-419b-87ee-3a8a27523f9e",
+          "group": "0242352aedc388957644c63af74f15c99eba1e9df50fe39c1972e4f5a237a496",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-validation.pq/1256",
+          "group": "fefd8765d536e901f2d7a351f2ad4c2163653d958839891de5b7f417f8f762a7",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_1308_QUERY_3",
+          "group": "c04b99ccdd3fc347f2474d794dd7b5543d2ad9748742cb9cdc279b4bf94c993f",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/9961",
+          "group": "5cf30d331f527da08b4ee60c881078d99a3f3a9b6c8be8f01508edb68ca5f582",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/9322",
+          "group": "0526e8174c1c7a56e0f269c8f3b642dc9fa9c448a056ae571d14aac49e3689ae",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/1344",
+          "group": "3da6f63a550e50c402f1c3689b2941904cac96c36cff17bd96413372cedb41b7",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/76",
+          "group": "bf69c91a3261e8267e23130b79a6a512213a1208b1e32575669ad43040e363e6",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/623",
+          "group": "8858fd03a6a8332a145ddbeab5209b6e1e254a9951e679da00775ccd691e4458",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/qasper/4eb3ad14a5fbb16b03f54ef42febd2f167f8b2a9f5a26343",
+          "group": "4b9f00abb7f263d523cd3e3a712fcca0093e903d63e4b0e5230ced1054836fdf",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/29",
+          "group": "e823a43a2cd420813032a08fa58d7d924efbb3cfd6c02405e490100d22312321",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/11207",
+          "group": "21755fb670b11e2eed88f9a2fe9e5a7a7b76a407b393d14c64f2196847ae6465",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/1963",
+          "group": "d575d815ace1942eb8e2648c602fb506c7935b0d7689024952abd36cbff2ea28",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/handoff/2/ask",
+          "group": "b11732b20248355a84e4f604a8c188f4348564685069b343c709d8e35dc0b983",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-val/26/4",
+          "group": "ad3cac5d3d5d626310f9ba4af34b847af048b2895404e721b999b097b7e246ed",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/test/18_00107",
+          "group": "207151ade37fd18c1e077ae8480bea6092e0631e1cd4c3eb0e453ed33bd768d7",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/3141",
+          "group": "4dfe1885a94e043471f8faccbddf3e23fe48b7129becce88a0aa135cee3d8d01",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-e4a4f1a6-0691-4c41-860f-b0ea4fe6cfa0",
+          "group": "29723fad6fe0c3790894992316919bdb6172e6fab91d4bedb1a0bf6067ff56fe",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-validation.pq/544",
+          "group": "36dc79ea3aaa594134f2816f1c5f518a53ecc37c2182f0ab75ab15b0852ce5f5",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_568_QUERY_1",
+          "group": "0171dc58e59002f78182dadcf4aea31ade89b64076b5c3910e57d1498896ffc9",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/2075",
+          "group": "6bdf466c1533e44f7fd147dd1cc7e31310d0d989d98c4506f32d5f31281ad9e0",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/10520",
+          "group": "dca508858254a3dba4ec7f214a15d632aa274725e37791f8a58f23dbf49be270",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-test/1033",
+          "group": "f0f0767d0d9c1756b9bb164d5eb6498c0f767a757233bc93a85aea29906fabbb",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/74",
+          "group": "1505651011c6deb9b2384f0ba0fe966efb7024b88d9cd8fdbbde4ac8738aa1e4",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/134",
+          "group": "7676bd9ba6f4519a7388cceb3908d08200ab6584d58e9acf0ba83300eec4e1bf",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/gov_report/ddc72d28a1a4b317307130a46e60fb1d482edb9790b9e742",
+          "group": "2f77f1582f4cd1c8453864030c9d7a74513de65442b5a974d41687b61839d81e",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/258",
+          "group": "cf49084fd71053bd65ba7ac0cca4e61429f88b31fd558431c6e4899bfbed9c9a",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/137",
+          "group": "c15781f18fd8779bf7c484f3a4cbb9093b0c7d17d7243e9407edb980be28b92b",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/828",
+          "group": "56b887e422556c25dc5b1cb71ecac598f0576b8e5a4b73d72f693c357aee085d",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/dependency/5/wait",
+          "group": "5c63983ce7ccfb7bbc3c120027a20ef32834f9d72daaee4fb3c03770ea067f57",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-train/97/4",
+          "group": "7ee07fbea6a3a264dcd34d2e870ed67e000bb52a365b93096c1c6a4c7648edc3",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/dev/3_00018",
+          "group": "18dcbb65c6a8bb76a653b7f2d9ce90dc1c500d9a2e0293259dd6ef26cadfbf5f",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/3891",
+          "group": "54d7904d5ad0675f420b1ae49a484589f56365ff9bee7910978be912d342ef10",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-16a42e19-5cd8-4733-84fb-87aa9a78be0d",
+          "group": "4b1bb5ed55ffa673de42fcd215c57af63dafe54405598c8002662722c9f36468",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-train.pq/6707",
+          "group": "1fef1e319f7bddc0f9830f6e10084b814fc192a1b6196cdeec72ed86982599b4",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_1548_QUERY_2",
+          "group": "00eeebbca68bb5e971dd8c4706cea51561932df180ccf6aa42db2b5f63d03ea9",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/8908",
+          "group": "4e0e90172ea40367ef248177904df317f51e033b0f5ac801cbc2fd6c288e0c8f",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/7963",
+          "group": "c7d35187dc04feef3d70b08a0cd253a036c5760cf278c6987501bdb3638a5e05",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-test/234",
+          "group": "807c3c2ae769b38ae8b15c0f18f443fc35fa3589f52aa7e47cf9e375dab89ca3",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/88",
+          "group": "654f7ff052e89ed2319ec7e65c85fcebf776768f86d97f536ed390b80cf9902f",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/507",
+          "group": "f00908cbc1ffa4c68e40a6c46d403fb44e90a8b51b01156a2e0a76c635f11a7b",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/qasper/9de7829de79f59d8deeb2d8ecc1652d081394c258cbce691",
+          "group": "fc5696bb3977913c4b05d416efa2d0cb593c20984adbb4fcbd1b0feb8c8d6354",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/769",
+          "group": "b863ab8cca95b1ab5525e2ce98e25b8c3d54e6d64d60665c143cd953ebc91a8b",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/8685",
+          "group": "2eb0c203d083283d5e7862906776a52e13d22facdfd55d84ce8c526630c04af9",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/884",
+          "group": "ef1b18759aea57357f2bdf0db5b4c5f2bb6d0c5bea9a6d898bf390fc3ffd666f",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/test_gate/0/wait",
+          "group": "3fee2986fb3f10b295aebb0d3be9c0c88cc2c69970e4b7e601df0f507ecc46d3",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-train/78/1",
+          "group": "7364350d1891f6f2c3d753193570fbb583ae04d91ced8d18e1d4f9c64726b5a1",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/dev/8_00031",
+          "group": "0f675e06e91f68a709aa07fd96af8e4eef950bfd140a6c3447cd878adb8e13a3",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/1811",
+          "group": "0a0ee81afe52fe7b448ce5ca3760a911733fd1cf4b6e13b2008c63af5e54198d",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-fd146881-d982-4eba-b919-22cd32ccf709",
+          "group": "04b0dc74f0b62b5a74efdd5cd29c517fa831852a7ef96ec3053dc00a51437dc1",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-train.pq/3720",
+          "group": "010b379acc0b31eb0c4f7255c050ca18dfad56c56c14f8f357e181e87f224ed5",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_3501_QUERY_0",
+          "group": "563e5366845bd6435d9c380685442611cf6412432ba3042e20217ff940cfdf93",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/12075",
+          "group": "14e07c07aaa87a596393bf43be8a97a0c3949fdaa593971b0924eb6acc7f52d1",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/675",
+          "group": "7779248edb9450669ffdf9acf3b31743b8d47b11749a4b0725c4f67dd365f355",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/4656",
+          "group": "415b22d46b60ccff7e6e76ca00ff8da0cd8384ac5b97ebfd80b984cc9eda719a",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/154",
+          "group": "66fdfa948bcce1001f80534d576a8c098e72a12dab877e65ae6135cde0767b75",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/158",
+          "group": "45c87a3198f09aa69da8ac2a59f70aa6f16fc14268eb8a352676778fdd1009cd",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/hotpotqa/07f505d321fd7a7c04e158059cb69ac3ac7ecdebfb03037d",
+          "group": "b06ce4808f1d56615fde9ce8891717567143211656f2c2df2fa58b065c0c3d34",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/534",
+          "group": "dead6f0a5fe24403c5890464109394ef54ad329b8c3f13fd33a9decc035207bb",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/187",
+          "group": "e6f1cc9bdf537e9ac57a535c9fbe2d162522d8a472245cea8a714190e0426855",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-validation.pq/1870",
+          "group": "0b11c41f9a8b13666975613df410b53767896d4382c9ac6b5e403a5856046468",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "PC-events/budget/2/wait",
+          "group": "d2d5cfd290cd06902f7f312926f36d41d85d0dce262824e70049c84b01bcff39",
+          "source": "PC-events"
+        },
+        {
+          "id": "QMSum/qms-val/3/1",
+          "group": "dbe57211a59f6dac6401e211bf20ab2614c6b2ef8396cd7446691786e61881f0",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/train/70_00031",
+          "group": "0c35c9186337405dc20a3b5aa561f64b5c9133315066bf12561d9efbd2315b84",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/5",
+          "group": "5b6777ac0b8b28c53b50bd7f89f665500904052acdd0a2685b091a1c90419d3a",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-5d04d17a-bec4-420f-a839-de7a4ba85659",
+          "group": "c8eec147c1246729b71e11b2f6dbf6825315fa79a773d62126ae0caedea2c439",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-train.pq/8627",
+          "group": "af33e8f637e1c642770400327d991254edc53aba30fa89be180acebbebb01c6f",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/DEV_1669_QUERY_4",
+          "group": "60645bbce3c81e20d4a8b74572311ff8308d68bc4d77ae2d96fde484c7daf0e7",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/8059",
+          "group": "f54e973295f0d91c5895de087add8b1ce94a9f1a9dd7e791f4017da11bf55a20",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/1690",
+          "group": "07b927e93f736f27203a6b85cc2b5bf35ee9a52f84835636573afc1f25031445",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/27",
+          "group": "b17f6690ec5494631c6332a0172158f19f4067381c98609609a1413c166c89ea",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/5",
+          "group": "aaee7aa7c0951570aed918ad7f6ea66d96e9b5c1f4815f8988591a5235a1ba1b",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/327",
+          "group": "825661883dfc5282da98bfdb5ed17ac5371cec3966e0cdd65b2b28c9366f86f0",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/multifieldqa_zh/4d2b8aaf0836b00cdac1b2793bb8b875a1095340e2ff21df",
+          "group": "3b467f5b8a06044e609497c296cc8150b591f998f4bdf9fe1d4d058d2321a945",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/488",
+          "group": "f164901362722658c8f842523ac2a7ba37f283eabf3dc633f2cc98d7f5864876",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/8100",
+          "group": "04af8a9215680ec1ede43d6a787550fb7ecf6303adcf983a1016aaf4e8a9603e",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/379",
+          "group": "3d80722a9cf24b87d1d696c09e68e30a3ac844a578ac3848f6c7bd4d78a78ff4",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "QMSum/qms-train/14/2",
+          "group": "81d2d5c52304641c5c19d7e1a13fe9f644e9646a3b4b79c264b1fb4432f17fb4",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/train/99_00056",
+          "group": "866fecd86a020af068ca48611eb7e296e114f245666b34e47058c7a0a787d6fa",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/5616",
+          "group": "00ba75538e74449c1e472f58bdcf65ecbbbd441f2ef3737350e4851b01bb85c3",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-f43dd5bb-255d-46b6-b515-ceef8602de21",
+          "group": "7a70f95b57e79bb6cf7b1d51c15dde7b121beab90756005f0138b120a48ccbc0",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-validation.pq/939",
+          "group": "b4efb1a3090eb4c31aeadfa5481d8d74bca9625db4b4909dbf357c8bc0cef060",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/DEV_605_QUERY_0",
+          "group": "3e0cb6e2c4638fa03d95a28ab20358b1a1f669bbf1334f14e883927e0e1c71cd",
+          "source": "CMRC2018"
+        },
+        {
+          "id": "CrossWOZ/295",
+          "group": "65238b4d7b5f288ab1758935c979450af76ef16080fd06ef9f29afb771009584",
+          "source": "CrossWOZ"
+        },
+        {
+          "id": "Dolly15k/11659",
+          "group": "cac847011820c961d792df059c0cc99beba0a99cbb8494c19f327cd72d8af896",
+          "source": "Dolly15k"
+        },
+        {
+          "id": "GSM8K/gsm-train/4281",
+          "group": "ecf71ee59ff38dc467d73fc7d1bfcde9df33c8666cb37731ed72c9cf06aed76a",
+          "source": "GSM8K"
+        },
+        {
+          "id": "HumanEval+/HumanEval/59",
+          "group": "33bff14dadf19bcfac3e13a6d3dd2a0c6fc483a3207b1983fd18553d992d312f",
+          "source": "HumanEval+"
+        },
+        {
+          "id": "LogiQA-zh/343",
+          "group": "c05fd2cfc3f701d2a022c60fec5d15849a2418506f0a36428cecde1cfcbdfd5a",
+          "source": "LogiQA-zh"
+        },
+        {
+          "id": "LongBench/multi_news/2e5eae4e8ae651f706cfaee0918b5da3fede2e742d98f71c",
+          "group": "e75b284dd9060f1f069fa24ec58eb49b07cdb1a196a130610aa3dc5a9ffc6982",
+          "source": "LongBench"
+        },
+        {
+          "id": "MBPP/752",
+          "group": "da24598109cf7253ecea0972abe1b2aa341bb73d034b10ae3f7a7fdbfc019ee2",
+          "source": "MBPP"
+        },
+        {
+          "id": "MMLU-Pro/9410",
+          "group": "340128b2da4d524ba4bb10df98b8adef10b2033ed2f353ca46391907c65abaa4",
+          "source": "MMLU-Pro"
+        },
+        {
+          "id": "OPUS-100/trans-validation.pq/632",
+          "group": "ba4eb7b6cc5ae5dd9c9f9399a76b5caec1e3a0e349ea212a01c11f01c492f263",
+          "source": "OPUS-100"
+        },
+        {
+          "id": "QMSum/qms-train/76/6",
+          "group": "441b1341758218709bc093344439d7be3c48039e1958d5f610a2741886e0fa8a",
+          "source": "QMSum"
+        },
+        {
+          "id": "SGD/dev/3_00037",
+          "group": "caac2074484487d78f2a491c6a7a7ad8cb3c8d0a775dae7dd8dcc2edce1b9bf8",
+          "source": "SGD"
+        },
+        {
+          "id": "Spider/spider-train.pq/5183",
+          "group": "0d4e1f3ef251c86d50ff911eea7ceb243620bb26fff53f2163d0e63dd5283d17",
+          "source": "Spider"
+        },
+        {
+          "id": "Taskmaster-2/dlg-a850347d-524c-45ec-bb63-62486f6918e8",
+          "group": "83972c0db7bb101561ee55373b8e75cf565a95a84461f5f84920a5a3cf91e711",
+          "source": "Taskmaster-2"
+        },
+        {
+          "id": "BoolQ/boolq-train.pq/534",
+          "group": "4d6e956760116d39e959f8bd18e9dd664ba4860df805c0b2a70199301e2b6efb",
+          "source": "BoolQ"
+        },
+        {
+          "id": "CMRC2018/TRAIN_2_QUERY_4",
+          "group": "45a1e4b5678fa490838d1a6bdd7ea0986186705d7d8a6cb9221ce3285a5926dd",
+          "source": "CMRC2018"
+        }
+      ],
+      "sha256": "6ac4e05de3ac36ac63d7406b203504806c1dec7194640e8af1cc7e6ccea538fe",
+      "source_sha256": "48de21a0e2518c9af8dd9e553ee3ce8f99b7e73e05179c37e5b9331272a3b953"
+    },
+    "agent": {
+      "ids": [
+        {
+          "id": "SGD/dev/14_00037@7/full",
+          "group": "f28cda8318d2077be133724ad9fddd609d756befa4fa7e6aad88a9dcaaf58ae6",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-48619/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@12/full",
+          "group": "ba0439724139ab95b69c605f121644382506ac72dfea86fff7e0c875afe68f09",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/35_00027@7/full",
+          "group": "ab26613100799a8dee97226fb74e2001762518758a3c95be81a1b066b83363e4",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-9027/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@18/full",
+          "group": "b41199905c723f0d79acf12f96c63d060c2bcd58704c7eea39764193c05f43c3",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/68_00110@25/full",
+          "group": "111e6748a8f3e5c2159a2366ccf0aa5f0daf506404594e86cabb39f71305cf22",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-55807/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/compact",
+          "group": "1d1c1c3a00343799db7e30e24baa9e8880d7481a2423cfe5aa9a885110799c3b",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/25_00039@7/full",
+          "group": "2317c6bf2ec5718a21bb4bc82b13608f8cad7bd82e843dd5e0c18f2ab267fc78",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-9240/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@38/compact",
+          "group": "613d0430331ab560518f42b772f1405e1345a370eadaaaa55b40cd8e3273d1a8",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/29_00115@5/full",
+          "group": "d0577807e21eb06253f186d6f988f5c77aab839402f4881c2546f95b4f031afc",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-57173/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@4/full",
+          "group": "6be3c1e92b83730f4ec9aba8538fbafa4cbafd69e25a0a9d41cfb5b123b7e382",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/dev/16_00108@17/compact",
+          "group": "477bcf9366570fbbc0538ec6946dcd45393df97e09d173f1ed5adbeeabfe6f84",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-48686/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/full",
+          "group": "939798c6bb72349223ce8f01b64da31404784da68b93a380c9a8b6a002d0bfe0",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/5_00075@13/full",
+          "group": "0df1bc323cf431fb72ddcd1e627773871653934182ac7bc225558e281e7dc0f6",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pydantic__pydantic-8316/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t0-run_1@22/full",
+          "group": "64fcd0178179f8e93bdb24c9dcc9e455d68569b73667e8357f1dd6bc386d0e18",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/89_00030@27/full",
+          "group": "647da30542f8172d391df79599cc49bd931a6c85534ba423cb915fcaded84c82",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-7894/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@30/full",
+          "group": "f72ac1c91926815d8e61cd51e8efb255a1782d782730640ec9245e9b9eae46d1",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/27_00072@31/full",
+          "group": "248d906d0baa66ab842e97df9ae2215b91e64fd69daeaea47561884d04b06f5f",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-8501/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/full",
+          "group": "c6265eedf4764c43ca3d7a8d1d9d565858b1144dd6f4b632b7d2577a9a18bdc8",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/114_00098@11/full",
+          "group": "4b7454ed079df3f0cfcd0a84b7b12e21dc06a5514cfc3aea3b7cfe0df7f0772c",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-9378/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t03-run_1@2/full",
+          "group": "9e271fa31aa72f2ff889c579f2ba8d90503145b3b2e0d4a99a796ab5953ffe6d",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/45_00100@19/compact",
+          "group": "c9e44c061727226ece2c064cf319f3e58816a94c82a5c434629235ef37c5085c",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-8597/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@20/compact",
+          "group": "a852a89449d80e3d73a19fe076b99099be04a1b63921c5399f215573b9ad120b",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/61_00017@3/full",
+          "group": "4985386a26ab4ca2ba14ea202faee5e3377fae90ab14ddc9fb008a51f6d7d097",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-53122/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@22/full",
+          "group": "fccccb6a1fd28b129241f8c308f7d60fc66c45d6c1968573bb07af51cecd9715",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/94_00020@35/compact",
+          "group": "efd4ca9445ea476336e0492c71b4f47e88c39c448a78175aa97259169f1a7181",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/bokeh__bokeh-13289/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t08-run_1@22/compact",
+          "group": "84b9e9a99eb794362b358131382c0bdb20c3a6665db18dd492e042316d327088",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/30_00021@1/full",
+          "group": "9931bdc70511c097239d10c187e74c2aff6784caa9fa2909b9f836f4b83c1f71",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-8185/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@16/full",
+          "group": "e6c5d645adb373655f2948f88b6232bd52a42c109f46d5c5c2c4494218ec98e5",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/22_00056@55/compact",
+          "group": "863f15c9cba4bf390dfade7bd68d851b0e66cce4caa7120dbe2f890180a78846",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-8685/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@12/full",
+          "group": "a55f9dfa6c4e3531e9cfd8741f93abf0c09eb09249324a6056cdb9943303aeaa",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/51_00093@15/full",
+          "group": "d1b24c097de2f767d83c920f5f4f04aa883f9b25df9125549b05da12d7b6867e",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-53495/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@24/full",
+          "group": "55c95351ba7cca692d96f69842ba199d923118dd2724de0c2d5b11204ff640c7",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/dev/6_00092@9/full",
+          "group": "e69f6b138385dd87980c9a2a48ef5f5cdeca9788a00919f2fceb053041311464",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/modin-project__modin-7225/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@26/compact",
+          "group": "21312f0ac96bf39ac137548a14c4b2d1f3c916c220985316d7ce112433427f41",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/1_00055@15/full",
+          "group": "920f81d25eaedd578e4a51bad782fe1ae470f55ad9a7ff87e7c0c549bfdf5b5e",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-7656/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t03-run_1@18/full",
+          "group": "d51201dd370c9d26d30aaf4ea8060d067ebd90f3ec67e1824bc66fb45f4fa854",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/25_00063@27/full",
+          "group": "1830b5d9c718749ea574abde11942ce26f47149604feed8eec60f7f95afb1221",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-6809/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@28/compact",
+          "group": "c02cef2f2b4be283dc6b0a76148069314a2de95c1d341915071bb943f19b2a7b",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/15_00064@23/compact",
+          "group": "ba178094a8aa4f3ee9119ae52c7286d7b310fedd6ab8a4d5144a8c05c2c0b6a0",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-8954/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@16/compact",
+          "group": "424c5f4b81232436a01d2cc86db99bfa6989d7877153a6a7f5287ac5c0df961a",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/11_00023@15/compact",
+          "group": "8e73c743e62e94b07b982547213f3c70e7f124f5bd02a4a21699b0671e3fe840",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-53709/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@60/compact",
+          "group": "27c6a8cd97ed6d62d234e370a428e965abcd0568c50d41cd031cdd6cade1caea",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/45_00083@15/compact",
+          "group": "121e9221449468e2d73d0e6659008b4824801d1edc313980b343dbfc1dcd102a",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-47804/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@22/compact",
+          "group": "9a337e76b5c0d0b001254d506c8ca42e8fb5c30082a1d74250e9bd73555b8946",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/24_00024@21/compact",
+          "group": "2bc43ff7eaf8e649dcbade501c63a1c7cfafecbd2d147a939dcd3206b75c1f32",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-57116/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@19/full",
+          "group": "7fb0fbf665307b9a7681174c758fa799667b80bad87da8fc659f337b0e38e302",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/101_00127@19/compact",
+          "group": "eea742296f9ec2088158073163a7d046d7a5501ec83de1d79dd9d7eec0ee4063",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-51741/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "group": "b1dc693fcbda01a66c0645925483834272d75c76d2d18cb2c91e88232417eba0",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/111_00007@11/full",
+          "group": "2af54ee35dcd04a52414c6ee066b1fd6b7d5a49029f946e27ffddf8608191deb",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-7138/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "group": "e1c63a23ee04240f5e11166d09c12fe04e6e7b4994d67190110946e78d172973",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/29_00053@1/full",
+          "group": "f25de2e2d740357be46d088cf57a6dd304b95b599dc7d2e247e8d13c4988a277",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-57758/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@46/full",
+          "group": "9f825a55fddf7f660dadd1e86d93d95198e2be231644111d496474cf7e91250c",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/52_00097@1/full",
+          "group": "e06447a14e672dd8e93be951fe02568d15a1b58c6fbbf46000c53d06dba37c2a",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-9627/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@18/full",
+          "group": "bd9d0888da6c0791a9945446f1a220432fe243c3521c950a53220610762d03ed",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/dev/19_00025@11/full",
+          "group": "f38217a87fec7b9ed75c734e4e40acca62b46a3cca0eeb5821ee644b1f83f0e4",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-57121/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@53/compact",
+          "group": "376c7bae0745c719bc785364e87d0456880bf82bd6e7cf99b015e8fba9e64466",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/113_00065@19/compact",
+          "group": "8b71e3b4472a98442376c89a1153f63a981afb455359450767a9d8d7c9cf63ab",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-52194/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@30/compact",
+          "group": "38dac10f3cbdab2bd194cce36cc615553daca3d2f60b014515d8ba16c7b3777e",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/101_00047@41/compact",
+          "group": "a4794cabbe33032d588fade6dc5c33921477d2c48f9ab0ff7af0c92f3fd12235",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-7191/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@14/full",
+          "group": "74aa192d0821ce5644264c414107f0746806c6b8b673e2ea326e4d029d3edf51",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/40_00019@15/compact",
+          "group": "341b572b22b216041875f17858c691661a2145bb964242e0b99af9ab8a1a2605",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-48797/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@4/full",
+          "group": "6c62e72f8e5bd671284c3481324549e5a09820bc2c6fb7086c01985cbbbb2e5e",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/115_00066@11/full",
+          "group": "a30531629a9d2d1fcc8a667e6ae0f1363f47cc03a66c398cab60192bbdba5d34",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-52077/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@18/full",
+          "group": "1b307913ed4530a22cef752bab145ac63d4e3fe70485b833bd986a4b91bce4f5",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/61_00071@19/compact",
+          "group": "40313c016551d39221e49613e92f4e3ac2944fac7f42abff79cf48ad7c8bff80",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-48995/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@32/compact",
+          "group": "93ad8b4c42d565442f1f2440d122d30c1d52bc9516531c9db655485d89caf9b8",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/test/17_00071@13/compact",
+          "group": "488607dc94a2c36942e34c211f2d86cfdd69e891eeb431cc770d8e0d01b5a000",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/dask__dask-6911/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@12/full",
+          "group": "651eee0b1c08c8bd65391cdc04b8e028f8cd14ee37292021f1db623b5dbcde51",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/116_00002@23/compact",
+          "group": "e615c9c8df293b33f2b3c10be7cfb1c749870565b48d74a29c38749852831269",
+          "source": "SGD"
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-57488/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t0-run_1@38/full",
+          "group": "211b06ea636fd97c057b844be7ef588f3353997dbf7dfb384e323b997f938191",
+          "source": "SWE-Gym/OpenHands"
+        },
+        {
+          "id": "SGD/train/69_00043@3/full",
+          "group": "83bd0aa13b75ef6977343dd85804fd8edfabcbce13877156375d3891ea70dc75",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/20_00003@5/full",
+          "group": "0d144b818a5df225c15572e36c3edba3aa97f2de5d9d4192046be108d30a8872",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/11_00060@19/compact",
+          "group": "26c0b05915a90da1c9abd4752bb385a1c40662fd808253e8230e0cdd3c866a3d",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/51_00096@25/full",
+          "group": "9db45ccef5d57c5fd40e4109ab7edb4cb64bc6ca619589f4c32ba39c3cd3f163",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/63_00048@23/compact",
+          "group": "2235f3f88d48d2d49daa19a002962aff1c6f65927957a2e22572faa2bd598b2f",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/59_00084@17/full",
+          "group": "82efa1dd156959bd15a947d533ba45cfbedbf3cbd19a4910bffb0fa97055ebe3",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/7_00030@9/full",
+          "group": "5a6dcccffeaa0ab417d8a16970d109ba9df3bbde726ee53b01eaaf3e1811e237",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/20_00017@15/compact",
+          "group": "c1847000c2721aefeb6507d60d3c7f641514d11931056c6efdf26ab172d5f1f4",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/20_00110@9/full",
+          "group": "7f24225a5fef73163d1d88d3d640e279fc7c0d3e2880982097496d00505fb1be",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/1_00103@29/full",
+          "group": "aabfa545e975d9df077ef5932467ce2281c259b028d60d9a84cd6d7e67011fc4",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/4_00059@23/compact",
+          "group": "eaa2d9af701054d891d11bb6571c35c67ff7a90f0a3acbae4affe362977f959f",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/16_00097@29/full",
+          "group": "33942b35f974c93868b08cbc38284e1685d992d9b4f6ab71a69cf8d57c22c03e",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/30_00095@11/full",
+          "group": "3bf94e11eed636522a824f0fffb2481a2dbfe570b9b652ceeab431e70867671b",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/93_00100@7/full",
+          "group": "f25891a30e829daf2665ab1fa9cdd36c07d16c636accc85542f1d25ccc880e4c",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/18_00031@1/full",
+          "group": "df8b09774ae6990bbf50f644f864535a45b8ad7f1307b83d65fdb23bfc2dd1ae",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/127_00002@19/compact",
+          "group": "71b005ebfc9e8eccbb01798d7c2dd7d4dd30bff636b8e730ff03c60dd1817c4f",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/21_00059@21/full",
+          "group": "9b14528ecde469b18238008300c3334198651d605f8430298e83ae1fd9bdf8c1",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/26_00000@9/full",
+          "group": "345587ef7f5612cfa529db4fa7027e420a9c3c88ecdc79cc63efcb2a28461c8a",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/74_00039@27/compact",
+          "group": "fc4ad08121bf56af9b407711c0054201e4273f727ce02e21c061ae2bc7c88ac3",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/122_00085@27/compact",
+          "group": "f78fbf8bf11f7a43b774ab08468795badc206682fcee6f3ffa04e272c9e273ee",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/56_00054@13/full",
+          "group": "1b0549c9401035d1c13c71ce2fbdc2b09463a07484f3ac9afbb3f3dd204883ae",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/12_00117@7/full",
+          "group": "6fc2da55a9b31ff90ebc0bf358929605e85763780503bce338af46c2d2ed4f53",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/13_00124@15/full",
+          "group": "b819c0ef3904ba00c07694dd68d03540e2c2d7d4ded9ed29d99af6210359c04e",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/111_00041@31/compact",
+          "group": "32354e6d1e1295a4f15d28d31d3cf166ac2413fc9139f209e13f45f022f207fc",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/16_00024@7/full",
+          "group": "b4dbbe74cc77b7f1ea3c3061c14ef14bf668eda4eee69954293774907a7ec8a4",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/45_00045@11/full",
+          "group": "b69f6ee61d1757447b05a1d097a321a9b881f35cc69e788d28ad78702494a870",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/115_00126@25/full",
+          "group": "5cfa51f2124f1bde1bd32d7ca9a94f56b2dced977c51ed1ebc4acb07c852407f",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/12_00108@1/full",
+          "group": "af85e33f2268a4bafe70a55670882795a03337bb6788abbc65cf6f9ffdc92887",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/26_00085@27/full",
+          "group": "a987c6f32030380801c07a0a05a62a51c5c61f0d62f5f703abc27cf86f53e313",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/48_00114@3/full",
+          "group": "bef735ba190cb926766a1ab4d1e11912be5c43367dba336f57711b762c697282",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/18_00027@7/full",
+          "group": "3b9d537d1be216a7d88894e2cdf1f130e524e423a9ccdbd543087669b4af925c",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/116_00023@25/full",
+          "group": "26009e78e459829c3a25d045be942087dda5081a9b5f1c50e038274f3713a378",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/126_00123@11/full",
+          "group": "d5662f4d9eb9d65d60a746662ad6d3a05168c3e420e296b44b20b89b0b3ba8f0",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/11_00046@19/compact",
+          "group": "0bc56131836e878f709d3177d2680f54bd5b233619b21946194a6f024bfa1c75",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/75_00039@17/full",
+          "group": "9d7c71da2ccf2be97133f45aae4f5cd42ee639086157a4329086ee02f3c68b5c",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/86_00038@17/full",
+          "group": "8f4654444077b6466528e83f9793ba0d2fb5f625f8f40455fdfd3a0d01fe40c4",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/34_00025@3/full",
+          "group": "18119a1480787c37f20625b974cb72498ce7746ca1b5807a981d7f2425cdcf8e",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/75_00003@41/full",
+          "group": "ba0cdcfc1898b94d4aa4fef3200f5c93bc68054511ba66dba97a76c315f09fcf",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/9_00003@11/full",
+          "group": "3b45bc6e5af080f1d24f26783fd65da4a12752a77966c722f4bcc7bcf670c139",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/48_00099@19/compact",
+          "group": "48afabb32b498dc08101bdeb17e725963023ac603ee22494625ab7081c91914a",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/122_00098@5/full",
+          "group": "ebf683ce2fc2bd001f81ae63a2b7e06ad1648935a4d3f6eb07ff99c91f78a1b3",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/110_00018@21/full",
+          "group": "eb14ba1d0877e22bb5521444d852fa01a4c6e9f0477246d34e3ae8c807f5b595",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/91_00039@13/full",
+          "group": "0627bd6260a93e4b88aa668f124ef64219bb0ebba05d537aa1276967189db37a",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/57_00119@17/compact",
+          "group": "caf308a7242bd03dcf6919372fece7aa160ae7527d9f22dbc622b26965fef7e1",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/9_00119@5/full",
+          "group": "9f411f4aacc2082984653c7a5bd1198ae18d21be9c0a8617296c7274fcda0761",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/54_00064@11/full",
+          "group": "c6d12efe28bb5f88be28aa5ee8fbd5deb43ea60270bfada3a6f7c908fea50393",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/10_00085@11/full",
+          "group": "aa24c31fd5d1ed3d1a47b4d9eec25f04cd27ccff80ee6d6ed560884d8b54453b",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/125_00041@15/full",
+          "group": "f06cf75a7154bbbad2a0f4ea13c17c9e363b975a5c14070322bb090b68c1d318",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/33_00110@27/full",
+          "group": "b5dd450c991063ffec28c0b18baa7ea5f07f5e0812a6efaa7d3202680b6472dc",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/70_00098@27/full",
+          "group": "45266ec76144d93a41c04ffd4036b2f66631dd0189cef65810d2d0f36c7ea6a3",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/94_00065@15/full",
+          "group": "510f650e0e9327608afba82878167ee60ebdd071c02bb5de3a80bf64561143a2",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/125_00127@13/compact",
+          "group": "58f7797428d12aeeb8d409a768d57a54012408c9e642b5b347354048d10a96ec",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/dev/10_00052@23/compact",
+          "group": "53a2d5c6bdd9ac40b5001e032ca195b723d432bd5722cc0fb62aa7831e184d9c",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/test/32_00022@29/compact",
+          "group": "9a2966496d6d47258c2023a24647b9f99a1b0d085e6ae84dd4ac7490ec7ba64a",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/122_00116@3/full",
+          "group": "c2727c5b0b58fa7a8feeaa529cefdc11d20952abeb4d2044b0abae6ced26f5c5",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/57_00106@3/full",
+          "group": "59878b06212fb7e1db7e7fbcd16263362fbc8dfb6df6ce05a5298ff6cd82d7d6",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/51_00117@33/full",
+          "group": "2931a5497320ffc118f2472d3324857ec47db3356d3c4a731cf551f947ab8e58",
+          "source": "SGD"
+        },
+        {
+          "id": "SGD/train/67_00015@15/full",
+          "group": "f7e8502bdc099ef687c55f2470aa754866b417168872ff75f1978c95aa68c680",
+          "source": "SGD"
+        }
+      ],
+      "sha256": "1a20751f17134413a8df99e6e091f893f24daac287b4ca53dd187355cc214bf4",
+      "source_sha256": "dae266848b75f311f79b8180467c291c874aa1074c3931c2c50444dbe5a2aa14"
+    }
+  },
+  "excluded_panels": {
+    "fidelity-panels/confirm-agent.jsonl": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+    "fidelity-panels/confirm-flat.jsonl": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff",
+    "fidelity-panels/search-agent.jsonl": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265",
+    "fidelity-panels/search-flat.jsonl": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517",
+    "panels/confirm-long.jsonl": "75b7dbf73034efe66d67cdc271dc9e080e6bb1bb2787113c6c6303cd1bd5d984",
+    "panels/confirm-short.jsonl": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+    "panels/longbench.jsonl": "36accbcd589c33e61af6354e7f60e21d00a6adc18e7286d6fec38da79b6b2f33",
+    "panels/mixed.jsonl": "7a059496546b7285968e6f71f3b177371ee25169f837b3ba871dcd3c6a4ceaf0",
+    "panels/search-long.jsonl": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+    "panels/search-short.jsonl": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+    "panels/warm.jsonl": "61480b151d9a2bb9bf6f2bda3ba241c39652e323ed940d8605dcb20429462403"
+  },
+  "tokenizer": {
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+  },
+  "renderer": {
+    "render.py": "b91c5dc3558ac6ad41fff7cdcd9bfd374af3a39e64993ba8ad94ddafdda3c42b",
+    "replay.py": "20ab0448aeb116f2b0bf21ee37ccc4b1563e763a94cdf48b13a415f7968cd0be"
+  },
+  "profiles": [
+    "development"
+  ],
+  "excluded_raw_groups": 648
+}

@@ -77,6 +77,26 @@ The optional `svd_gate` setting `activation_scaling: minimum-block-mse` selects 
 
 On the twelve held-out search episodes per bank, after rank-128 output alignment, the conventional scale gave 0.122 flat and 0.529 agent KL. The adaptive scale gave 0.116 and 0.488. The packaged adaptive model then scored 0.14239 and 0.69840 on full-vocabulary independent confirmation (320 and 192 records, 498,433 positions). The 23 SWE-Gym/OpenHands records averaged 1.775. Standard speed was 3.428× prefill and 5.795× decode. This wider configuration failed confirmation and stays out of the portable candidate store. [Search comparison](results/adaptive-fp4-full.json) · [Timings](results/aligned-adaptive24-official.json) · [Exact positions](results/aligned-adaptive24-exact.json) · [Domain breakdown](results/aligned-adaptive24-domains.json)
 
+### Distilling a fixed-size correction and reusing convolution taps
+
+A rank-128 correction can also minimize teacher KL directly. `distill_alignment` freezes the deployed model and the BF16 vocabulary projection, samples hidden-state pairs from independent training episodes and differentiates a full-vocabulary objective only through the two correction matrices. The first comparison used 52 flat and 20 agent training episodes, with 12 other episodes in each bank for validation. After 16 epochs the validation mean was 0.153 flat and 0.363 agent (initial alignment 0.116 and 0.488). [Learning curve and episode IDs](results/distilled-adaptive24-extended.json)
+
+The four-tap convolution experiment reuses input values across adjacent timesteps. Across eight combinations of layout and shape, each tested schedule had to match every BF16 output element. The catalog selects the schedule with the largest minimum speed gain across the strided QKV/Z view and contiguous QKV. Dispatch covers short inputs at batch one and four, and long inputs at batch one. The candidate keeps the original kernel for long batch four. [Operator measurements](results/stream-conv-search.json)
+
+The 16-epoch correction with this convolution measured 3.442× prefill and 5.783× decode on the standard screen, and 3.501× and 5.811× on a fresh sealed installation. Its independent exact KL was 0.15494 flat and 0.58773 agent. This was an improvement over 0.69840 agent for the original output correction, but still failed the 0.5 bank gate. [Standard timing](results/distill16-official.json) · [Independent exact KL](results/distill16-exact.json) · [Cached and warm timing](results/distill16-sealed.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.distill_alignment "$ADAPTIVE_RUN" "$ADAPTIVE_ID" \
+  "$FACTORS/ridge0.1-rank128.safetensors" fit.json --epochs 16 --export distilled
+export AXONMILL_HEAD_ALIGNMENT="$PWD/distilled/kl_epoch16.safetensors"
+python -Bm evidence.fivefold.alignment_catalog adaptive-parent.json "$AXONMILL_HEAD_ALIGNMENT" aligned.json \
+  --parent "$parent-g24-r18-adaptive"
+python -Bm evidence.fivefold.conv_catalog aligned.json evidence/fivefold/results/stream-conv-search.json final.json \
+  --strategy "$parent-g24-r18-adaptive-aligned"
+```
+
+An additional calibration panel can be generated with `python -m evidence.fivefold.calibration_panel "$RSI_ROOT" "$ADAPTIVE_RUN" training-panel --count 128` and passed to the fit as `--extra-panel training-panel`. It uses development records, excludes the frozen panels and their entire source groups, checks token-sequence duplicates, and renders histories and tools with the package tokenizer. The recorded panel has 128 independent flat and 128 independent agent groups. [Calibration manifest](results/disjoint-dev128.json)
+
 ### Native CUTLASS ABI and FP4 byte order
 
 A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)
