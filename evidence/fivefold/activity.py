@@ -29,7 +29,8 @@ def summarize(path):
         interval = start, end
         rows.append(interval)
         fp8_gemm = (name.startswith("sm89_xmma_gemm_e4m3") or
-                    (name.startswith("cutlass3x_sm120_bstensorop_") and "ue8m0xe4m3" in name))
+                    (name.startswith("cutlass3x_sm120_bstensorop_") and "ue8m0xe4m3" in name) or
+                    ("dense_blockscaled_gemm_sm120" in name and "Valuetypef8E4M3" in name))
         (fp8_intervals if fp8_gemm else other_intervals).append(interval)
         fp4_gemm = "dense_blockscaled_gemm_sm120" in name and "f4E2M1" in name
         (fp4_intervals if fp4_gemm else outside_fp4).append(interval)

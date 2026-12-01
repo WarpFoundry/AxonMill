@@ -1,0 +1,131 @@
+{
+  "candidate": "3c27d9350201d1a6",
+  "kind": "recurrent-out",
+  "layer": 0,
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "seed": 418,
+  "backend": "cute-dsl",
+  "panel_sha256": {
+    "flat": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517",
+    "agent": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+  },
+  "records": {
+    "flat/fit": [
+      "BoolQ/boolq-train.pq/2295",
+      "CMRC2018/TRAIN_1734_QUERY_4",
+      "CrossWOZ/9033",
+      "QMSum/qms-train/9/4",
+      "GSM8K/gsm-train/4300",
+      "HumanEval+/HumanEval/124",
+      "LogiQA-zh/279",
+      "LongBench/multi_news/0c21154627a66c4d1637d693dd17d1faabac04bc69badcd0",
+      "MBPP/539",
+      "MMLU-Pro/409",
+      "OPUS-100/trans-validation.pq/1456",
+      "PC-events/timeout/2/retry"
+    ],
+    "flat/check": [
+      "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef",
+      "Dolly15k/10236",
+      "Spider/spider-train.pq/3461",
+      "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e",
+      "Dolly15k/10350",
+      "CMRC2018/DEV_58_QUERY_1"
+    ],
+    "agent/fit": [
+      "PC-workflow/release/3@14/compact",
+      "PC-workflow/batch/5@4/full",
+      "SGD/dev/8_00072@29/compact",
+      "SGD/train/72_00068@41/full",
+      "SGD/train/109_00121@1/full",
+      "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full",
+      "PC-workflow/media/10@10/compact",
+      "PC-workflow/release/9@14/full",
+      "SGD/train/74_00053@33/compact",
+      "SGD/train/98_00102@1/full",
+      "SGD/test/31_00047@21/full",
+      "SGD/train/88_00089@17/full"
+    ],
+    "agent/check": [
+      "PC-workflow/planning/9@14/compact",
+      "PC-workflow/media/3@14/full",
+      "SGD/train/7_00125@19/compact",
+      "SGD/dev/17_00052@19/full",
+      "SGD/train/17_00005@19/full",
+      "SGD/train/97_00045@21/compact"
+    ]
+  },
+  "gain": 725.8734130859375,
+  "control_relative_rms": {
+    "32": 0.0033166343346238136,
+    "64": 0.003103750990703702
+  },
+  "relative_rms": {
+    "sealed-mxfp8": {
+      "flat": 0.027936581522226334,
+      "agent": 0.024739304557442665
+    },
+    "sealed-mxfp8-with-preencoded-input": {
+      "flat": 0.027936581522226334,
+      "agent": 0.024739304557442665
+    },
+    "nvfp4-fitted-rank-32": {
+      "flat": 0.11765091866254807,
+      "agent": 0.10528377443552017
+    },
+    "native-nvfp4": {
+      "flat": 0.14732874929904938,
+      "agent": 0.14986193180084229
+    },
+    "nvfp4-bf16-rank-32": {
+      "flat": 0.1400965452194214,
+      "agent": 0.14171770215034485
+    },
+    "nvfp4-bf16-rank-64": {
+      "flat": 0.13609454035758972,
+      "agent": 0.13801419734954834
+    }
+  },
+  "graph_ms": {
+    "sealed-mxfp8": {
+      "320": 0.02882240116596222,
+      "1024": 0.03494719862937927,
+      "1216": 0.042582398653030394,
+      "4096": 0.15892159938812256
+    },
+    "sealed-mxfp8-with-preencoded-input": {
+      "320": 0.02680320143699646,
+      "1024": 0.030921599268913268,
+      "1216": 0.037862399220466615,
+      "4096": 0.11156799793243408
+    },
+    "nvfp4-fitted-rank-32": {
+      "320": 0.020640000700950623,
+      "1024": 0.03463680148124695,
+      "1216": 0.04729920029640198,
+      "4096": 0.10444480180740356
+    },
+    "native-nvfp4": {
+      "320": 0.01653759926557541,
+      "1024": 0.02476159930229187,
+      "1216": 0.03698239922523498,
+      "4096": 0.07631679773330688
+    },
+    "nvfp4-bf16-rank-32": {
+      "320": 0.022655999660491942,
+      "1024": 0.03597440123558045,
+      "1216": 0.05134720206260681,
+      "4096": 0.11043200492858887
+    },
+    "nvfp4-bf16-rank-64": {
+      "320": 0.022668799757957457,
+      "1024": 0.041142401099205014,
+      "1216": 0.05953279733657837,
+      "4096": 0.14472320079803466
+    }
+  },
+  "weights": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "fp4_library": "b499d9f675e3e62d04ddf04c3f7b8fe808f12f624fcaeb87a451d1b763fe4275",
+  "flashinfer": "0.7.3",
+  "cuda_toolkit": "13.0"
+}

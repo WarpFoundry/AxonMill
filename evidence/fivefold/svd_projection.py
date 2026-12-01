@@ -42,11 +42,18 @@ def samples(body, op, panels):
 def measure(run, candidate, library, index, kind, backend):
     mb = load_worker(run / "packages/base", "base").model.model.language_model
     mc = load_worker(run / "packages" / candidate, "candidate").model.model.language_model
-    mlp, optimized = mb.layers[index].mlp, mc.layers[index].mlp
-    wide = kind == "gate-up"
-    w = (torch.cat([mlp.gate_proj.weight, mlp.up_proj.weight]) if wide else mlp.down_proj.weight).float()
-    fp8 = optimized.gate_up if wide else optimized.down_proj
-    banks, ids, hashes = samples(mb, mlp.gate_proj if wide else mlp.down_proj, run / "fidelity-panels")
+    source, deployed = mb.layers[index], mc.layers[index]
+    if kind == "gate-up":
+        op = source.mlp.gate_proj
+        w = torch.cat([op.weight, source.mlp.up_proj.weight]).float()
+        fp8 = deployed.mlp.gate_up
+    else:
+        parent = "mlp" if kind == "down" else "linear_attn"
+        name = "down_proj" if kind == "down" else "out_proj"
+        op = getattr(getattr(source, parent), name)
+        fp8 = getattr(getattr(deployed, parent), name)
+        w = op.weight.float()
+    banks, ids, hashes = samples(mb, op, run / "fidelity-panels")
     train = [banks[b + "/fit"].float() for b in ("flat", "agent")]
     train_y = torch.cat([(x @ w.T) / (2 * len(x)) ** 0.5 for x in train])
     torch.manual_seed(418)
@@ -56,17 +63,18 @@ def measure(run, candidate, library, index, kind, backend):
     timings = {}
     errors = {}
     controls = {}
-    def report(name, fn):
+    def report(name, fn, prepare=lambda x: x):
         errors[name], timings[name] = {}, {}
         for bank in ("flat", "agent"):
             x = banks[bank + "/check"]
             target = x.float() @ w.T
-            pred = fn(x).float()
+            pred = fn(prepare(x)).float()
             errors[name][bank] = ((pred - target).norm() / target.norm()).item()
         pooled = torch.cat([banks[b + "/check"] for b in ("flat", "agent")])
         for rows in (320, 1024, 1216, 4096):
             # Replay held-out activations to obtain the benchmark's physical dimensions.
             x = pooled[torch.arange(rows, device=w.device) % len(pooled)].contiguous()
+            x = prepare(x)
             fn(x)
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph):
@@ -78,6 +86,22 @@ def measure(run, candidate, library, index, kind, backend):
         print(name, errors[name], timings[name], flush=True)
 
     report("sealed-mxfp8", fp8)
+    if kind != "gate-up":
+        def encoded(x):
+            rows, width = x.shape
+            a = x.new_zeros(((rows + 15) // 16 * 16, width), dtype=fp8.w.dtype)
+            a[:rows].copy_((x.float() * 4).clamp(-448, 448))
+            return a, rows
+        def native_encoded(operands):
+            a, rows = operands
+            return fp8.project_encoded(a, rows, (rows,), torch.bfloat16)
+        report("sealed-mxfp8-with-preencoded-input", native_encoded, encoded)
+        if backend == "cute-dsl":
+            from .svd_model import fit
+            calibrated, _ = fit(w.bfloat16(), [banks[b+"/fit"] for b in ("flat","agent")],
+                                32, "residual-regression")
+            report("nvfp4-fitted-rank-32",calibrated)
+
     for rank in (0, 32, 64):
         u = directions[:, :rank].contiguous()
         l2 = (w.T @ u).contiguous()
@@ -130,7 +154,7 @@ if __name__ == "__main__":
     ap.add_argument("candidate")
     ap.add_argument("library", type=Path)
     ap.add_argument("output", type=Path)
-    ap.add_argument("--kind", choices=["gate-up", "down"], default="gate-up")
+    ap.add_argument("--kind", choices=["gate-up", "down", "recurrent-out"], default="gate-up")
     ap.add_argument("--layer", type=int, default=0)
     ap.add_argument("--backend", choices=["cublaslt", "cute-dsl", "cutlass-sm120"], default="cublaslt")
     a = ap.parse_args()
