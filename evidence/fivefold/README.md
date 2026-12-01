@@ -4,7 +4,7 @@ Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112
 
 ## Retained SM120 candidates on the current fivefold policy
 
-All four packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
+All five packages below preserve the original layer count, attention heads and FFN width. Speed ratios are against the identical BF16 model on the frozen short/long, batch-one/four matrix. Exact KL columns are unweighted record means over the complete flat and agent banks.
 
 | Package | Standard prefill / decode | Independent warm prefill / decode | Exact flat / agent KL |
 | --- | ---: | ---: | ---: |
@@ -12,6 +12,7 @@ All four packages below preserve the original layer count, attention heads and F
 | Six / six with measured FP4 input and product kernels | 3.473× / 5.878× | 3.243× / 5.852× | 0.06135 / 0.43641 |
 | Eight / nine with calibrated output head | 3.283× / 5.772× | 3.411× / 5.909× | 0.08121 / 0.40637 |
 | Twelve / twelve with shape-routed FP8 and calibrated output head | 3.446× / 5.789× | 3.599× / 5.814× | 0.09713 / 0.49645 |
+| Eighteen / fifteen with block-adaptive FP4, distilled output correction and register convolution | 3.441× / 5.815× | 3.327× / 5.735× | 0.11874 / 0.48087 |
 
 The twelve/twelve package had the highest aggregate warm prefill ratio of these candidates. In a direct comparison with six/six on identical held-out prompts, its prefill gains were +0.1% on short/b1, −16.2% on short/b4, +2.9% on long/b1 and +3.4% on long/b4. The official selector continues to release BF16. [Standard timing](results/aligned-frontier12-official.json) · [Warm timing](results/aligned-frontier12-sealed.json) · [Nine paired measurements](results/aligned-frontier12-direct.json)
 
@@ -98,6 +99,12 @@ python -Bm evidence.fivefold.conv_catalog aligned.json evidence/fivefold/results
 An additional calibration panel can be generated with `python -m evidence.fivefold.calibration_panel "$RSI_ROOT" "$ADAPTIVE_RUN" training-panel --count 128` and passed to the fit as `--extra-panel training-panel`. It uses development records, excludes the frozen panels and their entire source groups, checks token-sequence duplicates, and renders histories and tools with the package tokenizer. The recorded panel has 128 independent flat and 128 independent agent groups. [Calibration manifest](results/disjoint-dev128.json)
 
 With those 256 additional training groups, the 24/18 candidate's 12-epoch correction reduced independent exact agent KL from 0.58773 to 0.54893. Flat KL was 0.14442. Standard throughput was 3.440× prefill and 5.800× decode. The sealed warm run measured 3.568× and 5.852×. The artifact remains an experiment. [Training](results/disjoint-adaptive24-fit.json) · [Standard timing](results/disjoint12-official.json) · [Exact KL](results/disjoint12-exact.json) · [Warm timing](results/disjoint12-sealed.json)
+
+Eighteen calibrated MLPs and fifteen recurrent input pairs passed full-bank fidelity with the same architecture and full FFN width. Exact KL took 111 seconds for 498,433 positions; 9/320 flat and 67/192 agent samples exceeded 0.5 individually. The warm per-shape prefill ratios were 3.531× (short/b1), 2.561× (short/b4), 3.397× (long/b1), and 3.990× (long/b4). All four warm decode ratios exceeded 5×. [Training](results/distilled-frontier1815-fit.json) · [Standard timing](results/frontier1815-official.json) · [Full KL](results/frontier1815-exact.json) · [Sealed timings](results/frontier1815-sealed.json)
+
+The 54-file artifact reproduced the recorded nine-token answer from a new MuxRT install cache. In a nine-repeat comparison with the routed six/six parent, long prefill was 4.5% faster at batch one and 5.2% faster at batch four. Short batch-four prefill was 9.7% slower. [Fresh installation](results/frontier1815-portable.json) · [Paired timing](results/frontier1815-direct.json)
+
+For this recipe, run `evidence.fivefold.distill_frontier` on the routed six/six parent with `--counts 18 15 --epochs 12 --extra-panel training-panel` and both original SVD calibration paths. Supply its generated catalog to `alignment_catalog`, select the exported `kl_epoch12.safetensors`, then apply `conv_catalog` using the measured convolution receipt. On another architecture, remeasure the eligible FP4 shapes and convolution schedules, rerender a disjoint panel with that tokenizer, and refit the residuals and output correction.
 
 ### Native CUTLASS ABI and FP4 byte order
 
