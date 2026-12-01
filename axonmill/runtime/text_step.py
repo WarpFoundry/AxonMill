@@ -20,6 +20,10 @@ def bind(model, root, stage):
     device = body.embed_tokens.weight.device
     positions = torch.arange(limit, device=device).view(1, -1)
     tables = body.rotary_emb(body.embed_tokens.weight, positions)
+    prefix = None
+    if "prefill_widths" in stage:
+        from .text_prefill import TextPrefill
+        prefix = TextPrefill(model, tables, [w for w in stage["prefill_widths"] if w <= limit], stage["max_graphs"])
     original = model.forward
     output_class = sys.modules[type(model).__module__].Qwen3_5CausalLMOutputWithPast
     owner = object()
@@ -35,6 +39,12 @@ def bind(model, root, stage):
                  and not model.training and not torch.is_grad_enabled() and model.config.return_dict
                  and not cfg.output_attentions and not cfg.output_hidden_states
                  and model.model.rope_deltas is None and ids is not None and ids.ndim == 2)
+        if plain and prefix is not None and cache is None and mask is None and ids.size(0) == 1:
+            fresh = prefix(ids)
+            if fresh is not None:
+                logits, cache = fresh
+                cache._axon_text_owner = owner
+                return output_class(logits=logits, past_key_values=cache)
         if (plain and ids.size(1) == 1 and type(cache) is DynamicCache
                 and getattr(cache, "_axon_text_owner", None) is owner
                 and ids.size(0) in body._axon_stack.batches):

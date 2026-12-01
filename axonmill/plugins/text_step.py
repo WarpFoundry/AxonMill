@@ -18,4 +18,13 @@ def apply(root, stage):
     if not needed <= contracts or not (root / "stack_graph.py").is_file():
         raise ValueError("text step requires the verified rotary, multimodal, logits and stack contracts")
     shutil.copyfile(Path(__file__).parents[1] / "runtime/text_step.py", root / "text_step.py")
-    return [dict(module="text_step")]
+    binding = dict(module="text_step")
+    if "prefill_widths" in stage:
+        widths = stage["prefill_widths"]
+        if (not (root / "gdn_prefill_precision.py").is_file() or not widths
+                or widths != sorted(set(widths)) or any(w < 64 or w % 16 for w in widths)
+                or not 1 <= stage["max_graphs"] <= len(widths)):
+            raise ValueError("invalid whole-prefix graph widths or recurrent operator")
+        shutil.copyfile(Path(__file__).parents[1] / "runtime/text_prefill.py", root / "text_prefill.py")
+        binding.update(prefill_widths=widths, max_graphs=stage["max_graphs"])
+    return [binding]
