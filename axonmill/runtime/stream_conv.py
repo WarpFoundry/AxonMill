@@ -4,6 +4,8 @@ import torch
 import triton
 import triton.language as tl
 
+from .gdn_conv_norm import tile_for
+
 
 @triton.jit(do_not_specialize=["T"])
 def _windows(X, W, Out, T, Width: tl.constexpr, Pitch: tl.constexpr, Batch: tl.constexpr,
@@ -56,7 +58,16 @@ def launch(x, weight, out, schedule):
 def bind(model, root, stage):
     if torch.cuda.get_device_capability() != (12, 0):
         raise ValueError("register convolution schedules were measured on SM120")
-    routes = [(r["batch"], r["min_length"], r["max_length"], r["tile"]) for r in stage["routes"]]
+    routes = []
+    for route in stage["routes"]:
+        batch, low, high = route["batch"], route["min_length"], route["max_length"]
+        # Partition legacy ranges at the reference kernel's dispatch boundaries.
+        # Q/K normalization needs the same thread reduction layout as that kernel.
+        cuts = sorted({low, high + 1, *(v for v in (385, triton.cdiv(3072, batch)) if low < v <= high)})
+        for start, end in zip(cuts, cuts[1:]):
+            streams, channels, warps = tile_for(batch, start)
+            _, _, steps, _, flip = route["tile"]
+            routes.append((batch, start, end-1, (streams, channels, steps, warps, flip)))
     warmed = set()
     bound = 0
     for layer in model.modules():

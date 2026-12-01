@@ -7,7 +7,7 @@ from pathlib import Path
 from axonmill.source import digest
 
 
-def extend(spec, strategy, receipt):
+def measured_routes(receipt):
     report = json.loads(receipt.read_text())["cases"]
     routes = []
     for panel, low, high in (("short", 256, 384), ("long", 960, 1024)):
@@ -27,6 +27,11 @@ def extend(spec, strategy, receipt):
                 routes.append(dict(batch=batch, min_length=low, max_length=high, tile=list(tile)))
     if not routes:
         raise ValueError("no bit-identical route improves both QKV layouts by five percent")
+    return routes
+
+
+def extend(spec, strategy, receipt):
+    routes = measured_routes(receipt)
     name = strategy + "-stream-conv"
     spec["operators"][name] = dict(plugin="stream_conv", routes=routes, study_sha256=digest(receipt))
     spec["requirements"][name] = dict(compute_major=[12], gate_dtype="BF16")

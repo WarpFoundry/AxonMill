@@ -43,9 +43,8 @@ def measure(run):
                     regular()
                 base_ms = milliseconds(graph.replay)
                 trials = []
-                for streams, channels, steps, warps in ((4,128,4,4), (8,128,4,4), (4,256,4,4),
-                                                       (4,512,4,8), (8,256,2,8), (4,256,8,8),
-                                                       (2,512,4,4), (8,256,4,8)):
+                streams, channels, warps = tile_for(batch, length)
+                for steps in (2, 4, 8):
                     for flip in (False, True):
                         grid = (triton.cdiv(length, streams*steps), triton.cdiv(width, channels))
                         grid = (*reversed(grid), batch*3) if flip else (*grid, batch*3)

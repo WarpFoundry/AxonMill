@@ -13,7 +13,7 @@ def apply(root, stage):
     for row in routes:
         streams, channels, steps, warps, flip = row["tile"]
         if (row["batch"] < 1 or not 1 <= row["min_length"] <= row["max_length"]
-                or streams not in (2, 4, 8) or channels not in (128, 256, 512)
+                or streams not in (2, 4, 8, 16) or channels not in (128, 256, 512)
                 or steps not in (2, 4, 8) or warps not in (4, 8) or type(flip) is not bool):
             raise ValueError("invalid convolution shape or register tile")
     shutil.copyfile(Path(__file__).parents[1] / "runtime/stream_conv.py", root / "stream_conv.py")
