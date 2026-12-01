@@ -45,6 +45,12 @@ def apply(root, stage):
         shutil.copyfile(Path(__file__).parents[1] / "runtime/fp4_input_kernel.py", root / "fp4_input_kernel.py")
         binding["sm120_routes"] = stage["sm120_routes"]
         binding["versions"].update(stage["route_versions"])
+    if "eager_fp8" in stage:
+        route = stage["eager_fp8"]
+        if (target != "mlp-gate-up" or not set(route["names"]) <= set(names)
+                or route["batch"] < 2 or not 1 < route["min_tokens"] <= route["max_tokens"]):
+            raise ValueError("invalid batched MLP precision route")
+        binding["eager_fp8"] = route
     if target == "gdn-input-pair":
         binding["projection"] = target
     return [binding]

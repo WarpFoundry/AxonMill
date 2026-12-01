@@ -101,7 +101,12 @@ def bind(model, root, stage):
         if (not hasattr(layer, "native_into") or layer.w.shape != (gate.up.size(0), gate.down.size(0))
                 or gate.codes.shape != (gate.up.size(0), gate.down.size(0) // 2)):
             raise ValueError(f"incompatible calibrated gate/up projection at {name}")
-        def forward(x, original=layer.forward, gate=gate):
+        route = stage.get("eager_fp8", {})
+        use_eager_fp8 = name in route.get("names", ())
+        def forward(x, original=layer.forward, gate=gate, route=route, routed=use_eager_fp8):
+            if (routed and x.ndim == 3 and x.size(0) == route["batch"]
+                    and route["min_tokens"] <= x.size(1) <= route["max_tokens"]):
+                return original(x)
             if x.dtype == torch.bfloat16 and x.numel() // x.size(-1) >= gate.minimum_rows:
                 return gate(x)
             return original(x)
