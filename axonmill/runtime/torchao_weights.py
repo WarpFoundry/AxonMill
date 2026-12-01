@@ -12,7 +12,7 @@ def bind(model, root, stage):
     for name, file in stage["modules"].items():
         layer = model.get_submodule(name)
         weight = torch.load(
-            root / "torchao" / file, map_location="cuda", weights_only=True
+            root / "torchao" / file, map_location=layer.weight.device, weights_only=True
         )
         if not isinstance(layer, torch.nn.Linear) or weight.shape != layer.weight.shape:
             raise ValueError(f"packed weight disagrees with {name}")
