@@ -46,4 +46,7 @@ def apply(root, stage):
         Path(__file__).parents[1] / "runtime/gdn_conv_layout.py",
         root / "gdn_conv_layout.py",
     )
-    return [dict(module="gdn_conv_layout", classes=classes)]
+    binding = dict(module="gdn_conv_layout", classes=classes)
+    if stage.get("tune_tiles"):
+        binding["tune_tiles"] = True
+    return [binding]

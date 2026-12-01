@@ -1,5 +1,6 @@
 """Tile depthwise convolution across time and write separate contiguous Q/K/V planes."""
 
+from functools import partial
 from types import MethodType
 
 import torch
@@ -46,11 +47,17 @@ def _prefill(
     )
 
 
-def convolve(x, weights):
+def convolve(x, weights, tune_tiles=False):
     batch, channels, length = x.shape
     width = channels // 3
     out = x.new_empty(3, batch, length, width)
-    _prefill[(triton.cdiv(length, 16), triton.cdiv(width, 64), batch * 3)](
+    t, c = 16, 64
+    if tune_tiles and width == 2048 and weights.size(-1) == 4:
+        if length >= 512:
+            t, c = 32, (128 if batch == 1 else 256)
+        elif batch == 4:
+            t, c = 16, 256
+    _prefill[(triton.cdiv(length, t), triton.cdiv(width, c), batch * 3)](
         x,
         weights,
         out,
@@ -59,8 +66,8 @@ def convolve(x, weights):
         width,
         *x.stride(),
         weights.size(-1),
-        16,
-        64,
+        t,
+        c,
     )
     return out.unbind(0)
 
@@ -86,7 +93,7 @@ def bind(model, root, stage):
         path = root / f"layout_{cls.__name__}.py"
         scope = dict(cls.forward.__globals__)
         exec(compile(path.read_text(), str(path), "exec"), scope)
-        layer.qkv_prefill = convolve
+        layer.qkv_prefill = partial(convolve, tune_tiles=True) if stage.get("tune_tiles") else convolve
         layer.forward = MethodType(scope["forward"], layer)
         count += 1
     if not count:

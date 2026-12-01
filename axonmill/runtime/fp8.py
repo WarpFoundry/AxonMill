@@ -128,8 +128,11 @@ def bind(model, root, stage):
                 width = down.in_features
                 padded = triton.cdiv(rows, 16) * 16
                 encoded = torch.empty((padded, width), device=pair.device, dtype=down.w.dtype)
-                _swiglu_encode[(padded, triton.cdiv(width, 256))](
-                    pair, encoded.view(torch.uint8), rows, width, 256
+                tile, warps = 256, 4
+                if stage.get("tune_tiles") and width == 3584 and rows >= 512:
+                    tile, warps = (2048, 4) if rows < 2048 else (512, 8)
+                _swiglu_encode[(padded, triton.cdiv(width, tile))](
+                    pair, encoded.view(torch.uint8), rows, width, tile, num_warps=warps
                 )
                 return down.project_encoded(encoded, rows, hidden.shape[:-1], hidden.dtype)
             gate, up = pair.chunk(2, dim=-1)

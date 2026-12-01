@@ -28,6 +28,10 @@ PYTORCH_CUDA_ALLOC_CONF=backend:cudaMallocAsync "$WORKER_PYTHON" -m evidence.fiv
   "$CANDIDATE_PACKAGE" "$PANEL_ROOT/fidelity-panels/confirm-agent.jsonl" "$FRESH_RESULT_JSON"
 ```
 
+### Prefill tile selection
+
+The tile sweep used the same convolution inputs and SwiGLU input pairs for every variant and required bit-identical outputs. For the 1,024-token singleton, the fastest convolution and SwiGLU launches were 1.78× and 1.44× faster in isolation. On the actual model, five paired trials per shape with `live-stack-decode` as the control gave prefill ratios of 1.002× (short/b1), 1.010× (short/b4), 1.001× (long/b1) and 0.999× (long/b4). The tile configuration remains an optional experiment. The verified package above uses the original launch geometry. [Kernel sweep](results/prefill-tiles.json) · [Matched end-to-end trials](results/tuned-prefill-live-paired.json) · [Rebuilt candidate against BF16](results/tuned-prefill-live-confirm.json)
+
 ## Previous full-depth package
 
 `tiled-direct-states` (recipe `183e7605ce976e8d`) combines bounded short-prefill graphs, packed grouped-query prefill, wide MXFP8 projections, grouped W4A8 decode, and request-local KV, convolution and recurrent state. The captured convolution updates its request's BF16 state through a stable address slot. Channel-major and tap-major layouts are both supported. The graph key excludes the unused outer stride for a singleton batch. An early version captured over 30 singleton graphs during one replay because that stride varied with the prefix length. After the correction the same protocol captured two singleton layouts and one batch-four layout.

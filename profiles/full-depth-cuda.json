@@ -333,6 +333,31 @@
       ],
       "fuse_norms": true,
       "live_tiles": true
+    },
+    "sm120-conv-tiles": {
+      "plugin": "gdn_conv_layout",
+      "tune_tiles": true
+    },
+    "sm120-swiglu-tiles": {
+      "plugin": "weights",
+      "mode": "fp8",
+      "prefix": "model.language_model.",
+      "suffixes": [
+        ".mlp.gate_proj.weight",
+        ".mlp.up_proj.weight",
+        ".mlp.down_proj.weight",
+        ".linear_attn.in_proj_qkv.weight",
+        ".linear_attn.in_proj_z.weight",
+        ".linear_attn.out_proj.weight",
+        ".self_attn.q_proj.weight",
+        ".self_attn.k_proj.weight",
+        ".self_attn.v_proj.weight",
+        ".self_attn.o_proj.weight"
+      ],
+      "decode": "bf16-cache",
+      "fuse_gate_up": true,
+      "fuse_swiglu_encode": true,
+      "tune_tiles": true
     }
   },
   "requirements": {
@@ -542,6 +567,16 @@
     "live-stack-graph": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
+    },
+    "sm120-conv-tiles": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 120
+    },
+    "sm120-swiglu-tiles": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 120
     }
   },
   "strategies": {
@@ -931,6 +966,20 @@
       "small-w4a8",
       "rms",
       "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "live-stack-graph"
+    ],
+    "tuned-prefill-live-stack": [
+      "sm120-swiglu-tiles",
+      "small-w4a8",
+      "rms",
+      "sm120-conv-tiles",
       "decoder-direct-states",
       "fi-prefill",
       "tiled-short-prefill-graphs",

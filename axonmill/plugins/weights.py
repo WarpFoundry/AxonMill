@@ -169,5 +169,7 @@ def apply(root, stage):
             binding["fuse_gate_up"] = True
             if stage.get("fuse_swiglu_encode"):
                 binding["fuse_swiglu_encode"] = True
+                if stage.get("tune_tiles"):
+                    binding["tune_tiles"] = True
         return [binding]
     return []
