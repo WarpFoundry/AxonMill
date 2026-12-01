@@ -3,6 +3,7 @@
 import argparse
 import importlib
 import inspect
+from itertools import count
 import json
 import sys
 import time
@@ -17,8 +18,13 @@ from axonmill.runtime.bank_worker import BankWorker
 from axonmill.source import digest
 
 
+_worker_names = count()
+
+
 def load_worker(path, side):
-    name = "_axonmill_exact_bank_" + side
+    # Worker code and lazy operator imports must remain tied to this installation
+    # even when another comparison in the same interpreter reuses the role name.
+    name = f"_axonmill_exact_bank_{side}_{next(_worker_names)}"
     module = ModuleType(name)
     module.__path__ = [str(path.resolve())]
     sys.modules[name] = module
