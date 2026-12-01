@@ -1,0 +1,222 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "weights_sha256": {
+    "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "target": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "catalog_sha256": "ed050db34fa71c99d653f8aff7cc1a2a5dea8994768009907fb9237b0f5e3949",
+  "experiment_sha256": "b648f57d77f863a9e7c61ee4a8f872a23fc96df8f08a64831ab09eb8db3d6b69",
+  "protocol": {
+    "max_mean_kl": 0.005,
+    "min_speedup": 1.01,
+    "shape_floor": 1.0,
+    "min_increment": 0.02
+  },
+  "date": "2026-12-01",
+  "environment": {
+    "hardware": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b, NVIDIA GeForce RTX 5060 Ti, 595.112.07, 12.0, 16311",
+    "evaluator": "0f78592e21ebe7b9fd4f9dda3ffa99efb3d0c449",
+    "muxrt_sha256": "bdb101c20cf567a1883622f42c71e0bd46514f45963ca1576224da0a46d8fb69",
+    "worker_python_sha256": "12776e83b8679a74d4b2e930be16a9aaa63e8d2e07f0b0b2f11f1e5a219d7ea2"
+  },
+  "optimizer_at_launch": "e7bf82aa0f594ee167095bfd845f4ea028eac75b",
+  "panel_hashes": {
+    "warm": "61480b151d9a2bb9bf6f2bda3ba241c39652e323ed940d8605dcb20429462403",
+    "short": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+    "long": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+  },
+  "frozen_fidelity_sha256": "778f12a7ec3dd5f2a35a6f139c47d86ef1c0762aa08db3385cf830d75a7310b6",
+  "screen": {
+    "batches": [
+      1,
+      4
+    ],
+    "speed_sets": [
+      "short",
+      "long"
+    ],
+    "repeats": 2,
+    "output_tokens": 9
+  },
+  "self_replay": {
+    "bank_mean_kl": {
+      "flat": 0.0,
+      "agent": 0.0
+    },
+    "mean_kl": 0.0,
+    "max_kl": 0.0,
+    "p95_kl": 0.0,
+    "rates": {
+      "prefill": 1.0005472653729155,
+      "decode": 0.9899381465381181
+    },
+    "worst_shape_speedup": 0.9670843992371894,
+    "objective": 0.9899381465381181
+  },
+  "candidates": {
+    "projections": {
+      "status": "screen_rejected",
+      "reasons": [],
+      "recipe_id": "8badadde8ebfaf5f",
+      "metrics": {
+        "bank_mean_kl": {
+          "flat": 0.0,
+          "agent": 0.0
+        },
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "p95_kl": 0.0,
+        "rates": {
+          "prefill": 0.9953563781667557,
+          "decode": 1.0049960509113365
+        },
+        "worst_shape_speedup": 0.9689394742236831,
+        "objective": 0.9953563781667557
+      },
+      "quality_samples": 96,
+      "quality_wall_s": 27.574676006000118
+    },
+    "gdn-gates": {
+      "status": "screen_rejected",
+      "reasons": [],
+      "recipe_id": "791c2d7873df5522",
+      "metrics": {
+        "bank_mean_kl": {
+          "flat": 0.0,
+          "agent": 0.0
+        },
+        "mean_kl": 0.0,
+        "max_kl": 0.0,
+        "p95_kl": 0.0,
+        "rates": {
+          "prefill": 1.0025867859282307,
+          "decode": 1.0229119755612037
+        },
+        "worst_shape_speedup": 1.0001893086450806,
+        "objective": 1.0025867859282307
+      },
+      "quality_samples": 96,
+      "quality_wall_s": 27.343181797999932
+    },
+    "dense-decode-megakernel": {
+      "status": "inapplicable",
+      "reasons": [
+        "dense-decode-megakernel requires Qwen3ForCausalLM"
+      ],
+      "recipe_id": "de03b8d3dff786ad"
+    },
+    "ao4": {
+      "status": "quality_rejected",
+      "reasons": [],
+      "recipe_id": "086970a0f176ef1e",
+      "metrics": {
+        "bank_mean_kl": {
+          "flat": 0.04606276769385666,
+          "agent": 0.32661938050809974
+        },
+        "mean_kl": 0.13958163863193768,
+        "max_kl": 1.2890658975274336,
+        "p95_kl": 0.4846446285014538,
+        "rates": {
+          "prefill": 0.8294462709096057,
+          "decode": 0.912466598953989
+        },
+        "worst_shape_speedup": 0.7975775452645791,
+        "objective": 0.8294462709096057
+      },
+      "quality_samples": 96,
+      "quality_wall_s": 29.404420941999888
+    },
+    "nvfp4-mlp": {
+      "status": "quality_rejected",
+      "reasons": [],
+      "recipe_id": "b06bf23c9823af76",
+      "metrics": {
+        "bank_mean_kl": {
+          "flat": 0.289619925459964,
+          "agent": 1.0644614037446567
+        },
+        "mean_kl": 0.5479004182215282,
+        "max_kl": 3.268692316817101,
+        "p95_kl": 1.7037377408484928,
+        "rates": {
+          "prefill": 1.0350945797672106,
+          "decode": 0.7115840268155242
+        },
+        "worst_shape_speedup": 0.6942236839472072,
+        "objective": 0.7115840268155242
+      },
+      "quality_samples": 96,
+      "quality_wall_s": 31.082027392999407
+    }
+  },
+  "confirmed": false,
+  "release_qualification_run": false,
+  "decision": "No candidate advanced. Keep the source baseline.",
+  "isolated_w4a16_probe": {
+    "weight": "model.language_model.layers.0.mlp.gate_proj.weight",
+    "n": 3584,
+    "k": 1024,
+    "torch": "2.8.0+cu128",
+    "flashinfer": "0.7.3",
+    "backend": "cute-dsl-native",
+    "activation": "synthetic BF16",
+    "weight_format": "NVFP4",
+    "timing": "Warmed CUDA events, median of five intervals of eight GEMMs after three warmups. Weights prepared outside the interval.",
+    "rows": [
+      {
+        "m": 1,
+        "cosine": 0.9951767921447754,
+        "bf16_us": 11.54400035738945,
+        "w4a16_us": 35.93200072646141
+      },
+      {
+        "m": 4,
+        "cosine": 0.9955585598945618,
+        "bf16_us": 8.688000030815601,
+        "w4a16_us": 36.46799921989441
+      },
+      {
+        "m": 290,
+        "cosine": 0.9954918026924133,
+        "bf16_us": 76.60800218582153,
+        "w4a16_us": 64.3559992313385
+      },
+      {
+        "m": 1024,
+        "cosine": 0.9954760074615479,
+        "bf16_us": 177.21199989318848,
+        "w4a16_us": 189.7280067205429
+      }
+    ]
+  },
+  "post_fix_projection_recheck": {
+    "optimizer": "250cb5a182c27e62135e3919e58546eb34cfa8f9",
+    "experiment_sha256": "c926c92187c6937c3c66730705c3905c733b1b24b6a69ee996b76ce966584f79",
+    "metrics": {
+      "bank_mean_kl": {
+        "flat": 0.0,
+        "agent": 0.0
+      },
+      "mean_kl": 0.0,
+      "max_kl": 0.0,
+      "p95_kl": 0.0,
+      "rates": {
+        "prefill": 0.9959597995687673,
+        "decode": 1.0114598107972177
+      },
+      "worst_shape_speedup": 0.9755074406770703,
+      "objective": 0.9959597995687673
+    },
+    "quality_samples": 96,
+    "decision": "screen_rejected"
+  }
+}
