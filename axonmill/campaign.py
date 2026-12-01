@@ -93,7 +93,8 @@ def run_quality(exp, base, candidate, files, work, token_budget=3072):
     from .serial_quality import recover
 
     bound = work / "paired-capacity.json"
-    ceiling = load(bound)["max_positions"] if bound.exists() else None
+    previous = load(bound) if bound.exists() else {}
+    ceiling = previous.get("max_positions") if previous.get("version") == 2 else None
     while True:
         try:
             pending = paired_quality(
@@ -103,8 +104,9 @@ def run_quality(exp, base, candidate, files, work, token_budget=3072):
         except PairedCapacityError as error:
             # Retry only the offending wave with a dedicated worker, then continue
             # batching shorter records. A long prompt must not serialize the whole bank.
-            ceiling = min(r[0] for r in error.group) - 1
-            save(bound, {"max_positions": ceiling})
+            if len(error.group) == 1:
+                ceiling = error.group[0][0] - 1
+                save(bound, {"version": 2, "max_positions": ceiling})
             recover(exp, base, candidate, files, work, {r[3] for r in error.group})
     if pending:
         recover(exp, base, candidate, files, work, pending)
@@ -246,7 +248,9 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072, ceiling
         group = []
         for record in todo:
             if group and (
-                (len(group) + 1) * record[0] > token_budget or len(group) >= 32
+                (len(group) + 1) * max(record[0], max(r[0] for r in group))
+                > token_budget
+                or len(group) >= 32
             ):
                 measure(group)
                 group = []
