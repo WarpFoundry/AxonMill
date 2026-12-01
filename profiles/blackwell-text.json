@@ -68,6 +68,11 @@
       "bits": 4,
       "group_size": 64,
       "selector": "model\\.language_model\\.layers\\.(?:4|8|12|16|20)\\.mlp\\.gate_proj\\.weight"
+    },
+    "affine": {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": false
     }
   },
   "seeds": [
@@ -100,6 +105,24 @@
       "triton",
       "norm",
       "grouped"
+    ],
+    [
+      "triton",
+      "affine"
+    ],
+    [
+      "tvm",
+      "affine"
+    ],
+    [
+      "affine"
+    ],
+    [
+      "triton"
+    ],
+    [
+      "ao8",
+      "affine"
     ]
   ],
   "neighbors": [

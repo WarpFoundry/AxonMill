@@ -1,0 +1,56 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "hardware": "NVIDIA GeForce RTX 5060 Ti",
+  "runner": "MuxRT",
+  "fixture": "profiles/fidelity-v1.json",
+  "panels": {
+    "search": {
+      "flat": {
+        "samples": 64,
+        "positions": 35749,
+        "sha256": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+      },
+      "agent": {
+        "samples": 32,
+        "positions": 43010,
+        "sha256": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+      }
+    },
+    "confirm": {
+      "flat": {
+        "samples": 320,
+        "positions": 209711,
+        "sha256": "aaced243977bf151bd83b55e422da91679dcf0e3f798e3fb61fbbe490444e2ff"
+      },
+      "agent": {
+        "samples": 192,
+        "positions": 288722,
+        "sha256": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8"
+      }
+    }
+  },
+  "search": {
+    "a1348ca43f8192fa": {
+      "mean_kl": 0.004236116693640187,
+      "max_kl": 0.04931301557615944,
+      "p95_kl": 0.014681890751336621,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "measured_rows": 96,
+      "wall_s": 26.30575558799319
+    },
+    "a825de9ed1db65fe": {
+      "mean_kl": 0.004236116693640187,
+      "max_kl": 0.04931301557615944,
+      "p95_kl": 0.014681890751336621,
+      "bank_mean_kl": {
+        "flat": 0.0015907903673238741,
+        "agent": 0.009526769346272812
+      },
+      "measured_rows": 96,
+      "wall_s": 26.409132562985178
+    }
+  }
+}
