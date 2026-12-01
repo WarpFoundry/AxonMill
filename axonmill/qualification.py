@@ -182,6 +182,7 @@ def qualify_candidates(work, output, bank, experiment, result, prepare_bank=None
         ),
     )
     attempts = []
+    finalists = []
     receipt = dict(
         model=result.get("model"),
         qualified=False,
@@ -192,57 +193,61 @@ def qualify_candidates(work, output, bank, experiment, result, prepare_bank=None
         output=str(output),
     )
     for recipe in [first, *(row["recipe"] for row in alternatives)]:
+        if not recipe:
+            continue
         key = identity(recipe)
-        candidate = work / "packages" / key if recipe else base
+        candidate = work / "packages" / key
         case = bank if recipe == first else bank / "alternatives" / key
         case.mkdir(parents=True, exist_ok=True)
-        confirmed = (
-            result["qualified"]
-            if recipe == first
-            else confirm_alternative(work, experiment, result, base, candidate)
-        )
+        if recipe == first:
+            confirmed = result["qualified"]
+        elif confirmations is not None:
+            confirmed = confirmations[key]["eligible"]
+        else:
+            confirmed = confirm_alternative(work, experiment, result, base, candidate)
+        attempt = dict(candidate=key, status="rejected_at_confirmation")
+        attempts.append(attempt)
         if not confirmed:
-            attempts.append(dict(candidate=key, status="rejected_at_confirmation"))
             continue
         speed = measure_throughput(experiment, base, candidate, case)
+        objective = min(speed["rates"].values(), default=0)
+        assessment = {
+            **receipt,
+            "stage": "throughput",
+            "speed": speed,
+            "evaluated_recipe": recipe,
+            "policy": result["policy"],
+        }
+        save(case / "assessment.json", assessment)
         if (
             not speed["complete"]
             or not speed["rates"]
             or speed["worst_shape_speedup"] < result["policy"].get("shape_floor", 1)
-            or min(speed["rates"].values()) < result["policy"].get("min_speedup", 1.01)
+            or objective < result["policy"].get("min_speedup", 1.01)
         ):
-            receipt = dict(
-                model=result.get("model"),
-                qualified=False,
-                stage="throughput",
-                speed=speed,
-                evaluated_recipe=recipe,
-                release_recipe=[],
-                attempted=result.get("attempted"),
-                search_stop=result.get("search_stop"),
-                policy=result["policy"],
-                output=str(output),
-            )
-            save(case / "assessment.json", receipt)
-            attempts.append(dict(candidate=key, status="rejected_at_throughput"))
+            attempt["status"] = "rejected_at_throughput"
+            receipt = assessment
             continue
+        attempt.update(status="throughput_passed", objective=objective)
+        finalists.append((objective, key, recipe, candidate, case, attempt))
+
+    finalists.sort(key=lambda row: (-row[0], row[1]))
+    for _, _, recipe, candidate, case, attempt in finalists:
         if prepare_bank is not None:
             prepare_bank()
             prepare_bank = None
         run_quality(experiment, base, candidate, files, case / "quality-results")
-        receipt = assess_recipe(
-            result, settings, case, files, recipe, confirmed, output
-        )
+        receipt = assess_recipe(result, settings, case, files, recipe, True, output)
         save(case / "assessment.json", receipt)
-        attempts.append(
-            dict(
-                candidate=key,
-                status="qualified" if receipt["qualified"] else "rejected_at_full_bank",
-            )
+        attempt["status"] = (
+            "qualified" if receipt["qualified"] else "rejected_at_full_bank"
         )
         if receipt["qualified"]:
             break
     receipt["qualification_attempts"] = attempts
+    receipt["throughput_ranking"] = [
+        dict(recipe_id=key, objective=objective) for objective, key, *_ in finalists
+    ]
     package = (
         work / "packages" / identity(receipt["release_recipe"])
         if receipt["qualified"]

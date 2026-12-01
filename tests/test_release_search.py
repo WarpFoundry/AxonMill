@@ -70,3 +70,73 @@ class ReleaseSearchTest(unittest.TestCase):
                     bank / "alternatives" / identity(second) / "quality-results",
                 ],
             )
+
+    def test_release_uses_full_throughput_order_before_expensive_quality(self):
+        # Independent confirmation ranked A, B, C. Full workloads rank B, C, A.
+        recipes = [[{"plugin": name}] for name in "abc"]
+        keys = [identity(recipe) for recipe in recipes]
+        trials = {
+            key: dict(recipe=r, eligible=True, metrics={"objective": 4 - i})
+            for i, (key, r) in enumerate(zip(keys, recipes))
+        }
+        confirmations = {
+            key: dict(eligible=True, metrics=t["metrics"]) for key, t in trials.items()
+        }
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "trials.json").write_text(json.dumps(trials))
+            costs = [1.02, 1.12, 1.08]
+            speeds = [
+                dict(
+                    complete=True,
+                    rates={"prefill": c + 0.01, "decode": c},
+                    worst_shape_speedup=1.01,
+                )
+                for c in costs
+            ]
+
+            def assessment(result, settings, case, files, recipe, confirmed, output):
+                passed = recipe != recipes[1]
+                return dict(qualified=passed, release_recipe=recipe if passed else [])
+
+            with (
+                patch(
+                    "axonmill.qualification.measure_throughput", side_effect=speeds
+                ) as speed,
+                patch("axonmill.qualification.run_quality") as quality,
+                patch("axonmill.qualification.confirm_alternative") as rerun,
+                patch("axonmill.qualification.assess_recipe", side_effect=assessment),
+                patch(
+                    "axonmill.qualification.write_release",
+                    side_effect=lambda package, output, bank, receipt: (
+                        package,
+                        receipt,
+                    ),
+                ),
+            ):
+                package, receipt = qualify_candidates(
+                    work,
+                    work / "release",
+                    work / "bank",
+                    {"settings": {}},
+                    dict(
+                        search_winner=recipes[0],
+                        qualified=True,
+                        confirmations=confirmations,
+                        policy={},
+                    ),
+                )
+            self.assertEqual(speed.call_count, 3)
+            rerun.assert_not_called()
+            self.assertEqual(
+                [c.args[2].name for c in quality.call_args_list], [keys[1], keys[2]]
+            )
+            self.assertEqual(
+                [r["recipe_id"] for r in receipt["throughput_ranking"]],
+                [keys[1], keys[2], keys[0]],
+            )
+            self.assertEqual(package, work / "packages" / keys[2])
+            self.assertEqual(
+                [r["status"] for r in receipt["qualification_attempts"]],
+                ["throughput_passed", "rejected_at_full_bank", "qualified"],
+            )
