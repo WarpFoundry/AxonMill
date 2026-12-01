@@ -22,18 +22,30 @@ def timed(fn):
 
 
 @torch.inference_mode()
-def measure(package):
+def measure(package, rows=(320, 1024, 1216, 4096), projections=()):
     worker = load_worker(package, "candidate")
-    layer = worker.model.model.language_model.layers[0]
-    ops = {"gate_up": layer.mlp.gate_up, "down": layer.mlp.down_proj,
-           "qkv": layer.linear_attn.in_proj_qkv, "out": layer.linear_attn.out_proj}
+    named = dict(worker.model.named_modules())
+    names = projections or named.keys()
+    ops, seen = {}, set()
+    for name in names:
+        op = named[name]
+        if not hasattr(op, "native_into") or op.w.dtype != torch.float8_e4m3fn:
+            if projections:
+                raise ValueError(f"projection lacks the native FP8 route: {name}")
+            continue
+        geometry = tuple(op.w.shape)
+        if geometry not in seen:
+            ops[name] = op
+            seen.add(geometry)
+    if not ops or not rows or any(m < 16 or m % 16 for m in rows):
+        raise ValueError("tactic measurement requires FP8 projections and aligned physical row counts")
     rng = torch.Generator(device="cuda").manual_seed(924)
     runner = _b12x_gemm_mxfp8_runner(12, 0, False, torch.bfloat16)
     results = {}
     for name, op in ops.items():
         n, k = op.w.shape
         alpha = (op.s * op.x_scale).flatten().contiguous()
-        for m in (320, 1024, 1216, 4096):
+        for m in rows:
             x = torch.randn((m, k), device="cuda", generator=rng).to(op.w.dtype)
             sm, sn, sk = (m+127)//128, (n+127)//128, (k+127)//128
             sx = x.new_full((sm*sk*512,), 127, dtype=torch.uint8)
@@ -61,7 +73,7 @@ def measure(package):
                 label = f"{tile[0]}x{tile[1]}/swap={int(swap)}/prefetch={int(prefetch)}"
                 trials[label] = dict(ms=elapsed, relative_rms=error)
             best = min(trials, key=lambda t:trials[t]["ms"])
-            results[f"{name}/{m}"] = dict(native_ms=control, alpha=alpha.item(), trials=trials, best=best,
+            results[f"{name}/{m}"] = dict(shape=[m, n, k], native_ms=control, alpha=alpha.item(), trials=trials, best=best,
                                             speedup=control/trials[best]["ms"])
             print(name, m, best, results[f"{name}/{m}"]["speedup"], flush=True)
     return dict(cases=results, package=package_hashes(package), device=torch.cuda.get_device_name(), seed=924,
@@ -72,5 +84,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("package", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--rows", nargs="+", type=int, default=[320, 1024, 1216, 4096])
+    p.add_argument("--projection", action="append", default=[],
+                   help="named FP8 module to profile; by default profile each unique deployed geometry")
     args = p.parse_args()
-    args.output.write_text(json.dumps(measure(args.package), indent=2, allow_nan=False) + "\n")
+    args.output.write_text(json.dumps(measure(args.package, args.rows, args.projection), indent=2, allow_nan=False) + "\n")

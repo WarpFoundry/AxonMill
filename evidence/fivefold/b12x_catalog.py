@@ -19,12 +19,18 @@ def extend(spec, parent, report, package, minimum):
         for case, measurement in report["cases"].items():
             if measurement["speedup"] < minimum:
                 continue
-            op, m = case.split("/")
-            shapes = [f.get_slice("model.language_model.layers.0."+name+".weight.codes").get_shape() for name in names[op]]
-            if len({k for _, k in shapes}) != 1:
-                raise ValueError("incompatible jointly projected inputs")
+            if "shape" in measurement:
+                geometry = measurement["shape"]
+            else:
+                # The original four-projection receipt predates embedded GEMM geometry.
+                op, m = case.split("/")
+                shapes = [f.get_slice("model.language_model.layers.0." + name + ".weight.codes").get_shape()
+                          for name in names[op]]
+                if len({k for _, k in shapes}) != 1:
+                    raise ValueError("incompatible jointly projected inputs")
+                geometry = [int(m), sum(n for n, _ in shapes), shapes[0][1]]
             a, b, swap, prefetch = re.fullmatch(r"(\d+)x(\d+)/swap=([01])/prefetch=([01])", measurement["best"]).groups()
-            routes.append(dict(shape=[int(m), sum(n for n, _ in shapes), shapes[0][1]], tile=[int(a),int(b)],
+            routes.append(dict(shape=geometry, tile=[int(a),int(b)],
                                swap=bool(int(swap)), prefetch=bool(int(prefetch))))
     if not routes:
         raise ValueError("no measured shape meets the requested gain")

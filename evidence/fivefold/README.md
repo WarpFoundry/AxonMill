@@ -48,6 +48,8 @@ To transfer this experiment, profile the actual encoded input, packed weights an
 
 Use the resulting `-b12x` strategy in the same catalog workflow and repeat the independent speed, KL and service checks before retaining it.
 
+The tactic probe now discovers all distinct eligible weight geometries through the deployed modules, and accepts workload-specific physical sizes with `--rows`. Replaying a legacy report still reconstructs the original four routes. On this package, profiling 304, 320, 1,024, 1,216, 1,232 and 4,096 physical rows covered 42 cases across seven weight geometries. Seventeen cases cleared the 5% operator threshold. The largest relative output RMS across all tested tiles was 0.000019. With the same six/six weights, the seventeen-route package increased prefill throughput over the four-route package by 2.0% on short/b1 and 1.5% on short/b4. Long/b1 changed −0.3% and long/b4 +0.1%. First-prediction and eight-step cached KL against the four-route package were zero in this 32-record-per-bank mixed-batch check. These are package-to-package results; the seventeen-route table has no independent BF16 release qualification. [Complete geometry sweep](results/all-geometry-b12x.json) · [Nine-repeat service replay](results/all-geometry-b12x-paired.json) · [Cached parity](results/all-geometry-b12x-cached.json)
+
 ### Prefill controls on the six/six package
 
 Three independent experiments tested alternative ways to reduce the cost of prefill while keeping decode intact.
