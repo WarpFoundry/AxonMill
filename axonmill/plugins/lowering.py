@@ -5,7 +5,7 @@ import shutil
 
 def apply(root,stage):
     module=stage["kind"]
-    if module not in ("norm","graphs","projections"):
+    if module not in ("norm","graphs","projections","conv","attention","grouped"):
         raise ValueError(f"unknown lowering {module}")
     shutil.copyfile(Path(__file__).parents[1]/"runtime"/(module+".py"),root/(module+".py"))
     return [dict(stage,module=module)]
