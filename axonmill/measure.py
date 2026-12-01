@@ -39,16 +39,17 @@ def endpoints(
     worker_env=None,
 ):
     deployment = directory / "deployment.json"
-    deployment.write_text(
-        json.dumps(
-            {
-                "models": [
-                    dict(path=str(p.resolve()), prewarm=False, outside_pool_mib=outside)
-                    for p in packages
-                ]
-            }
-        )
+    visible = (worker_env or {}).get(
+        "CUDA_VISIBLE_DEVICES", os.environ.get("CUDA_VISIBLE_DEVICES", "")
     )
+    device = f"cuda:{visible}" if visible.startswith("GPU-") and "," not in visible else None
+    rows = []
+    for package in packages:
+        row = dict(path=str(package.resolve()), prewarm=False, outside_pool_mib=outside)
+        if device:
+            row["device"] = device
+        rows.append(row)
+    deployment.write_text(json.dumps({"models": rows}))
     names = [
         json.loads((p / "muxrt_model.json").read_text())["model"] for p in packages
     ]
@@ -131,6 +132,8 @@ def endpoints(
             plan_ids = list(snapshot["instances"])
             for name in names:
                 (plan,) = [plan for plan in plan_ids if plan.startswith(name + "@")]
+                if device and not plan.endswith("@" + device):
+                    raise RuntimeError(f"MuxRT selected {plan} for requested device {device}")
                 subprocess.run(
                     [str(binary), "start", str(path), plan],
                     stdout=log,
