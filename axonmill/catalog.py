@@ -181,3 +181,35 @@ def record(work, trials, result=None):
             result=result,
         ),
     )
+
+
+def extend(spec, workspace):
+    """Include every observed recipe from an optimizer run in a new catalog."""
+    catalog = json.loads(spec.read_text())
+    existing = {
+        identity([catalog["operators"][key] for key in names])
+        for names in catalog["strategies"].values()
+    }
+    for expected, trial in json.loads((workspace / "trials.json").read_text()).items():
+        recipe = trial["recipe"]
+        if identity(recipe) != expected:
+            raise ValueError(f"trial recipe digest mismatch for {expected}")
+        if expected in existing or not recipe:
+            continue
+        ops = []
+        for stage in recipe:
+            label = next(
+                (key for key, value in catalog["operators"].items() if value == stage),
+                None,
+            )
+            if label is None:
+                label = f"op-{identity([stage])}"
+                catalog["operators"][label] = stage
+                if stage.get("mode") == "prune":
+                    catalog.setdefault("optional", {}).setdefault("pruning", []).append(
+                        label
+                    )
+            ops.append(label)
+        catalog["strategies"][f"recipe-{expected}"] = ops
+        existing.add(expected)
+    return catalog

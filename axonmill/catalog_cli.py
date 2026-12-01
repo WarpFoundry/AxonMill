@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from tempfile import mkdtemp
 
-from .catalog import DEFAULT, PROFILES, cuda_target, plan, record
+from .catalog import DEFAULT, PROFILES, cuda_target, extend, plan, record
 
 
 def register(commands):
@@ -17,6 +17,13 @@ def register(commands):
     p.add_argument("--file", type=Path, default=DEFAULT)
     p.add_argument("--prepared", type=Path)
     p.add_argument("--device")
+    export = commands.add_parser(
+        "catalog-export",
+        help="Extend a reusable catalog with every recipe observed in an optimizer run",
+    )
+    export.add_argument("workspace", type=Path)
+    export.add_argument("--catalog", type=Path, default=DEFAULT)
+    export.add_argument("--output", type=Path, required=True)
     h = commands.add_parser("history", help="List target-scoped catalog run receipts")
     h.add_argument("runs", type=Path)
     run = commands.add_parser(
@@ -42,6 +49,12 @@ def register(commands):
 
 
 def dispatch(args):
+    if args.command == "catalog-export":
+        catalog = extend(args.catalog, args.workspace)
+        with args.output.open("x") as out:
+            out.write(json.dumps(catalog, indent=2) + "\n")
+        print(str(args.output.resolve()))
+        return
     if args.command == "catalog":
         content = (
             plan(args.prepared, cuda_target(args.device), args.file)
@@ -71,6 +84,12 @@ def dispatch(args):
                     )
                 )
             )
+        for path in sorted(args.runs.glob("*/run-state.json")):
+            state = json.loads(path.read_text())
+            if not (path.parent / "strategy-results.json").exists() or state[
+                "state"
+            ] in ("failed", "interrupted"):
+                print(json.dumps({**state, "receipt": str(path.resolve())}))
         return
     from .controller import optimize
     from .qualification import publish
@@ -109,24 +128,58 @@ def dispatch(args):
     settings.setdefault("cache", str(work / "cache"))
     output = (args.output or work / "package").resolve()
     print(f"Workspace {work}", flush=True)
-    with (runs / (target["uuid"] + ".lock")).open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        result = optimize(
-            settings,
-            args.weights.resolve(),
-            args.hub,
-            args.revision,
-            work,
-            output if args.screen_only else work / "screened-package",
-            args.prepared.resolve() if args.prepared else None,
-        )
-        if not args.screen_only:
-            release = publish(work, output, work / "full-bank")
-            record(
+    from .controller import save
+
+    state = dict(
+        model=args.hub,
+        requested_revision=args.revision,
+        target=target,
+        catalog=str(args.catalog.resolve()),
+        output=str(output),
+        state="running",
+    )
+    save(work / "run-state.json", state)
+    try:
+        if output.exists():
+            raise FileExistsError(output)
+        with (runs / (target["uuid"] + ".lock")).open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            result = optimize(
+                settings,
+                args.weights.resolve(),
+                args.hub,
+                args.revision,
                 work,
-                json.loads((work / "trials.json").read_text()),
-                {**result, "release": release, "stage": "release"},
+                output if args.screen_only else work / "screened-package",
+                args.prepared.resolve() if args.prepared else None,
             )
+            if not args.screen_only:
+                release = publish(work, output, work / "full-bank")
+                record(
+                    work,
+                    json.loads((work / "trials.json").read_text()),
+                    {**result, "release": release, "stage": "release"},
+                )
+    except (Exception, KeyboardInterrupt) as error:
+        save(
+            work / "run-state.json",
+            {
+                **state,
+                "state": "interrupted"
+                if isinstance(error, KeyboardInterrupt)
+                else "failed",
+                "error": str(error),
+            },
+        )
+        raise
+    save(
+        work / "run-state.json",
+        {
+            **state,
+            "state": "complete",
+            "stage": "screen" if args.screen_only else "release",
+        },
+    )
     print(
         json.dumps(
             dict(

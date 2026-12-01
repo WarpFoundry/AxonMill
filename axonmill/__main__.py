@@ -42,7 +42,7 @@ def main():
     study.add_argument("workspace", type=Path)
     study.add_argument("--prepared", type=Path, required=True)
     args = parser.parse_args()
-    if args.command in ("catalog", "history", "run"):
+    if args.command in ("catalog", "catalog-export", "history", "run"):
         return catalog_cli.dispatch(args)
     if args.command == "kernel-study":
         import json

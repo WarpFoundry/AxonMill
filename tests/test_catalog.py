@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from axonmill.catalog import DEFAULT, plan, proposals
+from axonmill.catalog import DEFAULT, extend, plan, proposals
 from axonmill.search import identity
 
 
@@ -63,3 +63,27 @@ class CatalogTest(unittest.TestCase):
                     identity([spec["operators"][k] for k in spec["strategies"][name]]),
                     trial["recipe_id"],
                 )
+
+
+class ExportTest(unittest.TestCase):
+    def test_rejections_and_failed_builds_can_run_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            recipe = [dict(plugin="example.transforms:compile", tile=32)]
+            key = identity(recipe)
+            (root / "trials.json").write_text(
+                json.dumps(
+                    {
+                        key: dict(
+                            recipe=recipe,
+                            eligible=False,
+                            error="unavailable on first GPU",
+                        )
+                    }
+                )
+            )
+            result = extend(DEFAULT, root)
+            parts = result["strategies"]["recipe-" + key]
+            self.assertEqual([result["operators"][k] for k in parts], recipe)
+            self.assertNotIn("error", result["operators"][parts[0]])
+            self.assertIn("triton", result["strategies"])
