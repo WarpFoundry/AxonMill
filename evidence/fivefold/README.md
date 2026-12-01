@@ -34,6 +34,10 @@ python -Bm evidence.fivefold.alignment_catalog twelve.json "$AXONMILL_HEAD_ALIGN
   --parent "$parent-g12-r12"
 ```
 
+## Capturing the ordinary batched decoder
+
+On the 18/15 package, CUPTI measured a 21.57 ms short/b4 prefill window, with 7.42 ms between device activities. The long/b4 window was 50.26 ms, including 2.47 ms between activities. The short/b4 Python trace counted 207 Triton launches. A graph spanning the first through last ordinary decoder calls retained the same per-layer operators, packed attention indices, position tensors and masks. Each replay embedded fresh token IDs and returned independent KV, convolution and recurrence states. At four lanes of 302 or 1,024 padded tokens, three unrelated batches per shape matched the eager logits on the first and eight cached steps; measured cache relative error was zero before and after reuse. Median short latency fell from 15.81 to 14.42 ms and long latency from 48.77 to 48.52 ms. These paired ratios compare two paths within the candidate at fixed per-lane lengths. [Device profile](results/frontier1815-activity.json) · [Host profile](results/frontier1815-host.json) · [Paired timings and divergence](results/eager-prefix-capture.json)
+
 ## Selecting FP8 matrix-multiplication tiles on the target device
 
 The full-width, 24-layer package with four measured FlashInfer B12x routes reached **3.450× prefill and 5.846× decode** against BF16. A second, warm comparison using the sealed package reached **3.430× and 5.729×**. None of the four prefill shapes reached 5×. Against the preceding package on identical weights and prompts, nine alternating measurements gave prefill gains of **5.35% short/b1**, **3.00% short/b4**, **0.56% long/b1** and **−0.16% long/b4**. [Standard measurements](results/b12x-routed-official.json) · [Sealed comparison](results/b12x-routed-sealed.json) · [Direct comparison](results/b12x-routed-direct.json)
