@@ -14,6 +14,19 @@ def order(identity):
     return hashlib.sha256(("axonmill-calibration-v1/" + identity).encode()).digest()
 
 
+def read_training_bank(directory, run, bank):
+    path = directory / f"{bank}.jsonl"
+    manifest = json.loads((directory / "manifest.json").read_text())
+    checksum = digest(path)
+    if checksum != manifest["banks"][bank]["sha256"]:
+        raise ValueError("additional calibration inputs changed")
+    for phase in ("search", "confirm"):
+        source = run / "fidelity-panels" / f"{phase}-{bank}.jsonl"
+        if digest(source) != manifest["excluded_panels"]["fidelity-panels/" + source.name]:
+            raise ValueError("additional calibration used a different evaluation split")
+    return list(map(json.loads, path.read_text().splitlines())), checksum
+
+
 def prepare(rsi, run, dest, count):
     panels = sorted((run/"fidelity-panels").glob("*.jsonl")) + sorted((run/"panels").glob("*.jsonl"))
     excluded, token_hashes = set(), set()

@@ -11,6 +11,7 @@ from safetensors.torch import load_file, save_file
 
 from axonmill.package import package_hashes
 from axonmill.source import digest
+from .calibration_panel import read_training_bank
 from .exact_bank import load_worker
 from .head_alignment import transforms
 
@@ -27,16 +28,8 @@ def collect(run, workers, extra=None):
         fingerprints[bank] = digest(panel)
         fit[bank], check[bank], ids[bank] = [], [], {"fit": [], "check": []}
         if extra:
-            calibration = extra / f"{bank}.jsonl"
-            receipt = json.loads((extra / "manifest.json").read_text())
-            if digest(calibration) != receipt["banks"][bank]["sha256"]:
-                raise ValueError("additional calibration inputs changed")
-            for phase in ("search", "confirm"):
-                source = run / "fidelity-panels" / f"{phase}-{bank}.jsonl"
-                if digest(source) != receipt["excluded_panels"]["fidelity-panels/" + source.name]:
-                    raise ValueError("additional calibration used a different evaluation split")
-            fingerprints[bank + "_additional"] = digest(calibration)
-            records.extend(map(json.loads, calibration.read_text().splitlines()))
+            training, fingerprints[bank + "_additional"] = read_training_bank(extra, run, bank)
+            records.extend(training)
         for i, row in enumerate(records):
             tokens = torch.tensor([row["input_ids"][:2048]], device="cuda")
             x, y = (w.model.base_model(input_ids=tokens, use_cache=False).last_hidden_state[0].detach()
@@ -86,8 +79,14 @@ def measure(run, recipe, calibration, epochs, export, extra=None):
     weight = workers[1].model.get_output_embeddings().weight.detach()
     if not torch.equal(workers[0].model.get_output_embeddings().weight, weight):
         raise ValueError("the BF16 vocabulary basis differs")
-    if digest(calibration) != digest(packages[0] / "head_alignment.safetensors"):
-        raise ValueError("the reference correction differs from the model under test")
+    installed = packages[0] / "head_alignment.safetensors"
+    if installed.is_file():
+        if digest(calibration) != digest(installed):
+            raise ValueError("the reference correction differs from the model under test")
+    else:
+        with safe_open(calibration, framework="pt") as source:
+            if json.loads(source.metadata()["parent"]) != package_hashes(packages[0]):
+                raise ValueError("reference correction was fitted to a different parent package")
     initial = load_file(calibration, device="cuda")
     fit, check, ids, panels = collect(run, workers, extra)
     # Equalize bank contribution to the starting ridge when panel sizes differ.
