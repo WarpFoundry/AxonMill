@@ -23,7 +23,7 @@ def divergences(left, right):
 
 
 @torch.inference_mode()
-def check(package, panel):
+def check(package, panel, capacities):
     name = "_axonmill_batched_prefix"
     module = ModuleType(name)
     module.__path__ = [str(package.resolve())]
@@ -34,9 +34,9 @@ def check(package, panel):
     opts = dict(use_cache=True, logits_to_keep=1)
     calls = []
     handle = model.model.language_model.register_forward_pre_hook(lambda *args: calls.append(1))
-    panels = [(297, (0, 1, 3, 12)), (1024, (0, 0, 0, 0)), (320, (13, 150, 1, 0)),
-              (1023, (0, 130, 50, 1)), (769, (0, 501, 160, 76)), (297, (0, 0, 0, 0)),
-              (321, (0, 1, 3, 12))]
+    panels = [(297, (0, 1, 3, 12)), (1023, (0, 130, 50, 1)), (769, (0, 501, 160, 76))]
+    for width in capacities:
+        panels.extend(((width, (0, 0, 0, 0)), (width, (13, 150, 1, 0))))
     cases = []
     try:
         for i, (width, pads) in enumerate(panels):
@@ -49,7 +49,7 @@ def check(package, panel):
             before = len(calls)
             opt = model(input_ids=state.ids, attention_mask=mask, **opts)
             graphed = len(calls) == before
-            if graphed != (width != 321):
+            if graphed != (width in capacities):
                 raise ValueError("unexpected graph eligibility")
             first = divergences(ref.logits, opt.logits)
             # Another request with different tokens must leave both retained caches intact.
@@ -66,13 +66,18 @@ def check(package, panel):
                               prefill_kl=first, cached_kl=cached))
     finally:
         handle.remove()
-    return dict(cases=cases, package=package_hashes(package), panel_sha256=digest(panel))
+    return dict(capacities=capacities, cases=cases, package=package_hashes(package), panel_sha256=digest(panel))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("package", "panel", "output"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--capacities", nargs="+", type=int, default=[320, 1024])
     args = parser.parse_args()
     sys.dont_write_bytecode = True
-    args.output.write_text(json.dumps(check(args.package, args.panel), indent=2) + "\n")
+    result = check(args.package, args.panel, args.capacities)
+    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    peak = max(max(max(case["prefill_kl"]), max(max(row) for row in case["cached_kl"])) for case in result["cases"])
+    if peak > 0.05:
+        raise SystemExit(f"graph differs from eager path: maximum position KL {peak:.6f}")

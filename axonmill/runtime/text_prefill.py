@@ -275,7 +275,9 @@ class TextPrefill:
             return None
         graphs = self.graphs[batch]
         cap = next((w for w in self.widths if w * 3 <= length * 4 and length <= w), None)
-        if cap is None:
+        # Extra physical rows in a batched projection can amplify small layer
+        # differences over the full depth. Keep the eager shape for mixed lengths.
+        if cap is None or (batch > 1 and length != cap):
             return None
         if mask is not None:
             if mask.shape != ids.shape or mask.dtype not in (torch.bool, torch.long):
