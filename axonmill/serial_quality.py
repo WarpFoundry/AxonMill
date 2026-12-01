@@ -34,7 +34,14 @@ def recover(exp, base, candidate, files, work):
                     directory = work / ("serial-" + side + "-" + uuid.uuid4().hex[:12])
                     directory.mkdir()
                     staged = bench_package(
-                        package, directory / "package", side, 13824, 1, 262144, True
+                        package,
+                        directory / "package",
+                        side,
+                        13824,
+                        1,
+                        262144,
+                        True,
+                        settings.get("score_worker"),
                     )
                     with (
                         endpoints(

@@ -18,7 +18,9 @@ def load(path):
     return json.loads(path.read_text())
 
 
-def bench_package(package, dest, side, memory, batch, context, bank=False):
+def bench_package(
+    package, dest, side, memory, batch, context, bank=False, score_worker=None
+):
     manifest = load(package / "muxrt_model.json")
     if dest.exists():
         raise FileExistsError(dest)
@@ -37,7 +39,8 @@ def bench_package(package, dest, side, memory, batch, context, bank=False):
     save(dest / "runtime.json", runtime)
     if bank:
         shutil.copyfile(
-            Path(__file__).parent / "runtime/bank_worker.py", dest / "bank_worker.py"
+            score_worker or Path(__file__).parent / "runtime/bank_worker.py",
+            dest / "bank_worker.py",
         )
         save(dest / "bank.json", {"side": side})
         manifest["tasks"].append("bank-score")
@@ -110,7 +113,10 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
         },
         files={k: digest(v) for k, v in files.items()},
         environment=exp["environment"],
-        worker=digest(Path(__file__).parent / "runtime/bank_worker.py"),
+        worker=digest(
+            exp["settings"].get("score_worker")
+            or Path(__file__).parent / "runtime/bank_worker.py"
+        ),
         token_budget=token_budget,
     )
     if (work / "identity.json").exists() and load(work / "identity.json") != statement:
@@ -146,7 +152,16 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
         ExitStack() as stack,
     ):
         packages = [
-            bench_package(p, directory / s, s, 7040, 32, 262144, True)
+            bench_package(
+                p,
+                directory / s,
+                s,
+                7040,
+                32,
+                262144,
+                True,
+                settings.get("score_worker"),
+            )
             for s, p in (("base", base), ("candidate", candidate))
         ]
         socket = stack.enter_context(
