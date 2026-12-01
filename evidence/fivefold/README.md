@@ -2,6 +2,21 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Current reproducible candidate
+
+`graph-prefill-decoder-w4` preserves the full 24-layer model. Wide prefill uses FP8, paired gate/up projections and fused SwiGLU-to-FP8 conversion. Short unmasked single-request prefill replays two graph regions around the real-length convolution, recurrence, BF16 gate projections and native gated normalization. Cached decode uses groupwise four-bit weights, INT8 activations and a graph for the full linear-attention decoder layer. The complete 5× target remains open.
+
+| Protocol | Prefill | Decode | Flat KL | Agent KL |
+| --- | ---: | ---: | ---: | ---: |
+| Standard screen, 96 records, grouped all-position KL | 2.219× | 3.393× | 0.05480 | 0.36677 |
+| Independent paired waves and full-vocabulary batch-one cached replay | 2.080× | 3.091× | 0.16822 | 0.13835 |
+| Independent all-position grouped KL, 512 records | — | — | 0.04709 | 0.39444 |
+| Independent full-vocabulary batch-four cached replay | — | — | 0.18762 | 0.10813 |
+
+In the standard run the short/b1, short/b4, long/b1 and long/b4 prefill ratios were **1.824, 2.372, 2.239 and 2.504**. The corresponding decode ratios were **3.771, 3.011, 3.801 and 3.072**. The independent all-position pass scored 498,433 positions in 99.2 seconds. Its P95 sample KL was 0.75627 and its maximum was 1.49248. Both bank means satisfy the 0.5 ceiling. Cold worker load and initial graph capture are outside the warm throughput figures. [Standard timings](results/exact-graph-official.json) · [Independent paired waves](results/exact-graph-confirm.json) · [All-position scores](results/exact-graph-independent-quality.json) · [Batch-four scores](results/exact-graph-batch4.json)
+
+A separate isolation test ran one package twice and disabled only the prefill graph binding in the reference copy. The twelve flat/agent prefixes covered lengths 191, 192, 193, 383, 384 and 385. Full-vocabulary graph-on/off KL was zero at prefill and the next eight teacher-forced steps in every case. Each bank's first request was repeated after the other five and reproduced the exact logits digest. These comparisons isolate the effect of graph capture. The table above compares the entire package to BF16. [Corrected boundary replay](results/exact-gates-boundaries.json)
+
 ## Initial short-prefill graph experiment
 
 The first graph variant passed the fixed-bank means but had a fidelity regression on shorter agent prefixes. With every other part of the candidate held fixed, capturing its 16-output BF16 decay and mixing projections at 384 rows changed logits on requests with 192 and 193 real tokens. Forward KL for the first token reached 6.258 and cached KL reached 6.405. Repeating the first request after unrelated requests reproduced its exact logits. At 191 and 385 tokens the fallback matched. This timing result describes that specific build. [Same-package, graph-on/off comparison](results/graph-original-boundaries.json)
@@ -101,12 +116,20 @@ Use the environment and frozen RSI panels from the [catalog workflow](../../docs
 ```sh
 "$WORKER_PYTHON" -m axonmill run "$CHECKPOINT" --prepared "$SOURCE" \
   --hub Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17 \
-  --catalog profiles/full-depth-cuda.json --only graph-prefill-w4-decode \
+  --catalog profiles/full-depth-cuda.json --only graph-prefill-decoder-w4 \
   --settings profiles/cuda-text-5x.json --runs "$RUNS"
 
 "$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$PANEL_ROOT" \
-  profiles/full-depth-cuda.json graph-prefill-w4-decode "$FRESH_OUTPUT" \
+  profiles/full-depth-cuda.json graph-prefill-decoder-w4 "$FRESH_OUTPUT" \
   --stage confirm --samples-per-bank 32
 ```
 
 The first command applies the fivefold gate and only promotes an eligible candidate through release qualification. The second is an exploratory paired screen. Release qualification requires the complete eligible throughput matrix and flat/agent banks. The cached decode checks provide an additional fidelity measurement on the path actually used for generation.
+
+To isolate graph effects using the same candidate weights in both roles and export verified receipts from a completed catalog run:
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.batch_replay "$CANDIDATE_PACKAGE" "$CANDIDATE_PACKAGE" \
+  "$PANEL_ROOT" "$FRESH_BOUNDARY_OUTPUT" --isolate-graph-width 384
+"$WORKER_PYTHON" -m evidence.fivefold.archive "$RUN" graph-prefill-decoder-w4 "$RECEIPTS"
+```
