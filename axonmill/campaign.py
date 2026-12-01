@@ -81,6 +81,27 @@ def entries(files):
 
 
 def run_quality(exp, base, candidate, files, work, token_budget=3072):
+    try:
+        paired_quality(exp, base, candidate, files, work, token_budget)
+    except RuntimeError as error:
+        if not any(
+            term in str(error).lower()
+            for term in (
+                "memory exhausted",
+                "out of memory",
+                "outofmemory",
+                "memory_exhausted",
+            )
+        ):
+            raise
+        from .serial_quality import recover
+
+        recover(exp, base, candidate, files, work)
+        if scored(work / "scores.jsonl") != {r[3] for r in entries(files)}:
+            raise ValueError("incomplete coverage after larger-grant replay")
+
+
+def paired_quality(exp, base, candidate, files, work, token_budget=3072):
     work.mkdir(exist_ok=True, parents=True)
     statement = dict(
         packages={
