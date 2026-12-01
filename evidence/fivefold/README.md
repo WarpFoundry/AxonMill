@@ -1,0 +1,76 @@
+# Full-depth CUDA optimization study
+
+Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
+
+## Full-depth INT8 decode
+
+Adding signed DP4A kernels for the large projections and vocabulary output raised the standard screen to **1.928× prefill and 2.744× decode**. The slowest case was 1.234×. Both numbers are relative to the same BF16 reference. Quantization is per input row for activations and per output channel for weights. The path runs for one or four input rows. The wide FP8 tensor-core path serves prefill. The original layer count, heads and intermediate width are preserved. [Standard screen](results/head-official.json) · [Projections without the vocabulary head](results/int8-official.json)
+
+On the independent panel the INT8 candidate scored **0.04777 flat and 0.38805 agent** across 320 flat samples and 192 agent snapshots (498,433 scored positions, 103.0 seconds for fidelity). P95 was 0.73140 and the maximum was 1.46142. The 0.5 threshold applies separately to the mean of each bank. Most grouped positions exercise long-input projections. In a separate full-vocabulary replay of actual cached decode at batch four, KL was **0.04143 flat and 0.02096 agent**. [All 512 samples](results/head-independent-quality.json) · [Batch-four cached decode](results/head-batch4-kl.json)
+
+## Fused convolution baseline
+
+The `wide-fp8-layout-graph` recipe writes the SiLU-activated convolution directly into three contiguous Q/K/V planes for the prefill recurrence. Each CUDA thread block covers multiple adjacent tokens and channels. This preserves the original request-state update and the cached decode graph. Compared with wide FP8 plus native FlashInfer on the same held-out panel, prefill rose from 1.393× to **1.839×** and decode measured **2.036×**, relative to BF16. Per-shape prefill ratios were 1.166×, 2.241×, 2.066× and 2.119× at short/b1, short/b4, long/b1 and long/b4. The sampled full-vocabulary flat and agent KL values were 0.01752 and 0.02935. [Search](results/wide-fp8-layout-graph.json) · [Held-out pairs](results/layout-confirm.json)
+
+The standard RSI screen measured **1.876× prefill and 2.100× decode** for the layout-fused package. Its grouped forward KL was 0.05644 flat and 0.36352 agent. Independent scoring of all 498,433 positions reproduced 0.04777 flat and 0.38805 agent. These values match the preceding FlashInfer candidate on the same inputs. [Standard throughput and search KL](results/layout-official-search.json) · [Independent scores](results/layout-independent-quality.json)
+
+A separate batch-four test left-padded four different prefixes per wave and teacher-forced their next tokens in parallel. On 16 flat and 16 agent holdout records with target starts at or below 1,024 tokens, sample-weighted full-vocabulary KL was 0.02493 and 0.01581. Run `python -m evidence.fivefold.batch_replay "$BASE_PACKAGE" "$CANDIDATE_PACKAGE" "$PANEL_ROOT" "$FRESH_OUTPUT"` to reproduce the protocol. [Per-lane results](results/layout-batch4-kl.json)
+
+## Measurements
+
+Ratios are baseline time divided by candidate time. Each phase uses the geometric mean across short/long prompts at batches one and four. KL is a sample-weighted mean against teacher-forced cached decode logits over the entire vocabulary. The following rows trace the steps preceding the fused convolution. The first three rows use the search panel. The fourth uses different prompts, sample IDs and agent episodes.
+
+| Configuration | Prefill | Decode | Flat KL | Agent KL |
+| --- | ---: | ---: | ---: | ---: |
+| BF16 packed MLP, fused RMS, input-side DeltaNet graph | 1.047× | 1.485× | 0.00112 | 0.00054 |
+| Same recipe with full DeltaNet block capture | 1.042× | 2.123× | 0.00114 | 0.00057 |
+| Wide FP8, block graphs and native FlashInfer GDN prefill | 1.400× | 2.066× | 0.02062 | 0.03227 |
+| Same FP8 recipe, held-out panel | 1.393× | 1.986× | 0.01752 | 0.02935 |
+
+The last row covers 32 flat samples (242 positions) and 32 agent snapshots (249 positions). Each sample contributes at most eight teacher-forced tokens. Flat and agent scores are evaluated separately. The timing cases use five alternating pairs per shape, 17 generated tokens per sequence, one discarded warmup pair and the median of the other four. Prefill includes producing the first token. Decode covers the subsequent sixteen. The worker reports both timings inside MuxRT. The raw files retain individual pairs, per-sample scores, fixture hashes, package hashes and the MuxRT binary digest. [Held-out measurements](results/wide-fi-confirm.json)
+
+| Held-out case | Prefill | Decode |
+| --- | ---: | ---: |
+| Short, batch 1 | 1.130× | 2.074× |
+| Short, batch 4 | 1.547× | 1.941× |
+| Long, batch 1 | 1.455× | 2.205× |
+| Long, batch 4 | 1.480× | 1.752× |
+
+The standard 96-sample RSI screen (64 flat, 32 agent) measured **1.409× prefill and 2.096× decode** for the FlashInfer recipe. Its all-position, teacher-aligned 127-token-plus-tail KL was 0.05644 flat and 0.36352 agent. The P95 sample KL was 0.56023 and the maximum was 1.43947. These figures measure a different distribution of token positions from the short cached replay above. The fivefold policy rejected throughput and did not run full-bank release qualification. [Official screen](results/official-search.json)
+
+The same package also completed an independent all-position fidelity run. It scored all 320 flat records (209,711 positions) and all 192 agent records (288,722 positions) with bank means of **0.04777** and **0.38805**. P95 was 0.73140, maximum 1.46142. The two-phase throughput target remains open. [Independent per-sample scores](results/independent-quality.json)
+
+## Device activity
+
+A CUPTI trace of one warmed third cached decode step on the short batch-one input found that the BF16 reference spent 5.42 ms in device activities and 9.68 ms between them. With FP8, FlashInfer prefill and the block graphs, those times were 5.23 ms and 1.35 ms. On long batch-four prefill the optimized worker spent 133.26 ms active and 1.19 ms between activities. Its depthwise convolution kernel accounted for 20.57 ms. Device-active time is the union of kernel, memcpy and memset intervals. CUPTI perturbs launch timing; these traces locate costs while uninstrumented paired trials determine throughput. [Trace summaries](results/activity.json)
+
+Use the CUPTI library built from [the existing trace probe](../bonsai_ternary/trace_activity.cpp). Run the command below with a catalog run's ordinary base and candidate packages and its frozen panels. It warms both roles before tracing each case.
+
+```sh
+"$WORKER_PYTHON" -m evidence.fivefold.activity "$BASE_PACKAGE" "$CANDIDATE_PACKAGE" \
+  "$PANEL_ROOT" "$ACTIVITY_LIB" "$FRESH_TRACE_OUTPUT"
+```
+
+## What to transfer
+
+- Package FP8 versions of the large MLP, attention and DeltaNet projections. Above 16 input rows the candidate uses FP8 activations and a scaled GEMM. For small row counts it keeps a BF16 expansion of the quantized weights, built once at worker load. This choice trades extra device memory for lower short-row dispatch cost. Profile the memory grant and both row ranges on each device.
+- Capture cached hybrid-attention blocks with stable kernel arguments. This package keeps the FLA recurrent kernel, stages its inputs outside capture and copies each request's convolution and recurrent state through the graph. The fallback handles prefill, unsupported shapes and masked calls. The verified block uses equal key/value head counts. Recheck the architecture fingerprint, cache layout and kernel ABI before extending coverage.
+- Select the prefill recurrence independently. The SM120 FlashInfer adapter supplies packed sequence offsets, log-domain decay and FP32 beta. It translates the returned value-major state to the key-major cache consumed by decode. MuxRT still owns model loading, scheduling and resource limits. This experiment used Torch 2.8.0+cu128, Triton 3.4.0, FLA 0.5.2, FlashInfer 0.7.3 and its CuTe DSL dependency. The worker interpreter must be able to import both cutlass and flashinfer.gdn_prefill.
+- Benchmark changes separately. Quantizing only the MLP down projection slowed decode to 0.919×. Replacing prefill convolution in the wide FP8 run reduced prefill from 1.280× to 1.130×. A standalone packed INT4 output projection raised KL without increasing decode speed over the wide FP8 run. These controls and the historical pruning results are in the [raw receipts](results/). Retaining 22 of 24 layers already exceeded 0.5 on both small cached-decode banks with uniform layer selection.
+
+## Replay
+
+Use the environment and frozen RSI panels from the [catalog workflow](../../docs/catalog.md). The original Hub revision was 2fc06364715b967f1860aea9cf38778875588b17. The catalog runner creates a run directory containing panels/ and fidelity-panels/. Use that directory as PANEL_ROOT. Select a fresh output directory for each probe.
+
+```sh
+"$WORKER_PYTHON" -m axonmill run "$CHECKPOINT" --prepared "$SOURCE" \
+  --hub Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17 \
+  --catalog profiles/full-depth-cuda.json --only int8-decode-head-layout \
+  --settings profiles/cuda-text-5x.json --runs "$RUNS"
+
+"$WORKER_PYTHON" -m evidence.fivefold.probe "$SOURCE" "$PANEL_ROOT" \
+  profiles/full-depth-cuda.json int8-decode-head-layout "$FRESH_OUTPUT" \
+  --stage confirm --samples-per-bank 32
+```
+
+The first command applies the fivefold gate and only promotes an eligible candidate through release qualification. The second is an exploratory paired screen. Release qualification requires the complete eligible throughput matrix and flat/agent banks. The cached decode checks provide an additional fidelity measurement on the path actually used for generation.

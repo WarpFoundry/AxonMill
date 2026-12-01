@@ -1,0 +1,19 @@
+{
+  "rsi": "${RSI_ROOT}",
+  "muxrt": "${MUXRT_BIN}",
+  "worker_python": "${WORKER_PYTHON}",
+  "reference_attention": "auto",
+  "fidelity_panel": "v1",
+  "max_batch": 4,
+  "context": 4096,
+  "speed_batches": [
+    1,
+    4
+  ],
+  "policy": {
+    "max_mean_kl": 0.5,
+    "min_speedup": 5.0,
+    "shape_floor": 5,
+    "min_increment": 0.02
+  }
+}

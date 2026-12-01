@@ -9,3 +9,5 @@ The default fidelity ceiling is a sample-weighted mean KL of 0.005 against the b
 See the [workflow](docs/workflow.md) for setup and deployment and the [quantization policy](docs/quantization.md) for candidate selection and the fidelity budget.
 
 The [kernel comparison](docs/kernel-strategies.md) defines matched Triton, TVM and cross-operator fusion experiments.
+
+The [full-depth CUDA study](evidence/fivefold/README.md) records paired timings, held-out KL and replay commands for the fivefold throughput target.

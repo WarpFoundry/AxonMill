@@ -1,0 +1,109 @@
+{
+  "strategy": "wide-fp8-fi-prefill",
+  "source": {
+    "hub": "Qwen/Qwen3.5-0.8B",
+    "hub_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights_sha256": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "architecture": "Qwen3_5ForConditionalGeneration",
+    "module": "transformers.models.qwen3_5.modeling_qwen3_5",
+    "transformers": "5.5.4",
+    "source_url": "https://raw.githubusercontent.com/huggingface/transformers/75d3bdcd4b3ba70cee21287218d9764f33da41f0/src/transformers/models/qwen3_5/modeling_qwen3_5.py",
+    "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048"
+  },
+  "device": {
+    "backend": "cuda",
+    "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+    "name": "NVIDIA GeForce RTX 5060 Ti",
+    "driver": "595.112.07",
+    "compute_cap": "12.0",
+    "memory_mib": 16311
+  },
+  "catalog_sha256": "4a64e74c1d490ec8b1b4025e3b02827311a6f9af4d8378d2590be09a75961681",
+  "experiment_sha256": "a1af5bcf14414f74accaf3d2ad8bdc9fa0fdcde6459e4a948a46e5eec5cc561c",
+  "policy": {
+    "max_mean_kl": 0.5,
+    "min_speedup": 5.0,
+    "shape_floor": 5,
+    "min_increment": 0.02
+  },
+  "screen": {
+    "status": "screen_rejected",
+    "reasons": [],
+    "recipe": [
+      {
+        "plugin": "weights",
+        "mode": "fp8",
+        "prefix": "model.language_model.",
+        "suffixes": [
+          ".mlp.gate_proj.weight",
+          ".mlp.up_proj.weight",
+          ".mlp.down_proj.weight",
+          ".linear_attn.in_proj_qkv.weight",
+          ".linear_attn.in_proj_z.weight",
+          ".linear_attn.out_proj.weight",
+          ".self_attn.q_proj.weight",
+          ".self_attn.k_proj.weight",
+          ".self_attn.v_proj.weight",
+          ".self_attn.o_proj.weight"
+        ],
+        "decode": "bf16-cache"
+      },
+      {
+        "plugin": "lowering",
+        "kind": "norm",
+        "fuse_reduction": true
+      },
+      {
+        "plugin": "lowering",
+        "kind": "graphs",
+        "batches": [
+          1,
+          4
+        ]
+      },
+      {
+        "plugin": "gdn_graph",
+        "batches": [
+          1,
+          4
+        ],
+        "whole_block": true
+      },
+      {
+        "plugin": "gdn_graph",
+        "prefill_backend": "flashinfer"
+      }
+    ],
+    "recipe_id": "71515c65b8bc1f56",
+    "metrics": {
+      "bank_mean_kl": {
+        "flat": 0.056441570943702335,
+        "agent": 0.3635222150931376
+      },
+      "mean_kl": 0.15880178566018074,
+      "max_kl": 1.4394746818210418,
+      "p95_kl": 0.5602348376344998,
+      "rates": {
+        "prefill": 1.4088927046387718,
+        "decode": 2.096146123044459
+      },
+      "worst_shape_speedup": 1.1541507318255724,
+      "objective": 1.4088927046387718
+    },
+    "eligible": false,
+    "round": 1
+  },
+  "quality": {
+    "mean_kl": 0.15880178566018074,
+    "max_kl": 1.4394746818210418,
+    "p95_kl": 0.5602348376344998,
+    "bank_mean_kl": {
+      "flat": 0.056441570943702335,
+      "agent": 0.3635222150931376
+    },
+    "measured_rows": 96,
+    "wall_s": 43.53370004700082
+  }
+}
