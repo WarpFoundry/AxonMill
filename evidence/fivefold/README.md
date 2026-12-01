@@ -30,6 +30,10 @@ Use `--only prepared-native-text-stack` in the catalog build below. Run the inde
 "$WORKER_PYTHON" -m evidence.fivefold.exact_bank "$RUN" 7c5ff3d5f719a727 "$EXACT_OUTPUT_JSON"
 ```
 
+### Calibrated four-bit down projections
+
+A hardware-compatible block fit propagated weight error using the covariance of quantized SwiGLU activations from 12 calibration episodes per bank. On six other search episodes per bank, agent relative output RMS fell from 0.109 to 0.090 at layer 0, from 0.121 to 0.103 at layer 9, and from 0.125 to 0.103 at layer 21. Flat RMS rose from 0.109 to 0.116 at layer 0 and moved by less than 0.003 at the other two layers. Adding an explicit ridge correction for activation quantization increased flat error at all three layers. These measurements describe individual down projections. The retained package uses FP8 for them during prefill. [Experiment and sample IDs](results/activation-fit-down.json) · [Replay script](activation_fit.py)
+
 ## Shared prefill encoding with cached text decode
 
 The retained `encoded-text-stack` package (`dcbf6eff6318aeb2`) encodes the DeltaNet QKV/Z input once and writes gated RMS output directly in the FP8 input format for the output projection. All 24 layers, heads and channels are present. The standard screen reached **2.837× prefill and 5.823× decode**. Independent alternating replay on the sealed package reached **2.955× and 5.899×**. The release gate kept BF16 because prefill missed 5× in all four cases. [Standard run](results/encoded-text-official.json) · [Independent timing, discarded first wave and package hashes](results/encoded-text-sealed.json)
