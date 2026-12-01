@@ -1,0 +1,613 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "source_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "hardware_profile": {
+    "request": {
+      "target": {
+        "backend": "cuda",
+        "uuid": "GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+        "name": "NVIDIA GeForce RTX 5060 Ti",
+        "driver": "595.112.07",
+        "compute_cap": "12.0",
+        "memory_mib": 16311
+      },
+      "weights": {
+        "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+      },
+      "cases": {
+        "prefill/short/b1": 290,
+        "prefill/short/b4": 1232,
+        "prefill/long/b1": 1024,
+        "prefill/long/b4": 4096,
+        "decode/b1": 1,
+        "decode/b4": 4
+      },
+      "candidates": {
+        "nvfp4-gate": [
+          {
+            "plugin": "weights",
+            "mode": "nvfp4",
+            "suffixes": [
+              ".mlp.gate_proj.weight"
+            ]
+          }
+        ],
+        "nvfp4-mlp": [
+          {
+            "plugin": "weights",
+            "mode": "nvfp4",
+            "suffixes": [
+              ".mlp.gate_proj.weight",
+              ".mlp.up_proj.weight",
+              ".mlp.down_proj.weight"
+            ]
+          }
+        ]
+      }
+    },
+    "device": {
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "sm_count": 36,
+      "l2_bytes": 33554432,
+      "free_bytes": 16224485376,
+      "total_bytes": 16619667456,
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8"
+    },
+    "reference": {
+      "copy_bytes_per_buffer": 67108864,
+      "copy_gb_s": 386.9596434439734,
+      "bf16_4096_gemm_tflops": 49.91819027558826
+    },
+    "trial_order": [
+      "nvfp4-gate",
+      "nvfp4-mlp"
+    ],
+    "projection": {
+      "name": "model.language_model.layers.0.mlp.gate_proj.weight",
+      "n": 3584,
+      "k": 1024,
+      "timings_by_rows": {
+        "bf16": {
+          "1": {
+            "linear_us": 20.48400044441223,
+            "effective_tflops": 0.35833000589502845,
+            "intensity_flop_per_byte": 0.9987459941479727,
+            "copy_reference_us": 18.99228543470599,
+            "compute_reference_us": 0.14704122804687358
+          },
+          "4": {
+            "linear_us": 8.584000170230865,
+            "effective_tflops": 3.4203317122266976,
+            "intensity_flop_per_byte": 3.980011104941699,
+            "copy_reference_us": 19.063734745941474,
+            "compute_reference_us": 0.5881649121874943
+          },
+          "290": {
+            "linear_us": 76.63600146770477,
+            "effective_tflops": 27.77557856925793,
+            "intensity_flop_per_byte": 212.59153201063612,
+            "copy_reference_us": 25.87523575039086,
+            "compute_reference_us": 42.64195613359334
+          },
+          "1024": {
+            "linear_us": 177.1640032529831,
+            "effective_tflops": 42.4250560497167,
+            "intensity_flop_per_byte": 448.0,
+            "copy_reference_us": 43.356500566005714,
+            "compute_reference_us": 150.57021751999855
+          },
+          "1232": {
+            "linear_us": 197.55199551582336,
+            "effective_tflops": 45.77488271069217,
+            "intensity_flop_per_byte": 483.73006134969324,
+            "copy_reference_us": 48.31031947833254,
+            "compute_reference_us": 181.15479295374826
+          },
+          "4096": {
+            "linear_us": 642.3680186271667,
+            "effective_tflops": 46.80303221859139,
+            "intensity_flop_per_byte": 666.7906976744187,
+            "copy_reference_us": 116.52059527114035,
+            "compute_reference_us": 602.2808700799942
+          }
+        },
+        "nvfp4": {
+          "1": {
+            "linear_us": 48.42400178313255,
+            "effective_tflops": 0.1515783852989354,
+            "activation_pack_us": 19.411999732255936
+          },
+          "4": {
+            "linear_us": 46.60400003194809,
+            "effective_tflops": 0.6299915882729588,
+            "activation_pack_us": 18.184000626206398
+          },
+          "290": {
+            "linear_us": 49.46799948811531,
+            "effective_tflops": 43.030025511975644,
+            "activation_pack_us": 17.75199919939041
+          },
+          "1024": {
+            "linear_us": 86.66399866342545,
+            "effective_tflops": 86.72797105970645,
+            "activation_pack_us": 18.796000629663467
+          },
+          "1232": {
+            "linear_us": 107.52400010824203,
+            "effective_tflops": 84.10140447617921,
+            "activation_pack_us": 18.796000629663467
+          },
+          "4096": {
+            "linear_us": 577.8999924659729,
+            "effective_tflops": 52.024176265706096,
+            "activation_pack_us": 18.060000613331795
+          }
+        }
+      }
+    },
+    "priority_scores": {
+      "nvfp4-gate": 0.2791324398470992,
+      "nvfp4-mlp": 0.2791324398470992
+    }
+  },
+  "same_projection_cublaslt_trace": {
+    "1": "[cublasLtMatmul] A=<ptr> Adesc=[type=R_4F_E2M1 rows=1024 cols=3584 ld=1024] B=<ptr> Bdesc=[type=R_4F_E2M1 rows=1024 cols=1 ld=1024] C=<ptr> Cdesc=[type=R_16BF rows=3584 cols=1 ld=3584] D=<ptr> Ddesc=[type=R_16BF rows=3584 cols=1 ld=3584] computeDesc=[computeType=COMPUTE_32F scaleType=R_32F transa=OP_T aScalePointer=0x7e6c67600200 bScalePointer=0x7e6c67638c00 aScaleMode=VEC16_UE4M3 bScaleMode=VEC16_UE4M3] algo=[algoId=70 tile=MATMUL_TILE_128x128 stages=MATMUL_STAGES_256xAUTO clusterShape=CLUSTER_SHAPE_2x1x1 schedulingMode=0] workSpace=<ptr> workSpaceSizeInBytes=1048576 beta=0 outOfPlace=1 stream=<ptr>",
+    "1024": "[cublasLtMatmul] A=<ptr> Adesc=[type=R_4F_E2M1 rows=1024 cols=3584 ld=1024] B=<ptr> Bdesc=[type=R_4F_E2M1 rows=1024 cols=1024 ld=1024] C=<ptr> Cdesc=[type=R_16BF rows=3584 cols=1024 ld=3584] D=<ptr> Ddesc=[type=R_16BF rows=3584 cols=1024 ld=3584] computeDesc=[computeType=COMPUTE_32F scaleType=R_32F transa=OP_T aScalePointer=0x7e6c67600200 bScalePointer=0x7e6c676c1c00 aScaleMode=VEC16_UE4M3 bScaleMode=VEC16_UE4M3] algo=[algoId=70 tile=MATMUL_TILE_128x128 stages=MATMUL_STAGES_256xAUTO clusterShape=CLUSTER_SHAPE_2x1x1 schedulingMode=0] workSpace=<ptr> workSpaceSizeInBytes=1048576 beta=0 outOfPlace=1 stream=<ptr>"
+  },
+  "screen_runs": {
+    "run-al734un7": {
+      "nvfp4-gate": {
+        "status": "quality_rejected",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0729475191579175,
+            "agent": 0.5145195802323799
+          },
+          "mean_kl": 0.2201382061827383,
+          "max_kl": 1.7890138413111574,
+          "p95_kl": 0.7690851850176827,
+          "rates": {
+            "prefill": 0.9881775265482443,
+            "decode": 0.8454458911601797
+          },
+          "worst_shape_speedup": 0.8245392541551803,
+          "objective": 0.8454458911601797
+        },
+        "measured_rows": 96,
+        "shapes": {
+          "short": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 0.8683339484066194,
+              "decode_speedup": 0.8245392541551803
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.0370578195030644,
+              "decode_speedup": 0.8777849618948161
+            }
+          ],
+          "long": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 1.0519358528240597,
+              "decode_speedup": 0.8331386450247593
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.0066091711441987,
+              "decode_speedup": 0.8472791498547968
+            }
+          ]
+        }
+      },
+      "nvfp4-mlp": {
+        "status": "quality_rejected",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.289619925459964,
+            "agent": 1.0644614037446567
+          },
+          "mean_kl": 0.5479004182215282,
+          "max_kl": 3.268692316817101,
+          "p95_kl": 1.7037377408484928,
+          "rates": {
+            "prefill": 1.0201409538098394,
+            "decode": 0.7079844624558868
+          },
+          "worst_shape_speedup": 0.6929109621842335,
+          "objective": 0.7079844624558868
+        },
+        "measured_rows": 96,
+        "shapes": {
+          "short": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 0.7496515728782439,
+              "decode_speedup": 0.6929109621842335
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.1764234557671773,
+              "decode_speedup": 0.7231527618306977
+            }
+          ],
+          "long": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 1.1618989323239133,
+              "decode_speedup": 0.7103477764331836
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.056937354143805,
+              "decode_speedup": 0.7058564703843513
+            }
+          ]
+        }
+      }
+    },
+    "run-rc36sccy": {
+      "nvfp4-gate": {
+        "status": "quality_rejected",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.0729475191579175,
+            "agent": 0.5145195802323799
+          },
+          "mean_kl": 0.2201382061827383,
+          "max_kl": 1.7890138413111574,
+          "p95_kl": 0.7690851850176827,
+          "rates": {
+            "prefill": 0.9892244815579002,
+            "decode": 0.832537747484733
+          },
+          "worst_shape_speedup": 0.8284818357676539,
+          "objective": 0.832537747484733
+        },
+        "measured_rows": 96,
+        "shapes": {
+          "short": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 0.8725093685282383,
+              "decode_speedup": 0.8284818357676539
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.037078032964465,
+              "decode_speedup": 0.8335946310579768
+            }
+          ],
+          "long": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 1.0512330183908722,
+              "decode_speedup": 0.8329499246881332
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.006697281750813,
+              "decode_speedup": 0.8351393389866217
+            }
+          ]
+        }
+      },
+      "nvfp4-mlp": {
+        "status": "quality_rejected",
+        "metrics": {
+          "bank_mean_kl": {
+            "flat": 0.289619925459964,
+            "agent": 1.0644614037446567
+          },
+          "mean_kl": 0.5479004182215282,
+          "max_kl": 3.268692316817101,
+          "p95_kl": 1.7037377408484928,
+          "rates": {
+            "prefill": 1.0390607229729112,
+            "decode": 0.7181174947489439
+          },
+          "worst_shape_speedup": 0.7028793644954292,
+          "objective": 0.7181174947489439
+        },
+        "measured_rows": 96,
+        "shapes": {
+          "short": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 0.7925485201571082,
+              "decode_speedup": 0.7028793644954292
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.1758825973807756,
+              "decode_speedup": 0.7175099237133289
+            }
+          ],
+          "long": [
+            {
+              "batch_size": 1,
+              "prefill_speedup": 1.1825192533704236,
+              "decode_speedup": 0.7296234711613842
+            },
+            {
+              "batch_size": 4,
+              "prefill_speedup": 1.0577077131904193,
+              "decode_speedup": 0.7227274114268419
+            }
+          ]
+        }
+      }
+    }
+  },
+  "fidelity_panels": {
+    "flat": {
+      "samples": 64,
+      "positions": 35749,
+      "sha256": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517"
+    },
+    "agent": {
+      "samples": 32,
+      "positions": 43010,
+      "sha256": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+    }
+  },
+  "full_catalog_probe": {
+    "eligible_trials": 48,
+    "trial_order": [
+      "attention",
+      "grouped",
+      "projections",
+      "norm",
+      "graphs",
+      "conv",
+      "triton",
+      "tvm",
+      "ao4mixed",
+      "affine",
+      "prune-16",
+      "gdn-gates",
+      "projection-region",
+      "ao4mixed+norm+grouped",
+      "projections+norm+grouped",
+      "tvm+norm+grouped",
+      "triton+norm+grouped",
+      "triton+affine",
+      "tvm+affine",
+      "projection-region+affine",
+      "gdn-gates+affine",
+      "attention+grouped+projections+rms-affine-default",
+      "qwen35-prune-32+attention+grouped+projections+rms-affine-default",
+      "tvm+attention+grouped+rms-affine-default",
+      "triton+attention+grouped+rms-affine-default",
+      "tvm+attention+grouped+rms-affine-default+graphs",
+      "tvm+attention+grouped+rms-affine-default+conv",
+      "tvm+attention+grouped",
+      "tvm+attention+rms-affine-default",
+      "tvm+grouped+rms-affine-default",
+      "qwen35-w4-selected+norm+grouped",
+      "triton+norm+grouped+graphs",
+      "triton+grouped",
+      "triton+norm",
+      "fp8",
+      "qwen35-fp8+attention+grouped+rms-affine-default",
+      "ao8",
+      "ao8+norm+grouped",
+      "ao8+affine",
+      "qwen35-w8+norm+grouped",
+      "qwen35-w8+affine",
+      "ao4",
+      "ao4+norm+grouped",
+      "qwen35-w4+norm+grouped",
+      "nvfp4-gate",
+      "nvfp4-mlp",
+      "int8",
+      "qwen35-int8+attention"
+    ],
+    "priority_scores": {
+      "fp8": 0.6987297096058926,
+      "int8": 0.2197081166570574,
+      "ao8": 0.3773518149582557,
+      "ao4": 0.29570909184239386,
+      "ao8+norm+grouped": 0.3773518149582557,
+      "ao4+norm+grouped": 0.29570909184239386,
+      "ao8+affine": 0.3773518149582557,
+      "qwen35-fp8+attention+grouped+rms-affine-default": 0.6987297096058926,
+      "qwen35-int8+attention": 0.2197081166570574,
+      "qwen35-w8+norm+grouped": 0.3773518149582557,
+      "qwen35-w4+norm+grouped": 0.29570909184239386,
+      "qwen35-w8+affine": 0.3773518149582557,
+      "nvfp4-gate": 0.28892334035530454,
+      "nvfp4-mlp": 0.28892334035530454
+    },
+    "projection": {
+      "name": "model.language_model.layers.0.mlp.gate_proj.weight",
+      "n": 3584,
+      "k": 1024,
+      "timings_by_rows": {
+        "bf16": {
+          "1": {
+            "linear_us": 20.376000553369522,
+            "effective_tflops": 0.360229279576958,
+            "intensity_flop_per_byte": 0.9987459941479727,
+            "copy_reference_us": 19.040252353079268,
+            "compute_reference_us": 0.1473418014938943
+          },
+          "4": {
+            "linear_us": 8.655999787151814,
+            "effective_tflops": 3.3918817839597835,
+            "intensity_flop_per_byte": 3.980011104941699,
+            "copy_reference_us": 19.111882116703782,
+            "compute_reference_us": 0.5893672059755772
+          },
+          "290": {
+            "linear_us": 77.06400007009506,
+            "effective_tflops": 27.621318359595687,
+            "intensity_flop_per_byte": 212.59153201063612,
+            "copy_reference_us": 25.940586248907493,
+            "compute_reference_us": 42.72912243322936
+          },
+          "1024": {
+            "linear_us": 178.29200625419617,
+            "effective_tflops": 42.156644742019125,
+            "intensity_flop_per_byte": 448.0,
+            "copy_reference_us": 43.466001749038696,
+            "compute_reference_us": 150.87800472974777
+          },
+          "1232": {
+            "linear_us": 198.6760050058365,
+            "effective_tflops": 45.51591131367045,
+            "intensity_flop_per_byte": 483.73006134969324,
+            "copy_reference_us": 48.43233202700503,
+            "compute_reference_us": 181.52509944047782
+          },
+          "4096": {
+            "linear_us": 645.6800103187561,
+            "effective_tflops": 46.56295779879847,
+            "intensity_flop_per_byte": 666.7906976744187,
+            "copy_reference_us": 116.8148797005415,
+            "compute_reference_us": 603.5120189189911
+          }
+        },
+        "ao4-g64": {
+          "1": {
+            "linear_us": 22.143999114632607,
+            "effective_tflops": 0.33146822134533754
+          },
+          "4": {
+            "linear_us": 19.943999126553535,
+            "effective_tflops": 1.4721284238781271
+          },
+          "290": {
+            "linear_us": 185.25999784469604,
+            "effective_tflops": 11.48984834699404
+          },
+          "1024": {
+            "linear_us": 635.316014289856,
+            "effective_tflops": 11.830636406043466
+          },
+          "1232": {
+            "linear_us": 767.0199871063232,
+            "effective_tflops": 11.789678986222405
+          },
+          "4096": {
+            "linear_us": 2553.3440113067627,
+            "effective_tflops": 11.774665277716851
+          }
+        },
+        "ao8-g0": {
+          "1": {
+            "linear_us": 36.61999851465225,
+            "effective_tflops": 0.20043780168541336
+          },
+          "4": {
+            "linear_us": 33.824000507593155,
+            "effective_tflops": 0.8680264770398446
+          },
+          "290": {
+            "linear_us": 107.66399651765823,
+            "effective_tflops": 19.7708551498075
+          },
+          "1024": {
+            "linear_us": 222.91600704193115,
+            "effective_tflops": 33.71760004020789
+          },
+          "1232": {
+            "linear_us": 248.77199530601501,
+            "effective_tflops": 36.350230711765946
+          },
+          "4096": {
+            "linear_us": 836.359977722168,
+            "effective_tflops": 35.947166139969546
+          }
+        },
+        "fp8": {
+          "1": {
+            "linear_us": 14.02399968355894,
+            "effective_tflops": 0.5233907705092934
+          },
+          "4": {
+            "linear_us": 25.760000571608543,
+            "effective_tflops": 1.139756496448193
+          },
+          "290": {
+            "linear_us": 31.036000698804855,
+            "effective_tflops": 68.58516664751748
+          },
+          "1024": {
+            "linear_us": 86.6440013051033,
+            "effective_tflops": 86.74798779817316
+          },
+          "1232": {
+            "linear_us": 103.85199636220932,
+            "effective_tflops": 87.07506587028524
+          },
+          "4096": {
+            "linear_us": 327.0319998264313,
+            "effective_tflops": 91.93219956443576
+          }
+        },
+        "int8": {
+          "1": {
+            "linear_us": 62.224000692367554,
+            "effective_tflops": 0.11796142836087899
+          },
+          "4": {
+            "linear_us": 58.720000088214874,
+            "effective_tflops": 0.5000021790853605
+          },
+          "290": {
+            "linear_us": 73.57600331306458,
+            "effective_tflops": 28.93075437847318
+          },
+          "1024": {
+            "linear_us": 215.61199426651,
+            "effective_tflops": 34.85980821043523
+          },
+          "1232": {
+            "linear_us": 281.7479968070984,
+            "effective_tflops": 32.09577184746171
+          },
+          "4096": {
+            "linear_us": 1558.8120222091675,
+            "effective_tflops": 19.286976648660843
+          }
+        },
+        "nvfp4": {
+          "1": {
+            "linear_us": 45.85599899291992,
+            "effective_tflops": 0.1600669958391548,
+            "activation_pack_us": 17.38799922168255
+          },
+          "4": {
+            "linear_us": 46.07599973678589,
+            "effective_tflops": 0.6372108726391807,
+            "activation_pack_us": 16.88399910926819
+          },
+          "290": {
+            "linear_us": 45.740000903606415,
+            "effective_tflops": 46.537149933291055,
+            "activation_pack_us": 17.11600087583065
+          },
+          "1024": {
+            "linear_us": 86.53999865055084,
+            "effective_tflops": 86.85224041140147,
+            "activation_pack_us": 18.543999642133713
+          },
+          "1232": {
+            "linear_us": 107.2160005569458,
+            "effective_tflops": 84.34300269573123,
+            "activation_pack_us": 17.14799925684929
+          },
+          "4096": {
+            "linear_us": 580.735981464386,
+            "effective_tflops": 51.77011935129035,
+            "activation_pack_us": 17.371999099850655
+          }
+        }
+      }
+    },
+    "scope": "Operator probe only. End-to-end results in this record cover the two NVFP4 candidates."
+  }
+}
