@@ -156,6 +156,13 @@
         ".self_attn.o_proj.weight"
       ],
       "decode": "fp8-graph-mm"
+    },
+    "small-int8": {
+      "plugin": "int8_decode"
+    },
+    "small-int8-head": {
+      "plugin": "int8_decode",
+      "include_head": true
     }
   },
   "requirements": {
@@ -242,6 +249,18 @@
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16",
       "minimum_cc": 89
+    },
+    "small-int8": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89,
+      "tool": "nvcc"
+    },
+    "small-int8-head": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16",
+      "minimum_cc": 89,
+      "tool": "nvcc"
     }
   },
   "strategies": {
@@ -328,6 +347,24 @@
     ],
     "native-fp8-layout-graph": [
       "fp8-native-decode",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "int8-decode-layout": [
+      "fp8-wide",
+      "small-int8",
+      "rms",
+      "conv-layout",
+      "mlp-graph-batches",
+      "block-graph",
+      "fi-prefill"
+    ],
+    "int8-decode-head-layout": [
+      "fp8-wide",
+      "small-int8-head",
       "rms",
       "conv-layout",
       "mlp-graph-batches",
