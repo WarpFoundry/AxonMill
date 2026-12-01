@@ -16,7 +16,7 @@ from .exact_bank import load_worker
 from .prefill_rank import panel
 
 
-def fit(weight, xs, rank, fit_method="subspace"):
+def fit(weight, xs, rank, fit_method="subspace", targets=None):
     w = weight.float()
     y = torch.cat([(x.float() @ w.T) / (2 * len(x)) ** 0.5 for x in xs])
     _, _, directions = torch.svd_lowrank(y, q=rank + 16, niter=3)
@@ -46,8 +46,9 @@ def fit(weight, xs, rank, fit_method="subspace"):
         residual_weight = unpack(pack["codes"], pack["blocks"], pack["scale"])
         covariance = w.new_zeros(w.size(1), w.size(1))
         cross = torch.zeros_like(w.T, memory_format=torch.contiguous_format)
-        for x, xq in batches:
-            difference = x @ w.T - xq @ residual_weight.T - (x @ down) @ up.T
+        for bank, (x, xq) in enumerate(batches):
+            desired = x if targets is None else targets[bank]
+            difference = desired @ w.T - xq @ residual_weight.T - (x @ down) @ up.T
             normalization = 0.5 / len(x)
             covariance.addmm_(x.T, x, alpha=normalization)
             cross.addmm_(x.T, difference, alpha=normalization)
@@ -71,8 +72,41 @@ def fit(weight, xs, rank, fit_method="subspace"):
     return project, dict(codes=pack["codes"], blocks=pack["blocks"], scale=scale, alpha=alpha, down=down, up=left)
 
 
+def fit_input_layout(weight, samples, rank, method, layout):
+    if layout == "original":
+        return fit(weight, samples, rank, method)
+
+    # Estimate each channel's scale from both banks, weighting banks equally.
+    rms = torch.stack([x.float().square().mean(0) for x in samples]).mean(0).sqrt()
+    wrms = weight.float().square().mean(0).sqrt()
+    ratio = rms.clamp_min(1e-8).log2() - wrms.clamp_min(1e-8).log2()
+    # A common power-of-two factor does not change relative channel magnitudes.
+    center = ratio.median()
+    exponent = (0.5 * (ratio - center)).round().clamp(-6, 6)
+    scale = torch.exp2(exponent).to(weight.dtype)
+    if layout == "ordered":
+        scale = torch.ones_like(scale)
+    if layout == "balanced":
+        order = torch.arange(scale.numel(), device=scale.device)
+    else:
+        order = torch.argsort(rms / scale.float(), stable=True)
+    adjusted = (weight * scale).index_select(1, order).contiguous()
+    inverse = scale.reciprocal().index_select(0, order)
+    def transform(x):
+        return x.index_select(-1, order) * inverse
+    fn, factors = fit(adjusted, [transform(x) for x in samples], rank, method)
+    def project(x):
+        return fn(transform(x))
+    return project, factors
+
+
 @torch.inference_mode()
-def study(run, candidate, ranking, export=None, fit_method="subspace"):
+def study(run, candidate, ranking, export=None, fit_method="subspace", input_layout="original", teacher_mix=None):
+    if teacher_mix is not None and (not 0 <= teacher_mix <= 1 or input_layout != "original" or fit_method == "subspace"):
+        raise ValueError("sequential regression needs a teacher fraction from zero to one and the original channel layout")
+    if input_layout != "original" and export is not None:
+        raise ValueError("export requires a package runtime that applies the calibrated input layout")
+
     start = time.monotonic()
     torch.manual_seed(418)
     root = run / "packages"
@@ -83,7 +117,7 @@ def study(run, candidate, ranking, export=None, fit_method="subspace"):
     order = [int(n.split(".")[3]) for n in sensitivity["ranked"]]
     if sorted(order) != list(range(len(source_layers))):
         raise ValueError("ranked overlay list does not cover the supplied architecture")
-    data, calibration, ids, hashes = {}, {}, {}, {}
+    data, calibration, ids, hashes, fit_tokens = {}, {}, {}, {}, {}
     for bank in ("flat", "agent"):
         path = run / "fidelity-panels" / f"search-{bank}.jsonl"
         hashes[bank] = digest(path)
@@ -91,6 +125,7 @@ def study(run, candidate, ranking, export=None, fit_method="subspace"):
             raise ValueError("the layer ranking belongs to different calibration panels")
         samples = panel(path, 12, 12)
         data[bank] = samples["check"]
+        fit_tokens[bank] = [r["input_ids"][:1536] for r in samples["fit"]]
         ids[bank] = [r["id"] for r in samples["fit"]]
         activations = [[] for _ in source_layers]
         def hook(i):
@@ -118,9 +153,18 @@ def study(run, candidate, ranking, export=None, fit_method="subspace"):
             return projected(x)
         return forward
     artifact = {}
+    if teacher_mix is not None:
+        from .sequential_inputs import capture_inputs
     for i, (src, dest) in enumerate(zip(source_layers, dest_layers, strict=True)):
         weight = torch.cat([src.mlp.gate_proj.weight, src.mlp.up_proj.weight])
-        projected, factors = fit(weight, [calibration[b][i] for b in data], 32, fit_method)
+        teachers = [calibration[b][i] for b in data]
+        if teacher_mix is None:
+            projected, factors = fit_input_layout(weight, teachers, 32, fit_method, input_layout)
+        else:
+            students = [capture_inputs(model.base_model, dest.mlp, fit_tokens[b]) for b in data]
+            targets = [s.float().lerp(t.float(), teacher_mix) for s, t in zip(students, teachers, strict=True)]
+            projected, factors = fit(weight, students, 32, fit_method, targets)
+            enabled.add(i)
         if export is not None:
             for key, tensor in factors.items():
                 artifact[f"model.language_model.layers.{i}.mlp.gate_up.{key}"] = tensor.cpu().contiguous()
@@ -128,7 +172,7 @@ def study(run, candidate, ranking, export=None, fit_method="subspace"):
     if export is not None:
         from safetensors.torch import save_file
         meta = dict(source=digest(root / candidate / "source.json"), fp8=digest(root / candidate / "fp8.safetensors"),
-                    rank=32, fit_method=fit_method, names=[f"model.language_model.layers.{i}.mlp.gate_up" for i in order],
+                    rank=32, fit_method=fit_method, teacher_mix=teacher_mix, names=[f"model.language_model.layers.{i}.mlp.gate_up" for i in order],
                     panels=hashes, episodes=ids, seed=418)
         save_file(artifact, export, metadata={"calibration": json.dumps(meta, sort_keys=True)})
     del calibration, artifact
@@ -159,7 +203,7 @@ def study(run, candidate, ranking, export=None, fit_method="subspace"):
                                 kl={c: total / length for c, total in sums.items()}))
         banks[bank] = dict(scores=results, means={c:sum(r["kl"][c] for r in results)/len(results) for c in counts})
         print(bank,banks[bank]["means"],flush=True)
-    return dict(banks=banks, fit_episodes=ids, seed=418, rank=32, fit_method=fit_method, panel_sha256=hashes, ranking_sha256=digest(ranking),
+    return dict(banks=banks, fit_episodes=ids, seed=418, rank=32, fit_method=fit_method, input_layout=input_layout, teacher_mix=teacher_mix, panel_sha256=hashes, ranking_sha256=digest(ranking),
                 order=order, packages={n:package_hashes(root/n) for n in ("base", candidate)}, seconds=time.monotonic() - start,
                 method="One real prefix per forward, every logit, up to 2048 tokens, separate calibration episodes",
                 device=torch.cuda.get_device_name())
@@ -173,5 +217,7 @@ if __name__ == "__main__":
     ap.add_argument("output", type=Path)
     ap.add_argument("--export", type=Path)
     ap.add_argument("--fit-method", choices=("subspace", "residual-regression", "correlated-residual"), default="subspace")
+    ap.add_argument("--input-layout", choices=("original", "balanced", "ordered", "balanced-ordered"), default="original")
+    ap.add_argument("--teacher-mix", type=float, help="fit each projection on its quantized prefix; target this fraction of the aligned BF16 input")
     a = ap.parse_args()
-    a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export, a.fit_method), indent=2, allow_nan=False) + "\n")
+    a.output.write_text(json.dumps(study(a.run, a.candidate, a.ranking, a.export, a.fit_method, a.input_layout, a.teacher_mix), indent=2, allow_nan=False) + "\n")
