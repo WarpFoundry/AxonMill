@@ -1,0 +1,172 @@
+{
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "cuda_toolkit": "13.0",
+  "torch": "2.8.0+cu128",
+  "flashinfer": "0.7.3",
+  "cutlass_dsl": "4.8.1",
+  "method": "Pre-encoded operands, identical scales, unit alpha, allocated BF16 output in graph replay",
+  "fp8_sha256": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "seed": 7240,
+  "results": {
+    "gate_up/320": {
+      "cublaslt": {
+        "ms": 0.041126400232315063,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.03292160034179688,
+        "relative_rms": 0.0
+      }
+    },
+    "gate_up/1024": {
+      "cublaslt": {
+        "ms": 0.0974016010761261,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.10014400482177735,
+        "relative_rms": 0.0
+      }
+    },
+    "gate_up/1216": {
+      "cublaslt": {
+        "ms": 0.12080639600753784,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.12073279619216919,
+        "relative_rms": 0.0
+      }
+    },
+    "gate_up/4096": {
+      "cublaslt": {
+        "ms": 0.38213438987731935,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.4027775764465332,
+        "relative_rms": 0.0
+      }
+    },
+    "down/320": {
+      "cublaslt": {
+        "ms": 0.026921600103378296,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.026748800277709962,
+        "relative_rms": 8.485748367093038e-06
+      }
+    },
+    "down/1024": {
+      "cublaslt": {
+        "ms": 0.051292800903320314,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.053283202648162845,
+        "relative_rms": 4.661706952902023e-06
+      }
+    },
+    "down/1216": {
+      "cublaslt": {
+        "ms": 0.06409919857978821,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.06554239988327026,
+        "relative_rms": 4.530767910182476e-06
+      }
+    },
+    "down/4096": {
+      "cublaslt": {
+        "ms": 0.18395520448684693,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.20124800205230714,
+        "relative_rms": 4.026112947030924e-06
+      }
+    },
+    "qkv/320": {
+      "cublaslt": {
+        "ms": 0.033923199772834776,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.02887679934501648,
+        "relative_rms": 0.0
+      }
+    },
+    "qkv/1024": {
+      "cublaslt": {
+        "ms": 0.08261439800262452,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.08625919818878174,
+        "relative_rms": 0.0
+      }
+    },
+    "qkv/1216": {
+      "cublaslt": {
+        "ms": 0.10586880445480347,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.10467519760131835,
+        "relative_rms": 0.0
+      }
+    },
+    "qkv/4096": {
+      "cublaslt": {
+        "ms": 0.33413119316101075,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.3522752046585083,
+        "relative_rms": 0.0
+      }
+    },
+    "out/320": {
+      "cublaslt": {
+        "ms": 0.016527999937534333,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.016550399363040924,
+        "relative_rms": 0.0
+      }
+    },
+    "out/1024": {
+      "cublaslt": {
+        "ms": 0.03289600014686585,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.0316895991563797,
+        "relative_rms": 1.72833463096822e-08
+      }
+    },
+    "out/1216": {
+      "cublaslt": {
+        "ms": 0.04316479861736298,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.038851198554039,
+        "relative_rms": 0.0
+      }
+    },
+    "out/4096": {
+      "cublaslt": {
+        "ms": 0.11364799737930298,
+        "relative_rms": 0.0
+      },
+      "b12x": {
+        "ms": 0.1148800015449524,
+        "relative_rms": 1.1040477829737938e-06
+      }
+    }
+  }
+}

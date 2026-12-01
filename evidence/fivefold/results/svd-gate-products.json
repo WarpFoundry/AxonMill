@@ -1,0 +1,107 @@
+{
+  "candidate": "7c5ff3d5f719a727",
+  "kind": "gate-up",
+  "layer": 0,
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "seed": 418,
+  "backend": "cublaslt",
+  "panel_sha256": {
+    "flat": "96606ada0b84912334b2f0afbb2b1395171723c253226aa2a68d1bc01665c517",
+    "agent": "cede466ffd868922f84db1b1b4958eb2ca00234840906632336a90c3f9028265"
+  },
+  "records": {
+    "flat/fit": [
+      "BoolQ/boolq-train.pq/2295",
+      "CMRC2018/TRAIN_1734_QUERY_4",
+      "CrossWOZ/9033",
+      "QMSum/qms-train/9/4",
+      "GSM8K/gsm-train/4300",
+      "HumanEval+/HumanEval/124",
+      "LogiQA-zh/279",
+      "LongBench/multi_news/0c21154627a66c4d1637d693dd17d1faabac04bc69badcd0",
+      "MBPP/539",
+      "MMLU-Pro/409",
+      "OPUS-100/trans-validation.pq/1456",
+      "PC-events/timeout/2/retry"
+    ],
+    "flat/check": [
+      "LongBench/multifieldqa_zh/9b68370fb6e7556f1c145af721e968061b39aeb5527880ef",
+      "Dolly15k/10236",
+      "Spider/spider-train.pq/3461",
+      "Taskmaster-2/dlg-0fedc6fc-53c8-4894-8b9e-36dc833faa5e",
+      "Dolly15k/10350",
+      "CMRC2018/DEV_58_QUERY_1"
+    ],
+    "agent/fit": [
+      "PC-workflow/release/3@14/compact",
+      "PC-workflow/batch/5@4/full",
+      "SGD/dev/8_00072@29/compact",
+      "SGD/train/72_00068@41/full",
+      "SGD/train/109_00121@1/full",
+      "OpenHands/dask__dask-9212/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t04-run_1@2/full",
+      "PC-workflow/media/10@10/compact",
+      "PC-workflow/release/9@14/full",
+      "SGD/train/74_00053@33/compact",
+      "SGD/train/98_00102@1/full",
+      "SGD/test/31_00047@21/full",
+      "SGD/train/88_00089@17/full"
+    ],
+    "agent/check": [
+      "PC-workflow/planning/9@14/compact",
+      "PC-workflow/media/3@14/full",
+      "SGD/train/7_00125@19/compact",
+      "SGD/dev/17_00052@19/full",
+      "SGD/train/17_00005@19/full",
+      "SGD/train/97_00045@21/compact"
+    ]
+  },
+  "gain": 152.51063537597656,
+  "control_relative_rms": {},
+  "relative_rms": {
+    "sealed-mxfp8": {
+      "flat": 0.031114522367715836,
+      "agent": 0.03029920719563961
+    },
+    "native-nvfp4": {
+      "flat": 0.10799533873796463,
+      "agent": 0.10482300072908401
+    },
+    "nvfp4-bf16-rank-32": {
+      "flat": 0.099051833152771,
+      "agent": 0.09608349204063416
+    },
+    "nvfp4-bf16-rank-64": {
+      "flat": 0.09618276357650757,
+      "agent": 0.09327976405620575
+    }
+  },
+  "graph_ms": {
+    "sealed-mxfp8": {
+      "320": 0.053427201509475705,
+      "1024": 0.10029759407043456,
+      "1216": 0.12286720275878907,
+      "4096": 0.39825921058654784
+    },
+    "native-nvfp4": {
+      "320": 0.02884800136089325,
+      "1024": 0.06386880278587341,
+      "1216": 0.08204799890518188,
+      "4096": 0.22912960052490233
+    },
+    "nvfp4-bf16-rank-32": {
+      "320": 0.05139840245246887,
+      "1024": 0.13312959671020508,
+      "1216": 0.17261439561843872,
+      "4096": 0.828006362915039
+    },
+    "nvfp4-bf16-rank-64": {
+      "320": 0.05955520272254944,
+      "1024": 0.16143360137939453,
+      "1216": 0.20817279815673828,
+      "4096": 0.9267200469970703
+    }
+  },
+  "weights": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+  "fp4_library": "b499d9f675e3e62d04ddf04c3f7b8fe808f12f624fcaeb87a451d1b763fe4275",
+  "flashinfer": "0.7.3"
+}
