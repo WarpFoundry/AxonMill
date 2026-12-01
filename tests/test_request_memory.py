@@ -43,3 +43,54 @@ class RequestMemoryTest(unittest.TestCase):
                 else:
                     torch.testing.assert_close(states[lane], update, atol=3e-7, rtol=1e-5)
                 torch.testing.assert_close(states[1 - lane], other_before, atol=0, rtol=0)
+
+    def test_convolution_keeps_each_request_state_in_its_original_layout(self):
+        import torch
+        from axonmill.runtime.gdn_decode_kernels import conv_qkv
+        from axonmill.runtime.gdn_indirect import RequestMemory
+
+        if not torch.cuda.is_available():
+            self.skipTest("requires CUDA")
+        gen = torch.Generator(device="cuda").manual_seed(71)
+        def random(*shape):
+            return torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=gen)
+
+        batch, width, taps = 4, 128, 4
+        inputs = random(batch, 3 * width)
+        weights = random(3 * width, taps)
+        for channel_major in (True, False):
+            states = [random(batch, 3 * width, taps) if channel_major
+                      else random(batch, taps, 3 * width).transpose(1, 2) for _ in range(2)]
+            outputs = [random(batch, width) for _ in range(3)]
+            slot = RequestMemory(states[0])
+            def step():
+                conv_qkv[(1, 3, batch)](inputs, weights, slot.slot, *outputs, width, taps,
+                                         *slot.scratch.stride(), 128, True)
+            step()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                step()
+            for lane in (0, 1, 0):
+                original = states[1-lane].clone()
+                expected = torch.cat((states[lane][:, :, 1:], inputs.unsqueeze(-1)), -1)
+                direct = states[lane].clone()
+                reference = [torch.empty_like(t) for t in outputs]
+                conv_qkv[(1, 3, batch)](inputs, weights, direct, *reference, width, taps,
+                                         *direct.stride(), 128)
+                slot.select(states[lane])
+                graph.replay()
+                torch.testing.assert_close(states[lane], expected, rtol=0, atol=0)
+                torch.testing.assert_close(states[1-lane], original, rtol=0, atol=0)
+                for got, want in zip(outputs, reference):
+                    torch.testing.assert_close(got, want, rtol=0, atol=0)
+
+    def test_single_lane_graph_key_ignores_unused_batch_stride(self):
+        import torch
+        from axonmill.runtime.gdn_block_graph import conv_layout
+
+        for strides in ((4, 1), (1, 384)):
+            for prefix in (192, 193, 256, 383, 384, 1024):
+                state = torch.empty_strided((1, 384, 4), (prefix * 384, *strides), dtype=torch.bfloat16)
+                self.assertEqual(conv_layout(state, 1, 384, 4), strides)
+        unusual = torch.empty_strided((4, 384, 4), (2048, 4, 1), dtype=torch.bfloat16)
+        self.assertIsNone(conv_layout(unusual, 4, 384, 4))

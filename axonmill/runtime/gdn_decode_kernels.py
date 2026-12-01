@@ -8,7 +8,9 @@ from triton.language.extra.cuda import libdevice
 @triton.jit
 def conv_qkv(Packed, Weight, State, Q, K, V, Width: tl.constexpr, Taps: tl.constexpr,
              StateBatch: tl.constexpr, StateChannel: tl.constexpr, StateTap: tl.constexpr,
-             Tile: tl.constexpr):
+             Tile: tl.constexpr, Indirect: tl.constexpr = False):
+    if Indirect:
+        State = tl.load(State).to(tl.pointer_type(tl.bfloat16))
     column = tl.program_id(0) * Tile + tl.arange(0, Tile)
     part = tl.program_id(1)
     batch = tl.program_id(2)

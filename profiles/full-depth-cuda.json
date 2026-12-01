@@ -298,6 +298,17 @@
         320,
         384
       ]
+    },
+    "decoder-direct-states": {
+      "plugin": "gdn_graph",
+      "batches": [
+        1,
+        4
+      ],
+      "whole_block": true,
+      "decoder_layer": true,
+      "direct_recurrent": true,
+      "direct_conv": true
     }
   },
   "requirements": {
@@ -489,6 +500,10 @@
       "gate_dtype": "BF16"
     },
     "tiled-short-prefill-graphs": {
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "gate_dtype": "BF16"
+    },
+    "decoder-direct-states": {
       "architecture": "Qwen3_5ForConditionalGeneration",
       "gate_dtype": "BF16"
     }
@@ -814,6 +829,32 @@
       "rms",
       "conv-layout",
       "decoder-direct-state",
+      "fi-prefill",
+      "tiled-short-prefill-graphs",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv"
+    ],
+    "direct-states-grouped-kv": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "short-recurrence-graph",
+      "wide-native-mxfp8",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv"
+    ],
+    "tiled-direct-states": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "conv-layout",
+      "decoder-direct-states",
       "fi-prefill",
       "tiled-short-prefill-graphs",
       "wide-native-mxfp8",

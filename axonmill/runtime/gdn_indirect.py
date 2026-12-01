@@ -26,7 +26,8 @@ def _step(Q, K, V, G, Beta, Out, Slot, Heads: tl.constexpr, Keys: tl.constexpr,
 class RequestMemory:
     def __init__(self, example):
         # Warmup and capture can mutate only this disposable snapshot.
-        self.scratch = example.contiguous().clone()
+        self.scratch = torch.empty_strided(example.shape, example.stride(), dtype=example.dtype, device=example.device)
+        self.scratch.copy_(example)
         self.slot = torch.empty(1, device=example.device, dtype=torch.int64)
         self.address = None
         self.dtype = tl.bfloat16 if example.dtype == torch.bfloat16 else tl.float32

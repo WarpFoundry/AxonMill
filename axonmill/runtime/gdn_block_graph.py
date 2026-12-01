@@ -10,7 +10,18 @@ from fla.ops.gated_delta_rule.fused_recurrent import (
 )
 
 
-def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=False):
+def conv_layout(tensor, batch, channels, taps):
+    if tensor.dtype != torch.bfloat16 or tensor.shape != (batch, channels, taps):
+        return None
+    if batch > 1 and tensor.stride(0) != channels * taps:
+        return None
+    layout = tensor.stride()[-2:]
+    # A singleton batch can inherit an arbitrary outer stride from a
+    # prefix view. All programs use batch index zero in that case.
+    return layout if layout in ((taps, 1), (1, channels)) else None
+
+
+def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=False, direct_conv=False):
     original = layer.forward
     graphs = {}
     heads = layer.num_v_heads
@@ -31,9 +42,12 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
     def capture(x, state):
         batch = x.size(0)
         hidden = torch.empty_like(x, memory_format=torch.contiguous_format)
-        conv = state.conv_states.contiguous().clone()
-        if direct_recurrent:
+        if direct_recurrent or direct_conv:
             from .gdn_indirect import RequestMemory
+
+        conv_slot = RequestMemory(state.conv_states) if direct_conv else None
+        conv = conv_slot.scratch if direct_conv else state.conv_states.contiguous().clone()
+        if direct_recurrent:
 
             memory = RequestMemory(state.recurrent_states)
         else:
@@ -47,13 +61,14 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
         output = torch.empty_like(hidden)
         tile = min(8, triton.next_power_of_2(value_width))
 
-        if fused_update:
+        if fused_update or direct_conv:
             from .gdn_decode_kernels import conv_qkv, gated_rms
 
             channels = layer.key_dim
             if channels != layer.value_dim or conv.size(-1) != layer.conv_kernel_size:
                 raise ValueError("fused update requires equal QKV widths and a complete convolution state")
             packed = hidden.new_empty(batch, 3 * channels)
+        if fused_update:
             gate_buffer = torch.empty_like(v)
             norm_buffer = torch.empty_like(v)
 
@@ -71,12 +86,13 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             z = packed_z.reshape_as(v)
             beta.copy_(layer.in_proj_b(x_in).sigmoid())
             g.copy_(decay * F.softplus(layer.in_proj_a(x_in).float() + layer.dt_bias))
-            if fused_update:
+            if fused_update or direct_conv:
                 packed.copy_(qkv.reshape_as(packed))
-                gate_buffer.copy_(z)
+                if fused_update:
+                    gate_buffer.copy_(z)
                 conv_qkv[(triton.cdiv(channels, 128), 3, batch)](
-                    packed, layer.conv1d.weight, conv, q, k, v,
-                    channels, layer.conv_kernel_size, *conv.stride(), 128
+                    packed, layer.conv1d.weight, conv_slot.slot if direct_conv else conv, q, k, v,
+                    channels, layer.conv_kernel_size, *conv.stride(), 128, direct_conv
                 )
             else:
                 mixed = layer.causal_conv1d_update(
@@ -154,9 +170,11 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
             run()
         # Keep every captured external allocation alive for the graph lifetime.
         keep = (q, k, v, beta, g, recurrent)
+        if fused_update or direct_conv:
+            keep += (packed,)
         if fused_update:
-            keep += (packed, gate_buffer, norm_buffer)
-        return graph, hidden, conv, memory, output, keep
+            keep += (gate_buffer, norm_buffer)
+        return graph, hidden, conv, memory, output, keep, conv_slot
 
     def replay(hidden_states, cache_params, attention_mask):
         x = hidden_states
@@ -180,19 +198,28 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
         if direct_recurrent and not state.recurrent_states.is_contiguous():
             return None
         key = (batch, state.recurrent_states.dtype) if direct_recurrent else batch
+        if direct_conv:
+            layout = conv_layout(state.conv_states, batch, layer.key_dim * 3, layer.conv_kernel_size)
+            if layout is None:
+                return None
+            key = (key, layout)
         if key not in graphs:
             graphs[key] = capture(x, state)
             if layer.layer_idx == 0:
                 print(f"DeltaNet block graph captured for batch {batch}", flush=True)
-        graph, hidden, conv, memory, output, _ = graphs[key]
+        graph, hidden, conv, memory, output, _, conv_slot = graphs[key]
         hidden.copy_(x)
-        conv.copy_(state.conv_states)
+        if direct_conv:
+            conv_slot.select(state.conv_states)
+        else:
+            conv.copy_(state.conv_states)
         if direct_recurrent:
             memory.select(state.recurrent_states)
         else:
             memory.copy_(state.recurrent_states)
         graph.replay()
-        state.conv_states.copy_(conv)
+        if not direct_conv:
+            state.conv_states.copy_(conv)
         if not direct_recurrent:
             state.recurrent_states.copy_(memory)
         return output.clone()
@@ -273,7 +300,8 @@ def bind(model, root, stage):
                 "incompatible DeltaNet convolution, recurrent state or gated normalization"
             )
         module.forward = wrap(layer, frozenset(stage["batches"]), decoder,
-                              stage.get("fused_update", False), stage.get("direct_recurrent", False))
+                              stage.get("fused_update", False), stage.get("direct_recurrent", False),
+                              stage.get("direct_conv", False))
         count += 1
     if not count:
         raise ValueError("no compatible cached DeltaNet blocks")

@@ -52,18 +52,22 @@ def apply(root, stage):
         Path(__file__).parents[1] / "runtime" / f"{module}.py", root / f"{module}.py"
     )
     binding = dict(module=module, classes=classes, batches=stage.get("batches", []))
-    if stage.get("fused_update"):
+    if stage.get("fused_update") or stage.get("direct_conv"):
         if module != "gdn_block_graph":
             raise ValueError("fused decode kernels require the full cached GDN block")
         shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_decode_kernels.py",
                         root / "gdn_decode_kernels.py")
-        binding["fused_update"] = True
-    if stage.get("direct_recurrent"):
+        if stage.get("fused_update"):
+            binding["fused_update"] = True
+        if stage.get("direct_conv"):
+            binding["direct_conv"] = True
+    if stage.get("direct_recurrent") or stage.get("direct_conv"):
         if module != "gdn_block_graph":
             raise ValueError("direct request state requires a cached GDN block graph")
         shutil.copyfile(Path(__file__).parents[1] / "runtime/gdn_indirect.py",
                         root / "gdn_indirect.py")
-        binding["direct_recurrent"] = True
+        if stage.get("direct_recurrent"):
+            binding["direct_recurrent"] = True
     if stage.get("capture_recurrence"):
         if module != "gdn_prefill_graph":
             raise ValueError("prefill recurrence capture requires a fixed-width decoder graph")

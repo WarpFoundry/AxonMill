@@ -2,6 +2,21 @@
 
 Qwen3.5-0.8B ran through MuxRT on one RTX 5060 Ti (16 GiB, SM120, driver 595.112.07). The reference uses the original 24 decoder layers, BF16 weights and automatic attention selection. The target requires at least 5× reference throughput for both phases and at most 0.5 mean forward KL in each quality bank. The full-depth catalog preserves all layers, attention heads and FFN channels. It is opt-in.
 
+## Best measured full-depth package
+
+`tiled-direct-states` (recipe `183e7605ce976e8d`) combines bounded short-prefill graphs, packed grouped-query prefill, wide MXFP8 projections, grouped W4A8 decode, and request-local KV, convolution and recurrent state. The captured convolution updates its request's BF16 state through a stable address slot. Channel-major and tap-major layouts are both supported. The graph key excludes the unused outer stride for a singleton batch. An early version captured over 30 singleton graphs during one replay because that stride varied with the prefix length. After the correction the same protocol captured two singleton layouts and one batch-four layout.
+
+The standard search screen measured **2.846× prefill and 3.639× decode**. The smallest per-shape ratio was **2.568×**. Independent all-position grouped KL was **0.04686 flat and 0.39472 agent** over 320 flat records and 192 agent snapshots (498,433 positions, 96.7 s). Nine flat and 47 agent records individually exceeded 0.5. The maximum sample KL was 1.47713. Independent batch-four cached full-vocabulary KL was **0.18539 and 0.11663** in a rebuilt replay. [Standard timings](results/tiled-direct-official.json) · [Independent all-position scores](results/tiled-direct-independent.json) · [Rebuilt paired timings](results/tiled-direct-confirm.json) · [Batch-four cached replay](results/tiled-direct-b4.json)
+
+| Standard search shape | Observed prefill ms/wave | Prefill budget for 5× | Observed decode ms/step | Decode budget for 5× |
+| --- | ---: | ---: | ---: | ---: |
+| Short, batch 1 | 8.252 | 4.239 | 3.485 | 2.588 |
+| Short, batch 4 | 18.382 | 11.225 | 3.818 | 2.787 |
+| Long, batch 1 | 16.416 | 8.731 | 3.506 | 2.596 |
+| Long, batch 4 | 58.428 | 36.779 | 3.918 | 2.741 |
+
+Each budget is the original BF16 phase time divided by five for the same prompt set and batch. A decode step advances every lane by one token. For another checkpoint, regenerate packages and panels with that checkpoint's weights and tokenizer, and measure quality and both phases again. To replay this checkpoint, use `tiled-direct-states` as the strategy name in the build and sealed replay commands below.
+
 ## Retained full-depth package
 
 `grouped-kv-mxfp8` keeps all 24 layers, every head and the original FFN width. On this RTX 5060 Ti its official MuxRT package (recipe `e37f8265499fac10`) reached **2.763× prefill and 3.522× decode**, measured against original BF16. Every individual case remains below the requested 5×. The independent timing run replayed the emitted weight files and operators with a benchmark entrypoint and the original 4,096-token service grant.
