@@ -50,3 +50,27 @@ ggml="$PRISM_CHECKOUT/ggml"
 To reproduce the BF16 comparison, append `--reference-dtype bfloat16 --timed-repeats 6` and use a fresh run directory.
 
 The study writes chat outputs, per-repeat speed measurements and per-sample KL to the run directory. It retains the warmup grant receipts in `instances.json`. The model and the locally compiled shared library are outside Git.
+
+## Cached decode activity trace
+
+On the same GPU and BF16 study packages, a CUPTI 13 collector recorded concurrent kernels, memory copies and memory sets around one MuxRT decode step after the first three generated tokens. Batch one used the first short prompt (325 tokens), and batch four used the entire short panel. Each package and batch had an untraced warmup and three separate traced requests. Values are arithmetic means in milliseconds per traced step. Device-active time is the union of event intervals. Gap time is the uncovered time between the first and last device event.
+
+| Package | Batch | Projection kernels | Activation packing | Device-active | Gaps | Device events |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BF16 | 1 | 8.635 | 0 | 10.592 | 1.702 | 1,620 |
+| Packed | 1 | 1.364 | 0.186 | 3.650 | 11.229 | 2,021 |
+| BF16 | 4 | 9.573 | 0 | 14.162 | 1.301 | 1,750 |
+| Packed | 4 | 1.486 | 0.194 | 6.462 | 8.858 | 2,151 |
+
+Each step contains 197 matrix projections. Packed projection kernel execution is over six times faster at both batch sizes, while the adapter issues smaller operations and the trace shows longer intervals between device activities. CUPTI tracing changes launch timing. Use the uninstrumented benchmark above for user-visible speed. Device-only events cannot attribute a gap to Python, the driver or synchronization individually. [All 12 trace summaries](decode-trace.json)
+
+Build the study-only probe with headers matching a Blackwell-capable CUPTI 13 library. Set `CUPTI_INCLUDE` and `CUPTI_LIB_DIR` to their directories. Use the BF16 experiment directory from the preceding section as `BF16_RUN`.
+
+```sh
+export BONSAI_TRACE_LIB="$PWD/.runs/bonsai-study/activity.so"
+g++ -O2 -shared -fPIC -I"$CUPTI_INCLUDE" -I"$CUDA_HOME/targets/x86_64-linux/include" \
+  evidence/bonsai_ternary/trace_activity.cpp -L"$CUPTI_LIB_DIR" -Wl,-rpath,"$CUPTI_LIB_DIR" \
+  -lcupti -o "$BONSAI_TRACE_LIB"
+"$WORKER_PYTHON" -m evidence.bonsai_ternary.trace "$BF16_RUN" "$NEW_TRACE_RUN"
+python3 evidence/bonsai_ternary/summarize_trace.py "$NEW_TRACE_RUN"
+```
