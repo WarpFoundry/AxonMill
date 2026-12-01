@@ -29,6 +29,12 @@ def apply(root, stage):
         binding.update(prefill_widths=widths, max_graphs=stage["max_graphs"])
         if stage.get("grouped_export"):
             binding["grouped_export"] = True
+        if "warm_prefill" in stage:
+            warm = stage["warm_prefill"]
+            if (not warm or warm != sorted(set(warm)) or len(warm) > stage["max_graphs"]
+                    or not set(warm) <= set(widths)):
+                raise ValueError("prefix warmup must fit the declared graph capacities")
+            binding["warm_prefill"] = warm
         if "prefill_batches" in stage:
             if stage["prefill_batches"] != [1, 4] or not stage.get("grouped_export"):
                 raise ValueError("batched prefix requires the grouped cache export")

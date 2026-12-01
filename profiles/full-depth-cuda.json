@@ -566,6 +566,22 @@
       "maximum_rows": 32768,
       "minimum_rows": 512,
       "direct_minimum_rows": 192
+    },
+    "prepared-grouped-prefix": {
+      "plugin": "text_step",
+      "prefill_widths": [
+        256,
+        320,
+        512,
+        768,
+        1024
+      ],
+      "max_graphs": 2,
+      "grouped_export": true,
+      "warm_prefill": [
+        320,
+        1024
+      ]
     }
   },
   "requirements": {
@@ -1573,6 +1589,22 @@
       "rotary-stack-graph",
       "last-query-prefill",
       "grouped-prefix",
+      "tiled-long-mlp"
+    ],
+    "prepared-native-text-stack": [
+      "fp8-packed-swiglu",
+      "small-w4a8",
+      "rms",
+      "encoded-gdn-layout",
+      "decoder-direct-states",
+      "fi-prefill",
+      "direct-native-medium",
+      "packed-prefill-split-attention",
+      "grouped-w4a8-decode",
+      "reserved-kv",
+      "rotary-stack-graph",
+      "last-query-prefill",
+      "prepared-grouped-prefix",
       "tiled-long-mlp"
     ]
   }
