@@ -1,0 +1,5316 @@
+{
+  "cases": {
+    "base-long-b1-decode": {
+      "calls": 15718,
+      "elapsed_ms": 15.969590000000002,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.483898,
+          "cumulative_ms": 1.483898
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 1.1903029999999999,
+          "cumulative_ms": 1.1903029999999999
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.796138,
+          "cumulative_ms": 1.6514000000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.734892,
+          "cumulative_ms": 0.734892
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.713577,
+          "cumulative_ms": 3.222522
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.6180340000000001,
+          "cumulative_ms": 7.815374
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.512848,
+          "cumulative_ms": 1.6796010000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.499509,
+          "cumulative_ms": 14.897522000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.343859,
+          "cumulative_ms": 14.098352000000002
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.34269000000000005,
+          "cumulative_ms": 3.8982780000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.33690800000000004,
+          "cumulative_ms": 0.33690800000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 55,
+          "own_ms": 0.32749300000000003,
+          "cumulative_ms": 0.32749300000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'pow' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.288986,
+          "cumulative_ms": 0.288986
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.28231,
+          "cumulative_ms": 4.180588
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'type_as' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.273457,
+          "cumulative_ms": 0.273457
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.240487,
+          "cumulative_ms": 2.289225
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.rsqrt>",
+          "calls": 61,
+          "own_ms": 0.22936800000000002,
+          "cumulative_ms": 0.22936800000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 706,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.224646,
+          "cumulative_ms": 1.080555
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 18,
+          "own_ms": 0.220916,
+          "cumulative_ms": 1.0723580000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 949,
+          "own_ms": 0.22065,
+          "cumulative_ms": 0.22065
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.014882000000000001,
+          "cumulative_ms": 16.152752
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 367,
+          "own_ms": 0.211511,
+          "cumulative_ms": 14.901170000000002
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.499509,
+          "cumulative_ms": 14.897522000000002
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.009779000000000001,
+          "cumulative_ms": 14.893093000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011466,
+          "cumulative_ms": 14.885720000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009624,
+          "cumulative_ms": 14.824456000000001
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.009056000000000002,
+          "cumulative_ms": 14.732147000000001
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.010832000000000001,
+          "cumulative_ms": 14.717414000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.11496400000000001,
+          "cumulative_ms": 14.696344
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.025257,
+          "cumulative_ms": 14.199958
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.343859,
+          "cumulative_ms": 14.098352000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.6180340000000001,
+          "cumulative_ms": 7.815374
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.06524100000000001,
+          "cumulative_ms": 4.47421
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.28231,
+          "cumulative_ms": 4.180588
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.34269000000000005,
+          "cumulative_ms": 3.8982780000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.713577,
+          "cumulative_ms": 3.222522
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 36,
+          "own_ms": 0.084429,
+          "cumulative_ms": 2.373654
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 1043,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.016397000000000002,
+          "cumulative_ms": 2.320229
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 855,
+          "function": "rms_norm_gated",
+          "calls": 18,
+          "own_ms": 0.011696000000000002,
+          "cumulative_ms": 2.297595
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.240487,
+          "cumulative_ms": 2.289225
+        }
+      ]
+    },
+    "base-long-b1-prefill": {
+      "calls": 39484,
+      "elapsed_ms": 43.27450199999999,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 16.980128,
+          "cumulative_ms": 16.980128
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.7559810000000002,
+          "cumulative_ms": 1.7559810000000002
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.594281,
+          "cumulative_ms": 5.0525400000000005
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.3227620000000002,
+          "cumulative_ms": 7.205782000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.8385480000000001,
+          "cumulative_ms": 1.764078
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.764948,
+          "cumulative_ms": 0.764948
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7568630000000001,
+          "cumulative_ms": 3.4079970000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.755658,
+          "cumulative_ms": 19.214018000000003
+        },
+        {
+          "file": "cache.py",
+          "line": 158,
+          "function": "build",
+          "calls": 126,
+          "own_ms": 0.7180890000000001,
+          "cumulative_ms": 0.9297460000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.6175940000000001,
+          "cumulative_ms": 27.007673000000004
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 1206,
+          "own_ms": 0.5429090000000001,
+          "cumulative_ms": 1.120494
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.462596,
+          "cumulative_ms": 13.968664
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.44536400000000004,
+          "cumulative_ms": 14.414028
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 108,
+          "own_ms": 0.40822,
+          "cumulative_ms": 6.917606000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.386979,
+          "cumulative_ms": 26.071982000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.conv1d>",
+          "calls": 18,
+          "own_ms": 0.38186200000000003,
+          "cumulative_ms": 0.38186200000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.37744700000000003,
+          "cumulative_ms": 0.37744700000000003
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.36322400000000005,
+          "cumulative_ms": 12.069447
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty_like>",
+          "calls": 126,
+          "own_ms": 0.325338,
+          "cumulative_ms": 0.325338
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.hasattr>",
+          "calls": 5062,
+          "own_ms": 0.316877,
+          "cumulative_ms": 0.332625
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.018292,
+          "cumulative_ms": 44.06305
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 385,
+          "own_ms": 0.251361,
+          "cumulative_ms": 27.011166000000003
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.6175940000000001,
+          "cumulative_ms": 27.007673000000004
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.011710000000000002,
+          "cumulative_ms": 27.002572
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011578,
+          "cumulative_ms": 26.994369
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.010133000000000001,
+          "cumulative_ms": 26.927881
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.010591000000000001,
+          "cumulative_ms": 26.828446000000003
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.0125,
+          "cumulative_ms": 26.811880000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.13240000000000002,
+          "cumulative_ms": 26.787211000000003
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.027851,
+          "cumulative_ms": 26.199382
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.386979,
+          "cumulative_ms": 26.071982000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.755658,
+          "cumulative_ms": 19.214018000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 16.980128,
+          "cumulative_ms": 16.980128
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.07985800000000001,
+          "cumulative_ms": 14.738114
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.44536400000000004,
+          "cumulative_ms": 14.414028
+        },
+        {
+          "file": "eval_frame.py",
+          "line": 924,
+          "function": "_fn",
+          "calls": 162,
+          "own_ms": 0.2697,
+          "cumulative_ms": 14.199760000000001
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.462596,
+          "cumulative_ms": 13.968664
+        },
+        {
+          "file": "chunk.py",
+          "line": 395,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.063606,
+          "cumulative_ms": 12.600837
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.36322400000000005,
+          "cumulative_ms": 12.069447
+        },
+        {
+          "file": "autocast_mode.py",
+          "line": 512,
+          "function": "decorate_fwd",
+          "calls": 18,
+          "own_ms": 0.027218000000000003,
+          "cumulative_ms": 11.337802000000002
+        }
+      ]
+    },
+    "base-long-b4-decode": {
+      "calls": 15786,
+      "elapsed_ms": 17.14080299999999,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.5719960000000002,
+          "cumulative_ms": 1.5719960000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 1.1803240000000002,
+          "cumulative_ms": 1.1803240000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.781085,
+          "cumulative_ms": 1.662114
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.7326900000000001,
+          "cumulative_ms": 0.7326900000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7117380000000001,
+          "cumulative_ms": 3.23135
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.6361290000000001,
+          "cumulative_ms": 8.318190000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.533315,
+          "cumulative_ms": 16.05266
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.5303080000000001,
+          "cumulative_ms": 1.711008
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.348928,
+          "cumulative_ms": 4.251187
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.348007,
+          "cumulative_ms": 15.045788000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 204,
+          "own_ms": 0.34059900000000004,
+          "cumulative_ms": 0.34059900000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.340339,
+          "cumulative_ms": 0.340339
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 56,
+          "own_ms": 0.338488,
+          "cumulative_ms": 0.338488
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.33094100000000004,
+          "cumulative_ms": 4.582128
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'pow' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.307406,
+          "cumulative_ms": 0.307406
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 174,
+          "own_ms": 0.285235,
+          "cumulative_ms": 0.285235
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'type_as' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.273033,
+          "cumulative_ms": 0.273033
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.scaled_dot_product_attention>",
+          "calls": 6,
+          "own_ms": 0.270782,
+          "cumulative_ms": 0.270782
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.267304,
+          "cumulative_ms": 2.359646
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.rsqrt>",
+          "calls": 61,
+          "own_ms": 0.23328400000000002,
+          "cumulative_ms": 0.23328400000000002
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.020823,
+          "cumulative_ms": 17.319644000000004
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 367,
+          "own_ms": 0.22088600000000003,
+          "cumulative_ms": 16.055995
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.533315,
+          "cumulative_ms": 16.05266
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.011020000000000002,
+          "cumulative_ms": 16.047996
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011266,
+          "cumulative_ms": 16.040659
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.010086000000000001,
+          "cumulative_ms": 15.980227
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.009456,
+          "cumulative_ms": 15.882523000000003
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.013026000000000001,
+          "cumulative_ms": 15.867427
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.12111000000000001,
+          "cumulative_ms": 15.842106000000001
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.025758000000000003,
+          "cumulative_ms": 15.150669
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.348007,
+          "cumulative_ms": 15.045788000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.6361290000000001,
+          "cumulative_ms": 8.318190000000001
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.067954,
+          "cumulative_ms": 4.880347
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.33094100000000004,
+          "cumulative_ms": 4.582128
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.348928,
+          "cumulative_ms": 4.251187
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7117380000000001,
+          "cumulative_ms": 3.23135
+        },
+        {
+          "file": "fused_recurrent.py",
+          "line": 307,
+          "function": "fused_recurrent_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.036728000000000004,
+          "cumulative_ms": 2.606811
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 36,
+          "own_ms": 0.08063000000000001,
+          "cumulative_ms": 2.4402760000000003
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.267304,
+          "cumulative_ms": 2.359646
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 1043,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.017577000000000002,
+          "cumulative_ms": 2.347174
+        }
+      ]
+    },
+    "base-long-b4-prefill": {
+      "calls": 39571,
+      "elapsed_ms": 195.46462400000024,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 127.13152800000002,
+          "cumulative_ms": 127.13152800000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 7.276757000000001,
+          "cumulative_ms": 28.325376000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 6.711944,
+          "cumulative_ms": 6.711944
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'pow' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 5.9158930000000005,
+          "cumulative_ms": 5.9158930000000005
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 5.132612,
+          "cumulative_ms": 6.510026000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 5.106338,
+          "cumulative_ms": 13.255114
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 3.8840310000000002,
+          "cumulative_ms": 64.557135
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 2.4367110000000003,
+          "cumulative_ms": 2.4367110000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 2.1554830000000003,
+          "cumulative_ms": 25.317804000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 1.8481480000000001,
+          "cumulative_ms": 1.8481480000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'type_as' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 1.686506,
+          "cumulative_ms": 1.686506
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.616868,
+          "cumulative_ms": 6.375737
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 36,
+          "own_ms": 1.379769,
+          "cumulative_ms": 1.379769
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 38,
+          "own_ms": 1.3379590000000001,
+          "cumulative_ms": 1.3379590000000001
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.318986,
+          "cumulative_ms": 8.545504000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.conv1d>",
+          "calls": 18,
+          "own_ms": 1.177716,
+          "cumulative_ms": 1.177716
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 174,
+          "own_ms": 1.1105350000000003,
+          "cumulative_ms": 1.1105350000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.silu>",
+          "calls": 42,
+          "own_ms": 0.7536080000000001,
+          "cumulative_ms": 0.7536080000000001
+        },
+        {
+          "file": "cache.py",
+          "line": 158,
+          "function": "build",
+          "calls": 126,
+          "own_ms": 0.728957,
+          "cumulative_ms": 0.944327
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.654466,
+          "cumulative_ms": 69.01629100000001
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.036872,
+          "cumulative_ms": 196.283951
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 127.13152800000002,
+          "cumulative_ms": 127.13152800000002
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 385,
+          "own_ms": 0.266912,
+          "cumulative_ms": 69.019869
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.654466,
+          "cumulative_ms": 69.01629100000001
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.012474,
+          "cumulative_ms": 69.01145
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.012938,
+          "cumulative_ms": 69.003284
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.010738000000000001,
+          "cumulative_ms": 68.92941900000001
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.010126000000000001,
+          "cumulative_ms": 68.833686
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.015316,
+          "cumulative_ms": 68.817483
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.13109,
+          "cumulative_ms": 68.79028000000001
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.028926,
+          "cumulative_ms": 64.673371
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 3.8840310000000002,
+          "cumulative_ms": 64.557135
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 7.276757000000001,
+          "cumulative_ms": 28.325376000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 2.1554830000000003,
+          "cumulative_ms": 25.317804000000002
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.080569,
+          "cumulative_ms": 17.199052
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.469999,
+          "cumulative_ms": 16.870271000000002
+        },
+        {
+          "file": "eval_frame.py",
+          "line": 924,
+          "function": "_fn",
+          "calls": 162,
+          "own_ms": 0.269142,
+          "cumulative_ms": 16.629620000000003
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.48329500000000003,
+          "cumulative_ms": 16.400272
+        },
+        {
+          "file": "chunk.py",
+          "line": 395,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.06760300000000001,
+          "cumulative_ms": 14.995327000000001
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.37983500000000003,
+          "cumulative_ms": 13.604601
+        }
+      ]
+    },
+    "base-short-b1-decode": {
+      "calls": 15718,
+      "elapsed_ms": 15.66617599999999,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.430322,
+          "cumulative_ms": 1.430322
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 1.1797440000000001,
+          "cumulative_ms": 1.1797440000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.786887,
+          "cumulative_ms": 1.6185840000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7070890000000001,
+          "cumulative_ms": 3.140381
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.7018580000000001,
+          "cumulative_ms": 0.7018580000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.599083,
+          "cumulative_ms": 7.650672000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.504656,
+          "cumulative_ms": 14.600686000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.5044150000000001,
+          "cumulative_ms": 1.655696
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.332647,
+          "cumulative_ms": 13.778669
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.33002600000000004,
+          "cumulative_ms": 3.837908
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.323775,
+          "cumulative_ms": 0.323775
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 55,
+          "own_ms": 0.31703200000000004,
+          "cumulative_ms": 0.31703200000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'pow' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.278772,
+          "cumulative_ms": 0.278772
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.27299700000000005,
+          "cumulative_ms": 4.110905000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'type_as' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.264488,
+          "cumulative_ms": 0.264488
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.24438100000000001,
+          "cumulative_ms": 2.263428
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.rsqrt>",
+          "calls": 61,
+          "own_ms": 0.22915000000000002,
+          "cumulative_ms": 0.22915000000000002
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 949,
+          "own_ms": 0.223384,
+          "cumulative_ms": 0.223384
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 18,
+          "own_ms": 0.21537800000000001,
+          "cumulative_ms": 1.0597860000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.conv1d>",
+          "calls": 18,
+          "own_ms": 0.212288,
+          "cumulative_ms": 0.212288
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.014768000000000002,
+          "cumulative_ms": 15.841862000000003
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 367,
+          "own_ms": 0.206078,
+          "cumulative_ms": 14.603673
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.504656,
+          "cumulative_ms": 14.600686000000001
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.01007,
+          "cumulative_ms": 14.596914
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.01043,
+          "cumulative_ms": 14.589773000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009284,
+          "cumulative_ms": 14.528144000000001
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.008889000000000001,
+          "cumulative_ms": 14.438683000000001
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.011054000000000001,
+          "cumulative_ms": 14.424600000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.114403,
+          "cumulative_ms": 14.397330000000002
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.024122,
+          "cumulative_ms": 13.878153000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.332647,
+          "cumulative_ms": 13.778669
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.599083,
+          "cumulative_ms": 7.650672000000001
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.06203400000000001,
+          "cumulative_ms": 4.398638
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.27299700000000005,
+          "cumulative_ms": 4.110905000000001
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.33002600000000004,
+          "cumulative_ms": 3.837908
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7070890000000001,
+          "cumulative_ms": 3.140381
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 36,
+          "own_ms": 0.07951200000000001,
+          "cumulative_ms": 2.34294
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 1043,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.017024,
+          "cumulative_ms": 2.282414
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.24438100000000001,
+          "cumulative_ms": 2.263428
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 855,
+          "function": "rms_norm_gated",
+          "calls": 18,
+          "own_ms": 0.011516000000000002,
+          "cumulative_ms": 2.259296
+        }
+      ]
+    },
+    "base-short-b1-prefill": {
+      "calls": 39484,
+      "elapsed_ms": 27.26964099999999,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.7534180000000001,
+          "cumulative_ms": 1.7534180000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.5667460000000002,
+          "cumulative_ms": 5.033506
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 1.401006,
+          "cumulative_ms": 1.401006
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.287329,
+          "cumulative_ms": 7.154415000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.836486,
+          "cumulative_ms": 1.7214180000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.7428570000000001,
+          "cumulative_ms": 0.7428570000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.7427870000000001,
+          "cumulative_ms": 19.011175
+        },
+        {
+          "file": "cache.py",
+          "line": 158,
+          "function": "build",
+          "calls": 126,
+          "own_ms": 0.7151140000000001,
+          "cumulative_ms": 0.932669
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7091810000000001,
+          "cumulative_ms": 3.284617
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.573365,
+          "cumulative_ms": 26.598741
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 1206,
+          "own_ms": 0.548325,
+          "cumulative_ms": 1.1210280000000001
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.45598400000000006,
+          "cumulative_ms": 13.916488000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.43460000000000004,
+          "cumulative_ms": 14.351088
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 108,
+          "own_ms": 0.40338100000000005,
+          "cumulative_ms": 6.89323
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.370618,
+          "cumulative_ms": 25.684755
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty_like>",
+          "calls": 126,
+          "own_ms": 0.364228,
+          "cumulative_ms": 0.364228
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.36173500000000003,
+          "cumulative_ms": 12.02397
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.360946,
+          "cumulative_ms": 0.360946
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.conv1d>",
+          "calls": 18,
+          "own_ms": 0.355365,
+          "cumulative_ms": 0.355365
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.hasattr>",
+          "calls": 5062,
+          "own_ms": 0.328055,
+          "cumulative_ms": 0.341758
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.020399000000000004,
+          "cumulative_ms": 28.073616
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 385,
+          "own_ms": 0.25246300000000005,
+          "cumulative_ms": 26.602084
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.573365,
+          "cumulative_ms": 26.598741
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.010348,
+          "cumulative_ms": 26.594104
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.012867,
+          "cumulative_ms": 26.586270000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.010393,
+          "cumulative_ms": 26.517455
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.010505,
+          "cumulative_ms": 26.417223
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.012571,
+          "cumulative_ms": 26.400481
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.126487,
+          "cumulative_ms": 26.375642000000003
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.026373000000000004,
+          "cumulative_ms": 25.799032000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.370618,
+          "cumulative_ms": 25.684755
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.7427870000000001,
+          "cumulative_ms": 19.011175
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.070973,
+          "cumulative_ms": 14.676691
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.43460000000000004,
+          "cumulative_ms": 14.351088
+        },
+        {
+          "file": "eval_frame.py",
+          "line": 924,
+          "function": "_fn",
+          "calls": 162,
+          "own_ms": 0.262109,
+          "cumulative_ms": 14.128045
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.45598400000000006,
+          "cumulative_ms": 13.916488000000001
+        },
+        {
+          "file": "chunk.py",
+          "line": 395,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.06102200000000001,
+          "cumulative_ms": 12.540777000000002
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.36173500000000003,
+          "cumulative_ms": 12.02397
+        },
+        {
+          "file": "autocast_mode.py",
+          "line": 512,
+          "function": "decorate_fwd",
+          "calls": 18,
+          "own_ms": 0.026647,
+          "cumulative_ms": 11.295224000000001
+        },
+        {
+          "file": "chunk.py",
+          "line": 255,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.140997,
+          "cumulative_ms": 11.246365
+        }
+      ]
+    },
+    "base-short-b4-decode": {
+      "calls": 15786,
+      "elapsed_ms": 17.555310999999985,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.581565,
+          "cumulative_ms": 1.581565
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 1.1933310000000001,
+          "cumulative_ms": 1.1933310000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.808031,
+          "cumulative_ms": 1.7169280000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.751486,
+          "cumulative_ms": 0.751486
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.743472,
+          "cumulative_ms": 3.349863
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.644599,
+          "cumulative_ms": 8.460157
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.575083,
+          "cumulative_ms": 16.452724000000003
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.539651,
+          "cumulative_ms": 1.747274
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.358329,
+          "cumulative_ms": 0.358329
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.35694200000000004,
+          "cumulative_ms": 15.377291000000001
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.355277,
+          "cumulative_ms": 4.281211
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 56,
+          "own_ms": 0.34228600000000003,
+          "cumulative_ms": 0.34228600000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.33515700000000004,
+          "cumulative_ms": 4.6163680000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 204,
+          "own_ms": 0.330701,
+          "cumulative_ms": 0.330701
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'pow' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.30878300000000003,
+          "cumulative_ms": 0.30878300000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 174,
+          "own_ms": 0.289322,
+          "cumulative_ms": 0.289322
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'type_as' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.289181,
+          "cumulative_ms": 0.289181
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.scaled_dot_product_attention>",
+          "calls": 6,
+          "own_ms": 0.287243,
+          "cumulative_ms": 0.287243
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 949,
+          "own_ms": 0.253168,
+          "cumulative_ms": 0.253168
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.25248000000000004,
+          "cumulative_ms": 2.378222
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.02125,
+          "cumulative_ms": 17.741197
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 367,
+          "own_ms": 0.232557,
+          "cumulative_ms": 16.456204000000003
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 367,
+          "own_ms": 0.575083,
+          "cumulative_ms": 16.452724000000003
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.011066000000000001,
+          "cumulative_ms": 16.447592
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011655,
+          "cumulative_ms": 16.439801
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.010865,
+          "cumulative_ms": 16.373805
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.010373,
+          "cumulative_ms": 16.257142
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.014677,
+          "cumulative_ms": 16.239991000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.126522,
+          "cumulative_ms": 16.211816
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.027083000000000003,
+          "cumulative_ms": 15.487459
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.35694200000000004,
+          "cumulative_ms": 15.377291000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.644599,
+          "cumulative_ms": 8.460157
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.06951800000000001,
+          "cumulative_ms": 4.923896000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.33515700000000004,
+          "cumulative_ms": 4.6163680000000005
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 36,
+          "own_ms": 0.355277,
+          "cumulative_ms": 4.281211
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.743472,
+          "cumulative_ms": 3.349863
+        },
+        {
+          "file": "fused_recurrent.py",
+          "line": 307,
+          "function": "fused_recurrent_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.038810000000000004,
+          "cumulative_ms": 2.629515
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 36,
+          "own_ms": 0.082966,
+          "cumulative_ms": 2.461188
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.25248000000000004,
+          "cumulative_ms": 2.378222
+        },
+        {
+          "file": "fused_norm_gate.py",
+          "line": 1043,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.017342,
+          "cumulative_ms": 2.371163
+        }
+      ]
+    },
+    "base-short-b4-prefill": {
+      "calls": 39571,
+      "elapsed_ms": 54.857448999999924,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 27.7936,
+          "cumulative_ms": 27.7936
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 187,
+          "own_ms": 1.8129460000000002,
+          "cumulative_ms": 1.8129460000000002
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.59493,
+          "cumulative_ms": 5.083877
+        },
+        {
+          "file": "autotuner.py",
+          "line": 211,
+          "function": "run",
+          "calls": 144,
+          "own_ms": 1.296137,
+          "cumulative_ms": 7.214282000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 717,
+          "function": "_norm",
+          "calls": 61,
+          "own_ms": 0.8468420000000001,
+          "cumulative_ms": 1.7782330000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 162,
+          "own_ms": 0.7639420000000001,
+          "cumulative_ms": 0.7639420000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.7373900000000001,
+          "cumulative_ms": 19.518175000000003
+        },
+        {
+          "file": "cache.py",
+          "line": 158,
+          "function": "build",
+          "calls": 126,
+          "own_ms": 0.7350730000000001,
+          "cumulative_ms": 0.9590400000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 720,
+          "function": "forward",
+          "calls": 61,
+          "own_ms": 0.7302480000000001,
+          "cumulative_ms": 3.3945520000000005
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.6097020000000001,
+          "cumulative_ms": 27.762237000000002
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 1206,
+          "own_ms": 0.5477240000000001,
+          "cumulative_ms": 1.138609
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.46015500000000004,
+          "cumulative_ms": 14.071752000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.450599,
+          "cumulative_ms": 14.522351
+        },
+        {
+          "file": "autotuner.py",
+          "line": 450,
+          "function": "run",
+          "calls": 108,
+          "own_ms": 0.41501600000000005,
+          "cumulative_ms": 6.943891000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.38333800000000007,
+          "cumulative_ms": 26.685559
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.379244,
+          "cumulative_ms": 12.157937
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'mean' of 'torch._C.TensorBase' objects>",
+          "calls": 61,
+          "own_ms": 0.375655,
+          "cumulative_ms": 0.375655
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.conv1d>",
+          "calls": 18,
+          "own_ms": 0.37007900000000005,
+          "cumulative_ms": 0.37007900000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 204,
+          "own_ms": 0.34207600000000005,
+          "cumulative_ms": 0.34207600000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty_like>",
+          "calls": 126,
+          "own_ms": 0.339094,
+          "cumulative_ms": 0.339094
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.026506,
+          "cumulative_ms": 55.655437
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 27.7936,
+          "cumulative_ms": 27.7936
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 385,
+          "own_ms": 0.25772300000000004,
+          "cumulative_ms": 27.765602
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 385,
+          "own_ms": 0.6097020000000001,
+          "cumulative_ms": 27.762237000000002
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.010629000000000001,
+          "cumulative_ms": 27.757806000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011151000000000001,
+          "cumulative_ms": 27.750184
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009632,
+          "cumulative_ms": 27.686423
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.009167,
+          "cumulative_ms": 27.586046000000003
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.013729,
+          "cumulative_ms": 27.570518000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.125058,
+          "cumulative_ms": 27.544542000000003
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.027329000000000003,
+          "cumulative_ms": 26.796968
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.38333800000000007,
+          "cumulative_ms": 26.685559
+        },
+        {
+          "file": "architecture.py",
+          "line": 422,
+          "function": "forward",
+          "calls": 18,
+          "own_ms": 0.7373900000000001,
+          "cumulative_ms": 19.518175000000003
+        },
+        {
+          "file": "function.py",
+          "line": 560,
+          "function": "apply",
+          "calls": 36,
+          "own_ms": 0.074156,
+          "cumulative_ms": 14.840047
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method apply>",
+          "calls": 36,
+          "own_ms": 0.450599,
+          "cumulative_ms": 14.522351
+        },
+        {
+          "file": "eval_frame.py",
+          "line": 924,
+          "function": "_fn",
+          "calls": 162,
+          "own_ms": 0.26684599999999997,
+          "cumulative_ms": 14.304142
+        },
+        {
+          "file": "_decorators.py",
+          "line": 116,
+          "function": "wrapper",
+          "calls": 54,
+          "own_ms": 0.46015500000000004,
+          "cumulative_ms": 14.071752000000002
+        },
+        {
+          "file": "chunk.py",
+          "line": 395,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.06511,
+          "cumulative_ms": 12.709641000000001
+        },
+        {
+          "file": "__init__.py",
+          "line": 171,
+          "function": "wrapper",
+          "calls": 144,
+          "own_ms": 0.379244,
+          "cumulative_ms": 12.157937
+        },
+        {
+          "file": "autocast_mode.py",
+          "line": 512,
+          "function": "decorate_fwd",
+          "calls": 18,
+          "own_ms": 0.028629,
+          "cumulative_ms": 11.433457
+        }
+      ]
+    },
+    "candidate-long-b1-decode": {
+      "calls": 7551,
+      "elapsed_ms": 4.804467000000003,
+      "by_self": [
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.32331200000000004,
+          "cumulative_ms": 1.110889
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.319234,
+          "cumulative_ms": 0.319234
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.20967500000000003,
+          "cumulative_ms": 0.422836
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.155116,
+          "cumulative_ms": 0.41829000000000005
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.15376800000000002,
+          "cumulative_ms": 0.4942890000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 25,
+          "own_ms": 0.13132000000000002,
+          "cumulative_ms": 0.13132000000000002
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.12353400000000002,
+          "cumulative_ms": 31.690004000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy_' of 'torch._C.TensorBase' objects>",
+          "calls": 30,
+          "own_ms": 0.117447,
+          "cumulative_ms": 0.117447
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.115388,
+          "cumulative_ms": 0.24233000000000002
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 88,
+          "own_ms": 0.100507,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 25,
+          "own_ms": 0.097483,
+          "cumulative_ms": 0.097483
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'clone' of 'torch._C.TensorBase' objects>",
+          "calls": 18,
+          "own_ms": 0.088677,
+          "cumulative_ms": 0.088677
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.08481700000000002,
+          "cumulative_ms": 3.2878900000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 536,
+          "function": "rotate_half",
+          "calls": 12,
+          "own_ms": 0.084213,
+          "cumulative_ms": 0.15360500000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'new_empty' of 'torch._C.TensorBase' objects>",
+          "calls": 37,
+          "own_ms": 0.07633000000000001,
+          "cumulative_ms": 0.07633000000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 1147,
+          "own_ms": 0.069509,
+          "cumulative_ms": 0.084299
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.067218,
+          "cumulative_ms": 0.42011200000000004
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.064335,
+          "cumulative_ms": 0.27872700000000006
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 88,
+          "own_ms": 0.06359700000000001,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "grouped_decode.py",
+          "line": 22,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.06170600000000001,
+          "cumulative_ms": 0.19284300000000001
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.12353400000000002,
+          "cumulative_ms": 31.690004000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.08481700000000002,
+          "cumulative_ms": 3.2878900000000004
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.033804,
+          "cumulative_ms": 2.3117980000000005
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 37,
+          "own_ms": 0.046970000000000005,
+          "cumulative_ms": 1.157859
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.32331200000000004,
+          "cumulative_ms": 1.110889
+        },
+        {
+          "file": "norm.py",
+          "line": 36,
+          "function": "forward",
+          "calls": 25,
+          "own_ms": 0.058311,
+          "cumulative_ms": 0.868365
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.050619000000000004,
+          "cumulative_ms": 0.683901
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.014605000000000002,
+          "cumulative_ms": 0.6146400000000001
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 179,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.012438,
+          "cumulative_ms": 0.595404
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 81,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.021936,
+          "cumulative_ms": 0.5760940000000001
+        },
+        {
+          "file": "split_decode.py",
+          "line": 54,
+          "function": "attend_one",
+          "calls": 6,
+          "own_ms": 0.03985,
+          "cumulative_ms": 0.551692
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.15376800000000002,
+          "cumulative_ms": 0.4942890000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.20967500000000003,
+          "cumulative_ms": 0.422836
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.067218,
+          "cumulative_ms": 0.42011200000000004
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.155116,
+          "cumulative_ms": 0.41829000000000005
+        },
+        {
+          "file": "fp8.py",
+          "line": 123,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.056793,
+          "cumulative_ms": 0.39629300000000006
+        },
+        {
+          "file": "grouped_attention_forward.py",
+          "line": 2,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.021831000000000003,
+          "cumulative_ms": 0.384431
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.319234,
+          "cumulative_ms": 0.319234
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.064335,
+          "cumulative_ms": 0.27872700000000006
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.115388,
+          "cumulative_ms": 0.24233000000000002
+        }
+      ]
+    },
+    "candidate-long-b1-prefill": {
+      "calls": 36263,
+      "elapsed_ms": 22.086752,
+      "by_self": [
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.736123,
+          "cumulative_ms": 6.047868
+        },
+        {
+          "file": "blockscaled_matmul.py",
+          "line": 33,
+          "function": "project",
+          "calls": 126,
+          "own_ms": 1.559145,
+          "cumulative_ms": 3.1149740000000006
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty>",
+          "calls": 306,
+          "own_ms": 0.728414,
+          "cumulative_ms": 0.728414
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.637752,
+          "cumulative_ms": 23.393467
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 969,
+          "own_ms": 0.58296,
+          "cumulative_ms": 1.211705
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.5281,
+          "cumulative_ms": 4.137534
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 36,
+          "own_ms": 0.517038,
+          "cumulative_ms": 0.517038
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.489518,
+          "cumulative_ms": 6.878505
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.407165,
+          "cumulative_ms": 22.412076000000003
+        },
+        {
+          "file": "compiler.py",
+          "line": 496,
+          "function": "__getattribute__",
+          "calls": 1338,
+          "own_ms": 0.32021900000000003,
+          "cumulative_ms": 0.36091900000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.318454,
+          "cumulative_ms": 0.318454
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 130,
+          "own_ms": 0.314417,
+          "cumulative_ms": 0.314417
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 1066,
+          "own_ms": 0.305486,
+          "cumulative_ms": 0.305486
+        },
+        {
+          "file": "gdn_prefill.py",
+          "line": 1137,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.304644,
+          "cumulative_ms": 1.9550130000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 4580,
+          "own_ms": 0.29522,
+          "cumulative_ms": 0.33655
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 300,
+          "own_ms": 0.292694,
+          "cumulative_ms": 0.292694
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 2210,
+          "own_ms": 0.273632,
+          "cumulative_ms": 0.273632
+        },
+        {
+          "file": "delta_rule_sm120.py",
+          "line": 2801,
+          "function": "delta_rule_prefill_dsl",
+          "calls": 18,
+          "own_ms": 0.26143600000000006,
+          "cumulative_ms": 0.7177580000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 223,
+          "own_ms": 0.25800000000000006,
+          "cumulative_ms": 6.775218000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 295,
+          "own_ms": 0.257058,
+          "cumulative_ms": 23.397603000000004
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.017093,
+          "cumulative_ms": 23.78531
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 295,
+          "own_ms": 0.257058,
+          "cumulative_ms": 23.397603000000004
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.637752,
+          "cumulative_ms": 23.393467
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 56,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.002578,
+          "cumulative_ms": 23.388988
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.011596,
+          "cumulative_ms": 23.38605
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009876,
+          "cumulative_ms": 23.377995000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009144000000000001,
+          "cumulative_ms": 23.29954
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.009508,
+          "cumulative_ms": 23.2059
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.013635000000000001,
+          "cumulative_ms": 23.1902
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.117484,
+          "cumulative_ms": 23.165077000000004
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.025718,
+          "cumulative_ms": 22.651492
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.407165,
+          "cumulative_ms": 22.412076000000003
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.05972700000000001,
+          "cumulative_ms": 17.631594
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.040510000000000004,
+          "cumulative_ms": 17.552174
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 103,
+          "own_ms": 0.249535,
+          "cumulative_ms": 7.200464
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.489518,
+          "cumulative_ms": 6.878505
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 223,
+          "own_ms": 0.25800000000000006,
+          "cumulative_ms": 6.775218000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.736123,
+          "cumulative_ms": 6.047868
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.5281,
+          "cumulative_ms": 4.137534
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.045431000000000006,
+          "cumulative_ms": 3.5198290000000005
+        }
+      ]
+    },
+    "candidate-long-b4-decode": {
+      "calls": 7637,
+      "elapsed_ms": 5.123911000000002,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.35776300000000005,
+          "cumulative_ms": 0.35776300000000005
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.33172300000000005,
+          "cumulative_ms": 1.125833
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.21094900000000003,
+          "cumulative_ms": 0.429964
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.16206500000000001,
+          "cumulative_ms": 0.513663
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.157037,
+          "cumulative_ms": 0.420061
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 26,
+          "own_ms": 0.135976,
+          "cumulative_ms": 0.135976
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.126724,
+          "cumulative_ms": 34.188223
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.11822200000000001,
+          "cumulative_ms": 0.243562
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy_' of 'torch._C.TensorBase' objects>",
+          "calls": 30,
+          "own_ms": 0.11687600000000001,
+          "cumulative_ms": 0.11687600000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 88,
+          "own_ms": 0.107294,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 25,
+          "own_ms": 0.09736500000000001,
+          "cumulative_ms": 0.09736500000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 536,
+          "function": "rotate_half",
+          "calls": 12,
+          "own_ms": 0.091934,
+          "cumulative_ms": 0.16078900000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'clone' of 'torch._C.TensorBase' objects>",
+          "calls": 18,
+          "own_ms": 0.08933500000000001,
+          "cumulative_ms": 0.08933500000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.088369,
+          "cumulative_ms": 3.3789260000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'new_empty' of 'torch._C.TensorBase' objects>",
+          "calls": 37,
+          "own_ms": 0.07818900000000001,
+          "cumulative_ms": 0.07818900000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 1149,
+          "own_ms": 0.069122,
+          "cumulative_ms": 0.08457300000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 56,
+          "own_ms": 0.0671,
+          "cumulative_ms": 0.0671
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066884,
+          "cumulative_ms": 0.417954
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 88,
+          "own_ms": 0.066883,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.06616100000000001,
+          "cumulative_ms": 0.27847700000000003
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.126724,
+          "cumulative_ms": 34.188223
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.088369,
+          "cumulative_ms": 3.3789260000000003
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.033693,
+          "cumulative_ms": 2.385285
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 37,
+          "own_ms": 0.049266000000000004,
+          "cumulative_ms": 1.175099
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.33172300000000005,
+          "cumulative_ms": 1.125833
+        },
+        {
+          "file": "norm.py",
+          "line": 36,
+          "function": "forward",
+          "calls": 25,
+          "own_ms": 0.057832,
+          "cumulative_ms": 0.9065430000000001
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.047348,
+          "cumulative_ms": 0.7002090000000001
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.014435000000000002,
+          "cumulative_ms": 0.6341270000000001
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 179,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.012172,
+          "cumulative_ms": 0.6151700000000001
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 81,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.022426,
+          "cumulative_ms": 0.6037270000000001
+        },
+        {
+          "file": "split_decode.py",
+          "line": 54,
+          "function": "attend_one",
+          "calls": 6,
+          "own_ms": 0.05003200000000001,
+          "cumulative_ms": 0.578937
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.16206500000000001,
+          "cumulative_ms": 0.513663
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.21094900000000003,
+          "cumulative_ms": 0.429964
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.157037,
+          "cumulative_ms": 0.420061
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066884,
+          "cumulative_ms": 0.417954
+        },
+        {
+          "file": "fp8.py",
+          "line": 123,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.053924,
+          "cumulative_ms": 0.40006400000000003
+        },
+        {
+          "file": "grouped_attention_forward.py",
+          "line": 2,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.021599,
+          "cumulative_ms": 0.39225000000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.35776300000000005,
+          "cumulative_ms": 0.35776300000000005
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.06616100000000001,
+          "cumulative_ms": 0.27847700000000003
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.11822200000000001,
+          "cumulative_ms": 0.243562
+        }
+      ]
+    },
+    "candidate-long-b4-prefill": {
+      "calls": 40588,
+      "elapsed_ms": 59.44179800000002,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 2,
+          "own_ms": 35.631328,
+          "cumulative_ms": 35.631328
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.776388,
+          "cumulative_ms": 6.123296
+        },
+        {
+          "file": "blockscaled_matmul.py",
+          "line": 33,
+          "function": "project",
+          "calls": 126,
+          "own_ms": 1.604551,
+          "cumulative_ms": 3.201156
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty>",
+          "calls": 306,
+          "own_ms": 0.7706830000000001,
+          "cumulative_ms": 0.7706830000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.655479,
+          "cumulative_ms": 25.411021
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 969,
+          "own_ms": 0.590012,
+          "cumulative_ms": 1.2286830000000002
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.550122,
+          "cumulative_ms": 4.2711190000000006
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.516803,
+          "cumulative_ms": 7.076575000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 36,
+          "own_ms": 0.51668,
+          "cumulative_ms": 0.51668
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.43420000000000003,
+          "cumulative_ms": 23.653208000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 318,
+          "own_ms": 0.401305,
+          "cumulative_ms": 0.401305
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 1066,
+          "own_ms": 0.343156,
+          "cumulative_ms": 0.343156
+        },
+        {
+          "file": "compiler.py",
+          "line": 496,
+          "function": "__getattribute__",
+          "calls": 1338,
+          "own_ms": 0.327449,
+          "cumulative_ms": 0.363452
+        },
+        {
+          "file": "gdn_prefill.py",
+          "line": 1137,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.310623,
+          "cumulative_ms": 2.029987
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 130,
+          "own_ms": 0.306113,
+          "cumulative_ms": 0.306113
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 4586,
+          "own_ms": 0.30282600000000004,
+          "cumulative_ms": 0.34481
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 2206,
+          "own_ms": 0.2795,
+          "cumulative_ms": 0.2795
+        },
+        {
+          "file": "delta_rule_sm120.py",
+          "line": 2801,
+          "function": "delta_rule_prefill_dsl",
+          "calls": 18,
+          "own_ms": 0.276045,
+          "cumulative_ms": 0.7425680000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty_like>",
+          "calls": 115,
+          "own_ms": 0.272525,
+          "cumulative_ms": 0.272525
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.tensor>",
+          "calls": 14,
+          "own_ms": 0.26832200000000006,
+          "cumulative_ms": 0.26832200000000006
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.031613,
+          "cumulative_ms": 61.11675
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 2,
+          "own_ms": 35.631328,
+          "cumulative_ms": 35.631328
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 295,
+          "own_ms": 0.267645,
+          "cumulative_ms": 25.414826
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.655479,
+          "cumulative_ms": 25.411021
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 56,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.020456000000000002,
+          "cumulative_ms": 25.406473000000002
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.010263,
+          "cumulative_ms": 24.864079
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.01045,
+          "cumulative_ms": 24.856805
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009590000000000001,
+          "cumulative_ms": 24.765414000000003
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.008712000000000001,
+          "cumulative_ms": 24.679052
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.016311,
+          "cumulative_ms": 24.664528
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.121842,
+          "cumulative_ms": 24.636037
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.028388000000000004,
+          "cumulative_ms": 23.889760000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.43420000000000003,
+          "cumulative_ms": 23.653208000000003
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.054341,
+          "cumulative_ms": 18.357943000000002
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.040794000000000004,
+          "cumulative_ms": 18.284499000000004
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 103,
+          "own_ms": 0.257132,
+          "cumulative_ms": 7.416322
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.516803,
+          "cumulative_ms": 7.076575000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 223,
+          "own_ms": 0.262409,
+          "cumulative_ms": 6.867683
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.776388,
+          "cumulative_ms": 6.123296
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.550122,
+          "cumulative_ms": 4.2711190000000006
+        }
+      ]
+    },
+    "candidate-short-b1-decode": {
+      "calls": 7551,
+      "elapsed_ms": 4.822639999999997,
+      "by_self": [
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.321427,
+          "cumulative_ms": 1.117722
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.31170600000000004,
+          "cumulative_ms": 0.31170600000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.21398,
+          "cumulative_ms": 0.43546300000000004
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.15378600000000003,
+          "cumulative_ms": 0.421974
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.152602,
+          "cumulative_ms": 0.49805900000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 25,
+          "own_ms": 0.137166,
+          "cumulative_ms": 0.137166
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy_' of 'torch._C.TensorBase' objects>",
+          "calls": 30,
+          "own_ms": 0.11976300000000001,
+          "cumulative_ms": 0.11976300000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.11610400000000001,
+          "cumulative_ms": 0.239328
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.115081,
+          "cumulative_ms": 31.733799
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 25,
+          "own_ms": 0.11203700000000001,
+          "cumulative_ms": 0.11203700000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 88,
+          "own_ms": 0.101555,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.09438,
+          "cumulative_ms": 3.3145960000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'clone' of 'torch._C.TensorBase' objects>",
+          "calls": 18,
+          "own_ms": 0.09039100000000001,
+          "cumulative_ms": 0.09039100000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 536,
+          "function": "rotate_half",
+          "calls": 12,
+          "own_ms": 0.087012,
+          "cumulative_ms": 0.16244500000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'new_empty' of 'torch._C.TensorBase' objects>",
+          "calls": 37,
+          "own_ms": 0.07666,
+          "cumulative_ms": 0.07666
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 1147,
+          "own_ms": 0.06940400000000001,
+          "cumulative_ms": 0.084733
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066725,
+          "cumulative_ms": 0.42054400000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 137,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.066721,
+          "cumulative_ms": 0.133149
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.06511700000000001,
+          "cumulative_ms": 0.276141
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 88,
+          "own_ms": 0.064208,
+          "cumulative_ms": 0.0
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.115081,
+          "cumulative_ms": 31.733799
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.09438,
+          "cumulative_ms": 3.3145960000000003
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.033417,
+          "cumulative_ms": 2.336961
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 37,
+          "own_ms": 0.04756300000000001,
+          "cumulative_ms": 1.1652850000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.321427,
+          "cumulative_ms": 1.117722
+        },
+        {
+          "file": "norm.py",
+          "line": 36,
+          "function": "forward",
+          "calls": 25,
+          "own_ms": 0.057439000000000004,
+          "cumulative_ms": 0.8742410000000002
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.049419000000000005,
+          "cumulative_ms": 0.687435
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.013898,
+          "cumulative_ms": 0.619945
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 179,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.012967000000000001,
+          "cumulative_ms": 0.601417
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 81,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.022438,
+          "cumulative_ms": 0.5803400000000001
+        },
+        {
+          "file": "split_decode.py",
+          "line": 54,
+          "function": "attend_one",
+          "calls": 6,
+          "own_ms": 0.041437,
+          "cumulative_ms": 0.555492
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.152602,
+          "cumulative_ms": 0.49805900000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.21398,
+          "cumulative_ms": 0.43546300000000004
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.15378600000000003,
+          "cumulative_ms": 0.421974
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066725,
+          "cumulative_ms": 0.42054400000000003
+        },
+        {
+          "file": "fp8.py",
+          "line": 123,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.052256000000000004,
+          "cumulative_ms": 0.395857
+        },
+        {
+          "file": "grouped_attention_forward.py",
+          "line": 2,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.021818,
+          "cumulative_ms": 0.380261
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.31170600000000004,
+          "cumulative_ms": 0.31170600000000004
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.06511700000000001,
+          "cumulative_ms": 0.276141
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.11610400000000001,
+          "cumulative_ms": 0.239328
+        }
+      ]
+    },
+    "candidate-short-b1-prefill": {
+      "calls": 8392,
+      "elapsed_ms": 8.597044000000006,
+      "by_self": [
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 36,
+          "own_ms": 0.7870580000000001,
+          "cumulative_ms": 2.15933
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._scaled_mm>",
+          "calls": 36,
+          "own_ms": 0.6048350000000001,
+          "cumulative_ms": 0.6048350000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 61,
+          "own_ms": 0.488988,
+          "cumulative_ms": 1.7111600000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 36,
+          "own_ms": 0.37884500000000004,
+          "cumulative_ms": 0.37884500000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy_' of 'torch._C.TensorBase' objects>",
+          "calls": 102,
+          "own_ms": 0.35733200000000004,
+          "cumulative_ms": 0.35733200000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.326354,
+          "cumulative_ms": 0.326354
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.23667200000000002,
+          "cumulative_ms": 0.47744700000000007
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'clone' of 'torch._C.TensorBase' objects>",
+          "calls": 36,
+          "own_ms": 0.17591900000000002,
+          "cumulative_ms": 0.17591900000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.scaled_dot_product_attention>",
+          "calls": 6,
+          "own_ms": 0.17581400000000003,
+          "cumulative_ms": 0.17581400000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.zeros_like>",
+          "calls": 36,
+          "own_ms": 0.17247400000000002,
+          "cumulative_ms": 0.17247400000000002
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 130,
+          "own_ms": 0.17097400000000001,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 86,
+          "own_ms": 0.1676,
+          "cumulative_ms": 0.1676
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 120,
+          "own_ms": 0.16531300000000002,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "fp8.py",
+          "line": 105,
+          "function": "project_encoded",
+          "calls": 36,
+          "own_ms": 0.162752,
+          "cumulative_ms": 0.8245020000000001
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 30,
+          "own_ms": 0.154494,
+          "cumulative_ms": 1.9317440000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 213,
+          "own_ms": 0.148114,
+          "cumulative_ms": 0.30767700000000003
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 36,
+          "own_ms": 0.148044,
+          "cumulative_ms": 2.816687
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 25,
+          "own_ms": 0.14433,
+          "cumulative_ms": 0.14433
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 454,
+          "own_ms": 0.13609400000000002,
+          "cumulative_ms": 0.13609400000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 25,
+          "own_ms": 0.121569,
+          "cumulative_ms": 0.121569
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 13,
+          "own_ms": 0.029577000000000003,
+          "cumulative_ms": 14.835342
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.09674400000000001,
+          "cumulative_ms": 4.97675
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.046371,
+          "cumulative_ms": 3.6238620000000004
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 36,
+          "own_ms": 0.148044,
+          "cumulative_ms": 2.816687
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 36,
+          "own_ms": 0.7870580000000001,
+          "cumulative_ms": 2.15933
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 31,
+          "own_ms": 0.07320600000000001,
+          "cumulative_ms": 2.0427640000000005
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 30,
+          "own_ms": 0.154494,
+          "cumulative_ms": 1.9317440000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 61,
+          "own_ms": 0.07149799999999999,
+          "cumulative_ms": 1.782658
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 61,
+          "own_ms": 0.488988,
+          "cumulative_ms": 1.7111600000000002
+        },
+        {
+          "file": "grouped_decode.py",
+          "line": 22,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.013793000000000001,
+          "cumulative_ms": 1.302809
+        },
+        {
+          "file": "grouped_decode.py",
+          "line": 25,
+          "function": "<genexpr>",
+          "calls": 24,
+          "own_ms": 0.010448,
+          "cumulative_ms": 1.287489
+        },
+        {
+          "file": "norm.py",
+          "line": 36,
+          "function": "forward",
+          "calls": 25,
+          "own_ms": 0.064249,
+          "cumulative_ms": 0.9867790000000001
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 36,
+          "own_ms": 0.05357100000000001,
+          "cumulative_ms": 0.9043490000000001
+        },
+        {
+          "file": "fp8.py",
+          "line": 105,
+          "function": "project_encoded",
+          "calls": 36,
+          "own_ms": 0.162752,
+          "cumulative_ms": 0.8245020000000001
+        },
+        {
+          "file": "fp8.py",
+          "line": 123,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.032251,
+          "cumulative_ms": 0.7005070000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._scaled_mm>",
+          "calls": 36,
+          "own_ms": 0.6048350000000001,
+          "cumulative_ms": 0.6048350000000001
+        },
+        {
+          "file": "grouped_attention_forward.py",
+          "line": 2,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.023235,
+          "cumulative_ms": 0.5842590000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.23667200000000002,
+          "cumulative_ms": 0.47744700000000007
+        },
+        {
+          "file": "linear.py",
+          "line": 124,
+          "function": "forward",
+          "calls": 36,
+          "own_ms": 0.022617,
+          "cumulative_ms": 0.41886200000000007
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 36,
+          "own_ms": 0.37884500000000004,
+          "cumulative_ms": 0.37884500000000004
+        }
+      ]
+    },
+    "candidate-short-b4-decode": {
+      "calls": 7637,
+      "elapsed_ms": 5.090043999999999,
+      "by_self": [
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.35818300000000003,
+          "cumulative_ms": 0.35818300000000003
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.32471300000000003,
+          "cumulative_ms": 1.108084
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.213372,
+          "cumulative_ms": 0.42695500000000003
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.15535400000000002,
+          "cumulative_ms": 0.425825
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.150264,
+          "cumulative_ms": 0.5045229999999999
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.cat>",
+          "calls": 26,
+          "own_ms": 0.13617600000000002,
+          "cumulative_ms": 0.13617600000000002
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.12934900000000002,
+          "cumulative_ms": 34.056888
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.117435,
+          "cumulative_ms": 0.240444
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'copy_' of 'torch._C.TensorBase' objects>",
+          "calls": 30,
+          "own_ms": 0.11509100000000001,
+          "cumulative_ms": 0.11509100000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 88,
+          "own_ms": 0.107867,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 25,
+          "own_ms": 0.09460600000000001,
+          "cumulative_ms": 0.09460600000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'clone' of 'torch._C.TensorBase' objects>",
+          "calls": 18,
+          "own_ms": 0.088829,
+          "cumulative_ms": 0.088829
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.08625100000000001,
+          "cumulative_ms": 3.3644130000000003
+        },
+        {
+          "file": "architecture.py",
+          "line": 536,
+          "function": "rotate_half",
+          "calls": 12,
+          "own_ms": 0.084986,
+          "cumulative_ms": 0.153751
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'new_empty' of 'torch._C.TensorBase' objects>",
+          "calls": 37,
+          "own_ms": 0.07717,
+          "cumulative_ms": 0.07717
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.069195,
+          "cumulative_ms": 0.28162200000000004
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 1149,
+          "own_ms": 0.06896300000000001,
+          "cumulative_ms": 0.08480700000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 88,
+          "own_ms": 0.067661,
+          "cumulative_ms": 0.0
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066753,
+          "cumulative_ms": 0.42452
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'contiguous' of 'torch._C.TensorBase' objects>",
+          "calls": 56,
+          "own_ms": 0.065861,
+          "cumulative_ms": 0.065861
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 21,
+          "own_ms": 0.12934900000000002,
+          "cumulative_ms": 34.056888
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.08625100000000001,
+          "cumulative_ms": 3.3644130000000003
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.034008000000000004,
+          "cumulative_ms": 2.3758520000000005
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 37,
+          "own_ms": 0.048752000000000004,
+          "cumulative_ms": 1.156836
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 37,
+          "own_ms": 0.32471300000000003,
+          "cumulative_ms": 1.108084
+        },
+        {
+          "file": "norm.py",
+          "line": 36,
+          "function": "forward",
+          "calls": 25,
+          "own_ms": 0.057793,
+          "cumulative_ms": 0.894317
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.047934000000000004,
+          "cumulative_ms": 0.690849
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.013723,
+          "cumulative_ms": 0.623775
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 179,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.012060000000000001,
+          "cumulative_ms": 0.6054120000000001
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 81,
+          "function": "run",
+          "calls": 6,
+          "own_ms": 0.022282,
+          "cumulative_ms": 0.593951
+        },
+        {
+          "file": "split_decode.py",
+          "line": 54,
+          "function": "attend_one",
+          "calls": 6,
+          "own_ms": 0.049407000000000006,
+          "cumulative_ms": 0.569174
+        },
+        {
+          "file": "graphs.py",
+          "line": 115,
+          "function": "replay",
+          "calls": 18,
+          "own_ms": 0.150264,
+          "cumulative_ms": 0.5045229999999999
+        },
+        {
+          "file": "architecture.py",
+          "line": 544,
+          "function": "apply_rotary_pos_emb",
+          "calls": 6,
+          "own_ms": 0.213372,
+          "cumulative_ms": 0.42695500000000003
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 19,
+          "own_ms": 0.15535400000000002,
+          "cumulative_ms": 0.425825
+        },
+        {
+          "file": "__init__.py",
+          "line": 1101,
+          "function": "current_stream",
+          "calls": 61,
+          "own_ms": 0.066753,
+          "cumulative_ms": 0.42452
+        },
+        {
+          "file": "fp8.py",
+          "line": 123,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.055754000000000005,
+          "cumulative_ms": 0.40389500000000006
+        },
+        {
+          "file": "grouped_attention_forward.py",
+          "line": 2,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.025824000000000003,
+          "cumulative_ms": 0.38944900000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 1,
+          "own_ms": 0.35818300000000003,
+          "cumulative_ms": 0.35818300000000003
+        },
+        {
+          "file": "_utils.py",
+          "line": 334,
+          "function": "_get_device_index",
+          "calls": 62,
+          "own_ms": 0.069195,
+          "cumulative_ms": 0.28162200000000004
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 201,
+          "own_ms": 0.117435,
+          "cumulative_ms": 0.240444
+        }
+      ]
+    },
+    "candidate-short-b4-prefill": {
+      "calls": 37640,
+      "elapsed_ms": 23.470886000000007,
+      "by_self": [
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.746958,
+          "cumulative_ms": 6.034791
+        },
+        {
+          "file": "blockscaled_matmul.py",
+          "line": 33,
+          "function": "project",
+          "calls": 126,
+          "own_ms": 1.538248,
+          "cumulative_ms": 3.1194060000000006
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch.empty>",
+          "calls": 306,
+          "own_ms": 0.7841520000000001,
+          "cumulative_ms": 0.7841520000000001
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.668343,
+          "cumulative_ms": 24.676547
+        },
+        {
+          "file": "jit.py",
+          "line": 322,
+          "function": "specialize_impl",
+          "calls": 969,
+          "own_ms": 0.574697,
+          "cumulative_ms": 1.1970509999999999
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.529408,
+          "cumulative_ms": 4.1847840000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method torch._C._nn.linear>",
+          "calls": 36,
+          "own_ms": 0.509387,
+          "cumulative_ms": 0.509387
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.5016120000000001,
+          "cumulative_ms": 6.884143000000001
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.424306,
+          "cumulative_ms": 23.278305000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'tolist' of 'torch._C.TensorBase' objects>",
+          "calls": 2,
+          "own_ms": 0.395511,
+          "cumulative_ms": 0.395511
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reshape' of 'torch._C.TensorBase' objects>",
+          "calls": 318,
+          "own_ms": 0.387081,
+          "cumulative_ms": 0.387081
+        },
+        {
+          "file": "module.py",
+          "line": 1949,
+          "function": "__getattr__",
+          "calls": 1066,
+          "own_ms": 0.33192000000000005,
+          "cumulative_ms": 0.33192000000000005
+        },
+        {
+          "file": "compiler.py",
+          "line": 496,
+          "function": "__getattribute__",
+          "calls": 1338,
+          "own_ms": 0.32027600000000006,
+          "cumulative_ms": 0.35578200000000004
+        },
+        {
+          "file": "gdn_prefill.py",
+          "line": 1137,
+          "function": "chunk_gated_delta_rule",
+          "calls": 18,
+          "own_ms": 0.308252,
+          "cumulative_ms": 2.004191
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'float' of 'torch._C.TensorBase' objects>",
+          "calls": 130,
+          "own_ms": 0.29557500000000003,
+          "cumulative_ms": 0.29557500000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 4586,
+          "own_ms": 0.294314,
+          "cumulative_ms": 0.335876
+        },
+        {
+          "file": "delta_rule_sm120.py",
+          "line": 2801,
+          "function": "delta_rule_prefill_dsl",
+          "calls": 18,
+          "own_ms": 0.273378,
+          "cumulative_ms": 0.733593
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 2164,
+          "own_ms": 0.27109500000000003,
+          "cumulative_ms": 0.27109500000000003
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 295,
+          "own_ms": 0.26249100000000003,
+          "cumulative_ms": 24.680257
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method __triton_launcher.launch>",
+          "calls": 61,
+          "own_ms": 0.26061900000000005,
+          "cumulative_ms": 0.26061900000000005
+        }
+      ],
+      "by_cumulative": [
+        {
+          "file": "model.py",
+          "line": 244,
+          "function": "step",
+          "calls": 1,
+          "own_ms": 0.023557,
+          "cumulative_ms": 25.136917
+        },
+        {
+          "file": "module.py",
+          "line": 1769,
+          "function": "_wrapped_call_impl",
+          "calls": 295,
+          "own_ms": 0.26249100000000003,
+          "cumulative_ms": 24.680257
+        },
+        {
+          "file": "module.py",
+          "line": 1777,
+          "function": "_call_impl",
+          "calls": 295,
+          "own_ms": 0.668343,
+          "cumulative_ms": 24.676547
+        },
+        {
+          "file": "varlen_attention.py",
+          "line": 56,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.013731000000000002,
+          "cumulative_ms": 24.672189
+        },
+        {
+          "file": "generic.py",
+          "line": 870,
+          "function": "wrapper",
+          "calls": 2,
+          "own_ms": 0.010243,
+          "cumulative_ms": 24.441416
+        },
+        {
+          "file": "architecture.py",
+          "line": 1852,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.011038,
+          "cumulative_ms": 24.434022000000002
+        },
+        {
+          "file": "architecture.py",
+          "line": 1611,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.009241000000000001,
+          "cumulative_ms": 24.344163
+        },
+        {
+          "file": "generic.py",
+          "line": 890,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.008936000000000001,
+          "cumulative_ms": 24.263098
+        },
+        {
+          "file": "output_capturing.py",
+          "line": 217,
+          "function": "wrapper",
+          "calls": 1,
+          "own_ms": 0.014139,
+          "cumulative_ms": 24.248763000000004
+        },
+        {
+          "file": "architecture.py",
+          "line": 1224,
+          "function": "forward",
+          "calls": 1,
+          "own_ms": 0.122137,
+          "cumulative_ms": 24.223919
+        },
+        {
+          "file": "modeling_layers.py",
+          "line": 59,
+          "function": "__call__",
+          "calls": 24,
+          "own_ms": 0.025999,
+          "cumulative_ms": 23.506716
+        },
+        {
+          "file": "architecture.py",
+          "line": 744,
+          "function": "forward",
+          "calls": 24,
+          "own_ms": 0.424306,
+          "cumulative_ms": 23.278305000000003
+        },
+        {
+          "file": "gdn_prefill_graph.py",
+          "line": 98,
+          "function": "forward",
+          "calls": 54,
+          "own_ms": 0.051524,
+          "cumulative_ms": 18.09261
+        },
+        {
+          "file": "gdn_block_graph.py",
+          "line": 241,
+          "function": "run_decoder",
+          "calls": 18,
+          "own_ms": 0.040298,
+          "cumulative_ms": 18.021416000000002
+        },
+        {
+          "file": "int8_decode.py",
+          "line": 55,
+          "function": "__call__",
+          "calls": 103,
+          "own_ms": 0.252539,
+          "cumulative_ms": 7.216246000000001
+        },
+        {
+          "file": "fp8.py",
+          "line": 72,
+          "function": "forward",
+          "calls": 102,
+          "own_ms": 0.5016120000000001,
+          "cumulative_ms": 6.884143000000001
+        },
+        {
+          "file": "jit.py",
+          "line": 390,
+          "function": "<lambda>",
+          "calls": 223,
+          "own_ms": 0.25396500000000005,
+          "cumulative_ms": 6.759655
+        },
+        {
+          "file": "jit.py",
+          "line": 547,
+          "function": "run",
+          "calls": 223,
+          "own_ms": 1.746958,
+          "cumulative_ms": 6.034791
+        },
+        {
+          "file": "mxfp8.py",
+          "line": 30,
+          "function": "run",
+          "calls": 126,
+          "own_ms": 0.529408,
+          "cumulative_ms": 4.1847840000000005
+        },
+        {
+          "file": "kv_append.py",
+          "line": 52,
+          "function": "forward",
+          "calls": 6,
+          "own_ms": 0.04729100000000001,
+          "cumulative_ms": 3.8848800000000003
+        }
+      ]
+    }
+  },
+  "source": {
+    "base": {
+      "muxrt_model.json": "0887c6366afb662359b802210e87aa8e97afca4057eb46e20242a8df0ac51384",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+      "checkpoint/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "recipe.json": "2e09c89d2f74af2ded014117e20e32e0a333717e7626825bcb89006b1f83ba32",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697"
+    },
+    "candidate": {
+      "muxrt_model.json": "2cee65703c94c4f0155b1f0753f1564015fd8721f4340d74c9217006145438ed",
+      "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+      "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+      "__pycache__/architecture.cpython-312.pyc": "0c05342ea24b6fa2386da52413292a730986e0abd3abbb1cc8e6541a5b8d676a",
+      "architecture.py": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+      "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+      "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+      "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+      "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+      "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+      "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+      "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "fp8.py": "d9cbf2e57cf372525f9bcced6353de1b5a0b53f50a1f4255f691b7d2b10c0c33",
+      "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+      "gdn_block_graph.py": "94e248f79c56e798531e989f993bb3d7b031991579a9a5cdcdc500102a1cff15",
+      "gdn_conv_layout.py": "b830692980ea1e51f1b7bc2bb3141a2400ac198ab8e5b4e1b52cb804be22d683",
+      "gdn_decode_kernels.py": "5fb5e36c73fe44ebd45c63f1cb8c6d92540711a3c0b432ae16dc30718f96f352",
+      "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+      "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+      "gdn_prefill_graph.py": "8b65d63a6ffd981bd7d6331715fe506ce45e55800d4c3bdc8d82be324d64097c",
+      "gdn_prefill_middle.py": "a5526809d79356d21159e6137c75bae553043582b0d5cef01ff2fb7c04bef741",
+      "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+      "grouped_decode.py": "f00e9347299654aed9bcca019f81c1e27324699da15785486433c2c72bf620bf",
+      "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+      "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+      "layout_Qwen3_5GatedDeltaNet.py": "33af1cd6b71d12472e70de1e9a95c634427f10f8a806a05b102ab8fb7549deb0",
+      "libint8_decode.so": "af89660382f994fb9ce4478ad4cb5b5abb2756700c3068645deb21306c9cb261",
+      "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+      "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+      "model.py": "64caa86035760e0dcf6919b5c85ecb71fa1be5e7a6f953c8909bf8ef6e29de5b",
+      "mxfp8.py": "a1e16a1edb8f6bb4c43d32db3adcf3deab803d9e518a2067d8342dbb52e61e41",
+      "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+      "recipe.json": "e64fcb2869eebf1966f8e3ed3faaaa522fa69cfda9a610d058f22a610b3b97e9",
+      "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+      "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+      "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+      "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+    },
+    "short": "5d8b80559fd37fda561b47debf2ed0c3b4cbc4c905614dc003c132ebc0ea7166",
+    "long": "75b7dbf73034efe66d67cdc271dc9e080e6bb1bb2787113c6c6303cd1bd5d984"
+  }
+}

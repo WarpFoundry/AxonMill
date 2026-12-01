@@ -43,6 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("base", "candidate", "panel_root", "activity_lib", "output"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--host", action="store_true", help="collect Python call counts and elapsed time instead of CUPTI intervals")
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
@@ -74,6 +75,7 @@ def main():
         worker_env={
             "AXON_ACTIVITY_LIB": str(args.activity_lib.resolve()),
             "AXON_TRACE_DIR": str(root),
+            "AXON_HOST_PROFILE": "1" if args.host else "0",
         },
     ) as sock:
         for panel in ("short", "long"):
@@ -97,6 +99,12 @@ def main():
                                 input=data,
                             ),
                         )
+    if args.host:
+        cases = {p.name.removesuffix(".host.json"): json.loads(p.read_text()) for p in sorted(root.glob("*.host.json"))}
+        if len(cases) != 16:
+            raise ValueError("incomplete Python profile matrix")
+        (root / "host-profile.json").write_text(json.dumps(dict(cases=cases, source=inputs), indent=2) + "\n")
+        return
     result = {path.stem: summarize(path) for path in sorted(root.glob("*.tsv"))}
     if len(result) != 16:
         raise ValueError("incomplete trace matrix")
