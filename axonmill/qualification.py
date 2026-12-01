@@ -153,6 +153,12 @@ def publish(work, output, bank):
     )
     run_quality(experiment, base, candidate, files, bank / "quality-results")
     quality = summarize_quality(files, bank / "quality-results/scores.jsonl")
+    from .coverage import named_panels, panel_quality
+
+    with (bank / "quality-results/scores.jsonl").open() as records:
+        quality["panels"] = panel_quality(
+            named_panels(root), {r["id"]: r["kl"] for r in map(json.loads, records)}
+        )
     speed = summarize_speed(
         bank / "speed-results",
         load(root / "evaluation.example.json")["speed"]["datasets"],

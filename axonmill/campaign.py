@@ -125,7 +125,17 @@ def paired_quality(exp, base, candidate, files, work, token_budget=3072):
     if not done <= by_id:
         raise ValueError("scores reference unknown rows")
     # Bucket by length to reduce padding; the checkpoint retains each original ID.
-    todo = [r for r in index if r[3] not in done]
+    from .coverage import named_panels
+
+    priority = {
+        rid
+        for ids in named_panels(Path(exp["settings"]["rsi"])).values()
+        for rid in ids
+    }
+    todo = sorted(
+        (r for r in index if r[3] not in done),
+        key=lambda r: (r[3] not in priority, r[0]),
+    )
     if not todo:
         return
     settings = exp["settings"]
