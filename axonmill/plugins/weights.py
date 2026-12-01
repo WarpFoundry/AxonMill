@@ -7,6 +7,8 @@ from safetensors import safe_open
 from safetensors.torch import save_file
 import torch
 
+from .parameters import parameter_names
+
 
 def replace_json(path, data):
     temp = path.with_suffix(".new")
@@ -29,8 +31,11 @@ def apply(root, stage):
 
     mode = stage["mode"]
     prefix = stage.get("prefix", "")
+    active = keys.keys() & parameter_names(root)
     projections = sorted(
-        k for k in keys if k.startswith(prefix) and k.endswith(".mlp.gate_proj.weight")
+        k
+        for k in active
+        if k.startswith(prefix) and k.endswith(".mlp.gate_proj.weight")
     )
     if not projections:
         raise ValueError("no compatible gated feed-forward projections")
@@ -71,7 +76,7 @@ def apply(root, stage):
             )
             projections = [
                 k
-                for k in keys
+                for k in active
                 if k.startswith(prefix) and any(k.endswith(s) for s in suffixes)
             ]
         rules = {k: None for k in projections}

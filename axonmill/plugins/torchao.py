@@ -40,6 +40,9 @@ def pack(root, stage):
         )
     else:
         raise ValueError("torchao weight-only plugin supports four or eight bits")
+    from .parameters import parameter_names
+
+    active = parameter_names(root)
     select = re.compile(stage["selector"])
     packed = root / "torchao"
     packed.mkdir()
@@ -53,7 +56,7 @@ def pack(root, stage):
             touched = False
             for key in src.keys():
                 value = src.get_tensor(key)
-                if not select.fullmatch(key):
+                if key not in active or not select.fullmatch(key):
                     remaining[key] = path.name
                     total += value.nbytes
                     keep[key] = value
