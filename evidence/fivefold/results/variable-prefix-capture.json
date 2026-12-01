@@ -1,0 +1,558 @@
+{
+  "package": {
+    "muxrt_model.json": "a888bb04b3862ab3185a86cebe34aee1b64828947ca875cf6577306cf2213b7b",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "adaptive_fp4_input.py": "5d2d92f5573c2defe22fd7742544b29659ca157530060ac020893c9df68d027b",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "head_alignment.py": "d2920bcd9f576a4d4656e0e6c4b383fc75391f58ca61c1bfcb181a2e01feeffe",
+    "head_alignment.safetensors": "d9e2c427c95313539c6db622ee20aca5654dbf814523e95208864683b654454c",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "070f134b97c64f0111931e30caa18e6178355f9d2e0f801df7f0545d80e6c7b5",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "recipe.json": "6b4e40a118bc3834a86de9e806fa8000905c46267afcbb04e2e67ed8bd70a63d",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "stream_conv.py": "26d8c9508f86a68d37d1c3f9f3e21bd45243edd6682ebdd0c00fae165288b4ff",
+    "svd_gate.py": "bde896964def75c67adba9ef54e4f0e38ea501ea4ae529e5fc1b1418501b3e24",
+    "svd_gate.safetensors": "bcd56fab8550b070920fe07c59220d18d2ed1535a69b949422c620384c521e2f",
+    "svd_gdn_pair.safetensors": "b61655bdbe3897d6e4812234afe3fdf223616e244bbcdc463f1dd42fee4f87b3",
+    "text_prefill.py": "0469adfdef3924a6dabded73a5cd3594f09fa16e0b435305da81dc338de127c6",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "c3dcdf4c6169fb5370dc023b8695c21016030d495b78a0c4e5da5e91ac449c51",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "panel": "2d33f739777a571e2b1b7023b63ef75a754b205a64116ec2bbde8ea1829775e8",
+  "cases": {
+    "302": {
+      "lengths": [
+        [
+          302,
+          300,
+          293,
+          297
+        ],
+        [
+          219,
+          302,
+          251,
+          292
+        ],
+        [
+          299,
+          200,
+          302,
+          231
+        ]
+      ],
+      "setup_s": 5.219065837998642,
+      "ms": {
+        "eager": [
+          16.002987998945173,
+          15.644473998690955,
+          15.761050999572035,
+          15.74976000119932,
+          15.654770999390166,
+          15.536483995674644,
+          15.844002002268098,
+          15.701082993473392,
+          16.241643999819644
+        ],
+        "graph": [
+          14.660938999440987,
+          14.647767995484173,
+          14.608676996431313,
+          14.714553995872848,
+          14.624363997427281,
+          14.660130997071974,
+          14.671582001028582,
+          14.671284006908536,
+          14.621283000451513
+        ]
+      },
+      "ratio": 1.0743260073422929,
+      "fidelity": [
+        {
+          "ids": [
+            "SGD/train/53_00114@25/compact",
+            "SGD/test/22_00001@47/full",
+            "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+            "SGD/train/55_00030@27/compact"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        },
+        {
+          "ids": [
+            "SGD/train/18_00041@15/compact",
+            "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+            "SGD/train/121_00035@9/full",
+            "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        },
+        {
+          "ids": [
+            "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+            "SGD/train/79_00028@29/compact",
+            "SGD/train/76_00041@27/full",
+            "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        }
+      ]
+    },
+    "1024": {
+      "lengths": [
+        [
+          1024,
+          1022,
+          1015,
+          1019
+        ],
+        [
+          941,
+          1024,
+          973,
+          1014
+        ],
+        [
+          1021,
+          922,
+          1024,
+          953
+        ]
+      ],
+      "setup_s": 0.24196380799548933,
+      "ms": {
+        "eager": [
+          49.00678999547381,
+          48.883759998716414,
+          48.885989002883434,
+          48.97543400147697,
+          49.3514839981799,
+          48.95992299861973,
+          49.12935999891488,
+          48.92867000307888,
+          48.90842399618123
+        ],
+        "graph": [
+          49.060418001317885,
+          49.05264399712905,
+          48.979229999531526,
+          49.15245399752166,
+          49.092706001829356,
+          49.000997001712676,
+          49.10385699622566,
+          49.15185400022892,
+          48.99374099477427
+        ]
+      },
+      "ratio": 0.9979516072876621,
+      "fidelity": [
+        {
+          "ids": [
+            "SGD/train/53_00114@25/compact",
+            "SGD/test/22_00001@47/full",
+            "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+            "SGD/train/55_00030@27/compact"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        },
+        {
+          "ids": [
+            "SGD/train/18_00041@15/compact",
+            "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+            "SGD/train/121_00035@9/full",
+            "OpenHands/pydantic__pydantic-9193/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@18/compact"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        },
+        {
+          "ids": [
+            "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+            "SGD/train/79_00028@29/compact",
+            "SGD/train/76_00041@27/full",
+            "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full"
+          ],
+          "first": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cached": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "cache_rms": 0.0,
+          "cache_rms_after_reuse": 0.0
+        }
+      ]
+    }
+  },
+  "device": "NVIDIA GeForce RTX 5060 Ti"
+}
