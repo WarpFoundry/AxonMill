@@ -168,6 +168,10 @@ The existing MLP gate/up and recurrent QKV/Z operators add a BF16 rank-32 correc
 
 On real layer inputs, the fastest tested four-term operators ran 1.303× (MLP) and 1.336× (recurrent) at 320 rows versus the hardware-packed parent operator. At 4,096 rows the ratios were 1.058× and 1.059×. Relative output RMS against the parent was 0.0051–0.0061 across the ten measured cases. The two-term controls had substantially higher error. The schedule selector requires at least 3% operator speedup and less than 0.02 relative RMS across every measurement in each selected range. These local measurements do not establish model KL. [Per-input timings, errors and tactics](results/folded-gate.json)
 
+Across nine interleaved MuxRT trials, folding all 33 projections improved prefill over the hardware-packed parent by 3.7%, 12.4%, 1.0% and 1.1% on short/b1, short/b4, long/b1 and long/b4. The independent warm comparison against BF16 measured 3.643× prefill and 5.722× decode overall. Long/b4 decode measured 4.988× in the standard screen and 5.332× in the separate warm run. [Paired parent timings](results/folded-direct.json) · [Standard matrix](results/folded-official.json) · [Warm matrix](results/folded-sealed.json)
+
+The all-range folded package failed the full-vocabulary agent fidelity requirement. Exact bank means were 0.12329 flat and 0.51599 agent across 498,433 positions. The grouped agent estimate was 0.48644. The full check took 111.85 seconds. The experiment remains available for replay. This configuration has no qualified release. [Exact per-record scores](results/folded-exact.json) · [Grouped scores](results/folded-independent.json) · [Mixed-batch generation](results/folded-b4.json)
+
 ```sh
 "$WORKER_PYTHON" -Bm evidence.fivefold.folded_gate "$PACKAGE" "$PANEL" "$NVFP4_LIBRARY" folded.json
 "$WORKER_PYTHON" -Bm evidence.fivefold.folded_catalog "$PARENT_CATALOG" folded.json \
