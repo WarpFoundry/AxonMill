@@ -1,0 +1,107 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 8,
+  "repeats": 5,
+  "roles": {
+    "baseline": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 35.642113749,
+      "output_tok_s": 71.82514533307736,
+      "wave_p50_ms": 888.507788,
+      "wave_p95_ms": 918.59252
+    },
+    "official": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 9.960608217,
+      "output_tok_s": 257.0124177387871,
+      "wave_p50_ms": 246.73960350000002,
+      "wave_p95_ms": 266.931849,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1520,
+        "proposed_tokens": 2070,
+        "acceptance_rate": 0.7342995169082126
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1035
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1035,
+        "tokens_per_step": 2.4347826086956523
+      }
+    },
+    "muxrt": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 9.661809269,
+      "output_tok_s": 264.9607261668663,
+      "wave_p50_ms": 243.829319,
+      "wave_p95_ms": 251.52549299999998,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1490,
+        "proposed_tokens": 2000,
+        "acceptance_rate": 0.745
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1030
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1030,
+        "tokens_per_step": 2.4466019417475726
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 0,
+      "first": null
+    },
+    "muxrt": {
+      "sequences": 0,
+      "first": null
+    }
+  },
+  "official_token_parity": {
+    "matched_sequences": 40,
+    "sequences": 40
+  },
+  "speedup_over_baseline": {
+    "official": 3.578306964043499,
+    "muxrt": 3.688968883225426
+  },
+  "muxrt_over_official": {
+    "pooled": 1.0309257758749906,
+    "by_repeat": {
+      "0": 1.0762074275695572,
+      "1": 1.0270997314437704,
+      "2": 1.0398029035124128,
+      "3": 1.0167574975097222,
+      "4": 0.9942770363016945
+    },
+    "median": 1.0270997314437704,
+    "median_lower_95": 0.9942770363016945,
+    "median_upper_95": 1.0762074275695572
+  },
+  "verdict": "inconclusive",
+  "trace_sha256": {
+    "baseline": "699a5daf01da749fa9077364c5265b0eed915e1e188bb39d804862020c29900f",
+    "official": "cc3e03de4608f5338299a93759680418235a6c2beb369cca96c761a8b19a7949",
+    "muxrt": "6dd6e84d2eefd0cd889192a69550a8d80604edca53ad8d05d9990113f32572bb"
+  }
+}

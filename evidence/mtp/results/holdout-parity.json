@@ -1,0 +1,851 @@
+{
+  "holdout-ar/holdout-official": {
+    "matched": 20,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 0,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 15
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 1,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 15
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 2,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 15
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 3,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 15
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 4,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 15
+      }
+    ]
+  },
+  "holdout-ar/holdout-bf16": {
+    "matched": 15,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 0,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 1,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 2,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 3,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 4,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-ar/holdout-int8": {
+    "matched": 20,
+    "differences": [
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 0,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 1,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 2,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 3,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 4,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-ar/holdout-affine8": {
+    "matched": 15,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 0,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 1,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 2,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 3,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 47
+      },
+      {
+        "id": "CMRC2018/TRAIN_2100_QUERY_3",
+        "repeat": 4,
+        "first_different_token": 15
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-official/holdout-bf16": {
+    "matched": 20,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-official/holdout-int8": {
+    "matched": 20,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-official/holdout-affine8": {
+    "matched": 20,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 0,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 0,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 0,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 1,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 1,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 1,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 2,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 2,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 2,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 3,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 3,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 3,
+        "first_different_token": 7
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 1
+      },
+      {
+        "id": "MMLU-Pro/9430",
+        "repeat": 4,
+        "first_different_token": 60
+      },
+      {
+        "id": "CrossWOZ/10679",
+        "repeat": 4,
+        "first_different_token": 54
+      },
+      {
+        "id": "CrossWOZ/10776",
+        "repeat": 4,
+        "first_different_token": 7
+      }
+    ]
+  },
+  "holdout-bf16/holdout-int8": {
+    "matched": 35,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 33
+      }
+    ]
+  },
+  "holdout-bf16/holdout-affine8": {
+    "matched": 40,
+    "differences": []
+  },
+  "holdout-int8/holdout-affine8": {
+    "matched": 35,
+    "differences": [
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 0,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 1,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 2,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 3,
+        "first_different_token": 33
+      },
+      {
+        "id": "MMLU-Pro/8520",
+        "repeat": 4,
+        "first_different_token": 33
+      }
+    ]
+  }
+}

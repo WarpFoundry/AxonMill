@@ -1,5 +1,88 @@
 # Qwen3.5 native MTP on RTX 5060 Ti
 
+## Measured deployment profiles
+
+On the RTX 5060 Ti, a MuxRT package using the checkpoint's native MTP layer
+and an INT8 draft vocabulary projection measured **289.4 tok/s** on the eight
+GSM8K prompts. SGLang 0.5.10 with native MTP measured **257.0 tok/s**. All
+40 outputs matched the MuxRT autoregressive reference and SGLang MTP. The
+paired median speed ratio's one-sided 95% lower bound was **1.086**. On a
+second panel with English questions, Python tasks and two Chinese datasets,
+the speed advantage persisted, and token-level agreement changed.
+
+| Frozen panel and engine | Output tok/s | Exact vs MuxRT AR | Exact vs SGLang MTP |
+| --- | ---: | ---: | ---: |
+| GSM8K, MuxRT AR | 71.8 | 40/40 | 40/40 |
+| GSM8K, SGLang MTP | 257.0 | 40/40 | 40/40 |
+| GSM8K, MuxRT BF16, 32 ms slices | 255.6 | 40/40 | 40/40 |
+| GSM8K, MuxRT BF16, affine RMS and 64 ms slices | 265.0 | 40/40 | 40/40 |
+| GSM8K, MuxRT INT8 draft, 32 ms slices | 289.4 | 40/40 | 40/40 |
+| Transfer, MuxRT AR | 73.1 | 40/40 | 20/40 |
+| Transfer, SGLang MTP | 210.1 | 20/40 | 40/40 |
+| Transfer, MuxRT BF16, 32 ms slices | 239.1 | 15/40 | 20/40 |
+| Transfer, MuxRT BF16, affine RMS and 64 ms slices | 247.1 | 15/40 | 20/40 |
+| Transfer, MuxRT INT8 draft, 32 ms slices | 275.0 | 20/40 | 20/40 |
+
+Each row summarizes five passes over eight distinct prompts, with one warmup
+prompt. Repeated generations of the same deterministic prompt share its
+numerical behavior. The INT8 and BF16 MuxRT profiles with matched scheduling
+agreed on 35/40 transfer outputs. One English question changed under the
+draft-only optimization. Both MuxRT profiles exactly matched SGLang on both
+code and both Chinese reading questions. The full-output criterion failed on
+the transfer panel. The transfer speed ratio for the INT8 draft was 1.309
+pooled, with a median lower bound of 1.110. Raw traces and first-difference
+offsets are in [the transfer parity matrix](results/holdout-parity.json).
+
+The BF16 affine profile's primary-panel pooled speed ratio was 1.031 and its
+lower bound was 0.994 in the five-pass screening run. Its slice P95 was 59.6 ms.
+The INT8 draft's corresponding slice P95 was 30.7 ms and request P95 was
+244.8 ms. Slice budgets are soft. On the transfer panel the longest observed
+INT8 slice lasted 42.8 ms when its configured budget was 32 ms. These measures
+used one active request. Concurrent latency and large batches require separate measurements.
+
+### Reproduce the profiles
+
+Pass the six positional staging arguments shown by `python -m
+evidence.mtp.muxrt --help` followed by these options. Each row uses the
+unchanged dense BF16 target, all 248,320 output IDs and the full target
+vocabulary head for verification. No layers or vocabulary rows are pruned.
+
+```sh
+--width 2 --graph-capacity 256 --capture-draft --resident-target \
+--gdn-strategy snapshots --pack-mlp --pack-parallel --pad-tail \
+--rounds-per-step 4 --slice-ms 32 --tokens 64 --repeats 5
+```
+
+For the BF16 affine profile, set `--norm affine --rounds-per-step 8
+--slice-ms 64`. To reproduce the INT8 draft run, keep the 32 ms options
+above and add `--draft-int8 /path/to/prepared-vocabulary`. Build that
+directory using `evidence/mtp/prepare_draft_vocab.py` with the checkpoint,
+its exact vocabulary tensor name, and the AxonMill `int8_decode` shared
+library built for the deployed GPU. The package adds 245 MiB to the GPU
+reservation. Source weights, target logits and the verification path retain
+BF16. On GSM8K, the INT8 proposal layer committed 1,485 of 2,000 proposed
+tokens versus 1,490 of 2,000 for the matched BF16 proposal layer.
+
+The transfer panel takes the first two eligible records from each of MMLU-Pro,
+MBPP, CMRC2018 and CrossWOZ in the frozen RSI sample file. The filter uses
+rendered input length, source order and roles before the target message.
+`holdout.py` reproduces `holdout-panel.jsonl` from RSI-evaluator commit
+`1693e3870dc9e6935bcc46fca0e6420b9d0da0c3` and the local Qwen tokenizer.
+We froze the IDs before the first transfer run. Full trials, accepted/proposed
+counts, exact matches, per-pass ratios and scheduler slice durations are in
+[the configuration comparison](results/comparison.json).
+
+Width 1 and width 3 were also run through both resident engines. At width 1
+MuxRT produced 236.5 tok/s and differed from AR on one prompt. At width 3 it
+produced 259.4 tok/s and matched AR throughout, while SGLang at that width
+differed from AR on one prompt. On the primary panel a fused RMS reduction
+reached 278.1 tok/s and diverged from AR on one prompt. These variants are
+included in the comparison with timings and output IDs. Reduced precision
+and alternative reduction shapes can alter greedy decoding near a tie.
+No downstream task-accuracy score was calculated from these comparisons.
+
+## Reference setup and initial adapter
+
 The SGLang reference uses the MTP layer included in the unchanged BF16
 Qwen3.5-0.8B checkpoint. The comparison uses eight entries in source order from
 [DeepSpec's GSM8K panel](https://github.com/deepseek-ai/DeepSpec/blob/005e03b81cec38b7da6399833d609ee89a2587f2/eval_datasets/gsm8k.jsonl), the checkpoint
