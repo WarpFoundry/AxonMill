@@ -325,5 +325,72 @@
       "vocab": "c96fa22dee2dd9c98c4f0c73ea423e21907bc96abda81fa5c6b2e24a670c66bf"
     },
     "aligned_topk_positions": 4
+  },
+  "deployment_reuse": {
+    "binary_sha256": "a11f462e18e79fa89c51295228b187917249a9c0c023afa2cf4c465c418d1aaa",
+    "object_bytes": 1770034717,
+    "runs": [
+      {
+        "pid": 2019068,
+        "artifacts": {
+          "elapsed_ms": 831.938143,
+          "status": "ready"
+        },
+        "load_ms": 5444.463245,
+        "tokens": [
+          [
+            283,
+            1879,
+            11,
+            198,
+            262,
+            220,
+            17,
+            13,
+            220
+          ]
+        ],
+        "grant": 5120
+      },
+      {
+        "pid": 2019487,
+        "artifacts": {
+          "elapsed_ms": 0.029730000000000003,
+          "status": "ready"
+        },
+        "load_ms": 5351.432360999999,
+        "tokens": [
+          [
+            283,
+            1879,
+            11,
+            198,
+            262,
+            220,
+            17,
+            13,
+            220
+          ]
+        ],
+        "grant": 5120
+      }
+    ],
+    "package": "AxonMill-Qwen3.5-0.8B-release-v1",
+    "model_objects": 16,
+    "transfer_locks": 16,
+    "check": "Independent service starts retained cache file identities, modification times, sizes and generated tokens."
+  },
+  "publication_reuse": {
+    "first_publish_s": 0.9600599330005934,
+    "verified_replay_s": 0.5112071619951166,
+    "qualified": false,
+    "model": "Qwen3.5-0.8B",
+    "stage": "confirmation",
+    "objects": 17,
+    "run_sha256": {
+      "experiment.json": "c371289f33eb14f1b0c7d9a97813ea684cf9b736e21d8d61e0e092afbe4504ba",
+      "result.json": "8dbe8c0b9a138e9ed75c0e83d09a346458303491e39893aeef0ef43c4599d5dd",
+      "trials.json": "cfd73f9a7252758313a057906bb2ca931062f4401126c83cd7d3fe2b30d389e6"
+    }
   }
 }
