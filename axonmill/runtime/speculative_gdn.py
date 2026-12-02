@@ -51,10 +51,25 @@ def _stage(buffers, name, tensor):
     return buffers[name].copy_(tensor)
 
 
+def _projection(linear, hidden, buffers, name, direct):
+    if buffers is None:
+        return linear(hidden)
+    if (direct and type(linear) is torch.nn.Linear and linear.bias is None
+            and hidden.is_contiguous() and not torch.is_grad_enabled()
+            and not linear._forward_hooks and not linear._forward_pre_hooks
+            and "forward" not in vars(linear)):
+        if name not in buffers:
+            buffers[name] = hidden.new_empty((*hidden.shape[:-1], linear.out_features))
+        output = buffers[name]
+        torch.mm(hidden.view(-1, linear.in_features), linear.weight.T,
+                 out=output.view(-1, linear.out_features))
+        return output
+    return _stage(buffers, name, linear(hidden))
+
+
 def _norm(module, output, gate, buffers):
     if buffers is None:
         return module.norm(output, gate)
-    gate = _stage(buffers, "z", gate)
     if type(module.norm).__name__ != "FusedRMSNormGated":
         return module.norm(output, gate)
     # Use the installed FLA operation with explicit output and reduction buffers.
@@ -124,29 +139,27 @@ def _forward(original, module, hidden_states, cache_params=None, attention_mask=
     layer = cache_params.layers[module.layer_idx]
     conv = _slot(layer, 'conv_states')
     initial = _slot(layer, 'recurrent_states')
-    raw = module.in_proj_qkv(hidden_states)
-    a = module.in_proj_a(hidden_states)
-    b = module.in_proj_b(hidden_states)
     verify, commit = module._axon_block_verifier
     capture = getattr(cache_params, "_axon_capture_inputs", None)
     buffers = None if capture is None else capture.setdefault(module.layer_idx, {})
+    direct = module._axon_direct_graph_projections
+    staged = buffers if direct or verify is not _snapshot_verify else None
+    raw = _projection(module.in_proj_qkv, hidden_states, staged, "raw", direct)
+    a = _projection(module.in_proj_a, hidden_states, staged, "a", direct)
+    b = _projection(module.in_proj_b, hidden_states, staged, "b", direct)
     output, transaction = verify(module, cache_params, raw, conv, initial, a, b, buffers)
     pending[module.layer_idx] = (commit, transaction, width)
     v = module.head_v_dim
-    gate = module.in_proj_z(hidden_states).reshape(-1, v)
+    gate = _projection(module.in_proj_z, hidden_states, buffers, "z", direct).reshape(-1, v)
     return module.out_proj(_norm(module, output.reshape(-1, v), gate, buffers).reshape(batch, width, -1))
 
 
-def install(model, strategy="snapshots"):
+def install(model, strategy="snapshots", *, direct_graph_projections=False):
     """Install on one loaded target instance. The model package chooses whether to enable this path."""
     if strategy == "compact":
         from . import speculative_gdn_fast
 
         def compact(module, cache, raw, conv, initial, a, b, buffers):
-            if buffers is not None:
-                raw = _stage(buffers, "raw", raw)
-                a = _stage(buffers, "a", a)
-                b = _stage(buffers, "b", b)
             ledgers = cache._axon_prefix_states
             storage = speculative_gdn_fast.ledger(initial, raw.shape[1], ledgers.get(module.layer_idx))
             ledgers[module.layer_idx] = storage
@@ -168,6 +181,7 @@ def install(model, strategy="snapshots"):
     for layer in layers:
         if layer.head_v_dim % 16 or layer.head_k_dim != triton.next_power_of_2(layer.head_k_dim):
             raise ValueError('unsupported GDN head dimensions')
+        layer._axon_direct_graph_projections = direct_graph_projections
         if getattr(layer, '_axon_block_verifier', False):
             layer._axon_block_verifier = operations
             continue
