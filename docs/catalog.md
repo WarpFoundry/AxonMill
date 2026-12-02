@@ -44,3 +44,11 @@ Each new CUDA catalog run writes `hardware-profile.json` before loading the base
 The probe reads an active BF16 MLP gate weight with the most common shape in the checkpoint. It derives row counts from the frozen prompts and configured batches, using padded lengths for prefill and one row per active sequence for decode. A warmed CUDA event interval includes activation conversion, matrix multiplication and output scaling. NVFP4 also records isolated activation packing time. BF16 arithmetic intensity and modeled copy/compute times provide context against the device references. Repeated projection calls can reuse L2. The copy and GEMM reference rates are achieved microbenchmark rates; they do not measure Tensor Core occupancy.
 
 The planner estimates the speed ratio for each supported quantized implementation on this representative projection and orders trials by the weaker phase. Untimed strategies keep neutral priority. Equal scores retain catalog order. A profile with no matching projection still records device measurements. Every selected applicable strategy proceeds to the normal MuxRT tests, including candidates that look slow in the probe. The MuxRT throughput and KL gates govern the release decision. Nonlinear operators, cache traffic and speculative decoding need their own workload evidence.
+
+Repeating `release` on the same published output verifies the manifest and all
+declared package file hashes. For a qualified release or a completed search
+with no eligible candidates, an unchanged experiment, search result and trial
+ledger reuse the published decision without starting model workers. An incomplete
+search remains eligible for retry. Older receipts take the normal qualification
+path before gaining this reuse metadata. MuxRT can independently start the
+published package with its local object cache and the package's runtime plugin.

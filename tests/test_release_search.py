@@ -140,3 +140,39 @@ class ReleaseSearchTest(unittest.TestCase):
                 [r["status"] for r in receipt["qualification_attempts"]],
                 ["throughput_passed", "rejected_at_full_bank", "qualified"],
             )
+
+
+class PublishReuseTest(unittest.TestCase):
+    def test_completed_run_reuses_only_a_complete_matching_release(self):
+        from axonmill.qualification import publish
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "packages/base"
+            source.mkdir(parents=True)
+            (source / "recipe.json").write_text('{"bindings":[]}')
+            (source / "weight").write_bytes(b"base")
+            (source / "muxrt_model.json").write_text(json.dumps({
+                "files": ["recipe.json", "weight"], "targets": {"cuda": {"requires": []}}
+            }))
+            result = dict(model="reference", qualified=False, search_winner=[],
+                          search_stop="catalog_exhausted")
+            (root / "experiment.json").write_text('{"settings": {}}')
+            (root / "result.json").write_text(json.dumps(result))
+            (root / "trials.json").write_text("{}")
+            bank, out = root / "full-bank", root / "export"
+            receipt = publish(root, out, bank)
+            self.assertFalse(receipt["qualified"])
+            with patch("axonmill.qualification.qualify_candidates", side_effect=AssertionError("rerun")):
+                self.assertEqual(publish(root, out, bank), receipt)
+                partial = dict(receipt, package_sha256={})
+                (bank / "release.json").write_text(json.dumps(partial))
+                with self.assertRaisesRegex(ValueError, "release receipt"):
+                    publish(root, out, bank)
+                (bank / "release.json").write_text(json.dumps(receipt))
+                (out / "weight").write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "release receipt"):
+                    publish(root, out, bank)
+                (root / "result.json").write_text(json.dumps(dict(result, search_stop="incomplete_trials")))
+                with self.assertRaisesRegex(AssertionError, "rerun"):
+                    publish(root, out, bank)

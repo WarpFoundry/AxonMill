@@ -9,6 +9,7 @@ from .campaign import entries, load, run_quality
 from .controller import export, measure_candidate, save
 from .fullbank import render
 from .fullspeed import run as run_speed
+from .package import package_hashes
 from .search import accepts, identity
 from .source import digest
 import json
@@ -139,21 +140,36 @@ def summarize_speed(directory, names, batches, required, capacity_recheck=None):
 
 
 def publish(work, output, bank):
-    experiment = load(work / "experiment.json")
-    result = load(work / "result.json")
-    settings = experiment["settings"]
-    root = Path(settings["rsi"])
-    base = work / "packages/base"
-    bank.mkdir(parents=True, exist_ok=True)
     import fcntl
 
+    bank.mkdir(parents=True, exist_ok=True)
     with (work / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        inputs = {name: digest(work / name) for name in ("experiment.json", "result.json", "trials.json")}
+        prior = bank / "release.json"
+        if output.exists() and prior.is_file():
+            old = load(prior)
+            if old.get("output") == str(output) and old.get("run_sha256") == inputs:
+                if package_hashes(output) != old.get("package_sha256"):
+                    raise ValueError("published package differs from its release receipt")
+                return old
+
+        experiment = load(work / "experiment.json")
+        result = load(work / "result.json")
+        settings = experiment["settings"]
 
         def prepare_bank():
-            render(root, base / "checkpoint", bank, settings.get("render_workers", 4))
+            render(Path(settings["rsi"]), work / "packages/base/checkpoint", bank,
+                   settings.get("render_workers", 4))
 
-        return qualify_candidates(work, output, bank, experiment, result, prepare_bank)
+        receipt = qualify_candidates(work, output, bank, experiment, result, prepare_bank)
+        # A missing or failed trial can be retried. Do not freeze an incomplete fallback.
+        if receipt["qualified"] or (not result["search_winner"] and
+                result["search_stop"] in ("catalog_exhausted", "neighborhood_exhausted") and
+                not any(t.get("eligible") or "error" in t for t in load(work / "trials.json").values())):
+            receipt["run_sha256"] = inputs
+            save(prior, receipt)
+        return receipt
 
 
 def qualify_candidates(work, output, bank, experiment, result, prepare_bank=None):
@@ -375,9 +391,7 @@ def write_release(package, output, bank, receipt):
     prior = bank / "release.json"
     if output.exists() and prior.exists():
         old = load(prior)
-        if all(old.get(k) == v for k, v in receipt.items()) and all(
-            digest(output / k) == sha for k, sha in old["package_sha256"].items()
-        ):
+        if all(old.get(k) == v for k, v in receipt.items()) and package_hashes(output) == old.get("package_sha256"):
             return old
     export(package, output, receipt)
     save(prior, receipt)

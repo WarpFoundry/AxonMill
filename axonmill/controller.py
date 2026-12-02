@@ -389,9 +389,7 @@ def locked(settings, weights, hub, revision, work, output, prepared):
         save(work / "trials.json", done)
     if output.exists() and (work / "result.json").exists():
         old = json.loads((work / "result.json").read_text())
-        if all(old.get(k) == v for k, v in result.items()) and all(
-            digest(output / k) == v for k, v in old["package_sha256"].items()
-        ):
+        if all(old.get(k) == v for k, v in result.items()) and package_hashes(output) == old.get("package_sha256"):
             return old
     export(selected, output, result)
     save(work / "result.json", result)
