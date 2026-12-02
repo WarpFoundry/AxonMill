@@ -87,9 +87,14 @@ class Decoder:
         self.verifier.install(target.model, strategy=strategy)
         self.graph = None
         self.draft_graph = None
+        self.resident = options.get("resident_target", False)
         if self.graph_capacity:
             from .speculative_graph import TargetGraph
-            self.graph = TargetGraph(self.body, self.lm_head)
+            if self.resident:
+                from .hybrid_verifier import ResidentHybridGraph
+                self.graph = ResidentHybridGraph(self.body, self.lm_head)
+            else:
+                self.graph = TargetGraph(self.body, self.lm_head)
             if options.get("capture_draft", False):
                 from .qwen35_mtp_graph import DraftGraphs
                 self.draft_graph = DraftGraphs(self.head, self.body, self.lm_head, self.width, self.graph_capacity)
@@ -121,7 +126,11 @@ class Decoder:
         prefill = not state.generated
         start = perf_counter()
         if prefill:
-            out = self.body(input_ids=state.ids, use_cache=True)
+            cache = None
+            if self.resident:
+                from .dense_verifier import CursorCache
+                cache = CursorCache(config=self.body.config)
+            out = self.body(input_ids=state.ids, use_cache=True, past_key_values=cache)
             state.cache, state.verified_hidden = out.past_key_values, out.last_hidden_state
             state.anchor = self.lm_head(state.verified_hidden[:, -1:]).argmax(dim=-1)
             state.shifted = torch.cat((state.ids[:, 1:], state.anchor), dim=1)
@@ -173,6 +182,8 @@ class Decoder:
         if captured:
             hidden, predictions, _ = self.graph.verify(state.cache, inputs, self.graph_capacity)
         else:
+            if self.resident:
+                self.graph.release(state.cache)
             self.verifier.begin_block(state.cache)
             checked = self.body(input_ids=inputs, past_key_values=state.cache, use_cache=True)
             hidden = checked.last_hidden_state
