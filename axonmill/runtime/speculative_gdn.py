@@ -1,0 +1,122 @@
+"""Short-block verification for dense Qwen3.5 packages with a Transformers dynamic cache.
+
+A speculative round stages convolution history and recurrent states for each possible
+prefix. Only the chosen prefix is committed. Ordinary forwards use the model's own
+implementation, including prefill and requests that do not select speculation.
+"""
+
+from types import MethodType
+
+import torch
+from torch.nn import functional as F
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _verify(Packed, G, Beta, Initial, States, Output,
+            B: tl.constexpr, T: tl.constexpr, KH: tl.constexpr, VH: tl.constexpr,
+            K: tl.constexpr, V: tl.constexpr, TILE: tl.constexpr):
+    batch = tl.program_id(0)
+    head = tl.program_id(1)
+    k = tl.arange(0, K)
+    v = tl.program_id(2) * TILE + tl.arange(0, TILE)
+    matrix = ((batch * VH + head) * K + k[:, None]) * V + v[None, :]
+    state = tl.load(Initial + matrix).to(tl.float32)
+    key_offset = (head // (VH // KH)) * K + k
+    value_offset = 2 * KH * K + head * V + v
+    for step in range(T):
+        token = batch * T + step
+        packed = Packed + token * (2 * KH * K + VH * V)
+        query = tl.load(packed + key_offset).to(tl.float32)
+        key = tl.load(packed + KH * K + key_offset).to(tl.float32)
+        query *= tl.rsqrt(tl.sum(query * query, 0) + 1e-6) * (K ** -0.5)
+        key *= tl.rsqrt(tl.sum(key * key, 0) + 1e-6)
+        value = tl.load(packed + value_offset).to(tl.float32)
+        state *= tl.exp(tl.load(G + token * VH + head))
+        delta = (value - tl.sum(key[:, None] * state, 0)) * tl.load(Beta + token * VH + head)
+        state += key[:, None] * delta[None, :]
+        tl.store(States + step * B * VH * K * V + matrix, state)
+        tl.store(Output + (token * VH + head) * V + v, tl.sum(query[:, None] * state, 0))
+
+
+def _slot(layer, attr):
+    value = getattr(layer, attr)
+    return value[0] if isinstance(value, (list, dict)) else value
+
+
+def _forward(original, module, hidden_states, cache_params=None, attention_mask=None, **kwargs):
+    pending = getattr(cache_params, '_axon_verification', None)
+    if pending is None:
+        return original(hidden_states, cache_params=cache_params, attention_mask=attention_mask, **kwargs)
+    batch, width, _ = hidden_states.shape
+    if attention_mask is not None and attention_mask.ndim == 2:
+        hidden_states = hidden_states * attention_mask[:, -width:, None].to(hidden_states.dtype)
+    layer = cache_params.layers[module.layer_idx]
+    conv = _slot(layer, 'conv_states')
+    initial = _slot(layer, 'recurrent_states')
+    raw = module.in_proj_qkv(hidden_states).transpose(1, 2)
+    history = torch.cat((conv, raw), dim=-1)
+    # The first window ends at the first proposed input. Drop the previous window's first tap.
+    mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
+                     groups=history.shape[1])
+    packed = F.silu(mixed).transpose(1, 2).contiguous()
+    a = module.in_proj_a(hidden_states)
+    g = (-module.A_log.float().exp() * F.softplus(a.float() + module.dt_bias)).contiguous()
+    beta = module.in_proj_b(hidden_states).sigmoid().contiguous()
+    v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
+    scratch = cache_params._axon_prefix_states.get(module.layer_idx)
+    if scratch is None or scratch.shape[0] < width:
+        scratch = initial.new_empty((width, *initial.shape))
+        cache_params._axon_prefix_states[module.layer_idx] = scratch
+    output = hidden_states.new_empty((batch, width, heads, v))
+    _verify[(batch, heads, v // 16)](packed, g, beta, initial.contiguous(), scratch, output,
+                                    batch, width, module.num_k_heads, heads, k, v, 16)
+    pending[module.layer_idx] = (history, conv, initial, scratch, width)
+    gate = module.in_proj_z(hidden_states).reshape(-1, v)
+    return module.out_proj(module.norm(output.reshape(-1, v), gate).reshape(batch, width, -1))
+
+
+def install(model):
+    """Install on one loaded target instance. The model package chooses whether to enable this path."""
+    cfg = model.config.get_text_config()
+    if cfg.model_type != 'qwen3_5_text':
+        raise ValueError('the GDN block verifier requires a dense qwen3_5_text checkpoint')
+    layers = [m for m in model.modules() if type(m).__name__ == 'Qwen3_5GatedDeltaNet']
+    if not layers:
+        raise ValueError('the target has no Qwen3.5 Gated DeltaNet modules')
+    for layer in layers:
+        if layer.head_v_dim % 16 or layer.head_k_dim != triton.next_power_of_2(layer.head_k_dim):
+            raise ValueError('unsupported GDN head dimensions')
+        if getattr(layer, '_axon_block_verifier', False):
+            continue
+        def verified(self, hidden_states, cache_params=None, attention_mask=None, _orig=layer.forward, **kw):
+            return _forward(_orig, self, hidden_states, cache_params, attention_mask, **kw)
+        layer.forward = MethodType(verified, layer)
+        layer._axon_block_verifier = True
+
+
+def begin_block(cache):
+    if getattr(cache, '_axon_verification', None) is not None:
+        raise ValueError('previous speculative block is still pending')
+    cache._axon_verification = {}
+    if not hasattr(cache, '_axon_prefix_states'):
+        cache._axon_prefix_states = {}
+
+
+def commit_block(cache, accepted_inputs):
+    pending = cache._axon_verification
+    if not pending:
+        raise ValueError('no recurrent layers verified a block')
+    width = next(iter(pending.values()))[-1]
+    if not 0 <= accepted_inputs <= width:
+        raise ValueError('committed input count exceeds the verification block')
+    for idx, layer in enumerate(cache.layers):
+        if idx in pending:
+            history, conv, initial, scratch, _ = pending[idx]
+            if accepted_inputs:
+                initial.copy_(scratch[accepted_inputs - 1])
+                conv.copy_(history[:, :, accepted_inputs:accepted_inputs + conv.shape[-1]])
+        elif width != accepted_inputs:
+            layer.crop(accepted_inputs - width)
+    cache._axon_verification = None
