@@ -230,6 +230,8 @@ The RTX 5060 Ti has 36 SMs. FlashInfer 0.7.3 restricts its public experimental C
 
 The package selector maps the successful singleton measurements to warm graph capacities of 320 and 1,024. At replay a persistent device length slot masks decay and update gates past the actual request end. Each graph owns its scratch tensors, shared by the 18 sequential recurrent layers. The adapter pins FlashInfer, the SM count, the source of the graph adapter and the recurrent kernel wrapper. Other batch sizes retain the parent path.
 
+The fixed-memory worker started at the existing 6,524 MiB total GPU grant. Both capacities ran across 12 held-out single-request prefixes. After an unrelated request filled the entire graph, replaying each shorter prefix preserved its logits and every exported cache tensor exactly. Eight subsequent teacher-forced decode steps yielded mean BF16-to-candidate KL of 0.22578 flat and 0.50332 agent on this small stress set. The hardware-packed parent scored 0.21532 and 0.61998 on the same steps. The largest individual candidate step on this set was 7.018. [Request ownership, dirty-tail replay and step-by-step KL](results/recurrent-vtile-replay.json)
+
 ```sh
 "$WORKER_PYTHON" -Bm evidence.fivefold.recurrent_vtiles "$RUN" "$PACKAGE" recurrent.json
 python -Bm evidence.fivefold.recurrent_catalog "$PARENT_CATALOG" "$PACKAGE" \
