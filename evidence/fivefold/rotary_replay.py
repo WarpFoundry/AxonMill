@@ -21,19 +21,27 @@ def cache_tensors(cache):
 
 
 @torch.inference_mode()
-def replay(run, parent, candidate):
+def replay(run, parent, candidate, operator="prefill_rotary"):
     left, right = (load_worker(p, name) for p, name in ((parent, "parent"), (candidate, "rotary")))
     counts = Counter()
     for module in right.model.modules():
-        op = getattr(module, "prefill_rotary", None)
+        op = getattr(module, operator, None)
         if op is not None:
             def count(fn, route):
                 def wrapped(*args):
                     counts[route] += 1
                     return fn(*args)
                 return wrapped
-            op.eager = count(op.eager, "eager")
-            op.graph = count(op.graph, "graph")
+            if operator == "prefill_rotary":
+                op.eager = count(op.eager, "eager")
+                op.graph = count(op.graph, "graph")
+            else:
+                def observe_encode(fn):
+                    def wrapped(y, gate, out, inverse=None):
+                        counts["packed" if inverse is not None else "dense"] += 1
+                        return fn(y, gate, out, inverse)
+                    return wrapped
+                op.encode = observe_encode(op.encode)
     results = []
     panels = {}
     for split, width in (("short", 302), ("long", 1024), ("short", 100)):
@@ -52,7 +60,7 @@ def replay(run, parent, candidate):
             outputs = [w.model(input_ids=inputs.ids, attention_mask=inputs.mask, **opts) for w in (left,right)]
             routes = dict(counts-before)
             if bool(routes) != (width >= 256):
-                raise ValueError(f"unexpected rotary dispatch on {width}/b{batch}: {routes}")
+                raise ValueError(f"unexpected {operator} dispatch on {width}/b{batch}: {routes}")
             a,b = outputs
             p, q = list(cache_tensors(a.past_key_values)), list(cache_tensors(b.past_key_values))
             differing = sum(not torch.equal(x,y) for x,y in zip(p,q,strict=True))
@@ -86,5 +94,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("run","parent","candidate","output"):
         p.add_argument(key,type=Path)
+    p.add_argument("--operator", choices=("prefill_rotary", "prefill_output"), default="prefill_rotary")
     a = p.parse_args()
-    a.output.write_text(json.dumps(replay(a.run,a.parent,a.candidate), indent=2, allow_nan=False)+"\n")
+    result = replay(a.run, a.parent, a.candidate, a.operator)
+    a.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    if a.operator == "prefill_output" and any(
+            c["differing_cache_tensors"] or any(c["differing_logits"]) for c in result["cases"]):
+        raise ValueError("attention output fusion changed cache values or logits")
