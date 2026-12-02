@@ -251,6 +251,8 @@ One row and four warps per program reproduced every reference Q, K and V element
 
 The deployable variant accepts runtime sequence lengths. A second sweep added 256-token crops and tested its launch configuration at twelve layer/input combinations. The one-row/four-warp kernel reproduced every Q, K and V element and measured 2.97–3.97× faster for the preparation step. The final compiler stage verifies the two upstream forward sources and installs the kernel in the ordinary prefill and captured prefix paths. It uses the existing RoPE tables and writes directly into the graph's cache export buffers. The search-only schedule covers lengths 256–1,024 at batches one and four. Small-row decode and unsupported layouts follow the existing operators. [Dynamic-length kernel timings](results/prefill-rotary-dynamic.json)
 
+The stage bound all six full-attention layers in MuxRT. Nine interleaved comparisons against the retained singleton recurrence package measured prefill speedups of 1.043×, 1.042×, 1.040× and 1.035× on short/b1, short/b4, long/b1 and long/b4. Standard BF16 speedups for the full model were 3.784× prefill and 5.812× decode. Complete full-vocabulary bank means remained 0.11604 flat and 0.48054 agent, with identical KL for every corresponding record of the parent. [Interleaved trials](results/prefill-rotary-direct.json) · [Standard matrix](results/prefill-rotary-official.json) · [Exact KL](results/prefill-rotary-exact.json) · [Grouped KL](results/prefill-rotary-independent.json)
+
 ```sh
 "$WORKER_PYTHON" -Bm evidence.fivefold.prefill_rotary "$RUN" "$PACKAGE" rotary-timing.json
 python -Bm evidence.fivefold.rotary_catalog "$PARENT_CATALOG" "$PACKAGE" \
