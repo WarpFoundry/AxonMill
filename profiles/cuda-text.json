@@ -7,5 +7,5 @@
   "max_batch": 4,
   "context": 4096,
   "speed_batches": [1, 4],
-  "policy": {"max_mean_kl": 0.005, "min_speedup": 1.01, "shape_floor": 1.0, "min_increment": 0.02}
+  "policy": {"screen_speed_first": true, "max_mean_kl": 0.005, "min_speedup": 1.01, "shape_floor": 1.0, "min_increment": 0.02}
 }

@@ -37,8 +37,7 @@ def propose(incumbent, evaluated, settings):
     return list(proposals.values())
 
 
-def metrics(report, fidelity=None):
-    q = fidelity or report["tasks"]["quality"]["quality"]["metrics"]
+def speed_metrics(report):
     rows = {
         (name, row["batch_size"]): row
         for name, section in report["tasks"]["speed"].items()
@@ -48,14 +47,9 @@ def metrics(report, fidelity=None):
         p: geometric_mean(row[p + "_speedup"] for row in rows.values())
         for p in ("prefill", "decode")
     }
-    values = [q["mean_kl"], q["max_kl"], *rates.values()]
-    if not all(math.isfinite(v) for v in values):
-        raise ValueError("nonfinite measurement")
+    if not all(math.isfinite(rate) for rate in rates.values()):
+        raise ValueError("nonfinite throughput")
     return dict(
-        **({"bank_mean_kl": q["bank_mean_kl"]} if "bank_mean_kl" in q else {}),
-        mean_kl=q["mean_kl"],
-        max_kl=q["max_kl"],
-        p95_kl=q["p95_kl"],
         rates=rates,
         worst_shape_speedup=min(
             r[p + "_speedup"] for r in rows.values() for p in rates
@@ -64,9 +58,25 @@ def metrics(report, fidelity=None):
     )
 
 
+def metrics(report, fidelity=None):
+    q = fidelity or report["tasks"]["quality"]["quality"]["metrics"]
+    if not all(math.isfinite(q[key]) for key in ("mean_kl", "max_kl", "p95_kl")):
+        raise ValueError("nonfinite fidelity")
+    return {
+        **speed_metrics(report),
+        **{key: q[key] for key in ("mean_kl", "max_kl", "p95_kl", "bank_mean_kl") if key in q},
+    }
+
+
+def speed_passes(current, policy):
+    return (current["worst_shape_speedup"] >= policy.get("shape_floor", 1)
+            and min(current["rates"].values()) >= policy.get("min_speedup", 1.01))
+
+
 def accepts(current, baseline, policy):
     return (
-        current["mean_kl"] <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
+        "mean_kl" in current
+        and current["mean_kl"] <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
         and all(
             v <= policy.get("max_mean_kl", DEFAULT_MAX_MEAN_KL)
             for v in current.get("bank_mean_kl", {}).values()
@@ -75,8 +85,7 @@ def accepts(current, baseline, policy):
             "max_sample_kl" not in policy
             or current["max_kl"] <= policy["max_sample_kl"]
         )
-        and current["worst_shape_speedup"] >= policy.get("shape_floor", 1)
-        and min(current["rates"].values()) >= policy.get("min_speedup", 1.01)
+        and speed_passes(current, policy)
     )
 
 

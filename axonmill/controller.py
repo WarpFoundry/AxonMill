@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from .measure import evaluate
 from .package import emit, package_hashes
 from .panels import emit_panel
-from .search import DEFAULT_MAX_MEAN_KL, accepts, identity, metrics, propose
+from .search import DEFAULT_MAX_MEAN_KL, accepts, identity, metrics, propose, speed_metrics, speed_passes
 from .source import acquire, digest
 
 
@@ -90,6 +90,11 @@ def measure_candidate(work, experiment, base, candidate, name, phase, fidelity_f
         )
     quality = None
     if fidelity_files:
+        policy = experiment["settings"].get("policy", {})
+        if phase == "search" and name != "self" and policy.get("screen_speed_first", False):
+            speed = speed_metrics(measured)
+            if not speed_passes(speed, policy):
+                return {**speed, "quality_status": "skipped_after_speed_rejection"}
         from .fidelity import evaluate_panel
 
         quality = evaluate_panel(
