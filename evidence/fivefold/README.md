@@ -232,6 +232,8 @@ The package selector maps the successful singleton measurements to warm graph ca
 
 The fixed-memory worker started at the existing 6,524 MiB total GPU grant. Both capacities ran across 12 held-out single-request prefixes. After an unrelated request filled the entire graph, replaying each shorter prefix preserved its logits and every exported cache tensor exactly. Eight subsequent teacher-forced decode steps yielded mean BF16-to-candidate KL of 0.22578 flat and 0.50332 agent on this small stress set. The hardware-packed parent scored 0.21532 and 0.61998 on the same steps. The largest individual candidate step on this set was 7.018. [Request ownership, dirty-tail replay and step-by-step KL](results/recurrent-vtile-replay.json)
 
+Nine alternating timing trials against the same hardware-packed parent measured +4.65% short/b1 and +8.41% long/b1 prefill throughput. Batch-four prefill measured −1.72% short and +0.07% long on the existing route. On the standard BF16 matrix, prefill ranged from 3.174× to 3.879× and decode from 5.222× to 6.310×. In 110.99 seconds the uncached full-vocabulary check reproduced the parent's per-record KL on all 512 records, with bank means of 0.11604 flat and 0.48054 agent. The cached singleton check above exercises the changed path. [Interleaved timings](results/recurrent-vtile-direct.json) · [Standard BF16 matrix](results/recurrent-vtile-official.json) · [Full-vocabulary bank](results/recurrent-vtile-exact.json) · [Grouped bank](results/recurrent-vtile-independent.json)
+
 ```sh
 "$WORKER_PYTHON" -Bm evidence.fivefold.recurrent_vtiles "$RUN" "$PACKAGE" recurrent.json
 python -Bm evidence.fivefold.recurrent_catalog "$PARENT_CATALOG" "$PACKAGE" \
