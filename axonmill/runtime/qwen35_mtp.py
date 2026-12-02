@@ -49,14 +49,20 @@ class MTPHead(nn.Module):
         head.load_state_dict(weights, assign=True)
         return head.eval()
 
-    def forward(self, body, hidden, shifted, cache):
+    def fuse(self, body, hidden, shifted):
         embeds = body.embed_tokens(shifted)
-        fused = self.fc(torch.cat((self.pre_fc_norm_embedding(embeds),
+        return self.fc(torch.cat((self.pre_fc_norm_embedding(embeds),
                                    self.pre_fc_norm_hidden(hidden)), dim=-1))
+
+    def forward(self, body, hidden, shifted, cache):
+        fused = self.fuse(body, hidden, shifted)
         seen = cache.get_seq_length()
         positions = torch.arange(seen, seen + shifted.shape[1], device=shifted.device)[None]
         mask = create_causal_mask(config=self.config, inputs_embeds=fused, attention_mask=None,
                                   past_key_values=cache, position_ids=positions)
+        return self.block(body, fused, cache, positions, mask)
+
+    def block(self, body, fused, cache, positions, mask):
         rotation = body.rotary_emb(fused, positions[None].expand(3, -1, -1))
         result = self.layers[0](fused, position_embeddings=rotation, attention_mask=mask,
                                 position_ids=positions, past_key_values=cache, use_cache=True)
@@ -80,9 +86,13 @@ class Decoder:
         strategy = options.get("gdn_strategy", "compact" if self.graph_capacity else "snapshots")
         self.verifier.install(target.model, strategy=strategy)
         self.graph = None
+        self.draft_graph = None
         if self.graph_capacity:
             from .speculative_graph import TargetGraph
             self.graph = TargetGraph(self.body, self.lm_head)
+            if options.get("capture_draft", False):
+                from .qwen35_mtp_graph import DraftGraphs
+                self.draft_graph = DraftGraphs(self.head, self.body, self.lm_head, self.width, self.graph_capacity)
         self.plugin_warmups = dict(getattr(target, "plugin_warmups", {}),
                                    speculative_decoding=self.probe)
 
@@ -143,7 +153,11 @@ class Decoder:
         remaining = state.limit - len(state.generated)
         width = min(self.width, remaining - 1)
         proposed = []
-        if width:
+        seen = state.draft_cache.get_seq_length()
+        if (self.draft_graph and width == self.width and seen and
+                seen + state.shifted.shape[1] + width <= self.graph_capacity):
+            proposed = [self.draft_graph.propose(state.draft_cache, state.verified_hidden, state.shifted)]
+        elif width:
             hidden = self.head(self.body, state.verified_hidden, state.shifted, state.draft_cache)
             confirmed_draft_cache = state.draft_cache.get_seq_length()
             for i in range(width):

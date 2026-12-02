@@ -12,20 +12,22 @@ from axonmill.source import link
 from axonmill.runtime import __path__ as runtime_path
 
 
-def stage(package, dest, width, capacity, strategy):
+def stage(package, dest, width, capacity, strategy, capture_draft):
     shutil.copytree(package, dest, copy_function=link)
     manifest = json.loads((dest / "muxrt_model.json").read_bytes())
     strategy = strategy or ("compact" if capacity else "snapshots")
     modules = ["qwen35_mtp.py", "speculative_gdn.py"]
     if capacity:
         modules.append("speculative_graph.py")
+    if capture_draft:
+        modules.append("qwen35_mtp_graph.py")
     if strategy == "compact":
         modules.append("speculative_gdn_fast.py")
     for name in modules:
         shutil.copyfile(Path(runtime_path[0]) / name, dest / name)
         manifest["files"].append(name)
     target = manifest["targets"]["cuda"]
-    target["speculative_decoding"] = dict(entrypoint="qwen35_mtp:bind", options={"draft_tokens": width, "graph_capacity": capacity, "gdn_strategy": strategy})
+    target["speculative_decoding"] = dict(entrypoint="qwen35_mtp:bind", options={"draft_tokens": width, "graph_capacity": capacity, "gdn_strategy": strategy, "capture_draft": capture_draft})
     target.setdefault("plugin_warmups", {})["speculative_decoding"] = {}
     save(dest / "muxrt_model.json", manifest)
 
@@ -36,6 +38,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--width", type=int, default=2)
     parser.add_argument("--gdn-strategy", choices=("snapshots", "compact"))
+    parser.add_argument("--capture-draft", action="store_true")
     parser.add_argument("--graph-capacity", type=int, default=0)
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
@@ -44,7 +47,7 @@ def main():
     package = args.package
     if args.width:
         package = args.output / "package"
-        stage(args.package, package, args.width, args.graph_capacity, args.gdn_strategy)
+        stage(args.package, package, args.width, args.graph_capacity, args.gdn_strategy, args.capture_draft)
     rows = [json.loads(line) for line in args.panel.read_text().splitlines()]
     model = json.loads((package / "muxrt_model.json").read_bytes())["model"]
     with endpoints(args.muxrt, [package], args.worker_python, args.cache,
