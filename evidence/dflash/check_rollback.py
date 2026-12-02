@@ -11,7 +11,7 @@ from axonmill.runtime.speculative_gdn import install, begin_block, commit_block
 
 
 @torch.inference_mode()
-def check(model, ids, steps=20):
+def check(model, ids, steps=20, strategy="snapshots"):
     def start():
         cache = DynamicCache(config=model.config.get_text_config())
         out = model(ids, past_key_values=cache, use_cache=True, logits_to_keep=1)
@@ -22,7 +22,7 @@ def check(model, ids, steps=20):
     for _ in range(steps + 1):
         reference.append(int(token))
         token = model(token, past_key_values=cache).logits[:, -1].argmax(-1).view(1, 1)
-    install(model)
+    install(model, strategy=strategy)
     cache, _ = start()
     committed = []
     offset = 0
@@ -44,8 +44,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('weights', type=Path)
     parser.add_argument('panel', type=Path)
+    parser.add_argument("--strategy", choices=("snapshots", "compact"), default="snapshots")
     args = parser.parse_args()
     target = AutoModelForCausalLM.from_pretrained(args.weights, dtype=torch.bfloat16,
                                                   attn_implementation='sdpa').cuda().eval()
     first = json.loads(args.panel.read_text().splitlines()[0])
-    print(check(target, torch.tensor(first['input_ids'], device='cuda')))
+    print(check(target, torch.tensor(first['input_ids'], device='cuda'), strategy=args.strategy))

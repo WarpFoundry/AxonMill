@@ -45,6 +45,33 @@ def _slot(layer, attr):
     return value[0] if isinstance(value, (list, dict)) else value
 
 
+def _snapshot_verify(module, cache, raw, conv, initial, a, b):
+    batch, width, _ = raw.shape
+    history = torch.cat((conv, raw.transpose(1, 2)), dim=-1)
+    # The first window ends at the first proposed input. Drop the previous window's first tap.
+    mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
+                     groups=history.shape[1])
+    packed = F.silu(mixed).transpose(1, 2).contiguous()
+    g = (-module.A_log.float().exp() * F.softplus(a.float() + module.dt_bias)).contiguous()
+    beta = b.sigmoid().contiguous()
+    v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
+    scratch = cache._axon_prefix_states.get(module.layer_idx)
+    if scratch is None or scratch.shape[0] < width:
+        scratch = initial.new_empty((width, *initial.shape))
+        cache._axon_prefix_states[module.layer_idx] = scratch
+    output = raw.new_empty((batch, width, heads, v))
+    _verify[(batch, heads, v // 16)](packed, g, beta, initial.contiguous(), scratch, output,
+                                    batch, width, module.num_k_heads, heads, k, v, 16)
+    return output, (history, conv, initial, scratch)
+
+
+def _snapshot_commit(transaction, accepted):
+    if accepted:
+        history, conv, initial, scratch = transaction
+        initial.copy_(scratch[accepted - 1])
+        conv.copy_(history[:, :, accepted:accepted + conv.shape[-1]])
+
+
 def _forward(original, module, hidden_states, cache_params=None, attention_mask=None, **kwargs):
     pending = getattr(cache_params, '_axon_verification', None)
     if pending is None:
@@ -55,30 +82,32 @@ def _forward(original, module, hidden_states, cache_params=None, attention_mask=
     layer = cache_params.layers[module.layer_idx]
     conv = _slot(layer, 'conv_states')
     initial = _slot(layer, 'recurrent_states')
-    raw = module.in_proj_qkv(hidden_states).transpose(1, 2)
-    history = torch.cat((conv, raw), dim=-1)
-    # The first window ends at the first proposed input. Drop the previous window's first tap.
-    mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
-                     groups=history.shape[1])
-    packed = F.silu(mixed).transpose(1, 2).contiguous()
+    raw = module.in_proj_qkv(hidden_states)
     a = module.in_proj_a(hidden_states)
-    g = (-module.A_log.float().exp() * F.softplus(a.float() + module.dt_bias)).contiguous()
-    beta = module.in_proj_b(hidden_states).sigmoid().contiguous()
-    v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
-    scratch = cache_params._axon_prefix_states.get(module.layer_idx)
-    if scratch is None or scratch.shape[0] < width:
-        scratch = initial.new_empty((width, *initial.shape))
-        cache_params._axon_prefix_states[module.layer_idx] = scratch
-    output = hidden_states.new_empty((batch, width, heads, v))
-    _verify[(batch, heads, v // 16)](packed, g, beta, initial.contiguous(), scratch, output,
-                                    batch, width, module.num_k_heads, heads, k, v, 16)
-    pending[module.layer_idx] = (history, conv, initial, scratch, width)
+    b = module.in_proj_b(hidden_states)
+    verify, commit = module._axon_block_verifier
+    output, transaction = verify(module, cache_params, raw, conv, initial, a, b)
+    pending[module.layer_idx] = (commit, transaction, width)
+    v = module.head_v_dim
     gate = module.in_proj_z(hidden_states).reshape(-1, v)
     return module.out_proj(module.norm(output.reshape(-1, v), gate).reshape(batch, width, -1))
 
 
-def install(model):
+def install(model, strategy="snapshots"):
     """Install on one loaded target instance. The model package chooses whether to enable this path."""
+    if strategy == "compact":
+        from . import speculative_gdn_fast
+
+        def compact(module, cache, raw, conv, initial, a, b):
+            return speculative_gdn_fast.verify(
+                raw, conv, module.conv1d.weight, module.conv1d.bias, a, b,
+                module.A_log, module.dt_bias, initial, module.num_k_heads)
+
+        operations = (compact, speculative_gdn_fast.commit)
+    elif strategy == "snapshots":
+        operations = (_snapshot_verify, _snapshot_commit)
+    else:
+        raise ValueError(f"unknown GDN verification strategy {strategy!r}")
     cfg = model.config.get_text_config()
     if cfg.model_type != 'qwen3_5_text':
         raise ValueError('the GDN block verifier requires a dense qwen3_5_text checkpoint')
@@ -89,11 +118,12 @@ def install(model):
         if layer.head_v_dim % 16 or layer.head_k_dim != triton.next_power_of_2(layer.head_k_dim):
             raise ValueError('unsupported GDN head dimensions')
         if getattr(layer, '_axon_block_verifier', False):
+            layer._axon_block_verifier = operations
             continue
         def verified(self, hidden_states, cache_params=None, attention_mask=None, _orig=layer.forward, **kw):
             return _forward(_orig, self, hidden_states, cache_params, attention_mask, **kw)
         layer.forward = MethodType(verified, layer)
-        layer._axon_block_verifier = True
+        layer._axon_block_verifier = operations
 
 
 def begin_block(cache):
@@ -113,10 +143,8 @@ def commit_block(cache, accepted_inputs):
         raise ValueError('committed input count exceeds the verification block')
     for idx, layer in enumerate(cache.layers):
         if idx in pending:
-            history, conv, initial, scratch, _ = pending[idx]
-            if accepted_inputs:
-                initial.copy_(scratch[accepted_inputs - 1])
-                conv.copy_(history[:, :, accepted_inputs:accepted_inputs + conv.shape[-1]])
+            commit, transaction, _ = pending[idx]
+            commit(transaction, accepted_inputs)
         elif width != accepted_inputs:
             layer.crop(accepted_inputs - width)
     cache._axon_verification = None
