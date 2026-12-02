@@ -57,3 +57,9 @@ autoregressive generation measured 71.8 tok/s. SGLang MTP measured 257.0
 tok/s. SGLang's own autoregressive server measured 223.7 tok/s and generated
 different greedy tokens for one of eight examples across all five repeats.
 The compressed traces and `eager-comparison.json` retain both observations.
+
+With a compact GDN verifier and a fixed target CUDA graph of capacity 256,
+the same panel measured 183.8 tok/s. Four passes after the first measured
+pass ranged from 82% to 86% of SGLang throughput. On fixture `gsm8k/7` the
+first different token occurred at offset 15 on each repeat. The remaining
+seven prompts matched. The graph is an opt-in package option.
