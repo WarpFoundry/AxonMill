@@ -392,5 +392,117 @@
       "result.json": "8dbe8c0b9a138e9ed75c0e83d09a346458303491e39893aeef0ef43c4599d5dd",
       "trials.json": "cfd73f9a7252758313a057906bb2ca931062f4401126c83cd7d3fe2b30d389e6"
     }
+  },
+  "integrated_validation": {
+    "revisions": {
+      "MuxRT": "d4735cd",
+      "AxonMill": "73b5499",
+      "RSI-evaluator": "c0cef89"
+    },
+    "engine_sha256": "fbfa8f6649a6b61c3487a36264f8e04f0561474f25af5f4b344f223f8a2b480d",
+    "model": "AxonMill-Qwen3.5-0.8B-release-v1",
+    "output_tokens": 9,
+    "fixture_scope": "Smoke run with one warmup and two timed prompts at each batch size.",
+    "release_throughput": [
+      {
+        "dataset": "timed",
+        "fixed_grant_mib": 5120,
+        "batch": 1,
+        "expected": 2,
+        "measured": 2,
+        "warmup": 1,
+        "output_tokens": 9,
+        "start_ns": 1796204652896673941,
+        "end_ns": 1796204653322136342,
+        "metrics": {
+          "input_tokens": 768.0,
+          "decode_tokens": 16.0,
+          "prefill_s": 0.04502733499975875,
+          "decode_s": 0.20535840796947014,
+          "prefill_tok_s": 17056.30590849125,
+          "decode_tok_s": 77.91256349425274
+        },
+        "complete": true,
+        "error": null,
+        "waves": [
+          {
+            "ids": [
+              "CMRC2018/TRAIN_3770_QUERY_1"
+            ],
+            "prefill_s": 0.02468977399985306,
+            "decode_s": 0.1023191789718112,
+            "input_tokens": 512,
+            "decode_tokens": 8
+          },
+          {
+            "ids": [
+              "Dolly15k/973"
+            ],
+            "prefill_s": 0.02033756099990569,
+            "decode_s": 0.10303922899765894,
+            "input_tokens": 256,
+            "decode_tokens": 8
+          }
+        ]
+      },
+      {
+        "dataset": "timed",
+        "fixed_grant_mib": 5120,
+        "batch": 2,
+        "expected": 2,
+        "measured": 2,
+        "warmup": 1,
+        "output_tokens": 9,
+        "start_ns": 1796204660086371162,
+        "end_ns": 1796204660471856086,
+        "metrics": {
+          "input_tokens": 768.0,
+          "decode_tokens": 16.0,
+          "prefill_s": 0.10950399500143249,
+          "decode_s": 0.11139260003983509,
+          "prefill_tok_s": 7013.442751471792,
+          "decode_tok_s": 143.63611222180148
+        },
+        "complete": true,
+        "error": null,
+        "waves": [
+          {
+            "ids": [
+              "CMRC2018/TRAIN_3770_QUERY_1",
+              "Dolly15k/973"
+            ],
+            "prefill_s": 0.10950399500143249,
+            "decode_s": 0.11139260003983509,
+            "input_tokens": 768,
+            "decode_tokens": 16
+          }
+        ]
+      }
+    ],
+    "request_windows": [
+      2,
+      3
+    ],
+    "staging_paths": 1,
+    "staging_paths_remaining": 0
+  },
+  "local_model_coverage": {
+    "Qwen3.5-0.8B": "Measured on CUDA with RSI answer panels and deployment replay.",
+    "Qwen3.5-4B": "BF16 and both recipe variants measured on CUDA. See fivefold/results/transfer-4b-{bf16,folded,rotary,muxrt,fixed-gdn}.json.",
+    "Ternary-Bonsai-1.7B-mlx-2bit": "Packed and expanded representations measured on CUDA.",
+    "whisper-tiny": "GPU standalone and interleaved speech recognition passed.",
+    "bge-small-zh-v1.5": "GPU standalone and interleaved embedding passed.",
+    "kev-0.8b": "Local deployment package passed the standalone and interleaved decision fixture.",
+    "Qwen3.8-27B": "Config identifies qwen3_5. Projection headers checked. Dense weights exceed device memory; generation was not run.",
+    "kev-27b": "Text-only qwen3_5_text checkpoint exceeds device memory in its stored format and does not match the tested transfer plugin architecture.",
+    "kev-4b": "Adapter requires Qwen/Qwen3.5-4B-Base. The local Qwen3.5-4B checkpoint is post-trained; adapter inference was not run."
+  },
+  "large_checkpoint_sizes": {
+    "Qwen3.8-27B": {
+      "safetensors_bytes": 55563006776
+    },
+    "kev-27b": {
+      "safetensors_bytes": 51249293960
+    }
   }
 }
