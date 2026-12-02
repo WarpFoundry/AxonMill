@@ -63,3 +63,10 @@ the same panel measured 183.8 tok/s. Four passes after the first measured
 pass ranged from 82% to 86% of SGLang throughput. On fixture `gsm8k/7` the
 first different token occurred at offset 15 on each repeat. The remaining
 seven prompts matched. The graph is an opt-in package option.
+
+Adding `--capture-draft` records the native MTP proposal chain for each
+accepted prefix length. Shared draft KV is restored on request switches.
+The compact and snapshot verifiers measured 230.6 and 225.8 tok/s,
+respectively, on the full panel. The snapshot verifier reproduced every
+output ID, while the compact verifier retained its earlier divergence.
+The comparison files and compressed traces preserve all five repeats.
