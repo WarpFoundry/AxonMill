@@ -1,0 +1,162 @@
+"""Replay fixed-width text verification on CUDA with per-request dynamic caches."""
+
+import copy
+from types import MethodType
+import weakref
+
+import torch
+
+from . import speculative_gdn
+
+
+class TargetGraph:
+    """Capture one block shape per decoder; returned tensors live until the next replay."""
+
+    def __init__(self, body, lm_head, tap_layers=(), *, mirror_attention=True):
+        self.mirror_attention = mirror_attention
+        self.body = body
+        self.lm_head = lm_head
+        self.tap_layers = tuple(tap_layers)
+        self.shape = None
+        self.active = None
+        self.graph = None
+
+    def _configure(self, source, ids, capacity):
+        batch, width = ids.shape
+        if batch != 1:
+            raise ValueError("the captured verifier takes one request at a time")
+        self.graph = None
+        self.active = None
+        self.static = copy.copy(source)
+        self.static.layers = [copy.deepcopy(layer) if hasattr(layer, "conv_states") else copy.copy(layer)
+                              for layer in source.layers]
+        self.static._axon_verification = None
+        self.static._axon_prefix_states = {}
+        self.static._axon_capture_inputs = {}
+        self.attention = []
+        self.recurrent = []
+        self.inputs = torch.empty_like(ids)
+        self.offset = torch.zeros((), device=ids.device, dtype=ids.dtype)
+        self.local = torch.arange(width, device=ids.device)
+        self.positions = torch.empty_like(self.local)
+        self.columns = torch.arange(capacity, device=ids.device)
+        self.kv_outputs = {}
+        for idx, layer in enumerate(self.static.layers):
+            if hasattr(layer, "conv_states"):
+                self.recurrent.append(idx)
+                continue
+            self.attention.append(idx)
+            keys, values = layer.keys, layer.values
+            layer.keys = keys.new_zeros((*keys.shape[:-2], capacity, keys.shape[-1]))
+            layer.values = values.new_zeros((*values.shape[:-2], capacity, values.shape[-1]))
+
+            def update(slot, k, v, *args, index=idx, **kwargs):
+                slot.keys.index_copy_(-2, self.positions, k)
+                slot.values.index_copy_(-2, self.positions, v)
+                if self.mirror_attention:
+                    self.kv_outputs[index] = (k, v)
+                return slot.keys, slot.values
+
+            layer.update = MethodType(update, layer)
+            # The mask and write cursor define the active prefix in fixed attention storage.
+            layer.crop = lambda _: None
+        self.shape = (capacity, width)
+
+    def _copy_recurrent(self, source, destination):
+        inputs, outputs = [], []
+        for idx in self.recurrent:
+            for name in ("conv_states", "recurrent_states"):
+                inputs.append(speculative_gdn._slot(source.layers[idx], name))
+                outputs.append(speculative_gdn._slot(destination.layers[idx], name))
+        if outputs:
+            torch._foreach_copy_(outputs, inputs)
+
+    def _activate(self, cache):
+        if (self.active is not None and self.active() is cache and
+                self.cached_length == cache.get_seq_length()):
+            return
+        for idx in self.attention:
+            source, slot = cache.layers[idx], self.static.layers[idx]
+            n = source.keys.shape[-2]
+            slot.keys[:, :, :n].copy_(source.keys)
+            slot.values[:, :, :n].copy_(source.values)
+        self._copy_recurrent(cache, self.static)
+        self.active = weakref.ref(cache)
+        self.cached_length = cache.get_seq_length()
+
+    def _forward(self):
+        self.positions.copy_(self.local + self.offset)
+        allowed = self.columns[None, :] <= self.positions[:, None]
+        dtype = self.body.embed_tokens.weight.dtype
+        mask = torch.zeros(allowed.shape, device=allowed.device, dtype=dtype)
+        mask.masked_fill_(~allowed, torch.finfo(dtype).min)
+        if self.recurrent:
+            speculative_gdn.begin_block(self.static)
+        taps = {}
+        handles = []
+        for idx in self.tap_layers:
+            def collect(_layer, _args, output, index=idx):
+                taps[index] = output[0] if isinstance(output, tuple) else output
+            handles.append(self.body.layers[idx].register_forward_hook(collect))
+        try:
+            hidden = self.body(input_ids=self.inputs, past_key_values=self.static, use_cache=True,
+                               attention_mask=mask[None, None], position_ids=self.positions[None]).last_hidden_state
+        finally:
+            for handle in handles:
+                handle.remove()
+        return hidden, self.lm_head(hidden).argmax(dim=-1), tuple(taps[idx] for idx in self.tap_layers)
+
+    def verify(self, cache, ids, capacity):
+        cursor = cache.get_seq_length()
+        if cursor + ids.shape[1] > capacity:
+            raise ValueError("verification exceeds captured attention capacity")
+        if (capacity, ids.shape[1]) != self.shape:
+            self._configure(cache, ids, capacity)
+        self._activate(cache)
+        self.inputs.copy_(ids)
+        self.offset.fill_(cursor)
+        if self.graph is None:
+            stream = torch.cuda.Stream(device=ids.device)
+            stream.wait_stream(torch.cuda.current_stream(ids.device))
+            with torch.cuda.stream(stream):
+                self.result = self._forward()
+            torch.cuda.current_stream(ids.device).wait_stream(stream)
+            self.pending = self.static._axon_verification or {}
+            self.stable_kv = self.kv_outputs.copy()
+            self.static._axon_verification = None
+            self.graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(self.graph, stream=stream):
+                self._record_outputs()
+        self.graph.replay()
+        self.static._axon_verification = self.pending
+        return self.result
+
+    def _record_outputs(self):
+        # The fixed async allocator requires every tensor exposed outside the
+        # capture to use preallocated storage. Keep all graph-local temporaries
+        # inside this call so CUDA can capture both allocation and release.
+        hidden, predictions, taps = self._forward()
+        sources = [hidden, predictions, *taps]
+        destinations = [self.result[0], self.result[1], *self.result[2]]
+        for idx, (_, transaction, _) in (self.static._axon_verification or {}).items():
+            for src, dest in zip(transaction, self.pending[idx][1]):
+                if src.data_ptr() != dest.data_ptr():
+                    sources.append(src)
+                    destinations.append(dest)
+        for idx, kv in self.kv_outputs.items():
+            sources.extend(kv)
+            destinations.extend(self.stable_kv[idx])
+        torch._foreach_copy_(destinations, sources)
+        self.kv_outputs = self.stable_kv.copy()
+        self.static._axon_verification = None
+
+    def commit(self, cache, accepted_inputs):
+        if self.active() is not cache:
+            raise ValueError("the request does not own this verification")
+        if self.recurrent:
+            speculative_gdn.commit_block(self.static, accepted_inputs, mirror_cache=cache)
+        if accepted_inputs:
+            for idx in self.attention:
+                k, v = self.kv_outputs[idx]
+                cache.update(k[:, :, :accepted_inputs], v[:, :, :accepted_inputs], idx)
+        self.cached_length = cache.get_seq_length()

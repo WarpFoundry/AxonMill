@@ -68,14 +68,21 @@ class Decoder:
         from . import speculative_gdn
 
         self.target = target
-        self.body = target.model.model.language_model
+        backbone = target.model.model
+        self.body = getattr(backbone, "language_model", backbone)
         self.lm_head = target.model.lm_head
         self.width = options.get("draft_tokens", 2)
         if type(self.width) is not int or self.width < 1:
             raise ValueError("draft_tokens must be a positive integer")
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
         self.verifier = speculative_gdn
-        self.verifier.install(target.model)
+        self.graph_capacity = options.get("graph_capacity", 0)
+        strategy = options.get("gdn_strategy", "compact" if self.graph_capacity else "snapshots")
+        self.verifier.install(target.model, strategy=strategy)
+        self.graph = None
+        if self.graph_capacity:
+            from .speculative_graph import TargetGraph
+            self.graph = TargetGraph(self.body, self.lm_head)
         self.plugin_warmups = dict(getattr(target, "plugin_warmups", {}),
                                    speculative_decoding=self.probe)
 
@@ -147,17 +154,29 @@ class Decoder:
             state.draft_cache.crop(confirmed_draft_cache)
 
         inputs = torch.cat([state.anchor, *proposed], dim=1)
-        self.verifier.begin_block(state.cache)
-        checked = self.body(input_ids=inputs, past_key_values=state.cache, use_cache=True)
-        hidden = checked.last_hidden_state
-        predictions = self.lm_head(hidden).argmax(dim=-1)
+        captured = (self.graph is not None and width == self.width and
+                    state.cache.get_seq_length() + inputs.shape[1] <= self.graph_capacity)
+        if captured:
+            hidden, predictions, _ = self.graph.verify(state.cache, inputs, self.graph_capacity)
+        else:
+            self.verifier.begin_block(state.cache)
+            checked = self.body(input_ids=inputs, past_key_values=state.cache, use_cache=True)
+            hidden = checked.last_hidden_state
+            predictions = self.lm_head(hidden).argmax(dim=-1)
         trace = torch.cat((inputs[:, 1:], predictions), dim=1)[0].tolist()
         stops = (self.target.tokenizer.eos_token_id,) if state.task == "chat" else ()
         emitted, matched = greedy_commit(trace[:width], trace[width:], remaining, stops)
-        self.verifier.commit_block(state.cache, len(emitted))
+        if captured:
+            self.graph.commit(state.cache, len(emitted))
+        else:
+            self.verifier.commit_block(state.cache, len(emitted))
         state.shifted = predictions[:, :len(emitted)]
-        state.anchor = state.shifted[:, -1:]
         state.verified_hidden = hidden[:, :len(emitted)]
+        if captured:
+            # Another scheduled request may replay global scratch before this one's next tick.
+            state.shifted = state.shifted.clone()
+            state.verified_hidden = state.verified_hidden.clone()
+        state.anchor = state.shifted[:, -1:]
         state.steps += 1
         state.proposed += width
         state.accepted += matched
