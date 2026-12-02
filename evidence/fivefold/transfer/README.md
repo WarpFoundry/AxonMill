@@ -1,5 +1,7 @@
 # Rotary and folded transfer pilot
 
+The [MuxRT service results](muxrt.md) are the serving benchmark for this transfer. The isolated worker measurements below cover calibration and operator diagnostics.
+
 Both recipes use the same family adapter. A prospective checkpoint can be checked on a CPU with only the AxonMill checkout and Python.
 
 ```sh
@@ -39,7 +41,7 @@ The [4B BF16 timings](../results/transfer-4b-bf16.json), [rotary results](../res
 
 Both variants also executed on the native 0.8B checkpoint through the same transfer entry point. The planner checked 150 source projections on 0.8B and 200 on 4B. The two models fitted 33 and 44 projection pairs, respectively. On 0.8B one pair needed a scale multiplier of one, while the other 32 could preserve the original scales at sixteen. [Second-size verification](../results/transfer-family-0.8b.json)
 
-## Measured 4B throughput
+## Isolated worker throughput
 
 Aggregate input / cached output tokens per second, rounded to the nearest input token and one output decimal.
 
