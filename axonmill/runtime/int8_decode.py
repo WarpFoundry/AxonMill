@@ -59,6 +59,11 @@ class Projection:
             return self.original(x)
         x = x.contiguous()
         out = x.new_empty((*x.shape[:-1], n))
+        return self.into(x, out)
+
+    def into(self, x, out):
+        n, k = self.weight.size(0), self.width
+        rows = x.numel() // k
         rc = self.project(
             x.data_ptr(),
             self.weight.data_ptr(),

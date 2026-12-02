@@ -8,14 +8,14 @@ import triton
 from safetensors.torch import load_file
 from torch import nn
 
-from axonmill.compilers.folded_gate import tail
-from axonmill.family_transfer import PROFILE, checkpoint_plan, projection_plan
-from axonmill.runtime import gdn_prefill, int8_decode, mxfp8, norm
-from axonmill.runtime.adaptive_fp4_input import quantize_nvfp4_triton_kernel
-from axonmill.runtime.folded_gate import FoldedProjection, exact_scale_boost
-from axonmill.runtime.fp8 import FP8Linear, _swiglu_encode
-from axonmill.runtime.prefill_rotary import RotaryPreparation
-from axonmill.runtime.svd_gate import Gate
+from ..compilers.folded_gate import tail
+from ..family_transfer import PROFILE, checkpoint_plan, projection_plan
+from . import gdn_prefill, int8_decode, mxfp8, norm
+from .adaptive_fp4_input import quantize_nvfp4_triton_kernel
+from .folded_gate import FoldedProjection, exact_scale_boost
+from .fp8 import FP8Linear, _swiglu_encode
+from .prefill_rotary import RotaryPreparation
+from .svd_gate import Gate
 
 
 def packed(lib, weight):
@@ -23,10 +23,25 @@ def packed(lib, weight):
     w = (weight.float() / scale).clamp(-448, 448).to(torch.float8_e4m3fn)
     op = FP8Linear(w, scale, "gemv")
     op.forward = int8_decode.Projection(lib, op, (w.float() * scale).bfloat16(), 4)
+    op.small_into = op.forward.into
     return op
 
 
 def mlp_forward(self, x):
+    # Gate/up is the largest transient at long prefill widths. Each token's
+    # MLP is independent, so a fixed pool can bound the expanded buffer.
+    rows = x.numel() // x.size(-1)
+    if self.transfer_row_limit and rows > self.transfer_row_limit:
+        source = x.reshape(rows, x.size(-1))
+        out = torch.empty_like(source)
+        for start in range(0, rows, self.transfer_row_limit):
+            part = source[start : start + self.transfer_row_limit]
+            out[start : start + len(part)].copy_(project_mlp(self, part))
+        return out.reshape(x.shape)
+    return project_mlp(self, x)
+
+
+def project_mlp(self, x):
     pair = self.gate_up(x)
     width = self.down_proj.in_features
     rows = pair.numel() // (2 * width)
@@ -117,6 +132,52 @@ def bind_rotary(layer, plan, counters):
     layer.forward = forward
 
 
+def bind_fixed_decode_inputs(layer, counters):
+    """Capture the three input projections with all outputs in the admitted async pool."""
+    pair, a, b = layer.paired, layer.in_proj_a, layer.in_proj_b
+    stock = (pair.forward, a.forward, b.forward)
+    graphs = {}
+    pending = {}
+
+    def paired(x):
+        rows = x.shape[0]
+        if x.ndim != 3 or x.shape[1] != 1 or rows not in (1, 4):
+            return stock[0](x)
+        if rows not in graphs:
+            inp = torch.empty_like(x, memory_format=torch.contiguous_format)
+            matrix = inp.view(rows, -1)
+            out = x.new_empty(rows, 1, pair.out_features)
+            ao = x.new_empty(rows, a.out_features)
+            bo = torch.empty_like(ao)
+
+            def project():
+                pair.small_into(inp, out)
+                torch.mm(matrix, a.weight.T, out=ao)
+                torch.mm(matrix, b.weight.T, out=bo)
+
+            inp.copy_(x)
+            project()
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                project()
+            graphs[rows] = graph, inp, out, ao.unsqueeze(1), bo.unsqueeze(1)
+        graph, inp, out, ao, bo = graphs[rows]
+        inp.copy_(x)
+        graph.replay()
+        pending["a"] = (x, ao)
+        pending["b"] = (x, bo)
+        counters["gdn_decode_graph"] += 1
+        return out
+
+    def take(name, original, x):
+        item = pending.pop(name, None)
+        return item[1] if item is not None and item[0] is x else original(x)
+
+    pair.forward = paired
+    a.forward = lambda x: take("a", stock[1], x)
+    b.forward = lambda x: take("b", stock[2], x)
+
+
 def bind_decode_graph(layer, counters):
     # A graph owns its buffers. Only live request state crosses this boundary.
     orig, graphs = layer.forward, {}
@@ -149,8 +210,9 @@ def bind_decode_graph(layer, counters):
             mask = attention_mask.clone() if attention_mask is not None else None
             orig(inp, cache_params=static, attention_mask=mask)
             graph = torch.cuda.CUDAGraph()
+            out = torch.empty_like(inp)
             with torch.cuda.graph(graph):
-                out = orig(inp, cache_params=static, attention_mask=mask)
+                out.copy_(orig(inp, cache_params=static, attention_mask=mask))
             graphs[key] = (graph, inp, mask, local, out)
         graph, inp, mask, local, out = graphs[key]
         inp.copy_(x)
@@ -242,12 +304,17 @@ def bind(model, checkpoint, factor_root, role, previous):
         raise ValueError("loaded decoder disagrees with config depth")
     classes = set()
     for i, (block, kind) in enumerate(zip(layers, plan["layers"], strict=True)):
+        # Convert one source block at a time inside the admitted device pool.
+        block.to("cuda")
         mlp = block.mlp
         mlp.gate_up = pair(
             f"mlp-{i}", mlp.gate_proj, mlp.up_proj, [plan["intermediate"]] * 2
         )
         del mlp.gate_proj, mlp.up_proj
         mlp.down_proj = packed(lib, mlp.down_proj.weight)
+        mlp.transfer_row_limit = (
+            1024 if torch.cuda.get_allocator_backend() == "cudaMallocAsync" else 0
+        )
         mlp.forward = MethodType(mlp_forward, mlp)
         if kind == "linear_attention":
             gdn = block.linear_attn
@@ -256,12 +323,16 @@ def bind(model, checkpoint, factor_root, role, previous):
             bind_pair(gdn, op, sizes)
             gdn.out_proj = packed(lib, gdn.out_proj.weight)
             classes.add(type(gdn).__name__)
-            bind_decode_graph(gdn, counters)
+            if torch.cuda.get_allocator_backend() == "cudaMallocAsync":
+                bind_fixed_decode_inputs(gdn, counters)
+            else:
+                bind_decode_graph(gdn, counters)
         else:
             attn = block.self_attn
             for name in ("q_proj", "k_proj", "v_proj", "o_proj"):
                 setattr(attn, name, packed(lib, getattr(attn, name).weight))
             bind_rotary(attn, plan, counters)
+    model.to("cuda")
     head = model.get_output_embeddings()
     head.forward = int8_decode.Projection(lib, head, head.weight, 4)
     if classes and plan["gdn_key_dim"] == plan["gdn_value_dim"] == 128:
@@ -278,6 +349,10 @@ def bind(model, checkpoint, factor_root, role, previous):
         "plan": plan,
         "projections": list(selected),
         "calls": counters,
-        "graph_scope": "per GDN decode block",
+        "graph_scope": (
+            "GDN decode input projections"
+            if torch.cuda.get_allocator_backend() == "cudaMallocAsync"
+            else "per GDN decode block"
+        ),
         "scale_boosts": boosts,
     }

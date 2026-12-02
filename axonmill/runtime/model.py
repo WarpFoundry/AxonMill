@@ -58,8 +58,9 @@ class Worker:
                 **attention_args,
             )
             .eval()
-            .to("cuda")
+            .to("cpu" if runtime.get("stage_weights_on_cpu") else "cuda")
         )
+        self.score_suffix_logits = runtime.get("score_suffix_logits", False)
         self.last_logits = (
             {"logits_to_keep": 1}
             if "logits_to_keep" in inspect.signature(self.model.forward).parameters
@@ -200,8 +201,12 @@ class Worker:
         if self.decoder:
             blocks = self.replay_logits(tokens_gpu, start, end)
         else:
-            logits = self.model(input_ids=tokens_gpu, use_cache=False).logits[0]
-            blocks = logits[start:end].split(16)
+            # The text worker may use a different vocabulary kernel for one or
+            # four rows. Keep a dense tile when eliding unobserved prefix logits.
+            lo = min(start, max(0, len(ids) - 16)) if self.last_logits and self.score_suffix_logits else 0
+            options = {"logits_to_keep": len(ids)-lo} if lo else {}
+            logits = self.model(input_ids=tokens_gpu, use_cache=False, **options).logits[0]
+            blocks = logits[start-lo:end-lo].split(16)
         rows = []
         begin = start
         for logits_block in blocks:
