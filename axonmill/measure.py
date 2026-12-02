@@ -96,6 +96,7 @@ def endpoints(
     outside,
     native=False,
     worker_env=None,
+    profile=None,
 ):
     deployment = directory / "deployment.json"
     visible = (worker_env or {}).get(
@@ -105,6 +106,8 @@ def endpoints(
     rows = []
     for package in packages:
         row = dict(path=str(package.resolve()), prewarm=False, outside_pool_mib=outside)
+        if profile is not None:
+            row["profile"] = profile
         if device:
             row["device"] = device
         rows.append(row)
