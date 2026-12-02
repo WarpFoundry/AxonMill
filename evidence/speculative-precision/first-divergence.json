@@ -1,0 +1,275 @@
+{
+  "scope": "Stock BF16 trajectories. Only the vocabulary outputs at the original first mismatch are recalculated.",
+  "target": "Qwen3-4B",
+  "draft": "DSpark-Qwen3-4B-block7",
+  "confidence": 0.3,
+  "max_new_tokens": 64,
+  "torch_version": "2.8.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "traces": {
+    "ordinary": "4f779c9bb6c022e11fd961bb1562a452b696a284ad5543b408254d95330fd9bf",
+    "official": "3991d0a2069749274888c81a338a9e89a24bdca26f311dc65a8dd9a7fb78bcbe"
+  },
+  "recovered_at_original_prefix": 6,
+  "rows": [
+    {
+      "id": "gsm8k/1",
+      "first_mismatch": 54,
+      "token_pair": [
+        3491,
+        62619
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 3491,
+        "fp32_best": 62619,
+        "bf16_pair": [
+          30.875,
+          30.875
+        ],
+        "fp32_pair": [
+          30.877613067626953,
+          30.90852928161621
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 0,
+        "width": 8,
+        "bf16_best": 62619,
+        "fp32_best": 62619,
+        "bf16_pair": [
+          30.875,
+          31.0
+        ],
+        "fp32_pair": [
+          30.935237884521484,
+          30.953487396240234
+        ]
+      },
+      "same_fp32_choice": true
+    },
+    {
+      "id": "gsm8k/4",
+      "first_mismatch": 56,
+      "token_pair": [
+        334,
+        315
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 334,
+        "fp32_best": 334,
+        "bf16_pair": [
+          37.25,
+          37.0
+        ],
+        "fp32_pair": [
+          37.18987274169922,
+          36.998531341552734
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 4,
+        "width": 8,
+        "bf16_best": 315,
+        "fp32_best": 334,
+        "bf16_pair": [
+          37.0,
+          37.0
+        ],
+        "fp32_pair": [
+          37.11084747314453,
+          36.8828010559082
+        ]
+      },
+      "same_fp32_choice": true
+    },
+    {
+      "id": "gsm8k/5",
+      "first_mismatch": 63,
+      "token_pair": [
+        2790,
+        3070
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 2790,
+        "fp32_best": 3070,
+        "bf16_pair": [
+          39.0,
+          39.0
+        ],
+        "fp32_pair": [
+          38.92473220825195,
+          39.11946105957031
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 6,
+        "width": 8,
+        "bf16_best": 3070,
+        "fp32_best": 3070,
+        "bf16_pair": [
+          39.0,
+          39.25
+        ],
+        "fp32_pair": [
+          38.909889221191406,
+          39.20970153808594
+        ]
+      },
+      "same_fp32_choice": true
+    },
+    {
+      "id": "gsm8k/6",
+      "first_mismatch": 10,
+      "token_pair": [
+        334,
+        702
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 334,
+        "fp32_best": 702,
+        "bf16_pair": [
+          45.5,
+          45.5
+        ],
+        "fp32_pair": [
+          45.432411193847656,
+          45.52294921875
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 4,
+        "width": 8,
+        "bf16_best": 702,
+        "fp32_best": 702,
+        "bf16_pair": [
+          45.25,
+          45.5
+        ],
+        "fp32_pair": [
+          45.37122344970703,
+          45.56855010986328
+        ]
+      },
+      "same_fp32_choice": true
+    },
+    {
+      "id": "gsm8k/7",
+      "first_mismatch": 44,
+      "token_pair": [
+        66963,
+        95518
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 66963,
+        "fp32_best": 95518,
+        "bf16_pair": [
+          36.75,
+          36.75
+        ],
+        "fp32_pair": [
+          36.77581787109375,
+          36.857337951660156
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 3,
+        "width": 8,
+        "bf16_best": 95518,
+        "fp32_best": 95518,
+        "bf16_pair": [
+          36.5,
+          36.75
+        ],
+        "fp32_pair": [
+          36.53828048706055,
+          36.639095306396484
+        ]
+      },
+      "same_fp32_choice": true
+    },
+    {
+      "id": "mbpp/1",
+      "first_mismatch": 12,
+      "token_pair": [
+        304,
+        320
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 304,
+        "fp32_best": 304,
+        "bf16_pair": [
+          37.25,
+          37.25
+        ],
+        "fp32_pair": [
+          37.25712585449219,
+          37.204627990722656
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 3,
+        "width": 8,
+        "bf16_best": 320,
+        "fp32_best": 320,
+        "bf16_pair": [
+          37.0,
+          37.25
+        ],
+        "fp32_pair": [
+          37.06878662109375,
+          37.152381896972656
+        ]
+      },
+      "same_fp32_choice": false
+    },
+    {
+      "id": "mt-bench/0",
+      "first_mismatch": 24,
+      "token_pair": [
+        13,
+        2293
+      ],
+      "ordinary": {
+        "position_in_block": -1,
+        "width": 1,
+        "bf16_best": 13,
+        "fp32_best": 2293,
+        "bf16_pair": [
+          32.25,
+          32.25
+        ],
+        "fp32_pair": [
+          32.19801712036133,
+          32.29402160644531
+        ]
+      },
+      "final_verification": {
+        "position_in_block": 2,
+        "width": 8,
+        "bf16_best": 2293,
+        "fp32_best": 2293,
+        "bf16_pair": [
+          32.25,
+          32.5
+        ],
+        "fp32_pair": [
+          32.290714263916016,
+          32.43421936035156
+        ]
+      },
+      "same_fp32_choice": true
+    }
+  ]
+}
