@@ -1,0 +1,4614 @@
+{
+  "package": {
+    "muxrt_model.json": "510c3f5ebb9400efdf9400aaa28d8d2cea1bc209d96215e41a5b7ab87c40a46a",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "adaptive_fp4_input.py": "5d2d92f5573c2defe22fd7742544b29659ca157530060ac020893c9df68d027b",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "hardware_fp4_pack.py": "53a53e9c67dd16f6b4553b162e243e1c2e1386d36b8a9684f018e3298eaa4087",
+    "head_alignment.py": "d2920bcd9f576a4d4656e0e6c4b383fc75391f58ca61c1bfcb181a2e01feeffe",
+    "head_alignment.safetensors": "d234d9415f5779a6d2d63ea8fa56d13f3dad81048fb19dfacf366a472af56ec6",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "a77244c54ed73010fa5ca7968b53b105b23db48e61a8f354ebcc135620f53332",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "recipe.json": "11ed4772fe107670c4a331bcbb7b7768381c5becc19a56f1d30691eba9386f17",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "stream_conv.py": "757e566fbde5b7a8592de0d7e87fc4ce1450049f01e851c6ab8edfe54600ca7e",
+    "svd_gate.py": "9d4cd0774dd0a484c53211eab33d492f14967a55bbdbee039032bb416d82984f",
+    "svd_gate.safetensors": "bcd56fab8550b070920fe07c59220d18d2ed1535a69b949422c620384c521e2f",
+    "svd_gdn_pair.safetensors": "b61655bdbe3897d6e4812234afe3fdf223616e244bbcdc463f1dd42fee4f87b3",
+    "text_prefill.py": "0469adfdef3924a6dabded73a5cd3594f09fa16e0b435305da81dc338de127c6",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "c3dcdf4c6169fb5370dc023b8695c21016030d495b78a0c4e5da5e91ac449c51",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+  "library": "b499d9f675e3e62d04ddf04c3f7b8fe808f12f624fcaeb87a451d1b763fe4275",
+  "ids": [
+    "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+    "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+    "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+    "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+  ],
+  "results": {
+    "mlp": {
+      "layer": "model.language_model.layers.2.mlp",
+      "rows": {
+        "297": {
+          "parent_ms": 0.0349727988243103,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.037049600481987,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.9439453697028012
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.037187200784683225,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.9404525774017118
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04110719859600067,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.8507706683693307
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03497920036315918,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.9998169901317807
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.032953599095344545,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.0612740272503653
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.03496640026569366,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.000182991631052
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03680639863014221,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.9501825803644286
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0367904007434845,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 0.9505957564352954
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.028835201263427736,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.2128508660235018
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.028841599822044373,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.2125817929690466
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03293760120868683,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.0617894910661168
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03295679986476898,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.0611709561551343
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.029718399047851562,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.1768062865027917
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.029583999514579774,
+              "relative_rms": 0.04251285642385483,
+              "speedup": 1.1821524945291721
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.03705599904060364,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 0.9437823761272581
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.037062400579452516,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 0.9436193629534969
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04110080003738403,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 0.8509031160585708
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03497920036315918,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 0.9998169901317807
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.032953599095344545,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.0612740272503653
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.03496319949626923,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.0002745551945866
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03495360016822815,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.000549261191687
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03499200046062469,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 0.999451256399702
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.027055999636650084,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.2926078982103515
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.02719680070877075,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.285915913375497
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.032742398977279666,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.068119622162638
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0328031986951828,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.0661398953586227
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.029996800422668456,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.1658843053768329
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.030268800258636475,
+              "relative_rms": 0.005071774125099182,
+              "speedup": 1.15540749965244
+            }
+          ]
+        },
+        "320": {
+          "parent_ms": 0.03495680093765259,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.03705919981002807,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9432691778788331
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.03781439960002899,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9244309392030065
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04110400080680847,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.8504476511167824
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03496319949626923,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9998169916166477
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.03298240005970001,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.0598622560631974
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.03496640026569366,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9997254699377651
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.036422398686408994,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9597610865397701
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03640320003032684,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 0.9602672542120121
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.02884800136089325,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.2117581561487485
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.028883200883865357,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.210281404689466
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.032924801111221313,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.0617163887966126
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03300800025463104,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.0590402529080243
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.030031999945640563,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.1639851159072379
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.030044800043106078,
+              "relative_rms": 0.04249255359172821,
+              "speedup": 1.1634892190162403
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.036985599994659425,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 0.9451462445573471
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.037088000774383546,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 0.9425366751447287
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.041094401478767396,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 0.8506463089799233
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03482879996299744,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.003675147429459
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.03290559947490692,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.062335939641819
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.03494080007076263,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.0004579422010245
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.034995201230049136,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 0.9989026983401492
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03497920036315918,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 0.9993596358614825
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.02699199914932251,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.2950800992645257
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.02683520019054413,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.3026472949499461
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.032924801111221313,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.0617163887966126
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.032892799377441405,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.0627493432993338
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.02887359857559204,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.210683900246605
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.028998398780822755,
+              "relative_rms": 0.0050707352347671986,
+              "speedup": 1.2054734884455156
+            }
+          ]
+        },
+        "1024": {
+          "parent_ms": 0.07168319821357727,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.08399680256843567,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.8534038918347399
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.08394240140914917,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.8539569634680986
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.08600959777832032,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.8334325478225387
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.08231679797172546,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.8708210229241343
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.08168320059776306,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.877575776769212
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.08206719756126404,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.8734695510964048
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.0991104006767273,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.7232661529377675
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09926080107688903,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.7221702568977889
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.07759039998054504,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.9238668473361532
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.07759360074996949,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.9238287374311014
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.07638400197029113,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.9384582682831649
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0767359972000122,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 0.9341534720235039
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.0675711989402771,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 1.0608543186711037
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.06755520105361938,
+              "relative_rms": 0.042478371411561966,
+              "speedup": 1.0611055417728894
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.08399999737739564,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.853371433948011
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.08407999873161316,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.852559458788683
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.08500159978866577,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.8433158716047555
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.08310719728469848,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.8625389924775556
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.08209279775619507,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.8731971643415911
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.08314560055732727,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.862140603147765
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09814079999923705,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.7304117982952506
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09804159998893738,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.7311508402725548
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.07329599857330323,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.9779960653907595
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.07333120107650756,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.977526580245005
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.07386239767074584,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.9704964971908613
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.07370560169219971,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 0.9725610614093058
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.06758400201797485,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 1.0606533509884808
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.06755520105361938,
+              "relative_rms": 0.0051013692282140255,
+              "speedup": 1.0611055417728894
+            }
+          ]
+        },
+        "1208": {
+          "parent_ms": 0.08946880102157592,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.10382080078125,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8617618083112875
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.10457919836044312,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8555124004031124
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.10870399475097656,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8230497989198522
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.10074559450149537,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8880666342213895
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.10013439655303955,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8934871942248712
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.10137280225753784,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.8825720413082814
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.12032639980316162,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.7435508846598525
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.11992319822311401,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.7460508254217965
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09317119717597962,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.9602624387512088
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09294080138206481,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.9626428833315516
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09620479941368103,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.9299827198522572
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09602239727973938,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 0.9317492955412158
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.08229759931564332,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 1.0871374349381475
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08216320276260376,
+              "relative_rms": 0.042726028710603714,
+              "speedup": 1.0889156947798202
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.1027008056640625,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.8711596802291028
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.10444799661636353,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.8565870473341289
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.10858880281448365,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.8239228972293496
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.10071040391921997,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.888376945576934
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.10006400346755981,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.8941157451348747
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.100982403755188,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.885984069447143
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.11752320528030395,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.7612862566859402
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.117302405834198,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.7627192331249906
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.08816319704055786,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 1.014808945510647
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08810880184173583,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 1.0154354519799618
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09287040233612061,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.9633726006458606
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09296320080757141,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 0.9624109351265917
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.0837343990802765,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 1.068483227971838
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08401280045509338,
+              "relative_rms": 0.005116626620292664,
+              "speedup": 1.0649424913456955
+            }
+          ]
+        },
+        "4096": {
+          "parent_ms": 0.27146880626678466,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.2970848083496094,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.913775456156345
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.2970463991165161,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9138936108102806
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.30146241188049316,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9005063171006583
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.2947295904159546,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9210775405471104
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.29111039638519287,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9325287232530893
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.29384000301361085,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9238660614028447
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.40043840408325193,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.6779289985641481
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.4002975940704346,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.67816746912303
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.30433919429779055,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.8919942332539568
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.3034111976623535,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.894722437267739
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.30068159103393555,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9028447845220632
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.29991679191589354,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 0.9051470727351384
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.2565792083740234,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 1.05803119429325
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.25630080699920654,
+              "relative_rms": 0.04357809200882912,
+              "speedup": 1.0591804584822282
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.29315838813781736,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9260141181399996
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.29351999759674074,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9248732913923922
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.29893438816070556,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9081217050239281
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.2888607978820801,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9397910975015888
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.2852384090423584,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9517259866165887
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.2890912055969238,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9390420774172223
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.3809600114822388,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.7125913431453189
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.38138880729675295,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.7117901759910821
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.2819519996643066,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9628192266414024
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.28181440830230714,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9632893076764741
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.2869663953781128,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9459951082742347
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.2873823881149292,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 0.9446257582013674
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.25653440952301027,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 1.05821595929974
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.2566911935806274,
+              "relative_rms": 0.0052013942040503025,
+              "speedup": 1.0575696130436807
+            }
+          ]
+        }
+      },
+      "rescaled_primary_blocks": 0,
+      "original_primary_blocks": 458752
+    },
+    "gdn": {
+      "layer": "model.language_model.layers.4.linear_attn",
+      "rows": {
+        "297": {
+          "parent_ms": 0.03893119990825653,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.0411327987909317,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9464758307873633
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.04254080057144165,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9151496771405778
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04520959854125976,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.8611268660730672
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03991680145263672,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9753086041838884
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.03704319894313812,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.05096754651283
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.039084801077842714,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9960700536947786
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03929600119590759,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9907165798923823
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0392192006111145,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 0.9926566401565984
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.031027200818061828,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.2547441883830384
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.030934399366378783,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.258508350111013
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03705599904060364,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.0506045152256769
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03703039884567261,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.0513308287741019
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03298560082912445,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.180248318347515
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03309119939804077,
+              "relative_rms": 0.051258135586977005,
+              "speedup": 1.176481983622556
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.04115839898586273,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.945887130391753
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.041705599427223204,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.933476570123203
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04519680142402649,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.8613706873416228
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.04044800102710724,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.9624999732907893
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.037027201056480406,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.0514216251147854
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.039078399538993835,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.996233222637728
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03892160058021545,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.0002466324071462
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03903039991855621,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 0.9974583911385311
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.029631999135017396,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.3138229294239507
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.02985920011997223,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.3038259481779024
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03494719862937927,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.1140005904658694
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03497920036315918,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.1129814147855617
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03288640081882477,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.1838084721624997
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03295679986476898,
+              "relative_rms": 0.006082485895603895,
+              "speedup": 1.1812797379600628
+            }
+          ]
+        },
+        "320": {
+          "parent_ms": 0.03903680145740509,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.04110400080680847,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9497080744251793
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.04314239919185638,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9048361284639388
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.04524799883365631,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.8627298988606052
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.039929598569869995,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9776407190544963
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.037011200189590455,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.0547294131894793
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.039103999733924866,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9982815497908906
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03903999924659729,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9999180894146027
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.039059200882911684,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 0.9994265262729327
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.030902400612831116,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.2632287680975973
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03091840147972107,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.2625750229360584
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03695360124111176,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.056373401950761
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.036985599994659425,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.0554594616024033
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.032979199290275575,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.1836794797172558
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.033190399408340454,
+              "relative_rms": 0.05123354122042656,
+              "speedup": 1.1761473845836121
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.04110080003738403,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 0.9497820339725359
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.04301440119743347,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 0.9075286501892368
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.045212799310684205,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 0.8634015600131251
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.03947519958019256,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 0.9888943405619297
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.03702400028705597,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.0543647675762582
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.03903999924659729,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 0.9999180894146027
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03885439932346344,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.0046945040231647
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03884479999542236,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.0049427841565757
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.029283198714256286,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.3330784603937527
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.02922239899635315,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.3358520449425368
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03494080007076263,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.1172268917239208
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0349727988243103,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.1162046724801968
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.03295679986476898,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.184483979560639
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.03298560082912445,
+              "relative_rms": 0.006076736841350794,
+              "speedup": 1.1834497622046576
+            }
+          ]
+        },
+        "1024": {
+          "parent_ms": 0.08004800081253052,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.09430720210075379,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.848800505469462
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.09419839978218078,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.8497808985888203
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.09502400159835815,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.8423977044333777
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.09267200231552124,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.8637776114946815
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.09213759899139404,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.8687875708591807
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.09254400134086609,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.8649723337301009
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.11306560039520264,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.7079783818662405
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.11297279596328735,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.7085599690614335
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.08821120262145996,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.9074584455677346
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08805440068244934,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.9090743925588421
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.08790400028228759,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.9106297842586348
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.0879584014415741,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 0.9100665712496149
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.07633280158042907,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 1.0486710713504586
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.07677760124206542,
+              "relative_rms": 0.051060423254966736,
+              "speedup": 1.042595750812195
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.09435200095176696,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.8483974903028427
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.09434239864349366,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.8484838414488527
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.09637439846992493,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.8305940382861191
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.09401280283927918,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.8514585077245025
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.09251840114593506,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.865211674878231
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.09419839978218078,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.8497808985888203
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.11242560148239136,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.7120086506725786
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.11216959953308106,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.7136336507016124
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.0834496021270752,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.95923765688703
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08328319787979126,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.9611542646101279
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.08435840010643006,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.9489037334935068
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.08415679931640625,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 0.9511768682120647
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.076009601354599,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 1.0531301228523964
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.07590720057487488,
+              "relative_rms": 0.006017504725605249,
+              "speedup": 1.054550822666305
+            }
+          ]
+        },
+        "1208": {
+          "parent_ms": 0.09869440197944641,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.10661439895629883,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9257136272925122
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.1068992018699646,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9232473232073449
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.11077120304107665,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.8909752649598662
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.1047711968421936,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9419993753445419
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.10296319723129273,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9585405721011455
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.1044160008430481,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9452038115096741
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.13493759632110597,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.7314077371334452
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.1346560001373291,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.7329372763099513
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.1044543981552124,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9448563557160417
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.10420800447463989,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9470904128431394
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.10692479610443115,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.92302632855202
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.10703359842300415,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 0.9220880493001771
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09173759818077087,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 1.0758337250662156
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09199360013008118,
+              "relative_rms": 0.051182087510824203,
+              "speedup": 1.072839869728874
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.11447360515594482,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8621585897028162
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.11479040384292602,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8597792034471397
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.11895359754562378,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8296882483238298
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.11240639686584472,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8780141053470172
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.11108800172805786,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8884343983524806
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.11268160343170167,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.8758696981026441
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.1324895977973938,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.7449218928898268
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.13271039724349976,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.7436825149303102
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09864320158958435,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 1.0005190463107136
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09883840084075927,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.9985430879082628
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.10423680543899536,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.9468287287181625
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.10426880121231079,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 0.9465381862258697
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.09354559779167175,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 1.0550405824466607
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.09374719858169556,
+              "relative_rms": 0.00605399627238512,
+              "speedup": 1.0527717464905326
+            }
+          ]
+        },
+        "4096": {
+          "parent_ms": 0.305679988861084,
+          "alternatives": [
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.3337280035018921,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9159554656891444
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.33349759578704835,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9165882834617883
+            },
+            {
+              "terms": 2,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.33809599876403806,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9041218765632962
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.33152639865875244,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9220381547224156
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.3269376039505005,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9349795960068424
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.3292608022689819,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9283825671157961
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.44980478286743164,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.6795836783068963
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.4495840072631836,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.6799173990238067
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.3416640043258667,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.8946801096715402
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.34082560539245604,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.8968809385935005
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.3388128042221069,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9022090813920277
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.337609601020813,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 0.9054244545676868
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.2878783941268921,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 1.0618372031294063
+            },
+            {
+              "terms": 2,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.28723199367523194,
+              "relative_rms": 0.05122317001223564,
+              "speedup": 1.0642268117482445
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 64,
+              "ms": 0.328057599067688,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9317875572149547
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 128,
+              "ms": 0.3291743993759155,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9286262523471607
+            },
+            {
+              "terms": 4,
+              "input_path": "mm",
+              "tile": 256,
+              "ms": 0.3344032049179077,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.914106038356077
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 64,
+              "ms": 0.32453439235687254,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9419032190737572
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "ms": 0.32172160148620604,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9501382171696984
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 256,
+              "ms": 0.3253535985946655,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9395316055560479
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.4309216022491455,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.7093633442037313
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.4323423862457275,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.7070322008338704
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.3181312084197998,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9608613703114426
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  64,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.3190144062042236,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9582012063285841
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.3251104116439819,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9402343878049173
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  64
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.3250783920288086,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 0.9403269991380863
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                false,
+                "sm120",
+                null
+              ],
+              "ms": 0.2887743949890137,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 1.0585425652877343
+            },
+            {
+              "terms": 4,
+              "input_path": "fused",
+              "tile": 128,
+              "gemm_tile": [
+                [
+                  128,
+                  128
+                ],
+                [
+                  1,
+                  1
+                ],
+                false,
+                true,
+                "sm120",
+                null
+              ],
+              "ms": 0.28903999328613283,
+              "relative_rms": 0.006022649351507425,
+              "speedup": 1.0575698725486702
+            }
+          ]
+        }
+      },
+      "rescaled_primary_blocks": 0,
+      "original_primary_blocks": 524288
+    }
+  },
+  "device": "NVIDIA GeForce RTX 5060 Ti"
+}

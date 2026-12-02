@@ -19,8 +19,13 @@ class Gate:
         self.minimum_rows = 64
         self.routes = {}
         self.hardware_pack = None
+        self.folded = None
 
     def __call__(self, x, out=None, scratch=None):
+        if self.folded is not None:
+            value = self.folded(x, out, scratch)
+            if value is not None:
+                return value
         k = x.size(-1)
         rows = x.reshape(-1, k)
         m = rows.size(0)

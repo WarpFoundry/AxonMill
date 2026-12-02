@@ -162,6 +162,18 @@ A one-expert configuration sends every real row through both dense matrices and 
 
 A narrower prefill-only student trained all three MLP matrices on paired BF16 targets from 96 development episodes. The 1,024-channel layer was 2.80–3.31× faster than its 3,584-channel parent at layer 14. Full-vocabulary agent KL on twelve separate search episodes rose from 0.321 to 0.481 for one replacement, 0.649 for three and 0.849 for six. These are operator timings and search quality. All distributed candidate packages retain the original FFN width. [Layer selection, timings and episode scores](results/distilled-ffn-1024.json)
 
+### Folding rank-32 correction into FP4 input projections
+
+The existing MLP gate/up and recurrent QKV/Z operators add a BF16 rank-32 correction inside the output epilogue. An alternative computes the latent and encodes it into four 32-column FP4 terms. Both the activation and the output factor use a high term and a quantized residual. One native block-scaled GEMM over the extended input width accumulates all four cross-products with the original projected channels. The package checks that rescaling each original weight block by a power of two preserves its value. This transformation retains all decoder layers and model channels.
+
+On real layer inputs, the fastest tested four-term operators ran 1.303× (MLP) and 1.336× (recurrent) at 320 rows versus the hardware-packed parent operator. At 4,096 rows the ratios were 1.058× and 1.059×. Relative output RMS against the parent was 0.0051–0.0061 across the ten measured cases. The two-term controls had substantially higher error. The schedule selector requires at least 3% operator speedup and less than 0.02 relative RMS across every measurement in each selected range. These local measurements do not establish model KL. [Per-input timings, errors and tactics](results/folded-gate.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.folded_gate "$PACKAGE" "$PANEL" "$NVFP4_LIBRARY" folded.json
+"$WORKER_PYTHON" -Bm evidence.fivefold.folded_catalog "$PARENT_CATALOG" folded.json \
+  "$PACKAGE" folded-catalog.json --parent "$PARENT"
+```
+
 ### Native CUTLASS ABI and FP4 byte order
 
 A separate CUDA 13.0 build of FlashInfer's rank-32 CUTLASS implementation exposed 83 tactics. The sweep timed every eligible tactic within a 16 MiB workspace budget for eight actual MLP and DeltaNet geometries. It retimed the four fastest eligible products per geometry with TorchAO activation preparation and the low-rank GEMM included. The fastest of those complete chains was 1.05× the six/six parent on the 320-row MLP and 0.96× at 4,096 rows. [Native routes, workspace and full-chain times](results/native-fp4-chain.json)
