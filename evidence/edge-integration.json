@@ -1,0 +1,329 @@
+{
+  "host": {
+    "gpu": "RTX 5060 Ti 16 GB",
+    "platform": "Linux"
+  },
+  "targets": {
+    "MuxRT": "414ea1e",
+    "RSI-evaluator": "65fc57d",
+    "AxonMill": "356d0a2"
+  },
+  "service_binary_sha256": "a11f462e18e79fa89c51295228b187917249a9c0c023afa2cf4c465c418d1aaa",
+  "source_comparison": "Qwen3.5-0.8B, same local source, BF16 reference versus torchao weight-only and fused operators",
+  "candidate_recipe": [
+    {
+      "plugin": "torchao",
+      "bits": 4,
+      "group_size": 64,
+      "selector": "model\\.language_model\\.layers\\.\\d+\\.mlp\\.gate_proj\\.weight"
+    },
+    {
+      "plugin": "lowering",
+      "kind": "norm",
+      "fuse_reduction": true
+    },
+    {
+      "plugin": "lowering",
+      "kind": "grouped"
+    }
+  ],
+  "answer_screen": {
+    "full-answer": {
+      "wall_s": 1.8768945659976453,
+      "banks": {
+        "flat": {
+          "dataset": {
+            "samples": 8,
+            "input_tokens": 2862,
+            "sha256": "326cee61211c80db1fc71e4da39a819f12ae5e7f2b2329f2c4b44ff4bfd13dbe",
+            "scored_positions": 886,
+            "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+          },
+          "mean_kl": 0.010897528911663465
+        },
+        "agent": {
+          "dataset": {
+            "samples": 8,
+            "input_tokens": 5655,
+            "sha256": "8f4fb687cd6f9ce0f28b072a394f7a82cf41b19b6e690a3b348c85d01487f409",
+            "scored_positions": 154,
+            "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+          },
+          "mean_kl": 0.018708265580993203
+        }
+      }
+    },
+    "window16": {
+      "wall_s": 1.4679789780057035,
+      "banks": {
+        "flat": {
+          "dataset": {
+            "samples": 8,
+            "input_tokens": 2862,
+            "sha256": "5af278832dfc9fb1b0a440f1df2eada7bfbd7ff9b2de0f98f016485f6e7f1b21",
+            "scored_positions": 113,
+            "answer_window": 16,
+            "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+          },
+          "mean_kl": 0.008133575955369758
+        },
+        "agent": {
+          "dataset": {
+            "samples": 8,
+            "input_tokens": 5655,
+            "sha256": "25ecf90f98b2a7db5ef37e5ff153d42b0e6d7e8ef5897e47b887e8659e56a479",
+            "scored_positions": 112,
+            "answer_window": 16,
+            "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+          },
+          "mean_kl": 0.017017258912485633
+        }
+      }
+    }
+  },
+  "transport_parity": "identical per-bank mean KL and rendered dataset hashes for native socket and HTTP bridge",
+  "native_pair": {
+    "windows": 80,
+    "speed": {
+      "short": [
+        {
+          "batch": 1,
+          "base": {
+            "prefill_tok_s": 14551.088148436515,
+            "decode_tok_s": 77.25457528387047
+          },
+          "candidate": {
+            "prefill_tok_s": 14022.753255451686,
+            "decode_tok_s": 82.98827027544965
+          }
+        },
+        {
+          "batch": 4,
+          "base": {
+            "prefill_tok_s": 21408.028484950995,
+            "decode_tok_s": 290.82397990539596
+          },
+          "candidate": {
+            "prefill_tok_s": 17834.890269251202,
+            "decode_tok_s": 300.4633064653173
+          }
+        }
+      ],
+      "long": [
+        {
+          "batch": 1,
+          "base": {
+            "prefill_tok_s": 23557.920867328565,
+            "decode_tok_s": 78.14101079271457
+          },
+          "candidate": {
+            "prefill_tok_s": 19551.889219592642,
+            "decode_tok_s": 82.88046863263507
+          }
+        },
+        {
+          "batch": 4,
+          "base": {
+            "prefill_tok_s": 22309.87368813477,
+            "decode_tok_s": 297.6437239322054
+          },
+          "candidate": {
+            "prefill_tok_s": 18652.604011584335,
+            "decode_tok_s": 306.5228874771403
+          }
+        }
+      ]
+    },
+    "quality": {
+      "quality": {
+        "dataset": {
+          "samples": 18,
+          "input_tokens": 3921,
+          "sha256": "eb48c6ee1fc78672a4418db9e21a39e6d850e1670cd0f31aad87b9abf4829815",
+          "scored_positions": 202,
+          "answer_window": 16,
+          "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+        },
+        "mean_kl": 0.010862684185000575
+      }
+    }
+  },
+  "speed_first": {
+    "rates": {
+      "prefill": 0.8631482925687907,
+      "decode": 1.0644694474340763
+    },
+    "worst_shape_speedup": 0.8314556396333432,
+    "objective": 0.8631482925687907,
+    "quality_status": "skipped_after_speed_rejection"
+  },
+  "simultaneous_gpu": {
+    "same_outputs_as_serial": true,
+    "wav_sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "tasks": {
+      "generate": {
+        "model": "Qwen3.5-0.8B",
+        "elapsed_ms": 5141.162037,
+        "output_sha256": "4884694d3a6b9e020e27eefbb7fd3ecd1b871a0529f6807d012a9763e6be43bf"
+      },
+      "speech": {
+        "model": "whisper-tiny",
+        "elapsed_ms": 173.059087,
+        "output_sha256": "db821849aa2d12aa06eb6708005ca8cb3b23bafc6c788dbd2a83bbfe6a7a6d1b"
+      },
+      "embed": {
+        "model": "bge-small-zh-v1.5",
+        "elapsed_ms": 68.911185,
+        "output_sha256": "bbc95b10c26e1096e2a36102b0858617a50f0fbc7ea9301c44795bda451e30ed"
+      },
+      "decision": {
+        "model": "kev-0.8b",
+        "elapsed_ms": 106.808552,
+        "output_sha256": "f63badcf8233f9d2c029f3116e996cc793625ea2e949efc7abbd075248e5d74b"
+      }
+    }
+  },
+  "bonsai": {
+    "dense": {
+      "timing": {
+        "1": {
+          "cached_tok_s": 89.78001002111343,
+          "greedy": [
+            [
+              10879,
+              6954,
+              11,
+              264,
+              15817,
+              77586,
+              4625,
+              11,
+              374
+            ]
+          ]
+        },
+        "4": {
+          "cached_tok_s": 269.55695742832665,
+          "greedy": [
+            [
+              10879,
+              6954,
+              11,
+              264,
+              15817,
+              77586,
+              4625,
+              11,
+              374
+            ],
+            [
+              785,
+              3405,
+              315,
+              3425,
+              264,
+              3371,
+              78,
+              12059,
+              646
+            ],
+            [
+              50,
+              76946,
+              11,
+              304,
+              806,
+              21276,
+              448,
+              356,
+              28041
+            ],
+            [
+              785,
+              3405,
+              315,
+              3425,
+              279,
+              47055,
+              46,
+              10337,
+              5610
+            ]
+          ]
+        }
+      },
+      "vocab": "c96fa22dee2dd9c98c4f0c73ea423e21907bc96abda81fa5c6b2e24a670c66bf"
+    },
+    "packed": {
+      "timing": {
+        "1": {
+          "cached_tok_s": 84.57090518551846,
+          "greedy": [
+            [
+              10879,
+              6954,
+              11,
+              264,
+              15817,
+              77586,
+              4625,
+              11,
+              374
+            ]
+          ]
+        },
+        "4": {
+          "cached_tok_s": 294.10402674277526,
+          "greedy": [
+            [
+              10879,
+              6954,
+              11,
+              264,
+              15817,
+              77586,
+              4625,
+              11,
+              374
+            ],
+            [
+              785,
+              3405,
+              315,
+              3425,
+              264,
+              3371,
+              78,
+              12059,
+              646
+            ],
+            [
+              50,
+              76946,
+              11,
+              304,
+              806,
+              21276,
+              448,
+              356,
+              28041
+            ],
+            [
+              785,
+              3405,
+              315,
+              3425,
+              47055,
+              46,
+              5610,
+              803,
+              13121
+            ]
+          ]
+        }
+      },
+      "vocab": "c96fa22dee2dd9c98c4f0c73ea423e21907bc96abda81fa5c6b2e24a670c66bf"
+    },
+    "aligned_topk_positions": 4
+  }
+}
