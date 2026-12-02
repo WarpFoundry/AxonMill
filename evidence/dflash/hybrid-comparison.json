@@ -1,0 +1,46 @@
+{
+  "hybrid-ar": {
+    "waves": 40,
+    "output_tokens": 2560,
+    "seconds": 66.04508852804429,
+    "tok_s": 38.76139856959937,
+    "matches_ar": 40,
+    "divergent_ids": [],
+    "median_latency_ms": 1652.8312270020251
+  },
+  "hybrid-mux-snap": {
+    "waves": 40,
+    "output_tokens": 2560,
+    "seconds": 21.589674566013855,
+    "tok_s": 118.57520094489585,
+    "matches_ar": 35,
+    "divergent_ids": [
+      "gsm8k/3"
+    ],
+    "median_latency_ms": 524.8653104936238
+  },
+  "hybrid-16-snap": {
+    "waves": 40,
+    "output_tokens": 2560,
+    "seconds": 20.8553639480524,
+    "tok_s": 122.75019541143362,
+    "matches_ar": 30,
+    "divergent_ids": [
+      "gsm8k/3",
+      "gsm8k/7"
+    ],
+    "median_latency_ms": 510.1276470013545
+  },
+  "hybrid-16-compact": {
+    "waves": 40,
+    "output_tokens": 2560,
+    "seconds": 22.081005831016228,
+    "tok_s": 115.93674760975243,
+    "matches_ar": 30,
+    "divergent_ids": [
+      "gsm8k/3",
+      "gsm8k/7"
+    ],
+    "median_latency_ms": 495.95152649999363
+  }
+}
