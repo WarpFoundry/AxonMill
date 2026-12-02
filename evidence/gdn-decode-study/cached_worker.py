@@ -12,6 +12,8 @@ from .model import Worker
 class CachedWorker(Worker):
     @torch.inference_mode()
     def score(self, data):
+        if "logits_span" in data:
+            return super().score(data)
         tokens = torch.tensor([data["input_ids"]], device="cuda")
         start, end = data["target_token_span"]
         assert 2 <= start < end <= tokens.shape[1] <= self.context
