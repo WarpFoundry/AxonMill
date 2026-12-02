@@ -1,0 +1,168 @@
+"""Optional native one-layer MTP decoder for dense Qwen3.5 text packages."""
+
+import copy
+from pathlib import Path
+from time import perf_counter
+
+import torch
+from safetensors import safe_open
+from torch import nn
+from transformers.cache_utils import DynamicCache
+from transformers.masking_utils import create_causal_mask
+
+
+class MTPHead(nn.Module):
+    """Only the auxiliary checkpoint layer is owned by this module."""
+
+    def __init__(self, body):
+        super().__init__()
+        config = copy.copy(body.config)
+        if (config.model_type != "qwen3_5_text"
+                or getattr(config, "mtp_num_hidden_layers", 0) != 1
+                or getattr(config, "mtp_use_dedicated_embeddings", False)):
+            raise ValueError("native MTP requires a dense Qwen3.5 shared-embedding MTP checkpoint")
+        layer = body.layers[config.layer_types.index("full_attention")]
+        config.layer_types = ["full_attention"]
+        config.num_hidden_layers = 1
+        self.config = config
+        self.fc = nn.Linear(2 * config.hidden_size, config.hidden_size, bias=False)
+        norm = type(body.norm)
+        self.pre_fc_norm_embedding = norm(config.hidden_size, eps=config.rms_norm_eps)
+        self.pre_fc_norm_hidden = norm(config.hidden_size, eps=config.rms_norm_eps)
+        self.layers = nn.ModuleList([type(layer)(config, 0)])
+        self.norm = norm(config.hidden_size, eps=config.rms_norm_eps)
+
+    @classmethod
+    def from_checkpoint(cls, body, checkpoint):
+        reference = body.embed_tokens.weight
+        with torch.device("meta"):
+            head = cls(body)
+        weights = {}
+        for shard in sorted(Path(checkpoint).glob("*.safetensors")):
+            with safe_open(shard, framework="pt") as stream:
+                for name in stream.keys():
+                    if name.startswith("mtp."):
+                        key = name.removeprefix("mtp.")
+                        if key in weights:
+                            raise ValueError(f"duplicate MTP tensor {name}")
+                        weights[key] = stream.get_tensor(name).to(reference)
+        head.load_state_dict(weights, assign=True)
+        return head.eval()
+
+    def forward(self, body, hidden, shifted, cache):
+        embeds = body.embed_tokens(shifted)
+        fused = self.fc(torch.cat((self.pre_fc_norm_embedding(embeds),
+                                   self.pre_fc_norm_hidden(hidden)), dim=-1))
+        seen = cache.get_seq_length()
+        positions = torch.arange(seen, seen + shifted.shape[1], device=shifted.device)[None]
+        mask = create_causal_mask(config=self.config, inputs_embeds=fused, attention_mask=None,
+                                  past_key_values=cache, position_ids=positions)
+        rotation = body.rotary_emb(fused, positions[None].expand(3, -1, -1))
+        result = self.layers[0](fused, position_embeddings=rotation, attention_mask=mask,
+                                position_ids=positions, past_key_values=cache, use_cache=True)
+        return self.norm(result[:, -1:])
+
+
+class Decoder:
+    def __init__(self, target, context, options):
+        from . import speculative_gdn
+
+        self.target = target
+        self.body = target.model.model.language_model
+        self.lm_head = target.model.lm_head
+        self.width = options.get("draft_tokens", 2)
+        if type(self.width) is not int or self.width < 1:
+            raise ValueError("draft_tokens must be a positive integer")
+        self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
+        self.verifier = speculative_gdn
+        self.verifier.install(target.model)
+        self.plugin_warmups = dict(getattr(target, "plugin_warmups", {}),
+                                   speculative_decoding=self.probe)
+
+    def __getattr__(self, name):
+        return getattr(self.target, name)
+
+    def probe(self, config):
+        ids = config.get("input_ids", [1, 2])
+        state = self.open("rsi-generate", dict(input_ids=[ids], output_tokens=self.width + 2))
+        result = self.step(state)
+        while "output" not in result:
+            result = self.step(state)
+        return dict(ready=state.steps > 0, verification_steps=state.steps)
+
+    def open(self, task, data):
+        state = self.target.open(task, data)
+        if task in ("chat", "rsi-generate") and len(state.lengths) == 1:
+            state.draft_cache = DynamicCache(config=self.head.config)
+            state.steps = state.proposed = state.accepted = 0
+        return state
+
+    @torch.inference_mode()
+    def step(self, state):
+        if not hasattr(state, "draft_cache"):
+            return self.target.step(state)
+        prefill = not state.generated
+        start = perf_counter()
+        if prefill:
+            out = self.body(input_ids=state.ids, use_cache=True)
+            state.cache, state.verified_hidden = out.past_key_values, out.last_hidden_state
+            state.anchor = self.lm_head(state.verified_hidden[:, -1:]).argmax(dim=-1)
+            state.shifted = torch.cat((state.ids[:, 1:], state.anchor), dim=1)
+            emitted = [state.anchor.item()]
+            state.prefill = perf_counter() - start
+        else:
+            emitted = self.verify(state)
+            state.decode += perf_counter() - start
+        state.generated.extend(emitted)
+        report = dict(phase="prefill" if prefill else "decode",
+                      work=dict(unit="tokens", count=state.lengths[0] if prefill else len(emitted)))
+        eos = self.target.tokenizer.eos_token_id
+        if len(state.generated) == state.limit or (state.task == "chat" and emitted[-1] == eos):
+            if state.task == "chat":
+                report["output"] = dict(token_ids=state.generated,
+                                        text=self.target.tokenizer.decode(state.generated, skip_special_tokens=True))
+            else:
+                report["output"] = dict(input_tokens=state.lengths, output_tokens=[len(state.generated)],
+                                        token_ids=[state.generated], prefill_s=state.prefill,
+                                        decode_s=state.decode, cached_input_tokens=[0],
+                                        vocab_sha256=self.target.vocab, proposed_tokens=state.proposed,
+                                        accepted_tokens=state.accepted, verification_steps=state.steps,
+                                        verification_tokens=len(state.generated) - 1)
+        return report
+
+    def verify(self, state):
+        from runtime.speculation import greedy_commit
+
+        remaining = state.limit - len(state.generated)
+        width = min(self.width, remaining - 1)
+        proposed = []
+        if width:
+            hidden = self.head(self.body, state.verified_hidden, state.shifted, state.draft_cache)
+            confirmed_draft_cache = state.draft_cache.get_seq_length()
+            for i in range(width):
+                token = self.lm_head(hidden).argmax(dim=-1)
+                proposed.append(token)
+                if i + 1 != width:
+                    hidden = self.head(self.body, hidden, token, state.draft_cache)
+            state.draft_cache.crop(confirmed_draft_cache)
+
+        inputs = torch.cat([state.anchor, *proposed], dim=1)
+        self.verifier.begin_block(state.cache)
+        checked = self.body(input_ids=inputs, past_key_values=state.cache, use_cache=True)
+        hidden = checked.last_hidden_state
+        predictions = self.lm_head(hidden).argmax(dim=-1)
+        trace = torch.cat((inputs[:, 1:], predictions), dim=1)[0].tolist()
+        stops = (self.target.tokenizer.eos_token_id,) if state.task == "chat" else ()
+        emitted, matched = greedy_commit(trace[:width], trace[width:], remaining, stops)
+        self.verifier.commit_block(state.cache, len(emitted))
+        state.shifted = predictions[:, :len(emitted)]
+        state.anchor = state.shifted[:, -1:]
+        state.verified_hidden = hidden[:, :len(emitted)]
+        state.steps += 1
+        state.proposed += width
+        state.accepted += matched
+        return emitted
+
+
+def bind(target, context, options):
+    return Decoder(target, context, options)

@@ -1,0 +1,103 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 8,
+  "repeats": 5,
+  "roles": {
+    "baseline": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 35.642113749,
+      "output_tok_s": 71.82514533307736,
+      "wave_p50_ms": 888.507788,
+      "wave_p95_ms": 918.59252
+    },
+    "official": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 9.960608217,
+      "output_tok_s": 257.0124177387871,
+      "wave_p50_ms": 246.73960350000002,
+      "wave_p95_ms": 266.931849,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1520,
+        "proposed_tokens": 2070,
+        "acceptance_rate": 0.7342995169082126
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1035
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1035,
+        "tokens_per_step": 2.4347826086956523
+      }
+    },
+    "muxrt": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 16.244465614,
+      "output_tok_s": 157.5921338892004,
+      "wave_p50_ms": 406.3984265,
+      "wave_p95_ms": 423.338954,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1490,
+        "proposed_tokens": 2000,
+        "acceptance_rate": 0.745
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1030
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1030,
+        "tokens_per_step": 2.4466019417475726
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 0,
+      "first": null
+    },
+    "muxrt": {
+      "sequences": 0,
+      "first": null
+    }
+  },
+  "speedup_over_baseline": {
+    "official": 3.578306964043499,
+    "muxrt": 2.194108110166609
+  },
+  "muxrt_over_official": {
+    "pooled": 0.6131693374028648,
+    "by_repeat": {
+      "0": 0.626559204571,
+      "1": 0.6155629007370166,
+      "2": 0.6224729604141976,
+      "3": 0.607517306008365,
+      "4": 0.5932902176311391
+    },
+    "median": 0.6155629007370166,
+    "median_lower_95": 0.5932902176311391,
+    "median_upper_95": 0.626559204571
+  },
+  "verdict": "slower_than_official",
+  "trace_sha256": {
+    "baseline": "699a5daf01da749fa9077364c5265b0eed915e1e188bb39d804862020c29900f",
+    "official": "cc3e03de4608f5338299a93759680418235a6c2beb369cca96c761a8b19a7949",
+    "muxrt": "349ad55c8d5e7c91b53c07328af9cb7f2345e1c5062c4640c08e7f84274930bc"
+  }
+}

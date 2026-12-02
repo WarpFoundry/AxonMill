@@ -32,3 +32,28 @@ final output boundary. The trace retains this counter and SGLang's own
 acceptance-length statistic. For RSI, `accepted_tokens` counts the committed
 draft prefix, and `verification_tokens` excludes the prefill token. See the
 [upstream counter implementation](https://github.com/sgl-project/sglang/blob/1519acf37c23f2189adb93f57ca9cd2db1bebf18/python/sglang/srt/speculative/eagle_info.py).
+
+The optional package entrypoint is `qwen35_mtp:bind`. It loads only the MTP
+tensors from the package's own checkpoint and uses the target's existing
+embeddings, vocabulary head and selected attention implementation. Each
+request owns its target and draft caches. The cooperative worker proposes
+`draft_tokens` tokens per round, verifies pending anchor and proposals in one
+target forward and advances both caches to the accepted prefix. The initial
+adapter supports single-sequence greedy generation. Other tasks and accepted
+batch sizes use the package worker's existing path.
+
+From the AxonMill checkout, `python -m evidence.mtp.muxrt --help` describes the
+staging and measurement command. Supply an AxonMill text package, rendered
+panel, a new measurement directory, the MuxRT executable, worker Python
+interpreter and artifact cache. Width 0 selects autoregressive execution. The
+runner creates a private package manifest and uses the MuxRT deployment and
+startup probe before timing resident requests. Use the same file system for
+the package and measurement directory to hard-link unchanged weights.
+
+The first full comparison paired each MTP implementation against the same
+MuxRT autoregressive reference. All 40 output sequences matched exactly.
+At width 2 the eager MuxRT plugin measured 157.6 tok/s and MuxRT
+autoregressive generation measured 71.8 tok/s. SGLang MTP measured 257.0
+tok/s. SGLang's own autoregressive server measured 223.7 tok/s and generated
+different greedy tokens for one of eight examples across all five repeats.
+The compressed traces and `eager-comparison.json` retain both observations.
