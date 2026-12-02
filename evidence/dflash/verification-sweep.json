@@ -1,0 +1,51 @@
+{
+  "fused-tune-16": {
+    "requests": 4,
+    "tokens": 256,
+    "elapsed_s": 1.7967993909987854,
+    "official_mismatches": [],
+    "matching_requests": 4,
+    "tokens_per_second": 142.4755603115479
+  },
+  "fused-tune-12": {
+    "requests": 4,
+    "tokens": 256,
+    "elapsed_s": 2.3820393450005213,
+    "official_mismatches": [
+      "gsm8k/1"
+    ],
+    "matching_requests": 2,
+    "tokens_per_second": 107.4709368412821
+  },
+  "fused-tune-8": {
+    "requests": 4,
+    "tokens": 256,
+    "elapsed_s": 2.2543148750119144,
+    "official_mismatches": [
+      "gsm8k/1"
+    ],
+    "matching_requests": 2,
+    "tokens_per_second": 113.56000123924436
+  },
+  "graph-dense-full": {
+    "requests": 70,
+    "tokens": 4480,
+    "elapsed_s": 33.45097867304867,
+    "official_mismatches": [
+      "gsm8k/4",
+      "math500/1"
+    ],
+    "matching_requests": 60,
+    "tokens_per_second": 133.9273222403361
+  },
+  "resident-tail": {
+    "requests": 70,
+    "tokens": 4480,
+    "elapsed_s": 33.18808598606847,
+    "official_mismatches": [
+      "gsm8k/4"
+    ],
+    "matching_requests": 65,
+    "tokens_per_second": 134.98820034034478
+  }
+}

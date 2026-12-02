@@ -17,3 +17,11 @@ The separate Qwen3.5 hybrid-state rollback checker uses the original model and a
 The comparison program accepts `ar`, `official`, and `muxrt` arms. Supply the same `--panel`, `--target`, `--draft`, `--tokens`, and a fresh `--output` directory for each arm. The MuxRT arm additionally requires `--muxrt-root`, `--binary`, `--worker-python`, `--cache` and `--target-revision`. Keep staged packages on the filesystem containing the weights to share hard links. Install the optional DFlash reference and AxonMill bindings in the worker environment.
 
 [Reference implementation at the evaluated commit](https://github.com/z-lab/dflash/tree/07ebd93db9f472af339b644bb70221ad8428328a) · [Target release](https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c) · [Draft release](https://huggingface.co/z-lab/Qwen3-4B-DFlash-b16/tree/b74e3a329c4d963783143b1e970d95b002be72bd)
+
+## Verifier experiments
+
+The author-trained width of 16 was fastest in a two-prompt tuning sweep. Widths 16, 12 and 8 produced 142.48, 107.47 and 113.56 tokens/s respectively after packing dense target projections and draft KV projections. The width changes also altered how many draft positions the target accepted.
+
+The first captured verifier used full-width blocks through the end of a request. It achieved 133.93 tokens/s across the entire 14-prompt panel and matched 60/70 official traces. Keeping the active request's KV in the graph and verifying short tails eagerly achieved 134.99 tokens/s and matched 65/70. Both are opt-in experiments. The simpler eager variant remains the qualified choice for reproducing stock DFlash outputs in this comparison. The 70-trial runs provide evidence beyond the two tuning cases. [Sweep results](verification-sweep.json)
+
+The staged model exports both an ordinary `ar` profile and an explicit `dflash` profile. `--graph-capacity` selects the optional fixed-shape verifier. The target falls back to eager verification above its graph capacity. `--resident-kv` keeps the active dense KV on the device and materializes the accepted prefix when another request takes the slot. Short final blocks use their natural length.
