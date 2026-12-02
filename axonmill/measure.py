@@ -1,6 +1,6 @@
 """Serve RSI's HTTP protocol by dispatching every request through a MuxRT Unix socket."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -25,6 +25,64 @@ def exchange(path, request):
     if "error" in reply:
         raise RuntimeError(reply["error"])
     return reply
+
+
+@contextmanager
+def http_bridge(path, names, directory, log):
+    class Bridge(BaseHTTPRequestHandler):
+        def do_POST(self):
+            try:
+                role, task = self.path.strip("/").split("/")
+                name = names[["base", "candidate"].index(role)]
+                task = {"score": "rsi-score", "generate": "rsi-generate"}[task]
+                payload = json.loads(
+                    self.rfile.read(int(self.headers["Content-Length"]))
+                )
+                started = time.time_ns()
+                reply = exchange(
+                    path,
+                    dict(id=uuid.uuid4().hex, model=name, task=task, input=payload),
+                )
+                if task == "rsi-generate":
+                    with (directory / "speed-windows.jsonl").open("a") as events:
+                        events.write(
+                            json.dumps(
+                                dict(
+                                    role=role,
+                                    start_ns=started,
+                                    end_ns=time.time_ns(),
+                                    input_tokens=reply["ok"]["input_tokens"],
+                                    output_tokens=reply["ok"]["output_tokens"],
+                                    prefill_s=reply["ok"]["prefill_s"],
+                                    decode_s=reply["ok"]["decode_s"],
+                                    token_ids=reply["ok"]["token_ids"],
+                                )
+                            )
+                            + "\n"
+                        )
+                data = json.dumps(
+                    reply["ok"], separators=(",", ":"), allow_nan=False
+                ).encode()
+                self.send_response(200)
+            except Exception as exc:
+                data = str(exc).encode()
+                print(f"bridge: {exc}", file=log, flush=True)
+                self.send_response(500)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Bridge) as http:
+        thread = Thread(target=http.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{http.server_port}"
+        finally:
+            http.shutdown()
+            thread.join()
 
 
 @contextmanager
@@ -71,52 +129,6 @@ def endpoints(
             stderr=log,
         )
 
-        class Bridge(BaseHTTPRequestHandler):
-            def do_POST(self):
-                try:
-                    role, task = self.path.strip("/").split("/")
-                    name = names[["base", "candidate"].index(role)]
-                    task = {"score": "rsi-score", "generate": "rsi-generate"}[task]
-                    payload = json.loads(
-                        self.rfile.read(int(self.headers["Content-Length"]))
-                    )
-                    started = time.time_ns()
-                    reply = exchange(
-                        path,
-                        dict(id=uuid.uuid4().hex, model=name, task=task, input=payload),
-                    )
-                    if task == "rsi-generate":
-                        with (directory / "speed-windows.jsonl").open("a") as events:
-                            events.write(
-                                json.dumps(
-                                    dict(
-                                        role=role,
-                                        start_ns=started,
-                                        end_ns=time.time_ns(),
-                                        input_tokens=reply["ok"]["input_tokens"],
-                                        output_tokens=reply["ok"]["output_tokens"],
-                                        prefill_s=reply["ok"]["prefill_s"],
-                                        decode_s=reply["ok"]["decode_s"],
-                                        token_ids=reply["ok"]["token_ids"],
-                                    )
-                                )
-                                + "\n"
-                            )
-                    data = json.dumps(
-                        reply["ok"], separators=(",", ":"), allow_nan=False
-                    ).encode()
-                    self.send_response(200)
-                except Exception as exc:
-                    data = str(exc).encode()
-                    print(f"bridge: {exc}", file=log, flush=True)
-                    self.send_response(500)
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-
-            def log_message(self, *args):
-                pass
-
         try:
             until = time.monotonic() + 160
             while True:
@@ -141,17 +153,12 @@ def endpoints(
                     timeout=240,
                     check=True,
                 )
-            with HTTPServer(("127.0.0.1", 0), Bridge) as http:
-                thread = Thread(target=http.serve_forever, daemon=True)
-                thread.start()
-                try:
-                    yield path if native else f"http://127.0.0.1:{http.server_port}"
-                    (directory / "instances.json").write_text(
-                        json.dumps(exchange(path, {"instances": True}), indent=2)
-                    )
-                finally:
-                    http.shutdown()
-                    thread.join()
+            endpoint = nullcontext(path) if native else http_bridge(path, names, directory, log)
+            with endpoint as address:
+                yield address
+                (directory / "instances.json").write_text(
+                    json.dumps(exchange(path, {"instances": True}), indent=2)
+                )
         finally:
             # Release all fixed grants before the next comparison samples free memory.
             if proc.poll() is None and path.exists():
