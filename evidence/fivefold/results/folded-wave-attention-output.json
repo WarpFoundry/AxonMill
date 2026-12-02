@@ -1,0 +1,1021 @@
+{
+  "packages": {
+    "muxrt_model.json": "3257c7a77e0a653ca4e0f5b6cec0cf30c1763e826ca4eaeb471d22e7da7249c6",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "adaptive_fp4_input.py": "5d2d92f5573c2defe22fd7742544b29659ca157530060ac020893c9df68d027b",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "folded_gate.py": "cdbd65262f04b3440a7bc3aca6401428504d5e15d87922b1035efdd20dbb5d8b",
+    "folded_gate.safetensors": "1a730e258fffe9817cfd4d5c5bda93b459fa14a9687e5235af4bfbf6fdebb2b3",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "00fcf77c0e59e9d4b05e2836f9c48740a995afbd23852e9b135b6b5d2bb88a75",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "hardware_fp4_pack.py": "53a53e9c67dd16f6b4553b162e243e1c2e1386d36b8a9684f018e3298eaa4087",
+    "head_alignment.py": "d2920bcd9f576a4d4656e0e6c4b383fc75391f58ca61c1bfcb181a2e01feeffe",
+    "head_alignment.safetensors": "2e0e0dcb33d476ddddcb67e183dea4f537f577387ec2dc5ef3579f1174b5cc33",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "c2f26bd30c097a9511114883d127673442c59b0afd48e6f1a5b669360e5b8a58",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "prefill_rotary.py": "6816830f1607c7b56e6d6a3cdc1e737006fa42212c623bf5b4bfb456b71264c7",
+    "recipe.json": "e559a40b6c361c99a512118d931e6a241953689a31852143c441c9b3a9b2b6f0",
+    "recurrent_vtiles.py": "a31d76e759c3f1aff3abaf38addc0fc9464f2b7be29ec3fe7ad18ec761c89dc5",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "stream_conv.py": "757e566fbde5b7a8592de0d7e87fc4ce1450049f01e851c6ab8edfe54600ca7e",
+    "svd_gate.py": "a21408b462547061e6ef60911c8e67c446ab806235af64b2bd03e9b0e187b67c",
+    "svd_gate.safetensors": "bcd56fab8550b070920fe07c59220d18d2ed1535a69b949422c620384c521e2f",
+    "svd_gdn_pair.safetensors": "b61655bdbe3897d6e4812234afe3fdf223616e244bbcdc463f1dd42fee4f87b3",
+    "text_prefill.py": "ea1f0c954ce1367e1ee7790161007ec2149841955dc5b7c8dd422a483eb1b29b",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "7000712e3656d989b45bac0c3e588da82419bdcbf6ab387480c73bc18a88e517",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "sigmoid_sweep": {
+    "finite_bf16_values": 65280,
+    "output_byte_mismatches": {
+      "0.0": 0,
+      "-0.125": 0,
+      "1.0": 0,
+      "111.5": 0,
+      "-113.0": 0,
+      "8192.0": 0
+    }
+  },
+  "cases": {
+    "short/b1/0/model.language_model.layers.3.self_attn": {
+      "reference_ms": [
+        0.014502400159835815,
+        0.014470399916172027
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.004332799836993218,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.004329600185155868,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.004262400045990944,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.004275200143456459,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.004275200143456459,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 1,
+      "length": 290,
+      "actual_rows": 290,
+      "output_stride": [
+        593920,
+        256,
+        74240,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ],
+      "lengths": [
+        290
+      ],
+      "panel": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4"
+    },
+    "short/b1/0/model.language_model.layers.23.self_attn": {
+      "reference_ms": [
+        0.014502400159835815,
+        0.014496000111103058
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.004243199899792671,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.004214400053024292,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.00424639992415905,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.004252799972891808,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.004227200150489807,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 1,
+      "length": 290,
+      "actual_rows": 290,
+      "output_stride": [
+        593920,
+        256,
+        74240,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ],
+      "lengths": [
+        290
+      ],
+      "panel": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4"
+    },
+    "short/b4/0/model.language_model.layers.3.self_attn": {
+      "reference_ms": [
+        0.059356802701950075,
+        0.059436798095703125
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.012432000041007996,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.010425599664449692,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.01043199971318245,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.010416000336408614,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.010435199737548828,
+          "mismatches": 0
+        }
+      ],
+      "packed": true,
+      "batch": 4,
+      "length": 308,
+      "actual_rows": 1184,
+      "output_stride": [
+        2048,
+        256,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ],
+      "lengths": [
+        290,
+        288,
+        298,
+        308
+      ],
+      "panel": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "input_pack": {
+        "reference_ms": [
+          0.037811198830604555,
+          0.03741759955883026
+        ],
+        "trials": [
+          {
+            "rows": 1,
+            "warps": 4,
+            "ms": 0.016489599645137788,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 4,
+            "warps": 4,
+            "ms": 0.008367999643087386,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 8,
+            "warps": 4,
+            "ms": 0.00838399976491928,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 16,
+            "warps": 8,
+            "ms": 0.00857279971241951,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "short/b4/0/model.language_model.layers.23.self_attn": {
+      "reference_ms": [
+        0.06286399960517883,
+        0.0630400002002716
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.012336000055074691,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.0104032002389431,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.010384000092744827,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.010390400141477584,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.010390400141477584,
+          "mismatches": 0
+        }
+      ],
+      "packed": true,
+      "batch": 4,
+      "length": 308,
+      "actual_rows": 1184,
+      "output_stride": [
+        2048,
+        256,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ],
+      "lengths": [
+        290,
+        288,
+        298,
+        308
+      ],
+      "panel": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "input_pack": {
+        "reference_ms": [
+          0.03727039992809296,
+          0.03713279962539673
+        ],
+        "trials": [
+          {
+            "rows": 1,
+            "warps": 4,
+            "ms": 0.016515199840068818,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 4,
+            "warps": 4,
+            "ms": 0.008387199789285659,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 8,
+            "warps": 4,
+            "ms": 0.008371199667453765,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 16,
+            "warps": 8,
+            "ms": 0.008515200018882752,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "long/b1/0/model.language_model.layers.3.self_attn": {
+      "reference_ms": [
+        0.039059200882911684,
+        0.039084801077842714
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.01043199971318245,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.010252799838781357,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.008524800091981888,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.01034879982471466,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.010342399775981902,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 1,
+      "length": 1024,
+      "actual_rows": 1024,
+      "output_stride": [
+        2097152,
+        256,
+        262144,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ],
+      "lengths": [
+        1024
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+    },
+    "long/b1/0/model.language_model.layers.23.self_attn": {
+      "reference_ms": [
+        0.039087998867034915,
+        0.039024001359939574
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.0104032002389431,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.010351999849081039,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.008739200234413148,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.010339199751615524,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.010384000092744827,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 1,
+      "length": 1024,
+      "actual_rows": 1024,
+      "output_stride": [
+        2097152,
+        256,
+        262144,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ],
+      "lengths": [
+        1024
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+    },
+    "long/b4/0/model.language_model.layers.3.self_attn": {
+      "reference_ms": [
+        0.37669761180877687,
+        0.3766592025756836
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.09032319784164429,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.08997439742088317,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.09105280041694641,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.09011200070381165,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.09113919734954834,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 4,
+      "length": 1024,
+      "actual_rows": 4096,
+      "output_stride": [
+        2097152,
+        256,
+        262144,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "lengths": [
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+    },
+    "long/b4/0/model.language_model.layers.23.self_attn": {
+      "reference_ms": [
+        0.37674241065979003,
+        0.37625598907470703
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.09028800129890442,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.0899071991443634,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.09037119746208191,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.08977599740028382,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.09031680226325989,
+          "mismatches": 0
+        }
+      ],
+      "packed": false,
+      "batch": 4,
+      "length": 1024,
+      "actual_rows": 4096,
+      "output_stride": [
+        2097152,
+        256,
+        262144,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "lengths": [
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e"
+    },
+    "long/b4/1/model.language_model.layers.3.self_attn": {
+      "reference_ms": [
+        0.3690880060195923,
+        0.3693408012390137
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.08979200124740601,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.08970239758491516,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.09068800210952759,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.08965439796447754,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.09057919979095459,
+          "mismatches": 0
+        }
+      ],
+      "packed": true,
+      "batch": 4,
+      "length": 1024,
+      "actual_rows": 4078,
+      "output_stride": [
+        2048,
+        256,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "lengths": [
+        1024,
+        1021,
+        1018,
+        1015
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "input_pack": {
+        "reference_ms": [
+          0.17858560085296632,
+          0.1784832000732422
+        ],
+        "trials": [
+          {
+            "rows": 1,
+            "warps": 4,
+            "ms": 0.12566080093383789,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 4,
+            "warps": 4,
+            "ms": 0.12152639627456666,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 8,
+            "warps": 4,
+            "ms": 0.12170239686965942,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 16,
+            "warps": 8,
+            "ms": 0.12163840532302857,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "long/b4/1/model.language_model.layers.23.self_attn": {
+      "reference_ms": [
+        0.3673696041107178,
+        0.36815359592437746
+      ],
+      "trials": [
+        {
+          "tile": [
+            1,
+            512,
+            4
+          ],
+          "ms": 0.08997759819030762,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            2,
+            512,
+            4
+          ],
+          "ms": 0.08969280123710632,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            256,
+            4
+          ],
+          "ms": 0.09066240191459655,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            4,
+            512,
+            8
+          ],
+          "ms": 0.08970239758491516,
+          "mismatches": 0
+        },
+        {
+          "tile": [
+            8,
+            256,
+            8
+          ],
+          "ms": 0.09068480134010315,
+          "mismatches": 0
+        }
+      ],
+      "packed": true,
+      "batch": 4,
+      "length": 1024,
+      "actual_rows": 4078,
+      "output_stride": [
+        2048,
+        256,
+        1
+      ],
+      "width": 2048,
+      "timing_scope": "gating and encoding, including packed scatter; layout built once per request",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ],
+      "lengths": [
+        1024,
+        1021,
+        1018,
+        1015
+      ],
+      "panel": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "input_pack": {
+        "reference_ms": [
+          0.17916799783706666,
+          0.17909760475158693
+        ],
+        "trials": [
+          {
+            "rows": 1,
+            "warps": 4,
+            "ms": 0.1227455973625183,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 4,
+            "warps": 4,
+            "ms": 0.11935679912567139,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 8,
+            "warps": 4,
+            "ms": 0.1196287989616394,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "rows": 16,
+            "warps": 8,
+            "ms": 0.1192255973815918,
+            "mismatches": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
