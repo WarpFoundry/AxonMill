@@ -1,0 +1,19 @@
+# DFlash on the RTX 5060 Ti
+
+The first comparison uses Qwen3-4B BF16 and its block-16 first-generation DFlash drafter. Both sides use SDPA and Transformers 5.15.0. The official arms invoke the upstream Transformers implementation with block sizes 1 and 16. The engine arm sends a full request over the MuxRT service socket, with a resident BF16 target, grouped MLP projections, and four verification rounds per scheduler step. Timing includes prefill and the final token transfer to the caller. Model loading and two warmup requests are outside timing.
+
+All three arms run serially at batch 1 on the same RTX 5060 Ti, with greedy decoding, a fixed 64 generated tokens and five repeats of 14 fixed prompts (8 GSM8K, 2 MATH500, 2 MBPP, 2 MT-Bench). The compressed trials include exact input IDs, output IDs and wall times. This is a short-generation local workload. The upstream paper used different hardware and output lengths.
+
+| Implementation | Output tokens/s | vs ordinary target |
+| --- | ---: | ---: |
+| Ordinary target, official loop at width 1 | 42.29 | 1.00× |
+| Official DFlash, width 16 | 134.85 | 3.19× |
+| MuxRT DFlash, width 16 | 135.08 | 3.19× |
+
+The engine matched all 70 official DFlash token traces. Both speculative implementations differed from ordinary greedy decoding on 6 of 14 prompts in every repetition. The strict three-way RSI verdict was `greedy_output_mismatch`. The pooled engine-to-official throughput ratio was 1.0017. The measured difference is too small to justify selecting this optimization for speed alone. [RSI report](first-comparison.json)
+
+The separate Qwen3.5 hybrid-state rollback checker uses the original model and accepts zero, partial and full prefixes. Run it with `--strategy compact` to exercise the fused recurrent verifier. It checks the cache against ordinary decoding independently of draft quality.
+
+The comparison program accepts `ar`, `official`, and `muxrt` arms. Supply the same `--panel`, `--target`, `--draft`, `--tokens`, and a fresh `--output` directory for each arm. The MuxRT arm additionally requires `--muxrt-root`, `--binary`, `--worker-python`, `--cache` and `--target-revision`. Keep staged packages on the filesystem containing the weights to share hard links. Install the optional DFlash reference and AxonMill bindings in the worker environment.
+
+[Reference implementation at the evaluated commit](https://github.com/z-lab/dflash/tree/07ebd93db9f472af339b644bb70221ad8428328a) · [Target release](https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c) · [Draft release](https://huggingface.co/z-lab/Qwen3-4B-DFlash-b16/tree/b74e3a329c4d963783143b1e970d95b002be72bd)
