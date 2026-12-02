@@ -1,0 +1,306 @@
+{
+  "model": "Qwen3.5-4B",
+  "config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "torch_version": "2.8.0+cu128",
+  "repeats": 20,
+  "scope": "One layer from projected QKV and gate inputs through accepted-prefix cache commit.",
+  "rows": [
+    {
+      "batch": 2,
+      "width": 4,
+      "accepted_inputs": 0,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 0.0
+    },
+    {
+      "batch": 2,
+      "width": 4,
+      "accepted_inputs": 1,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 4.76837158203125e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 51.545399765018374,
+            "gpu_us": 50.13759732246399
+          },
+          {
+            "wall_us": 46.15049983840436,
+            "gpu_us": 45.684799551963806
+          },
+          {
+            "wall_us": 45.39234942058101,
+            "gpu_us": 44.96159851551056
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 85.34940061508678,
+            "gpu_us": 84.82239842414856
+          },
+          {
+            "wall_us": 81.33029987220652,
+            "gpu_us": 80.85600137710571
+          },
+          {
+            "wall_us": 85.72025035391562,
+            "gpu_us": 85.29599905014038
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 45.684799551963806,
+          "wall_us": 46.15049983840436
+        },
+        "snapshots": {
+          "gpu_us": 84.82239842414856,
+          "wall_us": 85.34940061508678
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "width": 4,
+      "accepted_inputs": 2,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 4.76837158203125e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 48.01774994120933,
+            "gpu_us": 47.414401173591614
+          },
+          {
+            "wall_us": 44.47035025805235,
+            "gpu_us": 44.02559995651245
+          },
+          {
+            "wall_us": 43.365050078136846,
+            "gpu_us": 42.952001094818115
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 85.24915028829128,
+            "gpu_us": 84.7760021686554
+          },
+          {
+            "wall_us": 79.79724978213198,
+            "gpu_us": 79.31680083274841
+          },
+          {
+            "wall_us": 79.44329991005361,
+            "gpu_us": 79.02560234069824
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 44.02559995651245,
+          "wall_us": 44.47035025805235
+        },
+        "snapshots": {
+          "gpu_us": 79.31680083274841,
+          "wall_us": 79.79724978213198
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "width": 4,
+      "accepted_inputs": 4,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 7.152557373046875e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 45.57939973892644,
+            "gpu_us": 44.996801018714905
+          },
+          {
+            "wall_us": 44.779250310966745,
+            "gpu_us": 44.34239864349365
+          },
+          {
+            "wall_us": 42.75860046618618,
+            "gpu_us": 42.32319891452789
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 83.40299973497167,
+            "gpu_us": 82.93920159339905
+          },
+          {
+            "wall_us": 78.91739951446652,
+            "gpu_us": 78.45919728279114
+          },
+          {
+            "wall_us": 80.18740045372397,
+            "gpu_us": 79.76639866828918
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 44.34239864349365,
+          "wall_us": 44.779250310966745
+        },
+        "snapshots": {
+          "gpu_us": 79.76639866828918,
+          "wall_us": 80.18740045372397
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "accepted_inputs": 0,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 0.0
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "accepted_inputs": 1,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 4.76837158203125e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 71.71430042944849,
+            "gpu_us": 70.43840289115906
+          },
+          {
+            "wall_us": 65.60125038959086,
+            "gpu_us": 65.0879979133606
+          },
+          {
+            "wall_us": 63.85134984157048,
+            "gpu_us": 63.34239840507507
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 141.2782999977935,
+            "gpu_us": 140.75520038604736
+          },
+          {
+            "wall_us": 135.52220043493435,
+            "gpu_us": 134.9936008453369
+          },
+          {
+            "wall_us": 139.10389970988035,
+            "gpu_us": 138.6064052581787
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 65.0879979133606,
+          "wall_us": 65.60125038959086
+        },
+        "snapshots": {
+          "gpu_us": 138.6064052581787,
+          "wall_us": 139.10389970988035
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "accepted_inputs": 4,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 7.152557373046875e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 66.38085033046082,
+            "gpu_us": 65.75040221214294
+          },
+          {
+            "wall_us": 65.10959938168526,
+            "gpu_us": 64.61439728736877
+          },
+          {
+            "wall_us": 63.91915012500249,
+            "gpu_us": 63.44640254974365
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 137.5385996652767,
+            "gpu_us": 137.01759576797485
+          },
+          {
+            "wall_us": 134.98729967977852,
+            "gpu_us": 134.48799848556519
+          },
+          {
+            "wall_us": 136.68094979948364,
+            "gpu_us": 136.17600202560425
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 64.61439728736877,
+          "wall_us": 65.10959938168526
+        },
+        "snapshots": {
+          "gpu_us": 136.17600202560425,
+          "wall_us": 136.68094979948364
+        }
+      }
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "accepted_inputs": 8,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 9.5367431640625e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 66.74579999526031,
+            "gpu_us": 66.09600186347961
+          },
+          {
+            "wall_us": 64.91489984910004,
+            "gpu_us": 64.3887996673584
+          },
+          {
+            "wall_us": 136.4677504170686,
+            "gpu_us": 135.67839860916138
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 137.56475018453784,
+            "gpu_us": 137.03839778900146
+          },
+          {
+            "wall_us": 134.87859978340566,
+            "gpu_us": 134.3824028968811
+          },
+          {
+            "wall_us": 259.08339957823046,
+            "gpu_us": 258.0751895904541
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 66.09600186347961,
+          "wall_us": 66.74579999526031
+        },
+        "snapshots": {
+          "gpu_us": 137.03839778900146,
+          "wall_us": 137.56475018453784
+        }
+      }
+    }
+  ]
+}
