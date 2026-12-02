@@ -1,0 +1,575 @@
+{
+  "role": "folded",
+  "setup_s": 21.296971455005405,
+  "bindings": {
+    "plan": {
+      "model_type": "qwen3_5",
+      "text_model_type": "qwen3_5_text",
+      "layers": [
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention"
+      ],
+      "hidden": 2560,
+      "intermediate": 9216,
+      "dim": 256,
+      "q_heads": 16,
+      "kv_heads": 4,
+      "rotary": 64,
+      "gdn_qkv": 8192,
+      "gdn_z": 4096,
+      "gdn_key_heads": 16,
+      "gdn_value_heads": 32,
+      "gdn_key_dim": 128,
+      "gdn_value_dim": 128
+    },
+    "projections": [
+      "mlp-0",
+      "mlp-1",
+      "mlp-3",
+      "mlp-4",
+      "mlp-5",
+      "mlp-7",
+      "mlp-8",
+      "mlp-9",
+      "mlp-11",
+      "mlp-12",
+      "mlp-13",
+      "mlp-15",
+      "mlp-16",
+      "mlp-18",
+      "mlp-19",
+      "mlp-20",
+      "mlp-22",
+      "mlp-23",
+      "mlp-24",
+      "mlp-26",
+      "mlp-27",
+      "mlp-28",
+      "mlp-30",
+      "mlp-31",
+      "gdn-0",
+      "gdn-1",
+      "gdn-2",
+      "gdn-5",
+      "gdn-6",
+      "gdn-8",
+      "gdn-9",
+      "gdn-10",
+      "gdn-13",
+      "gdn-14",
+      "gdn-16",
+      "gdn-17",
+      "gdn-20",
+      "gdn-21",
+      "gdn-22",
+      "gdn-24",
+      "gdn-25",
+      "gdn-28",
+      "gdn-29",
+      "gdn-30"
+    ],
+    "calls": {
+      "rotary": 1144,
+      "folded": 4136,
+      "svd": 7700,
+      "gdn_decode_graph": 12288
+    },
+    "graph_scope": "per GDN decode block",
+    "scale_boosts": {
+      "mlp-0": 16,
+      "gdn-0": 16,
+      "mlp-1": 16,
+      "gdn-1": 16,
+      "gdn-2": 16,
+      "mlp-3": 16,
+      "mlp-4": 16,
+      "mlp-5": 16,
+      "gdn-5": 16,
+      "gdn-6": 16,
+      "mlp-7": 16,
+      "mlp-8": 16,
+      "gdn-8": 16,
+      "mlp-9": 16,
+      "gdn-9": 16,
+      "gdn-10": 16,
+      "mlp-11": 16,
+      "mlp-12": 16,
+      "mlp-13": 16,
+      "gdn-13": 16,
+      "gdn-14": 16,
+      "mlp-15": 16,
+      "mlp-16": 16,
+      "gdn-16": 16,
+      "gdn-17": 16,
+      "mlp-18": 16,
+      "mlp-19": 16,
+      "mlp-20": 16,
+      "gdn-20": 16,
+      "gdn-21": 16,
+      "mlp-22": 16,
+      "gdn-22": 16,
+      "mlp-23": 16,
+      "mlp-24": 16,
+      "gdn-24": 16,
+      "gdn-25": 16,
+      "mlp-26": 16,
+      "mlp-27": 16,
+      "mlp-28": 16,
+      "gdn-28": 16,
+      "gdn-29": 16,
+      "mlp-30": 16,
+      "gdn-30": 16,
+      "mlp-31": 16
+    }
+  },
+  "inputs": {
+    "weights": {
+      "model.safetensors-00002-of-00002.safetensors": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+      "model.safetensors-00001-of-00002.safetensors": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61"
+    },
+    "architecture": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+    "template": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "tokenizer": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "inputs": "8f3ff2a79e81627120d61affc7c17a7be13fb6d75c87d362f6306d842e992afb",
+    "fixture": "c4a3261ed8dc9a4522081ea5bf7c006700a7c4edb4ad82d17d8a4c51a3136458"
+  },
+  "benchmark": "AxonMill native worker, eight prompts per bucket, three timed passes, nine greedy tokens",
+  "speed": {
+    "short/b1": {
+      "trials": [
+        {
+          "prefill_s": 0.24141389500437072,
+          "decode_s": 0.5389756429722183
+        },
+        {
+          "prefill_s": 0.24077989201032324,
+          "decode_s": 0.5391197689968976
+        },
+        {
+          "prefill_s": 0.24089616600394947,
+          "decode_s": 0.5391005289857276
+        }
+      ],
+      "prefill_tok_s": 9845.248119242573,
+      "decode_tok_s": 118.72401799786681
+    },
+    "short/b4": {
+      "trials": [
+        {
+          "prefill_s": 0.2040116419957485,
+          "decode_s": 0.18427023100230144
+        },
+        {
+          "prefill_s": 0.20424972500040894,
+          "decode_s": 0.18425678599305684
+        },
+        {
+          "prefill_s": 0.2044351509975968,
+          "decode_s": 0.1844013069930952
+        }
+      ],
+      "prefill_tok_s": 11619.129195169622,
+      "decode_tok_s": 347.24211379703064
+    },
+    "long/b1": {
+      "trials": [
+        {
+          "prefill_s": 0.6262921879970236,
+          "decode_s": 0.5498563150322298
+        },
+        {
+          "prefill_s": 0.6267868399881991,
+          "decode_s": 0.5534738799906336
+        },
+        {
+          "prefill_s": 0.6267223339964403,
+          "decode_s": 0.549382499026251
+        }
+      ],
+      "prefill_tok_s": 13072.125862328056,
+      "decode_tok_s": 116.17264191854404
+    },
+    "long/b4": {
+      "trials": [
+        {
+          "prefill_s": 0.678196383996692,
+          "decode_s": 0.2034322789986618
+        },
+        {
+          "prefill_s": 0.6773438570016879,
+          "decode_s": 0.20318375399074284
+        },
+        {
+          "prefill_s": 0.6778686020043097,
+          "decode_s": 0.20305134197406005
+        }
+      ],
+      "prefill_tok_s": 12084.633193447511,
+      "decode_tok_s": 314.9258233007891
+    }
+  },
+  "scores": {
+    "eval-flat": {
+      "mean": 0.13573485240265296,
+      "records": [
+        {
+          "id": "BoolQ/boolq-train.pq/3619",
+          "positions": 256,
+          "kl": 0.13164231298945459
+        },
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "positions": 512,
+          "kl": 0.10139958977639746
+        },
+        {
+          "id": "CrossWOZ/9956",
+          "positions": 856,
+          "kl": 0.04892374362654835
+        },
+        {
+          "id": "Dolly15k/973",
+          "positions": 256,
+          "kl": 0.0378687304360111
+        },
+        {
+          "id": "Dolly15k/9136",
+          "positions": 1514,
+          "kl": 0.11294212542432727
+        },
+        {
+          "id": "Dolly15k/2613",
+          "positions": 192,
+          "kl": 0.07713246655453379
+        },
+        {
+          "id": "Dolly15k/4897",
+          "positions": 1032,
+          "kl": 0.18765801842365867
+        },
+        {
+          "id": "Dolly15k/6474",
+          "positions": 1011,
+          "kl": 0.04230836304747417
+        },
+        {
+          "id": "GSM8K/gsm-train/3435",
+          "positions": 192,
+          "kl": 0.034660982485739816
+        },
+        {
+          "id": "HumanEval+/HumanEval/129",
+          "positions": 626,
+          "kl": 0.13157748147426032
+        },
+        {
+          "id": "LogiQA-zh/159",
+          "positions": 426,
+          "kl": 0.13841051785745243
+        },
+        {
+          "id": "LongBench/qasper/be6e56c9310a931e883d529da75b125058563bcf4d8d16d0",
+          "positions": 2614,
+          "kl": 0.15303706638772027
+        },
+        {
+          "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+          "positions": 402,
+          "kl": 0.09399321649201833
+        },
+        {
+          "id": "MBPP/31",
+          "positions": 381,
+          "kl": 0.35255526555490957
+        },
+        {
+          "id": "MMLU-Pro/1569",
+          "positions": 978,
+          "kl": 0.24632063268661386
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/591",
+          "positions": 500,
+          "kl": 0.1252890029818848
+        },
+        {
+          "id": "PC-events/timeout/1/retry",
+          "positions": 138,
+          "kl": 0.029498207292703377
+        },
+        {
+          "id": "QMSum/qms-train/131/5",
+          "positions": 1706,
+          "kl": 0.2337578110927317
+        },
+        {
+          "id": "SGD/test/23_00102",
+          "positions": 767,
+          "kl": 0.6261788621972
+        },
+        {
+          "id": "SGD/dev/20_00004",
+          "positions": 1024,
+          "kl": 0.3659418893367675
+        },
+        {
+          "id": "Spider/spider-train.pq/3517",
+          "positions": 256,
+          "kl": 0.04583739629171416
+        },
+        {
+          "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+          "positions": 515,
+          "kl": 0.036727356439662136
+        },
+        {
+          "id": "BoolQ/boolq-validation.pq/200",
+          "positions": 477,
+          "kl": 0.09082629555353844
+        },
+        {
+          "id": "CMRC2018/TRAIN_2006_QUERY_1",
+          "positions": 926,
+          "kl": 0.13284341047330192
+        },
+        {
+          "id": "CrossWOZ/8220",
+          "positions": 760,
+          "kl": 0.038672850416132026
+        },
+        {
+          "id": "Dolly15k/4106",
+          "positions": 513,
+          "kl": 0.044321328200177416
+        },
+        {
+          "id": "Dolly15k/14763",
+          "positions": 768,
+          "kl": 0.09822265338964759
+        },
+        {
+          "id": "Dolly15k/9285",
+          "positions": 512,
+          "kl": 0.11016668950757708
+        },
+        {
+          "id": "Dolly15k/673",
+          "positions": 1579,
+          "kl": 0.3518972460389772
+        },
+        {
+          "id": "GSM8K/gsm-train/7364",
+          "positions": 473,
+          "kl": 0.03130779779328644
+        },
+        {
+          "id": "HumanEval+/HumanEval/81",
+          "positions": 535,
+          "kl": 0.03529472788253508
+        },
+        {
+          "id": "LogiQA-zh/317",
+          "positions": 255,
+          "kl": 0.05630123877993736
+        }
+      ]
+    },
+    "eval-agent": {
+      "mean": 0.743568989000853,
+      "records": [
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "positions": 905,
+          "kl": 0.45163522101927633
+        },
+        {
+          "id": "PC-workflow/release/10@10/compact",
+          "positions": 577,
+          "kl": 0.6367599577999113
+        },
+        {
+          "id": "SGD/train/53_00114@25/compact",
+          "positions": 2049,
+          "kl": 1.250062975946395
+        },
+        {
+          "id": "SGD/train/91_00029@5/full",
+          "positions": 768,
+          "kl": 0.5343338824399269
+        },
+        {
+          "id": "SGD/train/18_00041@15/compact",
+          "positions": 1536,
+          "kl": 1.3245613743455613
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 1689,
+          "kl": 0.9768361308748194
+        },
+        {
+          "id": "PC-workflow/batch/3@4/full",
+          "positions": 503,
+          "kl": 0.5486765427964424
+        },
+        {
+          "id": "PC-workflow/storage/1@14/full",
+          "positions": 773,
+          "kl": 0.46469769870828537
+        },
+        {
+          "id": "SGD/train/65_00069@5/full",
+          "positions": 768,
+          "kl": 0.5967305960831754
+        },
+        {
+          "id": "SGD/train/76_00041@27/full",
+          "positions": 2988,
+          "kl": 1.1122071196892493
+        },
+        {
+          "id": "SGD/train/41_00090@17/compact",
+          "positions": 768,
+          "kl": 0.4842413559033272
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 2447,
+          "kl": 0.9205968259856309
+        },
+        {
+          "id": "PC-workflow/media/9@14/full",
+          "positions": 945,
+          "kl": 0.45169724246589515
+        },
+        {
+          "id": "PC-workflow/l10n/7@14/full",
+          "positions": 780,
+          "kl": 0.4752874261084593
+        },
+        {
+          "id": "SGD/dev/17_00064@31/compact",
+          "positions": 3022,
+          "kl": 1.4361868626859593
+        },
+        {
+          "id": "SGD/train/88_00114@3/full",
+          "positions": 1024,
+          "kl": 0.9050691027739789
+        },
+        {
+          "id": "SGD/train/121_00035@9/full",
+          "positions": 1536,
+          "kl": 1.5093722732220558
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+          "positions": 1717,
+          "kl": 0.9557276256314209
+        },
+        {
+          "id": "PC-workflow/docs/9@14/compact",
+          "positions": 900,
+          "kl": 0.49217312027743587
+        },
+        {
+          "id": "PC-workflow/planning/1@14/compact",
+          "positions": 735,
+          "kl": 0.5145468361273806
+        },
+        {
+          "id": "SGD/dev/17_00050@15/compact",
+          "positions": 1024,
+          "kl": 0.4034880389043878
+        },
+        {
+          "id": "SGD/train/12_00120@3/full",
+          "positions": 768,
+          "kl": 0.7106687306051884
+        },
+        {
+          "id": "SGD/train/79_00028@29/compact",
+          "positions": 1536,
+          "kl": 0.7230149447109178
+        },
+        {
+          "id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 1864,
+          "kl": 1.0200842640444279
+        },
+        {
+          "id": "PC-workflow/l10n/3@14/full",
+          "positions": 943,
+          "kl": 0.48110626143401214
+        },
+        {
+          "id": "PC-workflow/batch/7@14/full",
+          "positions": 779,
+          "kl": 0.4907710089797541
+        },
+        {
+          "id": "SGD/train/48_00009@3/full",
+          "positions": 768,
+          "kl": 0.625393790952185
+        },
+        {
+          "id": "SGD/train/6_00009@1/full",
+          "positions": 509,
+          "kl": 0.7201160832440792
+        },
+        {
+          "id": "SGD/train/14_00018@15/compact",
+          "positions": 1024,
+          "kl": 0.6657800780425904
+        },
+        {
+          "id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1@4/full",
+          "positions": 2055,
+          "kl": 0.973995237217425
+        },
+        {
+          "id": "PC-workflow/storage/3@14/compact",
+          "positions": 896,
+          "kl": 0.41109485849735955
+        },
+        {
+          "id": "PC-workflow/media/7@14/compact",
+          "positions": 735,
+          "kl": 0.5272941805103831
+        }
+      ]
+    }
+  },
+  "total_s": 60.34223103200202,
+  "peak_allocated_mib": 10453.447265625
+}

@@ -1,0 +1,464 @@
+{
+  "eval-flat": {
+    "positions": 256,
+    "mean_kl": 0.04498022569460762,
+    "top1_agreement": 0.90234375,
+    "rows": [
+      {
+        "id": "BoolQ/boolq-train.pq/3619",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.03209990403919879,
+        "nll": 0.07645279169082642
+      },
+      {
+        "id": "CMRC2018/TRAIN_3770_QUERY_1",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.021570717948167027,
+        "nll": 0.6751529574394226
+      },
+      {
+        "id": "CrossWOZ/9956",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.041679100875855316,
+        "nll": 1.1491291522979736
+      },
+      {
+        "id": "Dolly15k/973",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.1524433387135689,
+        "nll": 2.4735107421875
+      },
+      {
+        "id": "Dolly15k/9136",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.02861332791229955,
+        "nll": 0.0397065095603466
+      },
+      {
+        "id": "Dolly15k/2613",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.0329500758333697,
+        "nll": 0.9759557247161865
+      },
+      {
+        "id": "Dolly15k/4897",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.017153301191168376,
+        "nll": 0.20872899889945984
+      },
+      {
+        "id": "Dolly15k/6474",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.05649386526774133,
+        "nll": 1.6130335330963135
+      },
+      {
+        "id": "GSM8K/gsm-train/3435",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.06455779232116811,
+        "nll": 0.38463786244392395
+      },
+      {
+        "id": "HumanEval+/HumanEval/129",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.014395175272284585,
+        "nll": 0.10725527256727219
+      },
+      {
+        "id": "LogiQA-zh/159",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0006706776064787735,
+        "nll": 0.03373410180211067
+      },
+      {
+        "id": "LongBench/qasper/be6e56c9310a931e883d529da75b125058563bcf4d8d16d0",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.03949129236607371,
+        "nll": 1.9376285076141357
+      },
+      {
+        "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+        "positions": 8,
+        "agreements": 5,
+        "kl": 0.11518671466572136,
+        "nll": 1.233725905418396
+      },
+      {
+        "id": "MBPP/31",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.04833823930269167,
+        "nll": 0.2763980031013489
+      },
+      {
+        "id": "MMLU-Pro/1569",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0007430081317256343,
+        "nll": 0.003701927373185754
+      },
+      {
+        "id": "OPUS-100/trans-test.pq/591",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.037903455733521454,
+        "nll": 0.2792463004589081
+      },
+      {
+        "id": "PC-events/timeout/1/retry",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0005879776665245812,
+        "nll": 0.005526463035494089
+      },
+      {
+        "id": "QMSum/qms-train/131/5",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.17121323358897297,
+        "nll": 2.9662973880767822
+      },
+      {
+        "id": "SGD/test/23_00102",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.001815358397955655,
+        "nll": 0.0027820966206490993
+      },
+      {
+        "id": "SGD/dev/20_00004",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.07859695078704045,
+        "nll": 3.0416908264160156
+      },
+      {
+        "id": "Spider/spider-train.pq/3517",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.016421900824088783,
+        "nll": 0.13761144876480103
+      },
+      {
+        "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+        "positions": 8,
+        "agreements": 5,
+        "kl": 0.1018566873428266,
+        "nll": 1.5536339282989502
+      },
+      {
+        "id": "BoolQ/boolq-validation.pq/200",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.09584953522558687,
+        "nll": 0.13813899457454681
+      },
+      {
+        "id": "CMRC2018/TRAIN_2006_QUERY_1",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.024276474565960177,
+        "nll": 0.4919753670692444
+      },
+      {
+        "id": "CrossWOZ/8220",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.11226670728155946,
+        "nll": 1.8254406452178955
+      },
+      {
+        "id": "Dolly15k/4106",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.05429416937512599,
+        "nll": 2.279387950897217
+      },
+      {
+        "id": "Dolly15k/14763",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.00013004636084198908,
+        "nll": 0.0004756008565891534
+      },
+      {
+        "id": "Dolly15k/9285",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.005957730000154987,
+        "nll": 0.058608464896678925
+      },
+      {
+        "id": "Dolly15k/673",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.006153800237659458,
+        "nll": 0.042107101529836655
+      },
+      {
+        "id": "GSM8K/gsm-train/7364",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.05413290243596944,
+        "nll": 0.8289362192153931
+      },
+      {
+        "id": "HumanEval+/HumanEval/81",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0006812896829082999,
+        "nll": 0.0016594179905951023
+      },
+      {
+        "id": "LogiQA-zh/317",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.01084247127323385,
+        "nll": 0.06951399147510529
+      }
+    ]
+  },
+  "eval-agent": {
+    "positions": 256,
+    "mean_kl": 0.05287334900645734,
+    "top1_agreement": 0.93359375,
+    "rows": [
+      {
+        "id": "PC-workflow/storage/9@14/compact",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.08696913784744432,
+        "nll": 2.4424591064453125
+      },
+      {
+        "id": "PC-workflow/release/10@10/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.01999833793445239,
+        "nll": 0.8099863529205322
+      },
+      {
+        "id": "SGD/train/53_00114@25/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.09706849472805132,
+        "nll": 1.8829361200332642
+      },
+      {
+        "id": "SGD/train/91_00029@5/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.00010945793686121963,
+        "nll": 0.00023731731926091015
+      },
+      {
+        "id": "SGD/train/18_00041@15/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.014908944963047187,
+        "nll": 0.2364160716533661
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 4.716833133131103e-06,
+        "nll": 1.1056280527554918e-05
+      },
+      {
+        "id": "PC-workflow/batch/3@4/full",
+        "positions": 8,
+        "agreements": 5,
+        "kl": 0.175779363114748,
+        "nll": 3.6049513816833496
+      },
+      {
+        "id": "PC-workflow/storage/1@14/full",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.08010114685303332,
+        "nll": 2.8642053604125977
+      },
+      {
+        "id": "SGD/train/65_00069@5/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.004367468746518633,
+        "nll": 0.004532996099442244
+      },
+      {
+        "id": "SGD/train/76_00041@27/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0008971930339684848,
+        "nll": 0.13190804421901703
+      },
+      {
+        "id": "SGD/train/41_00090@17/compact",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.04232321837753315,
+        "nll": 2.197237491607666
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0001161571996066038,
+        "nll": 4.769063525600359e-05
+      },
+      {
+        "id": "PC-workflow/media/9@14/full",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.11844961708800329,
+        "nll": 2.1758041381835938
+      },
+      {
+        "id": "PC-workflow/l10n/7@14/full",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.08368173144920182,
+        "nll": 2.6179423332214355
+      },
+      {
+        "id": "SGD/dev/17_00064@31/compact",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.04463508667660236,
+        "nll": 1.5259766578674316
+      },
+      {
+        "id": "SGD/train/88_00114@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 4.3999196261218875e-05,
+        "nll": 0.0003165493253618479
+      },
+      {
+        "id": "SGD/train/121_00035@9/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.02973354269771434,
+        "nll": 0.22829005122184753
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 2.8102184946796054e-05,
+        "nll": 1.881965363281779e-05
+      },
+      {
+        "id": "PC-workflow/docs/9@14/compact",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.09687503532111465,
+        "nll": 2.2734549045562744
+      },
+      {
+        "id": "PC-workflow/planning/1@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.15351340512149292,
+        "nll": 3.1204397678375244
+      },
+      {
+        "id": "SGD/dev/17_00050@15/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.08491400215194361,
+        "nll": 2.3309326171875
+      },
+      {
+        "id": "SGD/train/12_00120@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 7.229342192938273e-05,
+        "nll": 0.00013278512051329017
+      },
+      {
+        "id": "SGD/train/79_00028@29/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.001728650134805482,
+        "nll": 0.0015234494348987937
+      },
+      {
+        "id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 1.1955569977510903e-05,
+        "nll": 6.379168917192146e-05
+      },
+      {
+        "id": "PC-workflow/l10n/3@14/full",
+        "positions": 8,
+        "agreements": 6,
+        "kl": 0.1162064987289904,
+        "nll": 2.388383388519287
+      },
+      {
+        "id": "PC-workflow/batch/7@14/full",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.09658759186761906,
+        "nll": 2.860720634460449
+      },
+      {
+        "id": "SGD/train/48_00009@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.027900842432638677,
+        "nll": 1.4075918197631836
+      },
+      {
+        "id": "SGD/train/6_00009@1/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0001975688206771739,
+        "nll": 0.00031903659692034125
+      },
+      {
+        "id": "SGD/train/14_00018@15/compact",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.05371174299585578,
+        "nll": 0.7772029638290405
+      },
+      {
+        "id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1@4/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 1.1932735077468398e-05,
+        "nll": 9.298079021391459e-06
+      },
+      {
+        "id": "PC-workflow/storage/3@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.10169999303263569,
+        "nll": 2.5744614601135254
+      },
+      {
+        "id": "PC-workflow/media/7@14/compact",
+        "positions": 8,
+        "agreements": 7,
+        "kl": 0.15929993901074954,
+        "nll": 3.142693519592285
+      }
+    ]
+  }
+}

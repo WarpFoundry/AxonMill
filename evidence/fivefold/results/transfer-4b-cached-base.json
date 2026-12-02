@@ -1,0 +1,464 @@
+{
+  "eval-flat": {
+    "positions": 256,
+    "mean_kl": 0.0,
+    "top1_agreement": 1.0,
+    "rows": [
+      {
+        "id": "BoolQ/boolq-train.pq/3619",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.15642458200454712
+      },
+      {
+        "id": "CMRC2018/TRAIN_3770_QUERY_1",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.679080605506897
+      },
+      {
+        "id": "CrossWOZ/9956",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.087890625
+      },
+      {
+        "id": "Dolly15k/973",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.2010536193847656
+      },
+      {
+        "id": "Dolly15k/9136",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.03653261810541153
+      },
+      {
+        "id": "Dolly15k/2613",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.1142158508300781
+      },
+      {
+        "id": "Dolly15k/4897",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.14210589230060577
+      },
+      {
+        "id": "Dolly15k/6474",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.5526795387268066
+      },
+      {
+        "id": "GSM8K/gsm-train/3435",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.36692261695861816
+      },
+      {
+        "id": "HumanEval+/HumanEval/129",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.09531965851783752
+      },
+      {
+        "id": "LogiQA-zh/159",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.030760906636714935
+      },
+      {
+        "id": "LongBench/qasper/be6e56c9310a931e883d529da75b125058563bcf4d8d16d0",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.0539727210998535
+      },
+      {
+        "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.9814214706420898
+      },
+      {
+        "id": "MBPP/31",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.1356557160615921
+      },
+      {
+        "id": "MMLU-Pro/1569",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.006097269244492054
+      },
+      {
+        "id": "OPUS-100/trans-test.pq/591",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.16918730735778809
+      },
+      {
+        "id": "PC-events/timeout/1/retry",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.007896197028458118
+      },
+      {
+        "id": "QMSum/qms-train/131/5",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.851215362548828
+      },
+      {
+        "id": "SGD/test/23_00102",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.00034907087683677673
+      },
+      {
+        "id": "SGD/dev/20_00004",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 3.375169038772583
+      },
+      {
+        "id": "Spider/spider-train.pq/3517",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.18171341717243195
+      },
+      {
+        "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.7919795513153076
+      },
+      {
+        "id": "BoolQ/boolq-validation.pq/200",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.2746986150741577
+      },
+      {
+        "id": "CMRC2018/TRAIN_2006_QUERY_1",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.5021243691444397
+      },
+      {
+        "id": "CrossWOZ/8220",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.700972080230713
+      },
+      {
+        "id": "Dolly15k/4106",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.146618604660034
+      },
+      {
+        "id": "Dolly15k/14763",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.0002715631271712482
+      },
+      {
+        "id": "Dolly15k/9285",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.050271786749362946
+      },
+      {
+        "id": "Dolly15k/673",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.06809356063604355
+      },
+      {
+        "id": "GSM8K/gsm-train/7364",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.8376150131225586
+      },
+      {
+        "id": "HumanEval+/HumanEval/81",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.0017719737952575088
+      },
+      {
+        "id": "LogiQA-zh/317",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.03449602797627449
+      }
+    ]
+  },
+  "eval-agent": {
+    "positions": 256,
+    "mean_kl": 0.0,
+    "top1_agreement": 1.0,
+    "rows": [
+      {
+        "id": "PC-workflow/storage/9@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.5547070503234863
+      },
+      {
+        "id": "PC-workflow/release/10@10/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.7623610496520996
+      },
+      {
+        "id": "SGD/train/53_00114@25/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.55342435836792
+      },
+      {
+        "id": "SGD/train/91_00029@5/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 7.477587496396154e-05
+      },
+      {
+        "id": "SGD/train/18_00041@15/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.20405301451683044
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.633066676731687e-05
+      },
+      {
+        "id": "PC-workflow/batch/3@4/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 3.596738576889038
+      },
+      {
+        "id": "PC-workflow/storage/1@14/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.8262343406677246
+      },
+      {
+        "id": "SGD/train/65_00069@5/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.010198185220360756
+      },
+      {
+        "id": "SGD/train/76_00041@27/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.15314440429210663
+      },
+      {
+        "id": "SGD/train/41_00090@17/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.3112380504608154
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 7.635257497895509e-05
+      },
+      {
+        "id": "PC-workflow/media/9@14/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.446624517440796
+      },
+      {
+        "id": "PC-workflow/l10n/7@14/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.8375041484832764
+      },
+      {
+        "id": "SGD/dev/17_00064@31/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.3971519470214844
+      },
+      {
+        "id": "SGD/train/88_00114@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.00018713029567152262
+      },
+      {
+        "id": "SGD/train/121_00035@9/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.2625633180141449
+      },
+      {
+        "id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.3634027709485963e-05
+      },
+      {
+        "id": "PC-workflow/docs/9@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.420091390609741
+      },
+      {
+        "id": "PC-workflow/planning/1@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.8932645320892334
+      },
+      {
+        "id": "SGD/dev/17_00050@15/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.6731865406036377
+      },
+      {
+        "id": "SGD/train/12_00120@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.6820905986824073e-05
+      },
+      {
+        "id": "SGD/train/79_00028@29/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.0033724824897944927
+      },
+      {
+        "id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.9739319870714098e-05
+      },
+      {
+        "id": "PC-workflow/l10n/3@14/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.4618442058563232
+      },
+      {
+        "id": "PC-workflow/batch/7@14/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.9180188179016113
+      },
+      {
+        "id": "SGD/train/48_00009@3/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 1.1976039409637451
+      },
+      {
+        "id": "SGD/train/6_00009@1/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 8.755445742281154e-05
+      },
+      {
+        "id": "SGD/train/14_00018@15/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 0.9998899102210999
+      },
+      {
+        "id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1@4/full",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.7566979952098336e-06
+      },
+      {
+        "id": "PC-workflow/storage/3@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.4666807651519775
+      },
+      {
+        "id": "PC-workflow/media/7@14/compact",
+        "positions": 8,
+        "agreements": 8,
+        "kl": 0.0,
+        "nll": 2.864935874938965
+      }
+    ]
+  }
+}

@@ -861,3 +861,5 @@ To isolate graph effects using the same candidate weights in both roles and expo
   "$PANEL_ROOT" "$FRESH_BOUNDARY_OUTPUT" --isolate-graph-width 384
 "$WORKER_PYTHON" -m evidence.fivefold.archive "$RUN" graph-prefill-decoder-w4 "$RECEIPTS"
 ```
+
+The [family transfer pilot](transfer/README.md) compares both prefill recipes against native Qwen3.5-4B BF16 and documents the model type and tensor compatibility checks.

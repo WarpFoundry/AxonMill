@@ -1,0 +1,530 @@
+{
+  "role": "rotary",
+  "setup_s": 17.164449305004382,
+  "bindings": {
+    "plan": {
+      "model_type": "qwen3_5",
+      "text_model_type": "qwen3_5_text",
+      "layers": [
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention",
+        "linear_attention",
+        "linear_attention",
+        "linear_attention",
+        "full_attention"
+      ],
+      "hidden": 2560,
+      "intermediate": 9216,
+      "dim": 256,
+      "q_heads": 16,
+      "kv_heads": 4,
+      "rotary": 64,
+      "gdn_qkv": 8192,
+      "gdn_z": 4096,
+      "gdn_key_heads": 16,
+      "gdn_value_heads": 32,
+      "gdn_key_dim": 128,
+      "gdn_value_dim": 128
+    },
+    "projections": [
+      "mlp-0",
+      "mlp-1",
+      "mlp-3",
+      "mlp-4",
+      "mlp-5",
+      "mlp-7",
+      "mlp-8",
+      "mlp-9",
+      "mlp-11",
+      "mlp-12",
+      "mlp-13",
+      "mlp-15",
+      "mlp-16",
+      "mlp-18",
+      "mlp-19",
+      "mlp-20",
+      "mlp-22",
+      "mlp-23",
+      "mlp-24",
+      "mlp-26",
+      "mlp-27",
+      "mlp-28",
+      "mlp-30",
+      "mlp-31",
+      "gdn-0",
+      "gdn-1",
+      "gdn-2",
+      "gdn-5",
+      "gdn-6",
+      "gdn-8",
+      "gdn-9",
+      "gdn-10",
+      "gdn-13",
+      "gdn-14",
+      "gdn-16",
+      "gdn-17",
+      "gdn-20",
+      "gdn-21",
+      "gdn-22",
+      "gdn-24",
+      "gdn-25",
+      "gdn-28",
+      "gdn-29",
+      "gdn-30"
+    ],
+    "calls": {
+      "rotary": 1144,
+      "folded": 0,
+      "svd": 7700,
+      "gdn_decode_graph": 12288
+    },
+    "graph_scope": "per GDN decode block",
+    "scale_boosts": {}
+  },
+  "inputs": {
+    "weights": {
+      "model.safetensors-00002-of-00002.safetensors": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+      "model.safetensors-00001-of-00002.safetensors": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61"
+    },
+    "architecture": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+    "template": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "tokenizer": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "inputs": "8f3ff2a79e81627120d61affc7c17a7be13fb6d75c87d362f6306d842e992afb",
+    "fixture": "c4a3261ed8dc9a4522081ea5bf7c006700a7c4edb4ad82d17d8a4c51a3136458"
+  },
+  "benchmark": "AxonMill native worker, eight prompts per bucket, three timed passes, nine greedy tokens",
+  "speed": {
+    "short/b1": {
+      "trials": [
+        {
+          "prefill_s": 0.24208335400908254,
+          "decode_s": 0.5378137090228847
+        },
+        {
+          "prefill_s": 0.24158369199722074,
+          "decode_s": 0.5382530959759606
+        },
+        {
+          "prefill_s": 0.24231698799849255,
+          "decode_s": 0.5391113639998366
+        }
+      ],
+      "prefill_tok_s": 9806.000774877884,
+      "decode_tok_s": 118.87233475860376
+    },
+    "short/b4": {
+      "trials": [
+        {
+          "prefill_s": 0.20715270899381721,
+          "decode_s": 0.18477814299694728
+        },
+        {
+          "prefill_s": 0.20712781099427957,
+          "decode_s": 0.18441377302224282
+        },
+        {
+          "prefill_s": 0.2070039739992353,
+          "decode_s": 0.18431694801984122
+        }
+      ],
+      "prefill_tok_s": 11458.51871227476,
+      "decode_tok_s": 346.8779137500152
+    },
+    "long/b1": {
+      "trials": [
+        {
+          "prefill_s": 0.6336671289827791,
+          "decode_s": 0.5497760629659751
+        },
+        {
+          "prefill_s": 0.633486527018249,
+          "decode_s": 0.5491958869897644
+        },
+        {
+          "prefill_s": 0.6334339080058271,
+          "decode_s": 0.5492652800312499
+        }
+      ],
+      "prefill_tok_s": 12929.159626928595,
+      "decode_tok_s": 116.48808588161522
+    },
+    "long/b4": {
+      "trials": [
+        {
+          "prefill_s": 0.6824675910029327,
+          "decode_s": 0.20524465099151712
+        },
+        {
+          "prefill_s": 0.68275332399935,
+          "decode_s": 0.20432700298260897
+        },
+        {
+          "prefill_s": 0.6829155189989251,
+          "decode_s": 0.2030645290069515
+        }
+      ],
+      "prefill_tok_s": 11997.735889105084,
+      "decode_tok_s": 313.3997066019365
+    }
+  },
+  "scores": {
+    "eval-flat": {
+      "mean": 0.1339501128407203,
+      "records": [
+        {
+          "id": "BoolQ/boolq-train.pq/3619",
+          "positions": 256,
+          "kl": 0.13042734142284645
+        },
+        {
+          "id": "CMRC2018/TRAIN_3770_QUERY_1",
+          "positions": 512,
+          "kl": 0.10282051500921024
+        },
+        {
+          "id": "CrossWOZ/9956",
+          "positions": 856,
+          "kl": 0.049192061648792154
+        },
+        {
+          "id": "Dolly15k/973",
+          "positions": 256,
+          "kl": 0.03872859129129864
+        },
+        {
+          "id": "Dolly15k/9136",
+          "positions": 1514,
+          "kl": 0.13861825650152032
+        },
+        {
+          "id": "Dolly15k/2613",
+          "positions": 192,
+          "kl": 0.07942494394055091
+        },
+        {
+          "id": "Dolly15k/4897",
+          "positions": 1032,
+          "kl": 0.1417901656901545
+        },
+        {
+          "id": "Dolly15k/6474",
+          "positions": 1011,
+          "kl": 0.03902077185894993
+        },
+        {
+          "id": "GSM8K/gsm-train/3435",
+          "positions": 192,
+          "kl": 0.03171308355051061
+        },
+        {
+          "id": "HumanEval+/HumanEval/129",
+          "positions": 626,
+          "kl": 0.13091218478821934
+        },
+        {
+          "id": "LogiQA-zh/159",
+          "positions": 426,
+          "kl": 0.14109026535669586
+        },
+        {
+          "id": "LongBench/qasper/be6e56c9310a931e883d529da75b125058563bcf4d8d16d0",
+          "positions": 2614,
+          "kl": 0.16127145250665192
+        },
+        {
+          "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+          "positions": 402,
+          "kl": 0.09466553377096097
+        },
+        {
+          "id": "MBPP/31",
+          "positions": 381,
+          "kl": 0.3598577486465743
+        },
+        {
+          "id": "MMLU-Pro/1569",
+          "positions": 978,
+          "kl": 0.25002611083259474
+        },
+        {
+          "id": "OPUS-100/trans-test.pq/591",
+          "positions": 500,
+          "kl": 0.12592069336575837
+        },
+        {
+          "id": "PC-events/timeout/1/retry",
+          "positions": 138,
+          "kl": 0.031190122683018056
+        },
+        {
+          "id": "QMSum/qms-train/131/5",
+          "positions": 1706,
+          "kl": 0.24836685394275104
+        },
+        {
+          "id": "SGD/test/23_00102",
+          "positions": 767,
+          "kl": 0.6273772147411769
+        },
+        {
+          "id": "SGD/dev/20_00004",
+          "positions": 1024,
+          "kl": 0.3587789495863779
+        },
+        {
+          "id": "Spider/spider-train.pq/3517",
+          "positions": 256,
+          "kl": 0.0430436679925317
+        },
+        {
+          "id": "Taskmaster-2/dlg-e244d60c-b72e-48c3-a64d-b4cb2bd7bf61",
+          "positions": 515,
+          "kl": 0.04134337964093276
+        },
+        {
+          "id": "BoolQ/boolq-validation.pq/200",
+          "positions": 477,
+          "kl": 0.09268894226393051
+        },
+        {
+          "id": "CMRC2018/TRAIN_2006_QUERY_1",
+          "positions": 926,
+          "kl": 0.122420374375688
+        },
+        {
+          "id": "CrossWOZ/8220",
+          "positions": 760,
+          "kl": 0.03872277138871497
+        },
+        {
+          "id": "Dolly15k/4106",
+          "positions": 513,
+          "kl": 0.043234955539711205
+        },
+        {
+          "id": "Dolly15k/14763",
+          "positions": 768,
+          "kl": 0.0949279506765103
+        },
+        {
+          "id": "Dolly15k/9285",
+          "positions": 512,
+          "kl": 0.10993979773047848
+        },
+        {
+          "id": "Dolly15k/673",
+          "positions": 1579,
+          "kl": 0.29048083828032234
+        },
+        {
+          "id": "GSM8K/gsm-train/7364",
+          "positions": 473,
+          "kl": 0.03292160904089465
+        },
+        {
+          "id": "HumanEval+/HumanEval/81",
+          "positions": 535,
+          "kl": 0.036766207603196835
+        },
+        {
+          "id": "LogiQA-zh/317",
+          "positions": 255,
+          "kl": 0.0587202552355252
+        }
+      ]
+    },
+    "eval-agent": {
+      "mean": 0.7462475022807518,
+      "records": [
+        {
+          "id": "PC-workflow/storage/9@14/compact",
+          "positions": 905,
+          "kl": 0.4471781893642071
+        },
+        {
+          "id": "PC-workflow/release/10@10/compact",
+          "positions": 577,
+          "kl": 0.6335860329611295
+        },
+        {
+          "id": "SGD/train/53_00114@25/compact",
+          "positions": 2049,
+          "kl": 1.2254642897950727
+        },
+        {
+          "id": "SGD/train/91_00029@5/full",
+          "positions": 768,
+          "kl": 0.5326656558717243
+        },
+        {
+          "id": "SGD/train/18_00041@15/compact",
+          "positions": 1536,
+          "kl": 1.3329184624460617
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50331/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 1689,
+          "kl": 1.0465924647884586
+        },
+        {
+          "id": "PC-workflow/batch/3@4/full",
+          "positions": 503,
+          "kl": 0.5601558114553228
+        },
+        {
+          "id": "PC-workflow/storage/1@14/full",
+          "positions": 773,
+          "kl": 0.46733825877168156
+        },
+        {
+          "id": "SGD/train/65_00069@5/full",
+          "positions": 768,
+          "kl": 0.599499654310776
+        },
+        {
+          "id": "SGD/train/76_00041@27/full",
+          "positions": 2988,
+          "kl": 1.0588853200039654
+        },
+        {
+          "id": "SGD/train/41_00090@17/compact",
+          "positions": 768,
+          "kl": 0.47735461686470765
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-50713/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 2447,
+          "kl": 0.9885978021704995
+        },
+        {
+          "id": "PC-workflow/media/9@14/full",
+          "positions": 945,
+          "kl": 0.44704436992039076
+        },
+        {
+          "id": "PC-workflow/l10n/7@14/full",
+          "positions": 780,
+          "kl": 0.47665707716153954
+        },
+        {
+          "id": "SGD/dev/17_00064@31/compact",
+          "positions": 3022,
+          "kl": 1.3851866588882278
+        },
+        {
+          "id": "SGD/train/88_00114@3/full",
+          "positions": 1024,
+          "kl": 0.9116264877613556
+        },
+        {
+          "id": "SGD/train/121_00035@9/full",
+          "positions": 1536,
+          "kl": 1.578940072436531
+        },
+        {
+          "id": "OpenHands/pandas-dev__pandas-51605/claude-3-5-sonnet-20241022_maxiter_50_N_v2.1-no-hint-run_1@2/full",
+          "positions": 1717,
+          "kl": 1.0289703021372345
+        },
+        {
+          "id": "PC-workflow/docs/9@14/compact",
+          "positions": 900,
+          "kl": 0.48630413240718817
+        },
+        {
+          "id": "PC-workflow/planning/1@14/compact",
+          "positions": 735,
+          "kl": 0.5145431168844707
+        },
+        {
+          "id": "SGD/dev/17_00050@15/compact",
+          "positions": 1024,
+          "kl": 0.4090222265883592
+        },
+        {
+          "id": "SGD/train/12_00120@3/full",
+          "positions": 768,
+          "kl": 0.7195278696926399
+        },
+        {
+          "id": "SGD/train/79_00028@29/compact",
+          "positions": 1536,
+          "kl": 0.7798253718348831
+        },
+        {
+          "id": "OpenHands/dask__dask-8903/gpt-4o-2024-08-06_maxiter_50_N_v2.1-no-hint-train-t1-run_1@2/full",
+          "positions": 1864,
+          "kl": 0.9839364003229298
+        },
+        {
+          "id": "PC-workflow/l10n/3@14/full",
+          "positions": 943,
+          "kl": 0.47782974905307796
+        },
+        {
+          "id": "PC-workflow/batch/7@14/full",
+          "positions": 779,
+          "kl": 0.49048416460372346
+        },
+        {
+          "id": "SGD/train/48_00009@3/full",
+          "positions": 768,
+          "kl": 0.6225114347184262
+        },
+        {
+          "id": "SGD/train/6_00009@1/full",
+          "positions": 509,
+          "kl": 0.7222193031305275
+        },
+        {
+          "id": "SGD/train/14_00018@15/compact",
+          "positions": 1024,
+          "kl": 0.5786388798145035
+        },
+        {
+          "id": "OpenHands/pydantic__pydantic-8511/gpt-4o-2024-08-06_maxiter_30_N_v2.1-no-hint-train-t05-run_1@4/full",
+          "positions": 2055,
+          "kl": 0.9606361660327987
+        },
+        {
+          "id": "PC-workflow/storage/3@14/compact",
+          "positions": 896,
+          "kl": 0.40871718210173985
+        },
+        {
+          "id": "PC-workflow/media/7@14/compact",
+          "positions": 735,
+          "kl": 0.527062548689901
+        }
+      ]
+    }
+  },
+  "total_s": 56.4451119180012,
+  "peak_allocated_mib": 9447.55078125
+}
