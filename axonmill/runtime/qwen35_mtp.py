@@ -81,11 +81,28 @@ class Decoder:
         if type(self.width) is not int or self.width < 1:
             raise ValueError("draft_tokens must be a positive integer")
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
+        if options.get("pack_mlp", False):
+            from . import projections
+            projections.bind(self.body, None, {})
+            projections.bind(self.head, None, {})
+        if options.get("pack_parallel", False):
+            from . import grouped
+            grouped.bind(self.body, None, {})
+            grouped.bind(self.head, None, {})
         self.verifier = speculative_gdn
         self.graph_capacity = options.get("graph_capacity", 0)
+        if type(self.graph_capacity) is not int or self.graph_capacity < 0:
+            raise ValueError("graph_capacity must be a nonnegative integer")
+        if not self.graph_capacity and any(options.get(key) for key in ("capture_draft", "resident_target", "pad_tail")):
+            raise ValueError("graph-backed MTP options require a positive graph_capacity")
+        strategy = options.get("gdn_strategy", "snapshots")
+        self.verifier.install(target.model, strategy=strategy,
+                              direct_graph_projections=options.get("direct_graph_projections", False))
         self.pad_tail = options.get("pad_tail", False)
-        strategy = options.get("gdn_strategy", "compact" if self.graph_capacity else "snapshots")
-        self.verifier.install(target.model, strategy=strategy)
+        self.rounds = options.get("rounds_per_step", 1)
+        self.slice_ms = options.get("slice_ms", 32)
+        if type(self.rounds) is not int or self.rounds < 1 or self.slice_ms <= 0:
+            raise ValueError("rounds_per_step and slice_ms must be positive")
         self.graph = None
         self.draft_graph = None
         self.resident = options.get("resident_target", False)
@@ -120,8 +137,31 @@ class Decoder:
             state.steps = state.proposed = state.accepted = 0
         return state
 
-    @torch.inference_mode()
     def step(self, state):
+        return self.step_with_budget(state, None)
+
+    def step_with_budget(self, state, budget_ms):
+        if not hasattr(state, "draft_cache"):
+            limited = getattr(self.target, "step_with_budget", None)
+            return limited(state, budget_ms) if budget_ms is not None and callable(limited) else self.target.step(state)
+        if self.rounds == 1 or not state.generated:
+            return self._step_once(state)
+        from runtime.speculation import decode_slice
+        budget = self.slice_ms if budget_ms is None else min(budget_ms, self.slice_ms)
+        steps = state.steps
+        start = perf_counter()
+        result = decode_slice(self._step_once, state, max_rounds=self.rounds, budget_ms=budget)
+        if state.task == "rsi-generate":
+            if not hasattr(state, "slice_times"):
+                state.slice_times, state.slice_rounds = [], []
+            state.slice_times.append((perf_counter() - start) * 1000)
+            state.slice_rounds.append(state.steps - steps)
+            if "output" in result:
+                result["output"].update(slice_ms=state.slice_times, slice_rounds=state.slice_rounds)
+        return result
+
+    @torch.inference_mode()
+    def _step_once(self, state):
         if not hasattr(state, "draft_cache"):
             return self.target.step(state)
         prefill = not state.generated
