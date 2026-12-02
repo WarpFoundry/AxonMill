@@ -31,6 +31,19 @@ class Projection(nn.Module):
         return self.group.take(x, self.index)
 
 
+def pack_group(layer, names, parts):
+    widths = [p.out_features for p in parts]
+    has_bias = parts[0].bias is not None
+    linear = nn.Linear(parts[0].in_features, sum(widths), bias=has_bias, device="meta")
+    linear.weight = nn.Parameter(torch.cat([p.weight for p in parts]), requires_grad=False)
+    if has_bias:
+        linear.bias = nn.Parameter(torch.cat([p.bias for p in parts]), requires_grad=False)
+    layer.packed_projections = linear
+    group = Group(linear, widths)
+    for i, name in enumerate(names):
+        setattr(layer, name, Projection(group, i))
+
+
 def bind(model, root, stage):
     kinds = [
         ("in_proj_qkv", "in_proj_z", "in_proj_b", "in_proj_a"),
@@ -47,17 +60,7 @@ def bind(model, root, stage):
                 for p in parts
             ):
                 continue
-            widths = [p.out_features for p in parts]
-            linear = nn.Linear(
-                parts[0].in_features, sum(widths), bias=False, device="meta"
-            )
-            linear.weight = nn.Parameter(
-                torch.cat([p.weight for p in parts]), requires_grad=False
-            )
-            layer.packed_projections = linear
-            group = Group(linear, widths)
-            for i, n in enumerate(names):
-                setattr(layer, n, Projection(group, i))
+            pack_group(layer, names, parts)
             groups += 1
     if not groups:
         raise ValueError("no supported sets of parallel projections")

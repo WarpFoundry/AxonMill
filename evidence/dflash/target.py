@@ -15,8 +15,11 @@ def load(context):
     ).to('cuda').eval()
     config = model.config.get_text_config()
     if spec['group_projections']:
-        from axonmill.runtime.projections import bind
-        bind(model, root, {})
+        from axonmill.runtime import projections
+        if config.model_type == 'qwen3':
+            projections.bind_qwen3(model)
+        else:
+            projections.bind(model, root, {})
     if 'linear_attention' in getattr(config, 'layer_types', ()):
         from axonmill.runtime.speculative_gdn import begin_block, commit_block, install
         install(model, strategy='compact')
