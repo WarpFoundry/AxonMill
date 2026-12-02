@@ -22,9 +22,8 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
     root = Path(settings["rsi"])
     grant = settings.get("throughput_grant_mib", 13824)
     sys.path.insert(0, str(root))
-    from eval_api import time_batch
     from eval_data import load_rows
-    from evaluate import warm_rows, waves
+    from evaluate import measure_wave, warm_rows, waves
 
     cfg = load(root / "evaluation.example.json")
     if portable := settings.get("rendered_speed"):
@@ -69,7 +68,7 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
                     package, checkout / "package", side, grant, max(batches), 16384
                 )
                 with ExitStack() as stack:
-                    url = stack.enter_context(
+                    socket_path = stack.enter_context(
                         endpoints(
                             settings["muxrt"],
                             [deployed],
@@ -77,26 +76,29 @@ def run(exp, packages, work, batches, output_tokens=65, cases=None):
                             Path(settings["cache"]),
                             checkout,
                             settings.get("outside_pool_mib", 1280),
+                            native=True,
                         )
                     )
                     stack.enter_context(monitor(checkout))
                     profile = dict(
                         kind="engine",
-                        url=url + "/base/generate",
+                        socket=str(socket_path),
+                        model=load(deployed / "muxrt_model.json")["model"],
                         timeout_s=240,
                         options={"temperature": 0},
                     )
+                    windows = stack.enter_context((checkout / "speed-windows.jsonl").open("a"))
                     records = []
                     failed = None
                     start = time.time_ns()
                     try:
                         for group in waves(warm, batch):
-                            time_batch(
-                                profile, group, output_tokens, spec["vocab_sha256"]
+                            measure_wave(
+                                profile, group, output_tokens, spec["vocab_sha256"], side, windows
                             )
                         for group in waves(rows, batch):
-                            response = time_batch(
-                                profile, group, output_tokens, spec["vocab_sha256"]
+                            response = measure_wave(
+                                profile, group, output_tokens, spec["vocab_sha256"], side, windows
                             )
                             records.append(
                                 dict(

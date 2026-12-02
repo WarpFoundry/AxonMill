@@ -1,7 +1,6 @@
-"""Serve RSI's HTTP protocol by dispatching every request through a MuxRT Unix socket."""
+"""Manage MuxRT evaluation workers and their request endpoints."""
 
 from contextlib import contextmanager, nullcontext
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
@@ -9,7 +8,6 @@ import socket
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import Thread
 import time
 import uuid
 from .telemetry import monitor
@@ -29,6 +27,9 @@ def exchange(path, request):
 
 @contextmanager
 def http_bridge(path, names, directory, log):
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import Thread
+
     class Bridge(BaseHTTPRequestHandler):
         def do_POST(self):
             try:
