@@ -224,6 +224,18 @@ python -Bm evidence.fivefold.alignment_catalog "$PARENT_CATALOG" "$AXONMILL_HEAD
 
 Load the generated `-aligned` strategy through the normal package builder. The fitted tensors carry the parent package fingerprints. Compilation verifies the source and weight files, and admission checks the preceding recipe and binding order. Refit and remeasure on a new model.
 
+### Singleton DeltaNet value tiling on SM120
+
+The RTX 5060 Ti has 36 SMs. FlashInfer 0.7.3 restricts its public experimental CuTe recurrence to a 156-SM device. The operator study calls the low-level SM120 kernels explicitly, with real normalized activations and log gates captured at layers 0 and 12. Each timing includes producing the BF16 output and the FP32 final state into caller-owned buffers. Against the deployed recurrence, the 64-channel value tile measured 32.9 versus 42.8 µs at 290 tokens and 86.0 versus 123.8 µs at 1,024 tokens, both at batch one. At batch four, the deployed recurrence won at both lengths. Across all eight cases, the largest relative L2 differences were 0.00285 for output and 0.00236 for recurrent state. [Operator measurements and model fingerprints](results/recurrent-vtiles.json)
+
+The package selector maps the successful singleton measurements to warm graph capacities of 320 and 1,024. At replay a persistent device length slot masks decay and update gates past the actual request end. Each graph owns its scratch tensors, shared by the 18 sequential recurrent layers. The adapter pins FlashInfer, the SM count, the source of the graph adapter and the recurrent kernel wrapper. Other batch sizes retain the parent path.
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.recurrent_vtiles "$RUN" "$PACKAGE" recurrent.json
+python -Bm evidence.fivefold.recurrent_catalog "$PARENT_CATALOG" "$PACKAGE" \
+  recurrent.json recurrent-catalog.json --parent "$PARENT"
+```
+
 ### Expanding precision coverage
 
 Seven alternating warm worker measurements per role compared wider four-bit input projections with BF16. These prefill timings exclude compilation and use the generation path before attaching any head adjustment. Independent validation within the search bank measured the actual quantized network, followed by the rank-128 correction trained on different episodes.

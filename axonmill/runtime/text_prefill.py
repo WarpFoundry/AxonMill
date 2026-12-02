@@ -43,6 +43,11 @@ class PrefixGraph:
         self.device = body.embed_tokens.weight.device
         self.buffers = {}
         self.gains = {}
+        self.recurrence_plan = None
+        if batch == 1:
+            factory = getattr(body, "_axon_recurrence_plans", {}).get(cap)
+            if factory is not None:
+                self.recurrence_plan = factory()
         self.ids = torch.zeros((batch, cap), device=self.device, dtype=torch.long)
         self.offsets = torch.tensor([0, cap], device=self.device, dtype=torch.int32)
         self.mask = torch.ones_like(self.ids, dtype=torch.bool) if batch > 1 else None
@@ -210,13 +215,17 @@ class PrefixGraph:
             beta.view(self.batch, length, heads).masked_fill_(suffix, 0)
             g.view(self.batch, length, heads).masked_fill_(suffix, 0)
             offsets = self.fixed_offsets
-        core = self.buffer("core", shape)
-        state = self.buffer("state", (self.batch, heads, dim, dim), torch.float32)
-        core.zero_()
-        chunk_gated_delta_rule(q, k, v, g=g, beta=beta, cu_seqlens=offsets,
-                               output_final_state=True, output=core, output_state=state,
-                               use_qk_l2norm_in_kernel=not fuse_qk, backend="flashinfer",
-                               gate_domain="log", max_seqlen=length, use_cp=False)
+        if self.recurrence_plan is not None:
+            # Triton receives the persistent device slot during CUDA async-pool capture.
+            core, state = self.recurrence_plan(q, k, v, g, beta, self.offsets[1:])
+        else:
+            core = self.buffer("core", shape)
+            state = self.buffer("state", (self.batch, heads, dim, dim), torch.float32)
+            core.zero_()
+            chunk_gated_delta_rule(q, k, v, g=g, beta=beta, cu_seqlens=offsets,
+                                   output_final_state=True, output=core, output_state=state,
+                                   use_qk_l2norm_in_kernel=not fuse_qk, backend="flashinfer",
+                                   gate_domain="log", max_seqlen=length, use_cp=False)
         # Only the valid prefix contributes to the recurrence and convolution cache.
         taps = torch.arange(-layer.conv_kernel_size, 0, device=self.device)
         conv = mixed.index_select(1, end + taps).transpose(1, 2)
