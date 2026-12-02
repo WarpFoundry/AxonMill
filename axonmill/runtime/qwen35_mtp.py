@@ -83,6 +83,7 @@ class Decoder:
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
         self.verifier = speculative_gdn
         self.graph_capacity = options.get("graph_capacity", 0)
+        self.pad_tail = options.get("pad_tail", False)
         strategy = options.get("gdn_strategy", "compact" if self.graph_capacity else "snapshots")
         self.verifier.install(target.model, strategy=strategy)
         self.graph = None
