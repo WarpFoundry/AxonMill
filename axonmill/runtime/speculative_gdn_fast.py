@@ -120,7 +120,7 @@ def ledger(initial, width, storage=None):
     return storage
 
 
-def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads, storage=None):
+def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads, storage=None, buffers=None):
     """Return verified outputs and the state needed to commit one common prefix."""
     batch, width, channels = raw.shape
     _, value_heads, k, v = initial.shape
@@ -131,13 +131,18 @@ def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads,
             and channels == 2 * key_heads * k + value_heads * v
             and weight.shape == (channels, 1, taps)):
         raise ValueError("unsupported GDN verification tensor layout")
-    packed = torch.empty_like(raw)
+    if buffers is None:
+        packed = torch.empty_like(raw)
+        output = raw.new_empty((batch, width, value_heads, v))
+    else:
+        if "packed" not in buffers:
+            buffers["packed"] = torch.empty_like(raw)
+            buffers["output"] = raw.new_empty((batch, width, value_heads, v))
+        packed, output = buffers["packed"], buffers["output"]
     _convolve[(triton.cdiv(channels, 128), width, batch)](
         raw, history, weight, bias, packed, width, channels, taps, *history.stride(),
         bias is not None, 128)
-    head_shape = (batch, width, value_heads)
     keys, deltas, decays = ledger(initial, width) if storage is None else storage
-    output = raw.new_empty((*head_shape, v))
     _verify_updates[(batch, value_heads, v // 16)](
         packed, a, b, a_log, dt_bias, initial, keys, deltas, decays, output,
         width, key_heads, value_heads, k, v, 16)

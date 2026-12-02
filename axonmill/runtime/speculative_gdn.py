@@ -45,7 +45,34 @@ def _slot(layer, attr):
     return value[0] if isinstance(value, (list, dict)) else value
 
 
-def _snapshot_verify(module, cache, raw, conv, initial, a, b):
+def _stage(buffers, name, tensor):
+    if name not in buffers:
+        buffers[name] = torch.empty_like(tensor, memory_format=torch.contiguous_format)
+    return buffers[name].copy_(tensor)
+
+
+def _norm(module, output, gate, buffers):
+    if buffers is None:
+        return module.norm(output, gate)
+    gate = _stage(buffers, "z", gate)
+    if type(module.norm).__name__ != "FusedRMSNormGated":
+        return module.norm(output, gate)
+    # Use the installed FLA operation with explicit output and reduction buffers.
+    from fla.modules.fused_norm_gate import layer_norm_gated_fwd_kernel
+
+    rows, width = output.shape
+    if "gated" not in buffers:
+        buffers["gated"] = torch.empty_like(output)
+        buffers["rstd"] = output.new_empty(rows, dtype=torch.float32)
+    layer_norm_gated_fwd_kernel[lambda meta: (triton.cdiv(rows, meta["BT"]),)](
+        x=output, g=gate, y=buffers["gated"], w=module.norm.weight, b=None,
+        residual=None, residual_out=None, mean=None, rstd=buffers["rstd"],
+        eps=module.norm.eps, T=rows, D=width, BD=triton.next_power_of_2(width),
+        NB=triton.cdiv(rows, 65536), ACTIVATION=module.norm.activation, IS_RMS_NORM=True)
+    return buffers["gated"]
+
+
+def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     batch, width, _ = raw.shape
     history = torch.cat((conv, raw.transpose(1, 2)), dim=-1)
     # The first window ends at the first proposed input. Drop the previous window's first tap.
@@ -59,7 +86,16 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b):
     if not torch.is_tensor(scratch) or scratch.shape[0] < width:
         scratch = initial.new_empty((width, *initial.shape))
         cache._axon_prefix_states[module.layer_idx] = scratch
-    output = raw.new_empty((batch, width, heads, v))
+    if buffers is None:
+        output = raw.new_empty((batch, width, heads, v))
+    else:
+        packed = _stage(buffers, "packed", packed)
+        g = _stage(buffers, "g", g)
+        beta = _stage(buffers, "beta", beta)
+        history = _stage(buffers, "history", history)
+        if "output" not in buffers:
+            buffers["output"] = raw.new_empty((batch, width, heads, v))
+        output = buffers["output"]
     _verify[(batch, heads, v // 16)](packed, g, beta, initial.contiguous(), scratch, output,
                                     batch, width, module.num_k_heads, heads, k, v, 16)
     return output, (history, conv, initial, scratch)
@@ -92,11 +128,13 @@ def _forward(original, module, hidden_states, cache_params=None, attention_mask=
     a = module.in_proj_a(hidden_states)
     b = module.in_proj_b(hidden_states)
     verify, commit = module._axon_block_verifier
-    output, transaction = verify(module, cache_params, raw, conv, initial, a, b)
+    capture = getattr(cache_params, "_axon_capture_inputs", None)
+    buffers = None if capture is None else capture.setdefault(module.layer_idx, {})
+    output, transaction = verify(module, cache_params, raw, conv, initial, a, b, buffers)
     pending[module.layer_idx] = (commit, transaction, width)
     v = module.head_v_dim
     gate = module.in_proj_z(hidden_states).reshape(-1, v)
-    return module.out_proj(module.norm(output.reshape(-1, v), gate).reshape(batch, width, -1))
+    return module.out_proj(_norm(module, output.reshape(-1, v), gate, buffers).reshape(batch, width, -1))
 
 
 def install(model, strategy="snapshots"):
@@ -104,13 +142,17 @@ def install(model, strategy="snapshots"):
     if strategy == "compact":
         from . import speculative_gdn_fast
 
-        def compact(module, cache, raw, conv, initial, a, b):
+        def compact(module, cache, raw, conv, initial, a, b, buffers):
+            if buffers is not None:
+                raw = _stage(buffers, "raw", raw)
+                a = _stage(buffers, "a", a)
+                b = _stage(buffers, "b", b)
             ledgers = cache._axon_prefix_states
             storage = speculative_gdn_fast.ledger(initial, raw.shape[1], ledgers.get(module.layer_idx))
             ledgers[module.layer_idx] = storage
             return speculative_gdn_fast.verify(
                 raw, conv, module.conv1d.weight, module.conv1d.bias, a, b,
-                module.A_log, module.dt_bias, initial, module.num_k_heads, storage)
+                module.A_log, module.dt_bias, initial, module.num_k_heads, storage, buffers)
 
         operations = (compact, speculative_gdn_fast.commit)
     elif strategy == "snapshots":
