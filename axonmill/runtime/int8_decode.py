@@ -14,12 +14,28 @@ def library(path):
 
 
 class Projection:
-    def __init__(self, lib, layer, weight, bits=8):
+    def __init__(self, lib, layer, weight, bits=8, *, packed=None):
         self.lib = lib
         self.original = layer.forward
         self.width = weight.size(1)
         n = weight.size(0)
         self.project = lib.int8_project if bits == 8 else lib.int4_project
+        if packed is not None:
+            self.weight, self.scales = packed
+            if (bits != 8 or self.weight.dtype != torch.int8 or self.scales.dtype != torch.float32
+                    or self.weight.shape != weight.shape or self.scales.shape != (n,)
+                    or any(t.device != weight.device or not t.is_contiguous()
+                           for t in (self.weight, self.scales))):
+                raise ValueError("invalid packed INT8 projection layout")
+        else:
+            self._pack(weight, bits)
+        self.scratch = torch.empty(
+            (4, weight.shape[1]), device=weight.device, dtype=torch.int8
+        )
+        self.x_scales = self.scales.new_empty(4)
+
+    def _pack(self, weight, bits):
+        n = weight.size(0)
         if bits == 4:
             if self.width % 64:
                 raise ValueError("INT4 requires complete 64-weight groups")
@@ -47,10 +63,6 @@ class Projection:
                 packed = (part / scales[:, None]).round().clamp(-127, 127)
             self.scales[start : start + len(part)].copy_(scales)
             self.weight[start : start + len(part)].copy_(packed)
-        self.scratch = torch.empty(
-            (4, weight.shape[1]), device=weight.device, dtype=torch.int8
-        )
-        self.x_scales = self.scales.new_empty(4)
 
     def __call__(self, x):
         n, k = self.weight.size(0), self.width
