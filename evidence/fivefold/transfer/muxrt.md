@@ -2,7 +2,22 @@
 
 Three serial runs admitted the original BF16 package, the rotary recipe and the folded recipe to independent MuxRT services. The Rust SDK submitted every measured request over a Unix socket. Each CUDA worker reported a private async pool backed inside a fixed 14,592 MiB grant. This pilot covers one resident model and one active request at a time. Batch four means four sequences in that request.
 
-## End-to-end generation
+## Fixed-pool decode graphs
+
+The transferred packages now capture one complete cached Gated DeltaNet step per supported layer and batch size. On this checkpoint all 24 GDN layers qualify. The graph uses preallocated convolution, recurrence and normalization buffers. A serial worker shares scratch between layers of matching geometry and copies each request's state back before returning. The FLA recurrence retains the eager path's expanded key heads and input cache dtype to preserve its rounding.
+
+The table compares the initial fixed-pool package with the complete decode graph on one RTX 5060 Ti. Each pair shows earlier and new throughput in tokens/s. Both runs used the same Rust SDK binary, MuxRT server binary, frozen inputs and 14,592 MiB device grant. The client column includes prefill and all nine generated tokens. The decode column times the eight cached steps.
+
+| Input tokens | Batch | Rotary decode | Folded decode | Rotary client | Folded client |
+|---|---:|---:|---:|---:|---:|
+| 288–308 | 1 | 67.6 → 119.6 | 69.1 → 119.6 | 57.5 → 85.7 | 58.2 → 86.1 |
+| 288–308 | 4 | 249.8 → 353.0 | 254.8 → 353.6 | 149.0 → 176.3 | 149.7 → 177.2 |
+| 1,023–1,024 | 1 | 65.4 → 117.0 | 68.7 → 117.4 | 43.0 → 57.9 | 44.2 → 58.3 |
+| 1,023–1,024 | 4 | 244.6 → 319.7 | 255.1 → 321.0 | 74.3 → 79.3 | 75.6 → 80.1 |
+
+All 864 generated token positions per recipe matched the corresponding earlier service run across the four cases and three passes. The 16 scoring prompts per recipe had identical per-prompt top-128-plus-tail KL and top-1 agreement with the BF16 reference across 256 scored positions. Those scoring requests evaluate prefill logits. The greedy traces exercise the new cached decode path. At readiness the pool reported 2.58 MiB more in use for each package. Long batch four also completed within the same fixed grant. [Per-request measurements and parity evidence](../results/transfer-4b-fixed-gdn.json)
+
+## Initial end-to-end generation
 
 These are generated tokens per second measured from the SDK call through its complete reply, including prefill, eight cached steps, scheduling and IPC. Each case used eight frozen LongBench prompts, nine greedy tokens per prompt and three measured passes after a warm-up batch. All packages used the same target template and inputs. Startup is recorded separately.
 
@@ -15,10 +30,10 @@ These are generated tokens per second measured from the SDK call through its com
 
 At long input, batch one, worker prefill/decode throughput inside these same requests was 4,930/41.3 for BF16, 12,881/65.4 for rotary and 13,024/68.7 for folded. The previously reported 116–119 cached tokens/s came from a different allocator and graph scope in the isolated worker.
 
-## Findings during service admission
+## Initial service admission findings
 
 - The original recipe exhausted the private pool while converting a fully GPU-resident BF16 model. The transferred package now loads on the host, converts one decoder block at a time, and places the remaining tensors on the GPU before inference.
-- The dynamically allocating whole-GDN-block graph failed during fixed-pool warm-up. In the async pool, each GDN layer captures its paired input, decay and beta projections with preallocated outputs. The original recurrence runs on the GPU. Its execution accounts for part of the gap between the two benchmark paths.
+- The dynamically allocating whole-GDN-block graph failed during fixed-pool warm-up. In the async pool, the initial package captured the paired input, decay and beta projections with preallocated outputs. This left the recurrence outside the graph. The complete decode graph above supersedes this path on the validated FLA configuration.
 - Long batch-four prefill exhausted the private pool with an unbounded expanded MLP tensor. The transferred package now processes up to 1,024 independent MLP rows at a time.
 - Full-sequence vocabulary logits also exhausted the folded worker's pool on a suffix-only scoring request. Exported text packages compute the requested suffix while retaining a dense tile for the vocabulary head.
 

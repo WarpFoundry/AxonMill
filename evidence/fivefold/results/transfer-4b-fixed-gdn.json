@@ -1,0 +1,4264 @@
+{
+  "checkpoint": "Qwen3.5-4B",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "baseline": "transfer-4b-muxrt.json",
+  "cases_per_role": 4,
+  "measured_passes": 3,
+  "output_tokens_per_prompt": 9,
+  "roles": {
+    "folded": {
+      "service_binary_sha256": "a11f462e18e79fa89c51295228b187917249a9c0c023afa2cf4c465c418d1aaa",
+      "sdk_sha256": "7bf6b945ae69251f16ec31c00a2c4a29585e006c09a03786df484e34314bbd98",
+      "inputs_sha256": "8f3ff2a79e81627120d61affc7c17a7be13fb6d75c87d362f6306d842e992afb",
+      "manifest_sha256": "842177999d755e9a21591bfcc63b6f2dde54818d42651afc1097bab305892605",
+      "load_report": {
+        "fixed_memory": {
+          "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+          "receipt": {
+            "backed_bytes": 13555990528,
+            "backend": "cuda-private-async",
+            "boundary": {
+              "tokens": 2
+            },
+            "driver_mib": 13194,
+            "peak_mib": 14592,
+            "pool_limit_bytes": 13555990528,
+            "used_bytes": 10002974320
+          },
+          "reserved_mib": {
+            "cpu:0": 4096,
+            "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 14592
+          }
+        },
+        "initial_attention": "sdpa",
+        "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+        "transforms": [
+          {
+            "alignment_rank": 128,
+            "fixed_block_graph_layers": 24,
+            "graph_scope": "per GDN decode block (fixed pool)",
+            "model_type": "qwen3_5",
+            "projection_pairs": 44,
+            "role": "folded"
+          }
+        ]
+      },
+      "service_start_and_admission_s": 16.579342166005517,
+      "cases": {
+        "short/b1": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              69.11379926217155,
+              119.6439161524421
+            ],
+            "worker_prefill_tok_s": [
+              9553.48907034203,
+              9725.988731479678
+            ],
+            "client_output_tok_s": [
+              58.235347878293574,
+              86.1275936829903
+            ],
+            "client_p50_ms": [
+              154.019853,
+              104.393025
+            ],
+            "client_p95_ms": [
+              160.690261,
+              106.125811
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "c1ecaf13d502ad2e63ae99f07c45ef79d5318a34b2ade45063f8377a8b09dfed",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  97551,
+                  112813,
+                  3709,
+                  97785,
+                  26076,
+                  109208
+                ]
+              ],
+              "client_s": 0.1042079,
+              "writes": 1,
+              "prefill_s": 0.030474582003080286,
+              "decode_s": 0.06682114402065054
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ]
+              ],
+              "client_s": 0.106125811,
+              "writes": 1,
+              "prefill_s": 0.03218156599905342,
+              "decode_s": 0.06678277798346244
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.108330626,
+              "writes": 1,
+              "prefill_s": 0.03398835600819439,
+              "decode_s": 0.066799982014345
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.104951919,
+              "writes": 1,
+              "prefill_s": 0.030354176997207105,
+              "decode_s": 0.06719407999480609
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.104360567,
+              "writes": 1,
+              "prefill_s": 0.030311417998746037,
+              "decode_s": 0.06718286497925874
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.102906616,
+              "writes": 1,
+              "prefill_s": 0.030344244005391374,
+              "decode_s": 0.06662627699552104
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.104936383,
+              "writes": 1,
+              "prefill_s": 0.030703039999934845,
+              "decode_s": 0.06676767700992059
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.103770087,
+              "writes": 1,
+              "prefill_s": 0.03012563601078,
+              "decode_s": 0.06675174398696981
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  97551,
+                  112813,
+                  3709,
+                  97785,
+                  26076,
+                  109208
+                ]
+              ],
+              "client_s": 0.104498968,
+              "writes": 1,
+              "prefill_s": 0.0304479610058479,
+              "decode_s": 0.06689352399553172
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ]
+              ],
+              "client_s": 0.103542882,
+              "writes": 1,
+              "prefill_s": 0.03028826399531681,
+              "decode_s": 0.06683272797090467
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.103853974,
+              "writes": 1,
+              "prefill_s": 0.030165792995830998,
+              "decode_s": 0.06689632099005394
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.104832971,
+              "writes": 1,
+              "prefill_s": 0.030309695008327253,
+              "decode_s": 0.06685046902566683
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.104513551,
+              "writes": 1,
+              "prefill_s": 0.029987753994646482,
+              "decode_s": 0.06679754701326601
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.104034033,
+              "writes": 1,
+              "prefill_s": 0.03014433699718211,
+              "decode_s": 0.06686002199421637
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.104425483,
+              "writes": 1,
+              "prefill_s": 0.03055190699524246,
+              "decode_s": 0.0671171359863365
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.103771303,
+              "writes": 1,
+              "prefill_s": 0.03012118198967073,
+              "decode_s": 0.06680256100662518
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  97551,
+                  112813,
+                  3709,
+                  97785,
+                  26076,
+                  109208
+                ]
+              ],
+              "client_s": 0.104791379,
+              "writes": 1,
+              "prefill_s": 0.030446723001659848,
+              "decode_s": 0.0668933689739788
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ]
+              ],
+              "client_s": 0.10434799,
+              "writes": 1,
+              "prefill_s": 0.03006528598780278,
+              "decode_s": 0.06692784000188112
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.104645862,
+              "writes": 1,
+              "prefill_s": 0.030019814003026113,
+              "decode_s": 0.06692767899949104
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.104681337,
+              "writes": 1,
+              "prefill_s": 0.030426337994867936,
+              "decode_s": 0.06681234399729874
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.10400161,
+              "writes": 1,
+              "prefill_s": 0.030129459002637304,
+              "decode_s": 0.06682356100645848
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.104232307,
+              "writes": 1,
+              "prefill_s": 0.030109487008303404,
+              "decode_s": 0.06683923600940034
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.103549762,
+              "writes": 1,
+              "prefill_s": 0.0302017050125869,
+              "decode_s": 0.06663023000874091
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.104593736,
+              "writes": 1,
+              "prefill_s": 0.030057707001105882,
+              "decode_s": 0.06693080101103988
+            }
+          ]
+        },
+        "short/b4": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              254.8280948575634,
+              353.64010778866725
+            ],
+            "worker_prefill_tok_s": [
+              11311.60994904492,
+              11315.041354039713
+            ],
+            "client_output_tok_s": [
+              149.7017122690564,
+              177.2081874914736
+            ],
+            "client_p50_ms": [
+              240.50327199999998,
+              203.09247950000002
+            ],
+            "client_p95_ms": [
+              242.914779,
+              204.948727
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "4fb018e639be8ee4197e72d3f7069902d0e33dfcb224a95e98f406babcee9775",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.204948727,
+              "writes": 1,
+              "prefill_s": 0.10579149500699714,
+              "decode_s": 0.09101222502067685
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.202264189,
+              "writes": 1,
+              "prefill_s": 0.10384790900570806,
+              "decode_s": 0.09045555198099464
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.204230393,
+              "writes": 1,
+              "prefill_s": 0.10599167399050202,
+              "decode_s": 0.09029495598224457
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.202055244,
+              "writes": 1,
+              "prefill_s": 0.1036678620002931,
+              "decode_s": 0.09033849701518193
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  96621,
+                  114213,
+                  3709,
+                  96050,
+                  98290
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.20392077,
+              "writes": 1,
+              "prefill_s": 0.10615842998959124,
+              "decode_s": 0.090457646001596
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.201485983,
+              "writes": 1,
+              "prefill_s": 0.10370515599788632,
+              "decode_s": 0.09036596700025257
+            }
+          ]
+        },
+        "long/b1": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              68.70310159648928,
+              117.3675147149293
+            ],
+            "worker_prefill_tok_s": [
+              13024.319397512632,
+              13031.76540227641
+            ],
+            "client_output_tok_s": [
+              44.187717072326336,
+              58.34608824968104
+            ],
+            "client_p50_ms": [
+              203.81103000000002,
+              154.1067445
+            ],
+            "client_p95_ms": [
+              205.698149,
+              155.433573
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "8415075ca02578ef7d65240803d5b24f37d710b21e0a46b70d61d8c1f1044ea9",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.153925181,
+              "writes": 1,
+              "prefill_s": 0.07832925299589988,
+              "decode_s": 0.06810708799457643
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.153613307,
+              "writes": 1,
+              "prefill_s": 0.07851753399882,
+              "decode_s": 0.06804212201677728
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.153936348,
+              "writes": 1,
+              "prefill_s": 0.07839185900229495,
+              "decode_s": 0.06809818100009579
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.154371417,
+              "writes": 1,
+              "prefill_s": 0.07835392199922353,
+              "decode_s": 0.06822985500912182
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.153552647,
+              "writes": 1,
+              "prefill_s": 0.07849246000114363,
+              "decode_s": 0.06819404901762027
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.156189578,
+              "writes": 1,
+              "prefill_s": 0.07963313699292485,
+              "decode_s": 0.06860927399247885
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.154586071,
+              "writes": 1,
+              "prefill_s": 0.07842835799965542,
+              "decode_s": 0.06829543200728949
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.154536207,
+              "writes": 1,
+              "prefill_s": 0.07838282399461605,
+              "decode_s": 0.06799777300329879
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.154949994,
+              "writes": 1,
+              "prefill_s": 0.07846837400575168,
+              "decode_s": 0.06813760998193175
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.153363086,
+              "writes": 1,
+              "prefill_s": 0.0783620250003878,
+              "decode_s": 0.06800516496878117
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.15337511,
+              "writes": 1,
+              "prefill_s": 0.07836770499125123,
+              "decode_s": 0.06783980599720962
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.153623995,
+              "writes": 1,
+              "prefill_s": 0.07850334300019313,
+              "decode_s": 0.06805066899687517
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.153672761,
+              "writes": 1,
+              "prefill_s": 0.07835018700279761,
+              "decode_s": 0.06854449800448492
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.155433573,
+              "writes": 1,
+              "prefill_s": 0.07952620599826332,
+              "decode_s": 0.06806835500174202
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.154335113,
+              "writes": 1,
+              "prefill_s": 0.07847484100784641,
+              "decode_s": 0.06798838500981219
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.154611446,
+              "writes": 1,
+              "prefill_s": 0.07837986300000921,
+              "decode_s": 0.06815047396230511
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.154695066,
+              "writes": 1,
+              "prefill_s": 0.07836913099163212,
+              "decode_s": 0.06846261701139156
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.154053101,
+              "writes": 1,
+              "prefill_s": 0.07857450300070923,
+              "decode_s": 0.0681239760160679
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.153105405,
+              "writes": 1,
+              "prefill_s": 0.07833770298748277,
+              "decode_s": 0.06787026503297966
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.155253043,
+              "writes": 1,
+              "prefill_s": 0.07847514800960198,
+              "decode_s": 0.06845487796817906
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.153557681,
+              "writes": 1,
+              "prefill_s": 0.0785034930013353,
+              "decode_s": 0.06833256600657478
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.15512927,
+              "writes": 1,
+              "prefill_s": 0.079595850998885,
+              "decode_s": 0.06809559400426224
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.154017881,
+              "writes": 1,
+              "prefill_s": 0.07836798699281644,
+              "decode_s": 0.06813515700923745
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.154160388,
+              "writes": 1,
+              "prefill_s": 0.07843755598878488,
+              "decode_s": 0.06805328303016722
+            }
+          ]
+        },
+        "long/b4": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              255.05429979397059,
+              321.0443975788115
+            ],
+            "worker_prefill_tok_s": [
+              11983.800581885695,
+              11997.373279789146
+            ],
+            "client_output_tok_s": [
+              75.57736205200267,
+              80.07385615087775
+            ],
+            "client_p50_ms": [
+              475.817452,
+              449.8527795
+            ],
+            "client_p95_ms": [
+              497.70356300000003,
+              478.844612
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "6d87b4eb80d45d210b34cced4447bb4ffdab94db5e9af78d2d0db84e1628bb3a",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  2972,
+                  1719,
+                  220
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1238,
+                  279,
+                  4893
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.419639155,
+              "writes": 3,
+              "prefill_s": 0.3245367359922966,
+              "decode_s": 0.0870069739758037
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.478844612,
+              "writes": 3,
+              "prefill_s": 0.3579246459994465,
+              "decode_s": 0.11233299798914231
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  2972,
+                  1719,
+                  220
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1238,
+                  279,
+                  4893
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.420568092,
+              "writes": 3,
+              "prefill_s": 0.3248762709990842,
+              "decode_s": 0.08714667400636245
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.478300533,
+              "writes": 3,
+              "prefill_s": 0.3580659220024245,
+              "decode_s": 0.11201963700295892
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  2972,
+                  1719,
+                  220
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1238,
+                  279,
+                  4893
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.421405026,
+              "writes": 3,
+              "prefill_s": 0.32473269299953245,
+              "decode_s": 0.08722753998881672
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.478752236,
+              "writes": 3,
+              "prefill_s": 0.358062069004518,
+              "decode_s": 0.11231430199404713
+            }
+          ]
+        }
+      },
+      "score_against_bf16": {
+        "eval-flat": [
+          {
+            "id": "BoolQ/boolq-train.pq/3619",
+            "positions": 16,
+            "kl": 0.014514473467275205,
+            "matches": 15
+          },
+          {
+            "id": "CMRC2018/TRAIN_3770_QUERY_1",
+            "positions": 16,
+            "kl": 0.010554032848432688,
+            "matches": 16
+          },
+          {
+            "id": "Dolly15k/973",
+            "positions": 16,
+            "kl": 0.03699484531058997,
+            "matches": 14
+          },
+          {
+            "id": "Dolly15k/2613",
+            "positions": 16,
+            "kl": 0.02263493687717911,
+            "matches": 15
+          },
+          {
+            "id": "GSM8K/gsm-train/3435",
+            "positions": 16,
+            "kl": 0.02297272381762777,
+            "matches": 16
+          },
+          {
+            "id": "HumanEval+/HumanEval/129",
+            "positions": 16,
+            "kl": 0.03346897641762779,
+            "matches": 14
+          },
+          {
+            "id": "LogiQA-zh/159",
+            "positions": 16,
+            "kl": 0.0006168428757317839,
+            "matches": 16
+          },
+          {
+            "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+            "positions": 16,
+            "kl": 0.05827752280802587,
+            "matches": 12
+          }
+        ],
+        "eval-agent": [
+          {
+            "id": "PC-workflow/release/10@10/compact",
+            "positions": 16,
+            "kl": 0.034530212465792166,
+            "matches": 15
+          },
+          {
+            "id": "SGD/train/91_00029@5/full",
+            "positions": 16,
+            "kl": 0.017104745042604345,
+            "matches": 16
+          },
+          {
+            "id": "PC-workflow/batch/3@4/full",
+            "positions": 16,
+            "kl": 0.06187988712409744,
+            "matches": 13
+          },
+          {
+            "id": "SGD/train/65_00069@5/full",
+            "positions": 16,
+            "kl": 0.0016567364449010258,
+            "matches": 16
+          },
+          {
+            "id": "SGD/train/41_00090@17/compact",
+            "positions": 16,
+            "kl": 0.03181778608978652,
+            "matches": 14
+          },
+          {
+            "id": "PC-workflow/planning/1@14/compact",
+            "positions": 16,
+            "kl": 0.046896778536233905,
+            "matches": 15
+          },
+          {
+            "id": "SGD/train/12_00120@3/full",
+            "positions": 16,
+            "kl": 2.6629704859817854e-05,
+            "matches": 16
+          },
+          {
+            "id": "SGD/train/48_00009@3/full",
+            "positions": 16,
+            "kl": 0.04071494807874536,
+            "matches": 15
+          }
+        ]
+      }
+    },
+    "rotary": {
+      "service_binary_sha256": "a11f462e18e79fa89c51295228b187917249a9c0c023afa2cf4c465c418d1aaa",
+      "sdk_sha256": "7bf6b945ae69251f16ec31c00a2c4a29585e006c09a03786df484e34314bbd98",
+      "inputs_sha256": "8f3ff2a79e81627120d61affc7c17a7be13fb6d75c87d362f6306d842e992afb",
+      "manifest_sha256": "ca0442c076d00c9b9033611ad263617e043868187e04f1c5ed90486cd118f785",
+      "load_report": {
+        "fixed_memory": {
+          "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+          "receipt": {
+            "backed_bytes": 13555990528,
+            "backend": "cuda-private-async",
+            "boundary": {
+              "tokens": 2
+            },
+            "driver_mib": 13194,
+            "peak_mib": 14592,
+            "pool_limit_bytes": 13555990528,
+            "used_bytes": 8962524608
+          },
+          "reserved_mib": {
+            "cpu:0": 4096,
+            "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 14592
+          }
+        },
+        "initial_attention": "sdpa",
+        "source_sha256": "aee59d55ee4e8ce0e50bf0e279796b85c2c66a28dfae55c3fcbb62fa9bcba048",
+        "transforms": [
+          {
+            "alignment_rank": 128,
+            "fixed_block_graph_layers": 24,
+            "graph_scope": "per GDN decode block (fixed pool)",
+            "model_type": "qwen3_5",
+            "projection_pairs": 44,
+            "role": "rotary"
+          }
+        ]
+      },
+      "service_start_and_admission_s": 15.182983140999568,
+      "cases": {
+        "short/b1": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              67.55779263253876,
+              119.55721827408155
+            ],
+            "worker_prefill_tok_s": [
+              9650.609581939305,
+              9708.857401491701
+            ],
+            "client_output_tok_s": [
+              57.4587771892084,
+              85.68627915394424
+            ],
+            "client_p50_ms": [
+              156.469664,
+              105.07735149999999
+            ],
+            "client_p95_ms": [
+              160.00337000000002,
+              106.402039
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "3bfe18173f1fc30b9a53b4821925140633e7936413f5c66838d93ef4fb4e3ce0",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289
+                ]
+              ],
+              "client_s": 0.106091028,
+              "writes": 1,
+              "prefill_s": 0.030336317999172024,
+              "decode_s": 0.0668254589982098
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ]
+              ],
+              "client_s": 0.106402039,
+              "writes": 1,
+              "prefill_s": 0.03203662500891369,
+              "decode_s": 0.06687443100963719
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.106475062,
+              "writes": 1,
+              "prefill_s": 0.03056170800118707,
+              "decode_s": 0.06691828097973485
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  760,
+                  3766,
+                  1414,
+                  1503,
+                  524,
+                  6435,
+                  279,
+                  4087,
+                  310
+                ]
+              ],
+              "client_s": 0.10501594,
+              "writes": 1,
+              "prefill_s": 0.030721679999260232,
+              "decode_s": 0.06681312400905881
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.103136721,
+              "writes": 1,
+              "prefill_s": 0.030426944998907857,
+              "decode_s": 0.06749647295509931
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.10394542,
+              "writes": 1,
+              "prefill_s": 0.03083189199969638,
+              "decode_s": 0.0670834129996365
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.105613094,
+              "writes": 1,
+              "prefill_s": 0.030502769004669972,
+              "decode_s": 0.06696202099556103
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.104677165,
+              "writes": 1,
+              "prefill_s": 0.03053990400803741,
+              "decode_s": 0.06672001599508803
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289
+                ]
+              ],
+              "client_s": 0.106169531,
+              "writes": 1,
+              "prefill_s": 0.030349719992955215,
+              "decode_s": 0.06685583299258724
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ]
+              ],
+              "client_s": 0.104618052,
+              "writes": 1,
+              "prefill_s": 0.03003186799469404,
+              "decode_s": 0.06697197598987259
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.1042514,
+              "writes": 1,
+              "prefill_s": 0.03090575999522116,
+              "decode_s": 0.06699847703566775
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  760,
+                  3766,
+                  1414,
+                  1503,
+                  524,
+                  6435,
+                  279,
+                  4087,
+                  310
+                ]
+              ],
+              "client_s": 0.104926392,
+              "writes": 1,
+              "prefill_s": 0.030671756001538597,
+              "decode_s": 0.06682472601823974
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.1055837,
+              "writes": 1,
+              "prefill_s": 0.03042383599677123,
+              "decode_s": 0.06676446499477606
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.105644785,
+              "writes": 1,
+              "prefill_s": 0.030489686992950737,
+              "decode_s": 0.0668049450032413
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.105103925,
+              "writes": 1,
+              "prefill_s": 0.030287343994132243,
+              "decode_s": 0.067151516006561
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.104386333,
+              "writes": 1,
+              "prefill_s": 0.03058170799340587,
+              "decode_s": 0.06675612101389561
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+              ],
+              "input_tokens": 290,
+              "token_ids": [
+                [
+                  103715,
+                  96347,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289
+                ]
+              ],
+              "client_s": 0.104882784,
+              "writes": 1,
+              "prefill_s": 0.030319445009808987,
+              "decode_s": 0.06699294400459621
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9"
+              ],
+              "input_tokens": 288,
+              "token_ids": [
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ]
+              ],
+              "client_s": 0.105066702,
+              "writes": 1,
+              "prefill_s": 0.030286838009487838,
+              "decode_s": 0.0668355180096114
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2"
+              ],
+              "input_tokens": 298,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ]
+              ],
+              "client_s": 0.105088001,
+              "writes": 1,
+              "prefill_s": 0.030370591004611924,
+              "decode_s": 0.06680976499046665
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 308,
+              "token_ids": [
+                [
+                  760,
+                  3766,
+                  1414,
+                  1503,
+                  524,
+                  6435,
+                  279,
+                  4087,
+                  310
+                ]
+              ],
+              "client_s": 0.10600605,
+              "writes": 1,
+              "prefill_s": 0.03059297199069988,
+              "decode_s": 0.06688189601118211
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  9175,
+                  11,
+                  9045,
+                  6738,
+                  369,
+                  7309,
+                  5222,
+                  364,
+                  3615
+                ]
+              ],
+              "client_s": 0.105350862,
+              "writes": 1,
+              "prefill_s": 0.03032414399785921,
+              "decode_s": 0.06691571400733665
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726"
+              ],
+              "input_tokens": 302,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  524
+                ]
+              ],
+              "client_s": 0.105272799,
+              "writes": 1,
+              "prefill_s": 0.030708523001521826,
+              "decode_s": 0.06689492799341679
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33"
+              ],
+              "input_tokens": 293,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  326,
+                  74316,
+                  52789
+                ]
+              ],
+              "client_s": 0.103950081,
+              "writes": 1,
+              "prefill_s": 0.03033643499657046,
+              "decode_s": 0.06698967497504782
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 297,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.103165796,
+              "writes": 1,
+              "prefill_s": 0.030609503999585286,
+              "decode_s": 0.0667839039961109
+            }
+          ]
+        },
+        "short/b4": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              249.8361276729817,
+              352.9548139174893
+            ],
+            "worker_prefill_tok_s": [
+              11187.530495250723,
+              11190.913216237645
+            ],
+            "client_output_tok_s": [
+              149.00497992578698,
+              176.27998147277808
+            ],
+            "client_p50_ms": [
+              241.9664625,
+              204.1904775
+            ],
+            "client_p95_ms": [
+              246.40386,
+              205.66179000000002
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "6b8697bcfa32494f8dbefce3840b7e8fd08b9aa44c7df5e960276640a99aa4a7",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.204874167,
+              "writes": 1,
+              "prefill_s": 0.1070766310003819,
+              "decode_s": 0.09098568100307602
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  4087,
+                  369
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  1017,
+                  369,
+                  2972
+                ],
+                [
+                  50,
+                  74316,
+                  52789,
+                  6681,
+                  2972,
+                  19186,
+                  332,
+                  12103,
+                  29223
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.202936271,
+              "writes": 1,
+              "prefill_s": 0.10486833499453496,
+              "decode_s": 0.09041170998534653
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.20566179,
+              "writes": 1,
+              "prefill_s": 0.1072298749932088,
+              "decode_s": 0.09083933300280478
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  4087,
+                  369
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  1017,
+                  369,
+                  2972
+                ],
+                [
+                  50,
+                  74316,
+                  52789,
+                  6681,
+                  2972,
+                  19186,
+                  332,
+                  12103,
+                  29223
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.203506788,
+              "writes": 1,
+              "prefill_s": 0.10484722600085661,
+              "decode_s": 0.09070305198838469
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+                "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+                "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+                "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+              ],
+              "input_tokens": 1184,
+              "token_ids": [
+                [
+                  97149,
+                  103853,
+                  122939,
+                  3709,
+                  97785,
+                  26076,
+                  109208,
+                  134289,
+                  95954
+                ],
+                [
+                  99442,
+                  120989,
+                  103853,
+                  109120,
+                  135060,
+                  99638,
+                  96847,
+                  3709,
+                  96050
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  12159,
+                  9206
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  424,
+                  369,
+                  11656
+                ]
+              ],
+              "client_s": 0.205108241,
+              "writes": 1,
+              "prefill_s": 0.10729233799793292,
+              "decode_s": 0.09040097698743921
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/3ca65b23b3cb316653709b469b4a9b42b790e0350c76ae1a",
+                "multifieldqa_en/13b04172d2261a0c9545a0e3670c1c43105ccab41ce1a726",
+                "narrativeqa/8a46cc12564386606f3162cd88cae3ec0f868009efce1d33",
+                "multifieldqa_en/dffb383ee06d8413ac40e2c1ec7bde5548ef07fc8f35ad2f"
+              ],
+              "input_tokens": 1189,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  4087,
+                  369
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  1017,
+                  369,
+                  2972
+                ],
+                [
+                  50,
+                  74316,
+                  52789,
+                  6681,
+                  2972,
+                  19186,
+                  332,
+                  12103,
+                  29223
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  424,
+                  369,
+                  2972
+                ]
+              ],
+              "client_s": 0.203236221,
+              "writes": 1,
+              "prefill_s": 0.10482670900819357,
+              "decode_s": 0.09063822799362242
+            }
+          ]
+        },
+        "long/b1": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              65.40271973241921,
+              117.04847692289806
+            ],
+            "worker_prefill_tok_s": [
+              12881.314387294662,
+              12874.347185670524
+            ],
+            "client_output_tok_s": [
+              43.00444608872209,
+              57.90699211198353
+            ],
+            "client_p50_ms": [
+              208.70942100000002,
+              155.417025
+            ],
+            "client_p95_ms": [
+              213.21947699999998,
+              156.684679
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "e1c06ef05db3e940dfa6b1d87164bcb7bb16d3cc664dff2c2c5b7be5a9ab652e",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.155078725,
+              "writes": 1,
+              "prefill_s": 0.07938371699128766,
+              "decode_s": 0.06817944299837109
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.156245876,
+              "writes": 1,
+              "prefill_s": 0.07943115699163172,
+              "decode_s": 0.06868484902952332
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.155507239,
+              "writes": 1,
+              "prefill_s": 0.0795876140036853,
+              "decode_s": 0.06864451902220026
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.154747779,
+              "writes": 1,
+              "prefill_s": 0.0795963950076839,
+              "decode_s": 0.06841857498511672
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.154658634,
+              "writes": 1,
+              "prefill_s": 0.07951979500649031,
+              "decode_s": 0.06860819902794901
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.156561353,
+              "writes": 1,
+              "prefill_s": 0.07965114100079518,
+              "decode_s": 0.06914861901896074
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.155223328,
+              "writes": 1,
+              "prefill_s": 0.07938325199938845,
+              "decode_s": 0.06824162299744785
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  11672,
+                  12698
+                ]
+              ],
+              "client_s": 0.157127163,
+              "writes": 1,
+              "prefill_s": 0.07935340699623339,
+              "decode_s": 0.06802525499369949
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.154970372,
+              "writes": 1,
+              "prefill_s": 0.07943296300072689,
+              "decode_s": 0.06830187400919385
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.154174571,
+              "writes": 1,
+              "prefill_s": 0.07933260200661607,
+              "decode_s": 0.06854476701118983
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.155463324,
+              "writes": 1,
+              "prefill_s": 0.07955691299866885,
+              "decode_s": 0.06837756899767555
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.155945332,
+              "writes": 1,
+              "prefill_s": 0.07966775399108883,
+              "decode_s": 0.06818995703360997
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.156684679,
+              "writes": 1,
+              "prefill_s": 0.07949776299938094,
+              "decode_s": 0.06896344300184865
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.155573489,
+              "writes": 1,
+              "prefill_s": 0.07954253599746153,
+              "decode_s": 0.06808420698507689
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.154170147,
+              "writes": 1,
+              "prefill_s": 0.07943001700914465,
+              "decode_s": 0.06800773800932802
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  11672,
+                  12698
+                ]
+              ],
+              "client_s": 0.155370726,
+              "writes": 1,
+              "prefill_s": 0.0796237350004958,
+              "decode_s": 0.06809060499654151
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ]
+              ],
+              "client_s": 0.154148005,
+              "writes": 1,
+              "prefill_s": 0.07972700499522034,
+              "decode_s": 0.06826437097333837
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ]
+              ],
+              "client_s": 0.155136702,
+              "writes": 1,
+              "prefill_s": 0.07963315400411375,
+              "decode_s": 0.06835668701387476
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ]
+              ],
+              "client_s": 0.155489476,
+              "writes": 1,
+              "prefill_s": 0.07971757299674209,
+              "decode_s": 0.06813954499375541
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.154563914,
+              "writes": 1,
+              "prefill_s": 0.07948954799212515,
+              "decode_s": 0.0685506609879667
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ]
+              ],
+              "client_s": 0.156412897,
+              "writes": 1,
+              "prefill_s": 0.0795808440016117,
+              "decode_s": 0.06821248499909416
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef"
+              ],
+              "input_tokens": 1023,
+              "token_ids": [
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ]
+              ],
+              "client_s": 0.156154967,
+              "writes": 1,
+              "prefill_s": 0.07956220400228631,
+              "decode_s": 0.0681363759940723
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ]
+              ],
+              "client_s": 0.154976117,
+              "writes": 1,
+              "prefill_s": 0.07956114500120748,
+              "decode_s": 0.06803689200023655
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 1024,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  11672,
+                  12698
+                ]
+              ],
+              "client_s": 0.155734677,
+              "writes": 1,
+              "prefill_s": 0.0794170680019306,
+              "decode_s": 0.06813773300382309
+            }
+          ]
+        },
+        "long/b4": {
+          "before_after": {
+            "worker_decode_tok_s": [
+              244.59186805231397,
+              319.7146594227697
+            ],
+            "worker_prefill_tok_s": [
+              11866.207572295658,
+              11870.613082562137
+            ],
+            "client_output_tok_s": [
+              74.28384224445658,
+              79.3274836583373
+            ],
+            "client_p50_ms": [
+              484.4864335,
+              453.98010550000004
+            ],
+            "client_p95_ms": [
+              505.67559900000003,
+              483.30687
+            ]
+          },
+          "identical_greedy_token_positions": 216,
+          "greedy_output_digest": "65a1473ae3c9dc8f50d66591cf7f144135731402c8d7be5a2bc3b7f1d66334a8",
+          "trials": [
+            {
+              "pass_id": 1,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.424919912,
+              "writes": 3,
+              "prefill_s": 0.3282456890010508,
+              "decode_s": 0.08731411001645029
+            },
+            {
+              "pass_id": 1,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.48330687,
+              "writes": 3,
+              "prefill_s": 0.36147597900708206,
+              "decode_s": 0.11240154401457403
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.423788987,
+              "writes": 3,
+              "prefill_s": 0.3281000270071672,
+              "decode_s": 0.08724957301456016
+            },
+            {
+              "pass_id": 2,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.482802862,
+              "writes": 3,
+              "prefill_s": 0.361467916998663,
+              "decode_s": 0.11208381701726466
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+                "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+                "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+                "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+              ],
+              "input_tokens": 4096,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  2972,
+                  16
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  20660,
+                  6163,
+                  1467
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  864,
+                  369,
+                  449
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  36540,
+                  91976,
+                  29460
+                ]
+              ],
+              "client_s": 0.425157349,
+              "writes": 3,
+              "prefill_s": 0.3283324239891954,
+              "decode_s": 0.08953095097967889
+            },
+            {
+              "pass_id": 3,
+              "ids": [
+                "hotpotqa/98bf7e9946e86278d6d2b938d751861981c5fe14c356ea68",
+                "dureader/f13dfa1f4dd4d67614f4b2dc5e1f669a57a045e3b762d2ef",
+                "qasper/8b6bf313950a892cbda035f2c7b3d8b01472ff34749f028d",
+                "qasper/89a4fd3fce6114c3401790c6f9b5243fda094597657f348a"
+              ],
+              "input_tokens": 4095,
+              "token_ids": [
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  1017,
+                  369,
+                  874
+                ],
+                [
+                  97149,
+                  96347,
+                  103853,
+                  96177,
+                  100149,
+                  96621,
+                  3709,
+                  97785,
+                  332
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  3766,
+                  1414,
+                  11,
+                  279,
+                  11672,
+                  6
+                ],
+                [
+                  27775,
+                  383,
+                  279,
+                  1414,
+                  3766,
+                  11,
+                  279,
+                  5392,
+                  32726
+                ]
+              ],
+              "client_s": 0.482913869,
+              "writes": 3,
+              "prefill_s": 0.36244796199025586,
+              "decode_s": 0.11195549603144173
+            }
+          ]
+        }
+      },
+      "score_against_bf16": {
+        "eval-flat": [
+          {
+            "id": "BoolQ/boolq-train.pq/3619",
+            "positions": 16,
+            "kl": 0.013287871485843887,
+            "matches": 15
+          },
+          {
+            "id": "CMRC2018/TRAIN_3770_QUERY_1",
+            "positions": 16,
+            "kl": 0.011575859587344865,
+            "matches": 16
+          },
+          {
+            "id": "Dolly15k/973",
+            "positions": 16,
+            "kl": 0.03920607185961868,
+            "matches": 16
+          },
+          {
+            "id": "Dolly15k/2613",
+            "positions": 16,
+            "kl": 0.018858732024096953,
+            "matches": 16
+          },
+          {
+            "id": "GSM8K/gsm-train/3435",
+            "positions": 16,
+            "kl": 0.026629199421184153,
+            "matches": 16
+          },
+          {
+            "id": "HumanEval+/HumanEval/129",
+            "positions": 16,
+            "kl": 0.030096294895905706,
+            "matches": 15
+          },
+          {
+            "id": "LogiQA-zh/159",
+            "positions": 16,
+            "kl": 0.00016027668486011826,
+            "matches": 16
+          },
+          {
+            "id": "LongBench/multi_news/c2d65128a71757d11ddd48b466d7056e772b736e27e30a74",
+            "positions": 16,
+            "kl": 0.05186466440946127,
+            "matches": 11
+          }
+        ],
+        "eval-agent": [
+          {
+            "id": "PC-workflow/release/10@10/compact",
+            "positions": 16,
+            "kl": 0.03841828516575483,
+            "matches": 16
+          },
+          {
+            "id": "SGD/train/91_00029@5/full",
+            "positions": 16,
+            "kl": 0.01708394947916666,
+            "matches": 16
+          },
+          {
+            "id": "PC-workflow/batch/3@4/full",
+            "positions": 16,
+            "kl": 0.08100388492885323,
+            "matches": 13
+          },
+          {
+            "id": "SGD/train/65_00069@5/full",
+            "positions": 16,
+            "kl": 0.0014710155089324725,
+            "matches": 16
+          },
+          {
+            "id": "SGD/train/41_00090@17/compact",
+            "positions": 16,
+            "kl": 0.0306534274890717,
+            "matches": 15
+          },
+          {
+            "id": "PC-workflow/planning/1@14/compact",
+            "positions": 16,
+            "kl": 0.0681155685367718,
+            "matches": 15
+          },
+          {
+            "id": "SGD/train/12_00120@3/full",
+            "positions": 16,
+            "kl": 1.6593348394203205e-05,
+            "matches": 16
+          },
+          {
+            "id": "SGD/train/48_00009@3/full",
+            "positions": 16,
+            "kl": 0.025624492490847826,
+            "matches": 16
+          }
+        ]
+      }
+    }
+  }
+}
