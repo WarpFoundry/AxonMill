@@ -1,4 +1,4 @@
-"""Triton lowering for the affine output of unit-offset RMS normalization."""
+"""Triton lowering for Qwen RMS normalization with direct or unit-offset weights."""
 
 from types import MethodType
 import torch
@@ -7,33 +7,51 @@ import triton.language as tl
 
 
 @triton.jit
-def _affine(X, Inv, Gain, Out, N: tl.constexpr, BLOCK: tl.constexpr):
+def _affine(X, Inv, Gain, Out, N: tl.constexpr, BLOCK: tl.constexpr, ROUND_BEFORE_GAIN: tl.constexpr = False):
     row = tl.program_id(0)
     i = tl.arange(0, BLOCK)
     x = tl.load(X + row * N + i, i < N, 0).to(tl.float32)
     gain = tl.load(Gain + i, i < N, 0)
     inv = tl.load(Inv + row)
-    tl.store(Out + row * N + i, (x * inv) * gain, i < N)
+    y = x * inv
+    if ROUND_BEFORE_GAIN and X.dtype.element_ty != tl.float32:
+        y = y.to(X.dtype.element_ty, fp_downcast_rounding="rtne").to(tl.float32)
+    scaled = y * gain
+    if ROUND_BEFORE_GAIN and X.dtype.element_ty != tl.float32:
+        scaled = scaled.to(X.dtype.element_ty, fp_downcast_rounding="rtne")
+    tl.store(Out + row * N + i, scaled, i < N)
 
 
 @triton.jit
-def _rms(X, Gain, Out, N: tl.constexpr, EPS: tl.constexpr, BLOCK: tl.constexpr):
+def _rms(X, Gain, Out, N: tl.constexpr, EPS: tl.constexpr, BLOCK: tl.constexpr, ROUND_BEFORE_GAIN: tl.constexpr = False):
     row = tl.program_id(0)
     i = tl.arange(0, BLOCK)
     x = tl.load(X + row * N + i, i < N, 0).to(tl.float32)
     gain = tl.load(Gain + i, i < N, 0)
     inv = tl.rsqrt(tl.sum(x * x, axis=0) / N + EPS)
-    tl.store(Out + row * N + i, (x * inv) * gain, i < N)
+    y = x * inv
+    if ROUND_BEFORE_GAIN and X.dtype.element_ty != tl.float32:
+        y = y.to(X.dtype.element_ty, fp_downcast_rounding="rtne").to(tl.float32)
+    scaled = y * gain
+    if ROUND_BEFORE_GAIN and X.dtype.element_ty != tl.float32:
+        scaled = scaled.to(X.dtype.element_ty, fp_downcast_rounding="rtne")
+    tl.store(Out + row * N + i, scaled, i < N)
 
 
 def bind(model, root, stage):
     count = 0
     for layer in model.modules():
-        if type(layer).__name__ != "Qwen3_5RMSNorm":
+        name = type(layer).__name__
+        if name == "Qwen3_5RMSNorm":
+            gain = (1.0 + layer.weight.detach().float()).contiguous()
+            eps = layer.eps
+        elif name == "Qwen3RMSNorm":
+            gain = layer.weight.detach().contiguous()
+            eps = layer.variance_epsilon
+        else:
             continue
-        gain = (1.0 + layer.weight.detach().float()).contiguous()
 
-        def forward(self, x, gain=gain):
+        def forward(self, x, gain=gain, eps=eps, round_first=name == "Qwen3RMSNorm"):
             if stage.get("fuse_reduction"):
                 x = x.contiguous()
                 out = torch.empty_like(x)
@@ -43,13 +61,13 @@ def bind(model, root, stage):
                     gain,
                     out,
                     width,
-                    self.eps,
+                    eps,
                     triton.next_power_of_2(width),
-                    enable_fp_fusion=False,
+                    ROUND_BEFORE_GAIN=round_first, enable_fp_fusion=False,
                 )
                 return out
             # Retain the framework's reduction order and reciprocal sqrt semantics.
-            inv = torch.rsqrt(x.float().pow(2).mean(-1) + self.eps).contiguous()
+            inv = torch.rsqrt(x.float().pow(2).mean(-1) + eps).contiguous()
             x = x.contiguous()
             y = torch.empty_like(x)
             width = x.shape[-1]
@@ -60,14 +78,14 @@ def bind(model, root, stage):
                 y,
                 width,
                 triton.next_power_of_2(width),
-                enable_fp_fusion=False,
+                ROUND_BEFORE_GAIN=round_first, enable_fp_fusion=False,
             )
             return y
 
         layer.forward = MethodType(forward, layer)
         count += 1
     if not count:
-        raise ValueError("no unit-offset Qwen RMSNorm matched")
+        raise ValueError("no compatible Qwen RMSNorm matched")
     return {
         "operator": "rms-fused" if stage.get("fuse_reduction") else "rms-affine",
         "backend": "triton",
