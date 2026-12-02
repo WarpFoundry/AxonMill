@@ -6,7 +6,6 @@ from pathlib import Path
 
 import torch
 import triton
-import triton.language as tl
 
 from axonmill.package import package_hashes
 from axonmill.source import digest
@@ -14,44 +13,7 @@ from .exact_bank import load_worker
 from .prefill_products import milliseconds
 
 
-@triton.jit
-def _prepare(Pair, K, V, QGain, KGain, Cos, Sin, Q, Keys, Values,
-             T: tl.constexpr, H: tl.constexpr, KV: tl.constexpr, D: tl.constexpr,
-             Rotary: tl.constexpr, RopeStride: tl.constexpr, QEps: tl.constexpr,
-             KEps: tl.constexpr, BT: tl.constexpr):
-    t = tl.program_id(0) * BT + tl.arange(0, BT)
-    h = tl.program_id(1)
-    b = tl.program_id(2)
-    d = tl.arange(0, D)
-    row = b * T + t
-    if h < H:
-        pos = (row * H + h) * (2 * D)
-        x = tl.load(Pair + pos[:, None] + d[None, :], t[:, None] < T, 0).to(tl.float32)
-        gain = tl.load(QGain + d)
-        inv = tl.rsqrt(tl.sum(x * x, 1) / D + QEps)
-    else:
-        pos = (row * KV + h - H) * D
-        x = tl.load(K + pos[:, None] + d[None, :], t[:, None] < T, 0).to(tl.float32)
-        gain = tl.load(KGain + d)
-        inv = tl.rsqrt(tl.sum(x * x, 1) / D + KEps)
-    norm = (x * inv[:, None] * gain[None, :]).to(tl.bfloat16).to(tl.float32)
-    swap = tl.broadcast_to(((d + Rotary // 2) % Rotary)[None, :], (BT, D))
-    partner = tl.gather(norm, swap, 1)
-    addr = b * RopeStride + t[:, None] * Rotary + d[None, :]
-    valid = (t[:, None] < T) & (d[None, :] < Rotary)
-    cos = tl.load(Cos + addr, valid, 0).to(tl.float32)
-    sin = tl.load(Sin + addr, valid, 0).to(tl.float32)
-    first = (norm * cos).to(tl.bfloat16).to(tl.float32)
-    second = (tl.where(d[None, :] < Rotary // 2, -partner, partner) * sin).to(tl.bfloat16).to(tl.float32)
-    rotated = tl.where(d[None, :] < Rotary, first + second, norm)
-    if h < H:
-        dst = ((b * H + h) * T + t[:, None]) * D + d[None, :]
-        tl.store(Q + dst, rotated, t[:, None] < T)
-    else:
-        dst = ((b * KV + h - H) * T + t[:, None]) * D + d[None, :]
-        v = tl.load(V + pos[:, None] + d[None, :], t[:, None] < T, 0)
-        tl.store(Keys + dst, rotated, t[:, None] < T)
-        tl.store(Values + dst, v, t[:, None] < T)
+from axonmill.runtime.prefill_rotary import _prepare
 
 
 def operands(worker, layer, rows):
@@ -134,10 +96,14 @@ def study(run, package):
         rows = list(map(json.loads, panel.read_text().splitlines()[:4]))
         for b in (1, 4):
             for name, layer in (layers[0], layers[-1]):
-                result = compare(layer, *operands(worker, layer, rows[:b]))
-                result.update(panel_sha256=digest(panel), ids=[row["id"] for row in rows[:b]])
-                results[f"{bucket}/b{b}/{name}"] = result
-                print(bucket, b, name, result["baseline_ms"], result["trials"], flush=True)
+                projections = operands(worker, layer, rows[:b])
+                widths = sorted({256, projections[0].size(1)}) if bucket == "short" else [projections[0].size(1)]
+                for width in widths:
+                    case = [x[:, :width].contiguous() for x in projections]
+                    result = compare(layer, *case)
+                    result.update(panel_sha256=digest(panel), ids=[row["id"] for row in rows[:b]])
+                    results[f"{bucket}/b{b}/{width}/{name}"] = result
+                    print(bucket, b, width, name, result["baseline_ms"], result["trials"], flush=True)
     return dict(package=package_hashes(package), device=torch.cuda.get_device_name(), cases=results)
 
 

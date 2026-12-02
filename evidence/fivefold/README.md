@@ -249,6 +249,14 @@ A Triton operator takes the existing BF16 query/gate, key and value projections.
 
 One row and four warps per program reproduced every reference Q, K and V element in all eight cases. Relative to separate normalization, rotation and cache copies it was 3.17–4.29× faster. On long/b4 the first measured layer took 0.142 ms versus 0.490 ms. Larger tiles sometimes changed the reduction result. These timings cover preparation of projected inputs. The retained recurrence package and its full-model speed table use the preceding attention implementation. Run `python -m evidence.fivefold.prefill_rotary RUN PACKAGE OUTPUT` in the measured GPU environment. [Timings, tile configurations and mismatch counts](results/prefill-rotary.json)
 
+The deployable variant accepts runtime sequence lengths. A second sweep added 256-token crops and tested its launch configuration at twelve layer/input combinations. The one-row/four-warp kernel reproduced every Q, K and V element and measured 2.97–3.97× faster for the preparation step. The final compiler stage verifies the two upstream forward sources and installs the kernel in the ordinary prefill and captured prefix paths. It uses the existing RoPE tables and writes directly into the graph's cache export buffers. The search-only schedule covers lengths 256–1,024 at batches one and four. Small-row decode and unsupported layouts follow the existing operators. [Dynamic-length kernel timings](results/prefill-rotary-dynamic.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.prefill_rotary "$RUN" "$PACKAGE" rotary-timing.json
+python -Bm evidence.fivefold.rotary_catalog "$PARENT_CATALOG" "$PACKAGE" \
+  rotary-timing.json rotary-catalog.json --parent "$PARENT"
+```
+
 ### Expanding precision coverage
 
 Seven alternating warm worker measurements per role compared wider four-bit input projections with BF16. These prefill timings exclude compilation and use the generation path before attaching any head adjustment. Independent validation within the search bank measured the actual quantized network, followed by the rank-128 correction trained on different episodes.

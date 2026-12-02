@@ -1,0 +1,1257 @@
+{
+  "package": {
+    "muxrt_model.json": "19f0b30faecbee01fdf5eb288e36f7a5a24ec1a4bc4e896b79e19821af766c16",
+    "ARCHITECTURE-LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+    "WEIGHTS-LICENSE": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "adaptive_fp4_input.py": "5d2d92f5573c2defe22fd7742544b29659ca157530060ac020893c9df68d027b",
+    "architecture.py": "78a307022d7ec3e9859569685aea44b9570e33c6b50296e20bedd6ec586a7c6e",
+    "b12x.py": "c6f664caab824e14e88e9fb12818593da74eb3d4447a2ee4980336753de8915e",
+    "blockscaled_matmul.py": "53d3fddcc13ac87dab73d772590d5f9495920f6cf6c1910a884a92a0a9ce5b64",
+    "checkpoint/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "checkpoint/config.json": "e49c2a678ea5ffa39ecad043174972ae8bef5781f2241d4b222b73d80b1f0249",
+    "checkpoint/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "checkpoint/model.safetensors-00001-of-00001.safetensors": "644d082f27aee0d1ffc826598fe28d5119c9beb50a782ba6d077916f7dcbe543",
+    "checkpoint/model.safetensors.index.json": "950d79bdbfcf545e44989cc630910d6a46186968b702f1b3ecfd2bab55ae2d8e",
+    "checkpoint/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "checkpoint/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "checkpoint/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+    "fp8.py": "3e5ce375b1cea0cfb9eb2a907440cde70d25ad64994b6eb9d01e3ef230c2cf58",
+    "fp8.safetensors": "3969d5200f7690e1b440f9f33eaef27bdcbaa8f6439fb3e140880aeae9d4bd48",
+    "fp8_feedback.py": "69137876521fd5d1d99da716966668b87d8cfac9d0f1ab5a2b5439d7e0763b95",
+    "fp8_feedback.safetensors": "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "gdn_block_graph.py": "c79d633157ddde353b5f3a496ae395337ebf9e371a51b4db92790970cc751511",
+    "gdn_conv_layout.py": "59917539290ff883018a2f3305f17e23e5970211be22e5d19f1c2e44474d1229",
+    "gdn_conv_norm.py": "b820de7018bdecd08340abe17bfafadf36320700dca9eeca370db082563b6298",
+    "gdn_decode_kernels.py": "20cf4b9555340a4e77533d31b1e2b0a655db5f73be5a883c265308663ee9788f",
+    "gdn_indirect.py": "037236ca05a3451b2fd388bc3b5a5829876081f69fb8d94cc322aa1f0ffd01a0",
+    "gdn_prefill.py": "feba43bf8a5212ce470a0cf2b487299faee6eceeb29d2c83bcf7443c63d1649d",
+    "gdn_prefill_precision.py": "7625c4043905d9cea1e9c380ed708362b79a4665e3660c5b790630211b945a23",
+    "grouped_attention_forward.py": "0419dd3efce1e845fd1c781fb049d1e8b8d42681ae9f903c9a3e8d701e767e7b",
+    "grouped_decode.py": "1dc3e767ff9076a5d55c94fc73ef08d134da1f8af923424ae5a753dbc0325f46",
+    "hardware_fp4_pack.py": "53a53e9c67dd16f6b4553b162e243e1c2e1386d36b8a9684f018e3298eaa4087",
+    "head_alignment.py": "d2920bcd9f576a4d4656e0e6c4b383fc75391f58ca61c1bfcb181a2e01feeffe",
+    "head_alignment.safetensors": "d234d9415f5779a6d2d63ea8fa56d13f3dad81048fb19dfacf366a472af56ec6",
+    "int8_decode.py": "98fa18749330bb2addb76dcc9134a764ab577405114364358faba54701544f00",
+    "kv_append.py": "2ae493d28db0ed0fffa92c5129092eba62acd528edc808cc7245e3609a736f40",
+    "last_query.py": "86c586ea3b306d36d58a46eec45f47fa4c1e88a6af1042c52d35f969ffc091ca",
+    "layout_Qwen3_5GatedDeltaNet.py": "3c56364172ec4df695483df6a52fe2219565c3d6c4d8d5c5a88627cf5e890395",
+    "libint8_decode.so": "325970e80e992d574d17bfcd7f0c5dc00ba315ea02da7b96b651e11bd87245f8",
+    "libmxfp8_matmul.so": "7828fe255811c9ac3c34365e00543e381b949805977edd6acba531fa286dff76",
+    "mlp_contract.py": "dd18d6834bb28f2954d793b440276184918d9fb43df5bc2cc28208981cfca5c4",
+    "model.py": "702c26bea899233a0987d9e1b1103ff139b53ba9951690d6b81872eda9605d46",
+    "mxfp8.py": "8fab9eba4ca2e12ae18ec34904b0c2fa43074e61fbf1407642df7d8f27ca5f86",
+    "norm.py": "f65b867c57eeb6cbb7449374444d9d7a352aaf7791bda1442d172c133b5761bf",
+    "prefill_gates.py": "6da4a1919788ad71bb5939aed16b4b64fb6e9d6535c2ebe8bf2b7ca05144c058",
+    "recipe.json": "a1d3e5701d08e8789f8cd39417b0f87ae68ec2be53414a43121537704a22225c",
+    "recurrent_vtiles.py": "a31d76e759c3f1aff3abaf38addc0fc9464f2b7be29ec3fe7ad18ec761c89dc5",
+    "runtime.json": "5074841000707e684c9b6006a17c1b7dc977dd2b41df7c4fb973d7d38d6ed043",
+    "source.json": "47485145669f09dbd8fef93516f0f005e937faf9914f024bf772aff9490c7697",
+    "split_decode.py": "837db6c9df25b02e2a3bcc5070c0e768f31c7c2e11f4b0cdcee9f1f0851476ff",
+    "stack_graph.py": "f0652e42973e6fe8236fc896bff2788611ab1ced382e1823696052362db6d9ec",
+    "stream_conv.py": "757e566fbde5b7a8592de0d7e87fc4ce1450049f01e851c6ab8edfe54600ca7e",
+    "svd_gate.py": "a21408b462547061e6ef60911c8e67c446ab806235af64b2bd03e9b0e187b67c",
+    "svd_gate.safetensors": "bcd56fab8550b070920fe07c59220d18d2ed1535a69b949422c620384c521e2f",
+    "svd_gdn_pair.safetensors": "b61655bdbe3897d6e4812234afe3fdf223616e244bbcdc463f1dd42fee4f87b3",
+    "text_prefill.py": "19cb01fd0b0b0fd14738bd294c08b95a8fe6bee9c3199edbd4d188f4a1abf1a0",
+    "text_step.py": "6744fe1c14b9141fbf64acdbd37ea4538edaa436e83aa7fe9d68bf28b0f95214",
+    "tiled_mlp.py": "7000712e3656d989b45bac0c3e588da82419bdcbf6ab387480c73bc18a88e517",
+    "varlen_attention.py": "2ac322de328a45c66c0f31dff5caa36233361794aed5901ec6becb4b40883401"
+  },
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "cases": {
+    "short/b1/256/model.language_model.layers.3.self_attn": {
+      "length": 256,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.041171199083328246,
+        0.04112319946289063
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.010387200117111205,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.018572799861431122,
+          "mismatches": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.008371199667453765,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.010556799918413162,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.004416000097990036,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.008310399949550629,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.0042975999414920805,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.004464000090956688,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ]
+    },
+    "short/b1/290/model.language_model.layers.3.self_attn": {
+      "length": 290,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.04516800045967102,
+        0.04519680142402649
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.012371200323104858,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.02064319998025894,
+          "mismatches": [
+            3,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.008348800241947174,
+          "mismatches": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.012425599992275238,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.006284800171852112,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.008345600217580795,
+          "mismatches": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.006310400366783142,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.006284800171852112,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ]
+    },
+    "short/b1/256/model.language_model.layers.23.self_attn": {
+      "length": 256,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.041091200709342954,
+        0.04113920032978058
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.010361599922180175,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.018563200533390046,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.008220800012350083,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.010428799688816071,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.004259200021624565,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.008345600217580795,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.004329600185155868,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.005116799846291542,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ]
+    },
+    "short/b1/290/model.language_model.layers.23.self_attn": {
+      "length": 290,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.045161598920822145,
+        0.04508799910545349
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.012332800030708312,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.020630399882793426,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.008297599852085114,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.012428800016641617,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.006278400123119354,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.008355200290679932,
+          "mismatches": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.006159999966621399,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.0062720000743865965,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7"
+      ]
+    },
+    "short/b4/256/model.language_model.layers.3.self_attn": {
+      "length": 256,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.10651199817657471,
+        0.10662720203399659
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.03496319949626923,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.06566720008850098,
+          "mismatches": [
+            5,
+            5,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.022655999660491942,
+          "mismatches": [
+            6,
+            1,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.03702400028705597,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.012425599992275238,
+          "mismatches": [
+            6,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.02268799990415573,
+          "mismatches": [
+            6,
+            1,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.012380799651145935,
+          "mismatches": [
+            6,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.012470400333404541,
+          "mismatches": [
+            6,
+            2,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ]
+    },
+    "short/b4/308/model.language_model.layers.3.self_attn": {
+      "length": 308,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.1230847954750061,
+        0.12307200431823731
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.04111360013484955,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.07796480059623719,
+          "mismatches": [
+            5,
+            5,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.02680639922618866,
+          "mismatches": [
+            6,
+            1,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.045193600654602054,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.014470399916172027,
+          "mismatches": [
+            7,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.026793599128723145,
+          "mismatches": [
+            6,
+            1,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.01324159950017929,
+          "mismatches": [
+            7,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.01449279934167862,
+          "mismatches": [
+            7,
+            2,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ]
+    },
+    "short/b4/256/model.language_model.layers.23.self_attn": {
+      "length": 256,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.10659199953079224,
+        0.10660480260848999
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.0349375993013382,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.06567360162734985,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.022672000527381896,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.03700799942016601,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.01241919994354248,
+          "mismatches": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.02263679951429367,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.012332800030708312,
+          "mismatches": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.012444800138473511,
+          "mismatches": [
+            5,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ]
+    },
+    "short/b4/308/model.language_model.layers.23.self_attn": {
+      "length": 308,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.1230623960494995,
+        0.12305599451065063
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.0411296010017395,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.07805439829826355,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.026761600375175477,
+          "mismatches": [
+            7,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.045187199115753175,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.014448000490665436,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.026764801144599913,
+          "mismatches": [
+            7,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.013494400680065155,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.014483200013637542,
+          "mismatches": [
+            6,
+            0,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+      "ids": [
+        "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+        "dureader/8efe1aa250fe7e246de6ba6564ab3f4cb444622ca0f6c1a9",
+        "qmsum/d1403a3f78ca252b7da5da67669c6d70c5634d30d891b5f2",
+        "hotpotqa/8e9e0bac1908657b2f48452fe70dd4f7ab765b9633b75627"
+      ]
+    },
+    "long/b1/1024/model.language_model.layers.3.self_attn": {
+      "length": 1024,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.10399680137634278,
+        0.10381120443344116
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.0349727988243103,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.06566720008850098,
+          "mismatches": [
+            7,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.022678400576114654,
+          "mismatches": [
+            4,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.03704319894313812,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.012464000284671784,
+          "mismatches": [
+            8,
+            3,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.0226623997092247,
+          "mismatches": [
+            4,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.012476799637079239,
+          "mismatches": [
+            8,
+            3,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.012412799894809723,
+          "mismatches": [
+            8,
+            3,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ]
+    },
+    "long/b1/1024/model.language_model.layers.23.self_attn": {
+      "length": 1024,
+      "batch": 1,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.1037727952003479,
+        0.10383360385894776
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.034959998726844785,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.06570879817008972,
+          "mismatches": [
+            7,
+            4,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.022716799378395082,
+          "mismatches": [
+            8,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.03700799942016601,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.012425599992275238,
+          "mismatches": [
+            7,
+            4,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.02268480062484741,
+          "mismatches": [
+            8,
+            2,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.012415999919176102,
+          "mismatches": [
+            7,
+            4,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.012451200187206269,
+          "mismatches": [
+            7,
+            4,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff"
+      ]
+    },
+    "long/b4/1024/model.language_model.layers.3.self_attn": {
+      "length": 1024,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.4898816108703613,
+        0.4901951789855957
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.14759680032730102,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.27181119918823243,
+          "mismatches": [
+            22,
+            9,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.12649600505828856,
+          "mismatches": [
+            22,
+            9,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.16191999912261962,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.12522239685058595,
+          "mismatches": [
+            28,
+            12,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.12697279453277588,
+          "mismatches": [
+            22,
+            9,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.12480319738388061,
+          "mismatches": [
+            28,
+            12,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.12480640411376953,
+          "mismatches": [
+            28,
+            12,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ]
+    },
+    "long/b4/1024/model.language_model.layers.23.self_attn": {
+      "length": 1024,
+      "batch": 4,
+      "q_heads": 8,
+      "kv_heads": 2,
+      "dim": 256,
+      "rotary": 64,
+      "baseline_ms": [
+        0.49344639778137206,
+        0.49397759437561034
+      ],
+      "trials": [
+        {
+          "rows": 1,
+          "warps": 4,
+          "ms": 0.1473695993423462,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 1,
+          "warps": 8,
+          "ms": 0.27048959732055666,
+          "mismatches": [
+            28,
+            8,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 4,
+          "ms": 0.12654720544815062,
+          "mismatches": [
+            27,
+            8,
+            0
+          ]
+        },
+        {
+          "rows": 2,
+          "warps": 8,
+          "ms": 0.16179200410842895,
+          "mismatches": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 4,
+          "ms": 0.12322560548782349,
+          "mismatches": [
+            29,
+            13,
+            0
+          ]
+        },
+        {
+          "rows": 4,
+          "warps": 8,
+          "ms": 0.12709439992904664,
+          "mismatches": [
+            27,
+            8,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 4,
+          "ms": 0.12312320470809937,
+          "mismatches": [
+            29,
+            13,
+            0
+          ]
+        },
+        {
+          "rows": 8,
+          "warps": 8,
+          "ms": 0.12333439588546753,
+          "mismatches": [
+            29,
+            13,
+            0
+          ]
+        }
+      ],
+      "panel_sha256": "1507e4acf7b909493587f705200fe7b3a31b90af551ffa908e85b4aa04f6256e",
+      "ids": [
+        "qasper/388c857ed1b4175e114a0ce9f3489766797a32cd183f10ff",
+        "multifieldqa_en/73debbba53d5848cdc1e726c047bb0b82c5730d747fa710c",
+        "narrativeqa/a3bfcf39ca219cf1af8a91c3f3e30bdcf3f16f7f8f0f1adb",
+        "hotpotqa/203709148e7052e14bf493f95037458b606b42f2fff54c79"
+      ]
+    }
+  }
+}
