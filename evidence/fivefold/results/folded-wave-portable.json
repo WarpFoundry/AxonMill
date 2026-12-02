@@ -1,0 +1,52 @@
+{
+  "artifact": "212ceea338ed363ae8496b24e3907884903497f16f24d631708a053a9045c9b2",
+  "manifest_sha256": "3257c7a77e0a653ca4e0f5b6cec0cf30c1763e826ca4eaeb471d22e7da7249c6",
+  "files": 59,
+  "calibration_sha256": [
+    "2e0e0dcb33d476ddddcb67e183dea4f537f577387ec2dc5ef3579f1174b5cc33",
+    "55d50e41c887f1df4ab01fe44ba39bd8069b4429b1e563336cdeb6448d9f6057",
+    "7ebe69aeda59f7d242fbce036bb60155784686f7ef8597e3582e6af00dd1f03b",
+    "b4fd24dc3b20e944223015fe557169216b07c1441e4c6ec0a1fd28047fc85c99"
+  ],
+  "installed_from_fresh_cache": true,
+  "fixture": "dureader/5726f5fc6feedda99cafb275a27a8fd67483185b6fb8efa7",
+  "panel_sha256": "4d13a6bc37b9c3a862a63272545f57027ba2940f166a322869e284e7d7fe5dd4",
+  "output": {
+    "cached_input_tokens": [
+      0
+    ],
+    "decode_s": 0.01634009501140099,
+    "input_tokens": [
+      290
+    ],
+    "output_tokens": [
+      9
+    ],
+    "prefill_s": 0.00509609700384317,
+    "token_ids": [
+      [
+        95772,
+        26076,
+        109208,
+        134289,
+        95954,
+        24273,
+        9616,
+        96348,
+        99586
+      ]
+    ],
+    "vocab_sha256": "442aafd2f064bd7ea7e8bb5d2a3bdf2e51d10ee083f6fca771bdc8778cc456f7"
+  },
+  "reference_token_ids": [
+    95772,
+    26076,
+    109208,
+    134289,
+    95954,
+    24273,
+    9616,
+    96348,
+    99586
+  ]
+}
