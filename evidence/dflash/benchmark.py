@@ -1,0 +1,99 @@
+"""Measure the DFlash reference or a resident MuxRT service on identical prompt IDs."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+from time import perf_counter
+import uuid
+
+
+def stage(a):
+    package = a.output / 'package'
+    package.mkdir()
+    files = []
+    for folder, source in [('target', a.target), ('draft', a.draft)]:
+        dest = package / folder
+        dest.mkdir()
+        for file in sorted(source.iterdir()):
+            if file.suffix in ('.safetensors', '.json', '.txt'):
+                os.link(file.resolve(), dest / file.name)
+                files.append(f'{folder}/{file.name}')
+    shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
+    shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
+    (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
+                                                           group_projections=a.group_projections)))
+    profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
+                   session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
+                   speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
+                       trained_for=a.target_revision, draft_path='draft', block_size=a.width,
+                       rounds_per_step=a.rounds_per_step)),
+                   plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=3)})
+    manifest = dict(abi=1, model='dflash-comparison', tasks=['spec-generate'], entrypoint='target:load',
+                    files=['target.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': profile})
+    (package / 'muxrt_model.json').write_text(json.dumps(manifest, indent=2))
+    return package
+
+
+def measure(a, client):
+    prompts = [json.loads(line) for line in a.panel.read_text().splitlines()]
+    if any(len(row['input_ids']) != 1 or len(row['input_ids'][0]) + a.tokens > a.context for row in prompts):
+        raise ValueError('panel exceeds the declared batch or context')
+    for row in prompts[:2]:
+        client(row['input_ids'][0])
+    with (a.output / 'trials.jsonl').open('x') as stream:
+        for repeat in range(a.repeats):
+            for row in prompts:
+                start = perf_counter()
+                result = client(row['input_ids'][0])
+                elapsed = perf_counter() - start
+                if len(result['token_ids']) != a.tokens:
+                    raise ValueError('fixed output budget was not met')
+                result['token_ids'] = [result['token_ids']]
+                print(json.dumps(dict(**row, repeat=repeat, elapsed_s=elapsed, **result)), file=stream, flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('arm', choices=('ar', 'official', 'muxrt'))
+    for field in ['target', 'draft', 'panel', 'output']:
+        p.add_argument('--'+field, type=Path, required=True)
+    for field in ['muxrt-root', 'binary', 'worker-python', 'cache']:
+        p.add_argument('--'+field, type=Path)
+    p.add_argument('--target-revision')
+    p.add_argument('--width', type=int, default=16)
+    p.add_argument('--rounds-per-step', type=int, default=4)
+    p.add_argument('--tokens', type=int, default=64)
+    p.add_argument('--repeats', type=int, default=5)
+    p.add_argument('--context', type=int, default=2048)
+    p.add_argument('--group-projections', action='store_true')
+    a = p.parse_args()
+    a.output.mkdir(parents=True)
+    if a.arm == 'muxrt':
+        if not all((a.target_revision, a.muxrt_root, a.binary, a.worker_python, a.cache)):
+            p.error('MuxRT requires a target revision, checkout, binary, interpreter and cache')
+        from axonmill.measure import endpoints, exchange
+        pkg = stage(a)
+        with endpoints(a.binary, [pkg], a.worker_python, a.cache, a.output, 1280, native=True) as sock:
+            def serve(ids):
+                request = dict(id=uuid.uuid4().hex, model='dflash-comparison', task='spec-generate',
+                               input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=[]))
+                return exchange(sock, request)['ok']
+            measure(a, serve)
+    else:
+        import torch
+        from dflash.benchmark import load_transformers_models
+        from dflash.model import dflash_generate
+        model, draft, _ = load_transformers_models(str(a.target), str(a.draft), 'cuda')
+
+        def generate(ids):
+            prompt = torch.tensor([ids], device=model.device)
+            output = dflash_generate(draft, model, prompt, a.tokens, None,
+                                     block_size=1 if a.arm == 'ar' else a.width)
+            return dict(token_ids=output[0, len(ids):].tolist())
+        measure(a, generate)
+
+
+if __name__ == '__main__':
+    main()
