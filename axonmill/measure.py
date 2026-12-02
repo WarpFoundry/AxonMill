@@ -194,25 +194,31 @@ def evaluate(settings, base, candidate, data, directory):
         Path(settings["cache"]),
         directory,
         settings.get("outside_pool_mib", 1280),
-    ) as url:
-        models = {
-            role: dict(
-                quality=dict(kind="score", url=f"{url}/{role}/score"),
-                speed=dict(kind="engine", url=f"{url}/{role}/generate"),
-            )
-            for role in ("base", "candidate")
-        }
+        native=True,
+    ) as sock:
+        models = {}
+        for role, package in (("base", base), ("candidate", candidate)):
+            model = json.loads((package / "muxrt_model.json").read_text())["model"]
+            models[role] = {
+                task: dict(kind=kind, socket=str(sock), model=model)
+                for task, kind in (("quality", "score"), ("speed", "engine"))
+            }
         profile = dict(
             tasks=["speed"] if settings.get("fidelity_panel") else ["quality", "speed"],
             base="base",
             candidate="candidate",
             models=models,
             datasets=data["datasets"],
-            quality=dict(datasets=["quality"], scope="all", k=127),
+            quality=dict(
+                datasets=["quality"],
+                scope="answer" if "answer_window" in data["datasets"].get("quality", {}) else "all",
+                k=127,
+            ),
             speed=dict(
                 datasets=data["speed_sets"],
                 warmup_datasets={s: "warm" for s in data["speed_sets"]},
                 batches=data.get("batches", [1]),
+                record_windows=True,
                 repeats=data["repeats"],
                 output_tokens=data["output_tokens"],
             ),
@@ -233,4 +239,5 @@ def evaluate(settings, base, candidate, data, directory):
                 stderr=log,
                 check=True,
             )
+    (directory / "evaluation/speed-windows.jsonl").replace(directory / "speed-windows.jsonl")
     return json.loads((directory / "evaluation/report.json").read_text())
