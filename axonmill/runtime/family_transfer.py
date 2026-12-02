@@ -10,7 +10,7 @@ from torch import nn
 
 from ..compilers.folded_gate import tail
 from ..family_transfer import PROFILE, checkpoint_plan, projection_plan
-from . import gdn_prefill, int8_decode, mxfp8, norm
+from . import fixed_gdn_graph, gdn_prefill, int8_decode, mxfp8, norm
 from .adaptive_fp4_input import quantize_nvfp4_triton_kernel
 from .folded_gate import FoldedProjection, exact_scale_boost
 from .fp8 import FP8Linear, _swiglu_encode
@@ -303,6 +303,8 @@ def bind(model, checkpoint, factor_root, role, previous):
     if len(layers) != len(plan["layers"]):
         raise ValueError("loaded decoder disagrees with config depth")
     classes = set()
+    fixed_blocks = 0
+    scratch_sets = {}
     for i, (block, kind) in enumerate(zip(layers, plan["layers"], strict=True)):
         # Convert one source block at a time inside the admitted device pool.
         block.to("cuda")
@@ -324,7 +326,11 @@ def bind(model, checkpoint, factor_root, role, previous):
             gdn.out_proj = packed(lib, gdn.out_proj.weight)
             classes.add(type(gdn).__name__)
             if torch.cuda.get_allocator_backend() == "cudaMallocAsync":
-                bind_fixed_decode_inputs(gdn, counters)
+                if fixed_gdn_graph.supports(gdn):
+                    fixed_gdn_graph.bind(gdn, counters, scratch_sets)
+                    fixed_blocks += 1
+                else:
+                    bind_fixed_decode_inputs(gdn, counters)
             else:
                 bind_decode_graph(gdn, counters)
         else:
@@ -345,14 +351,19 @@ def bind(model, checkpoint, factor_root, role, previous):
         previous,
         {"maximum_rows": 32768, "minimum_rows": 512, "direct_minimum_rows": 192},
     )
+    scope = "per GDN decode block"
+    if torch.cuda.get_allocator_backend() == "cudaMallocAsync":
+        if fixed_blocks == 0:
+            scope = "GDN decode input projections"
+        elif fixed_blocks == plan["layers"].count("linear_attention"):
+            scope = "per GDN decode block (fixed pool)"
+        else:
+            scope = "mixed GDN block and input projection graphs"
     return {
         "plan": plan,
         "projections": list(selected),
         "calls": counters,
-        "graph_scope": (
-            "GDN decode input projections"
-            if torch.cuda.get_allocator_backend() == "cudaMallocAsync"
-            else "per GDN decode block"
-        ),
+        "fixed_block_graph_layers": fixed_blocks,
+        "graph_scope": scope,
         "scale_boosts": boosts,
     }

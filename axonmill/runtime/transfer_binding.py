@@ -30,5 +30,6 @@ def bind(model, root, stage):
         "projection_pairs": len(report["projections"]),
         "model_type": report["plan"]["model_type"],
         "alignment_rank": down.size(1),
+        "fixed_block_graph_layers": report["fixed_block_graph_layers"],
         "graph_scope": report["graph_scope"],
     }

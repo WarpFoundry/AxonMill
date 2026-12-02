@@ -11,6 +11,8 @@ from axonmill.source import digest, link
 REPO = Path(__file__).resolve().parents[3]
 MODULES = (
     "family_transfer",
+    "fixed_gdn_graph",
+    "gdn_decode_kernels",
     "gdn_prefill",
     "int8_decode",
     "mxfp8",
