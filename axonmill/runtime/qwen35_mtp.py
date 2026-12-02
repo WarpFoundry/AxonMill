@@ -177,10 +177,19 @@ class Decoder:
             state.draft_cache.crop(confirmed_draft_cache)
 
         inputs = torch.cat([state.anchor, *proposed], dim=1)
-        captured = (self.graph is not None and width == self.width and
-                    state.cache.get_seq_length() + inputs.shape[1] <= self.graph_capacity)
+        graph_width = self.width + 1
+        captured = (self.graph is not None and (width == self.width or self.pad_tail) and
+                    state.cache.get_seq_length() + graph_width <= self.graph_capacity)
         if captured:
-            hidden, predictions, _ = self.graph.verify(state.cache, inputs, self.graph_capacity)
+            check = inputs
+            if width < self.width:
+                # Earlier causal predictions cannot attend to these extra positions.
+                suffix = inputs[:, -1:].expand(-1, self.width - width)
+                check = torch.cat((inputs, suffix), dim=1)
+            hidden, predictions, _ = self.graph.verify(state.cache, check, self.graph_capacity)
+            if width < self.width:
+                hidden = hidden[:, :width + 1]
+                predictions = predictions[:, :width + 1]
         else:
             if self.resident:
                 self.graph.release(state.cache)

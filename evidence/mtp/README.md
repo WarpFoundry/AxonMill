@@ -70,3 +70,9 @@ The compact and snapshot verifiers measured 230.6 and 225.8 tok/s,
 respectively, on the full panel. The snapshot verifier reproduced every
 output ID, while the compact verifier retained its earlier divergence.
 The comparison files and compressed traces preserve all five repeats.
+
+With `--resident-target --capture-draft --gdn-strategy snapshots` the active
+hybrid cache stays in the graph. Scheduler switches and eager tails materialize
+its committed state. This option measured 233.0 tok/s and reproduced all 40
+reference sequences, a 3.2% increase over the snapshot graph with mirrored
+caches.
