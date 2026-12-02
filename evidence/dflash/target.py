@@ -40,7 +40,8 @@ def load(context):
             raise ValueError(task)
         ids = torch.tensor([payload['input_ids']], device=model.device)
         output = model.generate(input_ids=ids, do_sample=False, max_new_tokens=payload['max_new_tokens'],
-                                attention_mask=torch.ones_like(ids))
+                                attention_mask=torch.ones_like(ids), eos_token_id=payload.get('stop_ids') or None,
+                                pad_token_id=model.generation_config.pad_token_id)
         return dict(token_ids=output[0, ids.shape[1]:].tolist())
 
     def warm(plan):
@@ -49,6 +50,59 @@ def load(context):
             model(ids, use_cache=True, logits_to_keep=1)
         return dict(input_tokens=ids.shape[1])
 
+    if spec.get('graph_capacity'):
+        from axonmill.runtime.speculative_graph import TargetGraph
+        graph = None
+        capacity = spec['graph_capacity']
+
+        def open_verifier(taps, width, length):
+            nonlocal graph
+            if length + width > capacity:
+                return None
+            resident = spec.get('resident_kv', False)
+            if graph is None:
+                if resident:
+                    from axonmill.runtime.dense_verifier import DenseVerifier
+                    graph = DenseVerifier(model, tuple(taps), capacity)
+                else:
+                    graph = TargetGraph(model.model, model.get_output_embeddings(), tuple(taps))
+
+            class Verifier:
+                def __init__(self):
+                    self.slot = graph.open() if resident else None
+                    self.cache = self.slot.cache if self.slot else DynamicCache(config=config)
+                    self.cache.activate_past_recording()
+                    self.tail = False
+
+                def verify(self, ids):
+                    self.tail = ids.shape[1] < width
+                    if self.tail:
+                        if self.slot is not None:
+                            self.slot.finish_graph()
+                        result = model(ids, past_key_values=self.cache, use_cache=True, output_hidden_states=True)
+                        return result.logits.argmax(-1), tuple(result.hidden_states[i+1] for i in taps)
+                    if self.slot is not None:
+                        return self.slot.verify(ids)
+                    _, predicted, features = graph.verify(self.cache, ids, capacity)
+                    return predicted, features
+
+                def commit(self, consumed, verified_width):
+                    if self.tail:
+                        self.cache.crop(consumed - verified_width)
+                    elif self.slot is not None:
+                        self.slot.commit(consumed, verified_width)
+                    else:
+                        graph.commit(self.cache, consumed)
+
+                def close(self):
+                    if self.slot is not None:
+                        self.slot.close()
+
+            return Verifier()
+
+        if config.model_type != 'qwen3':
+            raise ValueError('this graph benchmark adapter expects a dense Qwen3 target')
+        generate.open_dflash_verifier = open_verifier
     if spec.get('pack_draft'):
         from axonmill.runtime.dflash_projection import bind as pack_draft
         generate.prepare_dflash_draft = pack_draft

@@ -23,15 +23,20 @@ def stage(a):
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
-                                                           group_projections=a.group_projections, pack_draft=a.pack_draft)))
+                                                           group_projections=a.group_projections, pack_draft=a.pack_draft,
+                                                           graph_capacity=a.graph_capacity, resident_kv=a.resident_kv)))
     profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
                    session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
                        rounds_per_step=a.rounds_per_step)),
                    plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=3)})
+    ordinary = {k: v for k, v in profile.items() if k not in ('speculative_decoding', 'plugin_warmups')}
+    ordinary['profile'] = 'ar'
+    ordinary['files'] = ['target.py', 'release.json', *[f for f in files if f.startswith('target/')]]
+    profile['profile'] = 'dflash'
     manifest = dict(abi=1, model='dflash-comparison', tasks=['spec-generate'], entrypoint='target:load',
-                    files=['target.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': profile})
+                    files=['target.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': [ordinary, profile]})
     (package / 'muxrt_model.json').write_text(json.dumps(manifest, indent=2))
     return package
 
@@ -56,7 +61,7 @@ def measure(a, client):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('arm', choices=('ar', 'official', 'muxrt'))
+    p.add_argument('arm', choices=('ar', 'official', 'muxrt', 'muxrt-ar'))
     for field in ['target', 'draft', 'panel', 'output']:
         p.add_argument('--'+field, type=Path, required=True)
     for field in ['muxrt-root', 'binary', 'worker-python', 'cache']:
@@ -69,14 +74,17 @@ def main():
     p.add_argument('--context', type=int, default=2048)
     p.add_argument('--group-projections', action='store_true')
     p.add_argument('--pack-draft', action='store_true')
+    p.add_argument('--graph-capacity', type=int, default=0)
+    p.add_argument('--resident-kv', action='store_true')
     a = p.parse_args()
     a.output.mkdir(parents=True)
-    if a.arm == 'muxrt':
+    if a.arm in ('muxrt', 'muxrt-ar'):
         if not all((a.target_revision, a.muxrt_root, a.binary, a.worker_python, a.cache)):
             p.error('MuxRT requires a target revision, checkout, binary, interpreter and cache')
         from axonmill.measure import endpoints, exchange
         pkg = stage(a)
-        with endpoints(a.binary, [pkg], a.worker_python, a.cache, a.output, 1280, native=True) as sock:
+        with endpoints(a.binary, [pkg], a.worker_python, a.cache, a.output, 1280, native=True,
+                       profile='dflash' if a.arm == 'muxrt' else 'ar') as sock:
             def serve(ids):
                 request = dict(id=uuid.uuid4().hex, model='dflash-comparison', task='spec-generate',
                                input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=[]))
