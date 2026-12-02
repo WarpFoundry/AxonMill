@@ -243,6 +243,12 @@ python -Bm evidence.fivefold.recurrent_catalog "$PARENT_CATALOG" "$PACKAGE" \
   recurrent.json recurrent-catalog.json --parent "$PARENT"
 ```
 
+### Normalization and rotary fusion for full-attention prefill
+
+A Triton operator takes the existing BF16 query/gate, key and value projections. It normalizes Q and K per head, rotates the configured channels, and writes head-major queries plus decode-ready K/V. The gate stays in its original projection. The operator preserves the two BF16 multiply roundings before the rotary sum. Tests captured the first and last full-attention layers with real model activations on short and long prompts at batches one and four.
+
+One row and four warps per program reproduced every reference Q, K and V element in all eight cases. Relative to separate normalization, rotation and cache copies it was 3.17–4.29× faster. On long/b4 the first measured layer took 0.142 ms versus 0.490 ms. Larger tiles sometimes changed the reduction result. These timings cover preparation of projected inputs. The retained recurrence package and its full-model speed table use the preceding attention implementation. Run `python -m evidence.fivefold.prefill_rotary RUN PACKAGE OUTPUT` in the measured GPU environment. [Timings, tile configurations and mismatch counts](results/prefill-rotary.json)
+
 ### Expanding precision coverage
 
 Seven alternating warm worker measurements per role compared wider four-bit input projections with BF16. These prefill timings exclude compilation and use the generation path before attaching any head adjustment. Independent validation within the search bank measured the actual quantized network, followed by the rank-128 correction trained on different episodes.
