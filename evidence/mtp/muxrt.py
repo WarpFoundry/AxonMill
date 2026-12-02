@@ -72,6 +72,7 @@ def main():
     parser.add_argument("--resident-target", action="store_true")
     parser.add_argument("--capture-draft", action="store_true")
     parser.add_argument("--graph-capacity", type=int, default=0)
+    parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
@@ -100,7 +101,8 @@ def main():
             return dict(token_ids=out["token_ids"], elapsed_s=elapsed, prefill_s=out["prefill_s"],
                         decode_s=out["decode_s"], **counters)
 
-        generate(rows[0])
+        for row in rows if args.warm_panel else rows[:1]:
+            generate(row)
         with (args.output / "trials.jsonl").open("x") as stream:
             for repeat in range(args.repeats):
                 for row in rows:

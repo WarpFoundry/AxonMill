@@ -40,11 +40,13 @@ def main():
     parser.add_argument("url")
     parser.add_argument("panel", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
     rows = [json.loads(line) for line in args.panel.read_text().splitlines()]
-    generate(args.url, rows[0]["input_ids"][0], args.tokens)
+    for row in rows if args.warm_panel else rows[:1]:
+        generate(args.url, row["input_ids"][0], args.tokens)
     with args.output.open("x") as stream:
         for repeat in range(args.repeats):
             for row in rows:
