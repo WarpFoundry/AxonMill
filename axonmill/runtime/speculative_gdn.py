@@ -56,7 +56,7 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b):
     beta = b.sigmoid().contiguous()
     v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
     scratch = cache._axon_prefix_states.get(module.layer_idx)
-    if scratch is None or scratch.shape[0] < width:
+    if not torch.is_tensor(scratch) or scratch.shape[0] < width:
         scratch = initial.new_empty((width, *initial.shape))
         cache._axon_prefix_states[module.layer_idx] = scratch
     output = raw.new_empty((batch, width, heads, v))
@@ -65,11 +65,17 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b):
     return output, (history, conv, initial, scratch)
 
 
-def _snapshot_commit(transaction, accepted):
+def _snapshot_commit(transaction, accepted, mirror=None):
     if accepted:
         history, conv, initial, scratch = transaction
-        initial.copy_(scratch[accepted - 1])
-        conv.copy_(history[:, :, accepted:accepted + conv.shape[-1]])
+        committed = scratch[accepted - 1]
+        tail = history[:, :, accepted:accepted + conv.shape[-1]]
+        initial.copy_(committed)
+        conv.copy_(tail)
+        if mirror is not None:
+            other_state, other_conv = mirror
+            other_state.copy_(committed)
+            other_conv.copy_(tail)
 
 
 def _forward(original, module, hidden_states, cache_params=None, attention_mask=None, **kwargs):
@@ -99,9 +105,12 @@ def install(model, strategy="snapshots"):
         from . import speculative_gdn_fast
 
         def compact(module, cache, raw, conv, initial, a, b):
+            ledgers = cache._axon_prefix_states
+            storage = speculative_gdn_fast.ledger(initial, raw.shape[1], ledgers.get(module.layer_idx))
+            ledgers[module.layer_idx] = storage
             return speculative_gdn_fast.verify(
                 raw, conv, module.conv1d.weight, module.conv1d.bias, a, b,
-                module.A_log, module.dt_bias, initial, module.num_k_heads)
+                module.A_log, module.dt_bias, initial, module.num_k_heads, storage)
 
         operations = (compact, speculative_gdn_fast.commit)
     elif strategy == "snapshots":
@@ -134,7 +143,7 @@ def begin_block(cache):
         cache._axon_prefix_states = {}
 
 
-def commit_block(cache, accepted_inputs):
+def commit_block(cache, accepted_inputs, mirror_cache=None):
     pending = cache._axon_verification
     if not pending:
         raise ValueError('no recurrent layers verified a block')
@@ -144,7 +153,11 @@ def commit_block(cache, accepted_inputs):
     for idx, layer in enumerate(cache.layers):
         if idx in pending:
             commit, transaction, _ = pending[idx]
-            commit(transaction, accepted_inputs)
+            mirror = None
+            if mirror_cache is not None:
+                other = mirror_cache.layers[idx]
+                mirror = (_slot(other, 'recurrent_states'), _slot(other, 'conv_states'))
+            commit(transaction, accepted_inputs, mirror)
         elif width != accepted_inputs:
             layer.crop(accepted_inputs - width)
     cache._axon_verification = None

@@ -1,0 +1,269 @@
+{
+  "model": "Qwen3.5-0.8B",
+  "config_sha256": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "torch_version": "2.8.0+cu128",
+  "repeats": 20,
+  "mirror": true,
+  "scope": "One layer from projected QKV and gate inputs through accepted-prefix cache commit.",
+  "rows": [
+    {
+      "batch": 1,
+      "width": 2,
+      "accepted_inputs": 0,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 0.0
+    },
+    {
+      "batch": 1,
+      "width": 2,
+      "accepted_inputs": 1,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 2.384185791015625e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 56.93880011676811,
+            "gpu_us": 55.59520125389099
+          },
+          {
+            "wall_us": 45.02204974414781,
+            "gpu_us": 44.58720088005066
+          },
+          {
+            "wall_us": 42.86995026632212,
+            "gpu_us": 42.45760142803192
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 110.65645012422465,
+            "gpu_us": 110.0864052772522
+          },
+          {
+            "wall_us": 92.47455018339679,
+            "gpu_us": 91.96640253067017
+          },
+          {
+            "wall_us": 87.90974970906973,
+            "gpu_us": 87.50079870223999
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 44.58720088005066,
+          "wall_us": 45.02204974414781
+        },
+        "snapshots": {
+          "gpu_us": 91.96640253067017,
+          "wall_us": 92.47455018339679
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "width": 2,
+      "accepted_inputs": 2,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 4.76837158203125e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 45.22250019363128,
+            "gpu_us": 44.601601362228394
+          },
+          {
+            "wall_us": 48.28610035474412,
+            "gpu_us": 47.82559871673584
+          },
+          {
+            "wall_us": 45.60169982141815,
+            "gpu_us": 45.17120122909546
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 87.41670026211068,
+            "gpu_us": 86.96960210800171
+          },
+          {
+            "wall_us": 87.44030055822805,
+            "gpu_us": 86.98880076408386
+          },
+          {
+            "wall_us": 90.9225498617161,
+            "gpu_us": 90.50559997558594
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 45.17120122909546,
+          "wall_us": 45.60169982141815
+        },
+        "snapshots": {
+          "gpu_us": 86.98880076408386,
+          "wall_us": 87.44030055822805
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "width": 8,
+      "accepted_inputs": 0,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 0.0
+    },
+    {
+      "batch": 1,
+      "width": 8,
+      "accepted_inputs": 1,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 2.384185791015625e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 66.62925006821752,
+            "gpu_us": 65.30560255050659
+          },
+          {
+            "wall_us": 62.2366504103411,
+            "gpu_us": 61.69760227203369
+          },
+          {
+            "wall_us": 59.800750022986904,
+            "gpu_us": 59.32000279426575
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 146.30059959017672,
+            "gpu_us": 145.58080434799194
+          },
+          {
+            "wall_us": 142.44139965740032,
+            "gpu_us": 141.92320108413696
+          },
+          {
+            "wall_us": 142.70804967964068,
+            "gpu_us": 142.22559928894043
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 61.69760227203369,
+          "wall_us": 62.2366504103411
+        },
+        "snapshots": {
+          "gpu_us": 142.22559928894043,
+          "wall_us": 142.70804967964068
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "width": 8,
+      "accepted_inputs": 4,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 2.384185791015625e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 63.18204978015274,
+            "gpu_us": 62.515199184417725
+          },
+          {
+            "wall_us": 60.95795033616014,
+            "gpu_us": 60.48160195350647
+          },
+          {
+            "wall_us": 60.81419996917248,
+            "gpu_us": 60.31839847564697
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 144.27139976760373,
+            "gpu_us": 143.7600016593933
+          },
+          {
+            "wall_us": 141.49089984130114,
+            "gpu_us": 140.97919464111328
+          },
+          {
+            "wall_us": 142.02265010681003,
+            "gpu_us": 141.539204120636
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 60.48160195350647,
+          "wall_us": 60.95795033616014
+        },
+        "snapshots": {
+          "gpu_us": 141.539204120636,
+          "wall_us": 142.02265010681003
+        }
+      }
+    },
+    {
+      "batch": 1,
+      "width": 8,
+      "accepted_inputs": 8,
+      "max_output_abs_error": 0.0,
+      "max_state_abs_error": 1.1920928955078125e-07,
+      "trials": {
+        "compact": [
+          {
+            "wall_us": 63.19544991129078,
+            "gpu_us": 62.55360245704651
+          },
+          {
+            "wall_us": 55.0193501112517,
+            "gpu_us": 54.54239845275879
+          },
+          {
+            "wall_us": 52.226999832782894,
+            "gpu_us": 51.77279710769653
+          }
+        ],
+        "snapshots": [
+          {
+            "wall_us": 235.47415039502084,
+            "gpu_us": 234.45119857788086
+          },
+          {
+            "wall_us": 191.17304982501082,
+            "gpu_us": 189.8319959640503
+          },
+          {
+            "wall_us": 87.58609983487986,
+            "gpu_us": 87.13600039482117
+          }
+        ]
+      },
+      "median_us": {
+        "compact": {
+          "gpu_us": 54.54239845275879,
+          "wall_us": 55.0193501112517
+        },
+        "snapshots": {
+          "gpu_us": 189.8319959640503,
+          "wall_us": 191.17304982501082
+        }
+      }
+    }
+  ],
+  "full_target_rollback": {
+    "checkpoint": "Qwen3.5-0.8B",
+    "weights_dtype": "bfloat16",
+    "fixture": "evidence/mtp/gsm8k-panel.jsonl, first row",
+    "panel_sha256": "9f35e48f959ae81455778e64377ece6b5ad6fd862bb6218f1034afbe73984e4a",
+    "check": "evidence/dflash/check_rollback.py --strategy compact",
+    "committed_tokens": 20,
+    "matches": true
+  }
+}

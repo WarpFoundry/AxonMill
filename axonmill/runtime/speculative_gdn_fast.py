@@ -70,10 +70,12 @@ def _verify_updates(Packed, A, Bproj, ALog, Bias, Initial, Key, Delta, Decay, Ou
 
 
 @triton.jit(do_not_specialize=["accepted"])
-def _commit(Initial, Key, Delta, Decay, Raw, History, accepted,
+def _commit(Initial, Key, Delta, Decay, Raw, History, OtherState, OtherHistory, accepted,
             T: tl.constexpr, VH: tl.constexpr, K: tl.constexpr, V: tl.constexpr,
             C: tl.constexpr, N: tl.constexpr, HB: tl.constexpr, HC: tl.constexpr,
-            HT: tl.constexpr, TILE: tl.constexpr, BLOCK: tl.constexpr):
+            HT: tl.constexpr, MIRROR: tl.constexpr, MB: tl.constexpr, MH: tl.constexpr,
+            MK: tl.constexpr, MV: tl.constexpr, CB: tl.constexpr, CC: tl.constexpr, CT: tl.constexpr,
+            TILE: tl.constexpr, BLOCK: tl.constexpr):
     # Recurrent positions and conv channels use disjoint CTAs in one launch.
     batch = tl.program_id(1)
     block = tl.program_id(0)
@@ -90,6 +92,9 @@ def _commit(Initial, Key, Delta, Decay, Raw, History, accepted,
             state = state * tl.load(Decay + head)
             state += key[:, None] * delta[None, :]
         tl.store(Initial + ix, state)
+        if MIRROR:
+            dst = batch * MB + h * MH + k[:, None] * MK + v[None, :] * MV
+            tl.store(OtherState + dst, state)
     else:
         c = (block - VH * (V // TILE)) * BLOCK + tl.arange(0, BLOCK)
         hist = History + batch * HB + c * HC
@@ -102,9 +107,20 @@ def _commit(Initial, Key, Delta, Decay, Raw, History, accepted,
             else:
                 x = tl.load(Raw + (batch * T + pos) * C + c, c < C, 0)
             tl.store(hist + tap * HT, x, c < C)
+            if MIRROR:
+                tl.store(OtherHistory + batch * CB + c * CC + tap * CT, x, c < C)
 
 
-def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads):
+def ledger(initial, width, storage=None):
+    """Reuse the accepted-prefix journal at stable addresses across rounds."""
+    batch, heads, k, v = initial.shape
+    n = batch * width * heads
+    if not isinstance(storage, tuple) or storage[2].numel() < n:
+        storage = tuple(initial.new_empty(size, dtype=torch.float32) for size in (n * k, n * v, n))
+    return storage
+
+
+def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads, storage=None):
     """Return verified outputs and the state needed to commit one common prefix."""
     batch, width, channels = raw.shape
     _, value_heads, k, v = initial.shape
@@ -120,9 +136,7 @@ def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads)
         raw, history, weight, bias, packed, width, channels, taps, *history.stride(),
         bias is not None, 128)
     head_shape = (batch, width, value_heads)
-    keys = initial.new_empty((*head_shape, k), dtype=torch.float32)
-    deltas = initial.new_empty((*head_shape, v), dtype=torch.float32)
-    decays = initial.new_empty(head_shape, dtype=torch.float32)
+    keys, deltas, decays = ledger(initial, width) if storage is None else storage
     output = raw.new_empty((*head_shape, v))
     _verify_updates[(batch, value_heads, v // 16)](
         packed, a, b, a_log, dt_bias, initial, keys, deltas, decays, output,
@@ -130,7 +144,7 @@ def verify(raw, history, weight, bias, a, b, a_log, dt_bias, initial, key_heads)
     return output, (initial, keys, deltas, decays, raw, history)
 
 
-def commit(transaction, accepted):
+def commit(transaction, accepted, mirror=None):
     """Commit accepted block inputs to the original target cache in place."""
     initial, keys, deltas, decays, raw, history = transaction
     batch, width, channels = raw.shape
@@ -138,6 +152,8 @@ def commit(transaction, accepted):
         raise ValueError("accepted inputs exceed the verification block")
     if accepted:
         _, heads, k, v = initial.shape
+        other_state, other_conv = (initial, history) if mirror is None else mirror
         _commit[(heads * (v // 16) + triton.cdiv(channels, 128), batch)](
-            initial, keys, deltas, decays, raw, history, accepted, width, heads, k, v,
-            channels, history.shape[-1], *history.stride(), 16, 128)
+            initial, keys, deltas, decays, raw, history, other_state, other_conv,
+            accepted, width, heads, k, v, channels, history.shape[-1], *history.stride(),
+            mirror is not None, *other_state.stride(), *other_conv.stride(), 16, 128)

@@ -19,3 +19,5 @@ All compared BF16 outputs and convolution histories matched exactly. Zero, one, 
 python evidence/speculative-gdn/benchmark.py /models/Qwen3.5-0.8B/config.json /tmp/gdn08.json --widths 2 4 8 16 --trials 5 --repeats 30
 python evidence/speculative-gdn/benchmark.py /models/Qwen3.5-4B/config.json /tmp/gdn4.json --widths 4 8 --batch 2 --trials 3 --repeats 20
 ```
+
+A graph can pass a request-local mirror to `commit_block`. The compact kernel writes the graph and request states in the same launch; later rounds reuse the allocated key, delta and decay buffers. A separate B1 replay for widths 2 and 8 validated both destinations bitwise and compared mirrored commits to the snapshot path. An end-to-end Qwen3.5-0.8B BF16 rollback replay with multiple accepted prefixes matched all 20 reference decode positions. [Mirrored trials and target fixture](mirror-08.json)
