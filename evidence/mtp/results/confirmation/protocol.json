@@ -1,0 +1,18 @@
+{
+  "checkpoint": "Qwen3.5-0.8B BF16, native single-layer MTP, full vocabulary",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti 16 GB",
+  "panel": "../../gsm8k-panel.jsonl",
+  "sequences_per_repeat": 8,
+  "new_tokens": 64,
+  "batch_size": 1,
+  "repeats": 16,
+  "warmup": "One complete eight-prompt panel before measuring each resident service.",
+  "official_vs_bf16_session_order": [["official", "muxrt"], ["muxrt", "official"], ["official", "muxrt"], ["muxrt", "official"]],
+  "repeats_per_paired_service_session": 4,
+  "muxrt_ar_and_int8_sessions": "One separately warmed resident service each, 16 complete panel repeats per role.",
+  "sampler": "Greedy, fixed maximum and minimum output, EOS ignored",
+  "comparison": "Fixed before the warmed confirmation. All arms run serially with an exclusive GPU lock.",
+  "sglang": "0.5.10, 1519acf37c23f2189adb93f57ca9cd2db1bebf18, NEXTN, two proposals, no radix prefix reuse",
+  "muxrt_bf16": "Snapshot GDN, resident target, separate target and draft graph, 256-token graph capacity, width 2, packed MLP and parallel projections, padded final verification, FP32 framework RMS reduction plus fused affine, maximum 8 rounds and 64 ms soft budget",
+  "muxrt_int8": "Same target and MTP implementation, stock RMS normalization, all-row INT8 draft output projection, maximum 4 rounds and 32 ms soft budget"
+}

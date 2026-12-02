@@ -2,13 +2,29 @@
 
 ## Measured deployment profiles
 
-On the RTX 5060 Ti, a MuxRT package using the checkpoint's native MTP layer
-and an INT8 draft vocabulary projection measured **289.4 tok/s** on the eight
-GSM8K prompts. SGLang 0.5.10 with native MTP measured **257.0 tok/s**. All
-40 outputs matched the MuxRT autoregressive reference and SGLang MTP. The
-paired median speed ratio's one-sided 95% lower bound was **1.086**. On a
-second panel with English questions, Python tasks and two Chinese datasets,
-the speed advantage persisted, and token-level agreement changed.
+A fresh confirmation on one RTX 5060 Ti produced **290.12 tok/s** for MuxRT
+using the checkpoint's native MTP layer and a full-vocabulary INT8 draft
+projection. SGLang 0.5.10 with native BF16 MTP produced **266.52 tok/s**.
+The pooled speed gain was **8.86%**. The one-sided 95% lower bound on the
+paired median speed ratio was **1.0873**. With a fully BF16 MTP head, MuxRT
+produced **265.46 tok/s**, 0.40% below SGLang. Its median-ratio upper bound
+was 0.9985. All three MTP arms exactly matched all 128 autoregressive outputs
+on this GSM8K panel. The same autoregressive worker produced 73.39 tok/s.
+
+We fixed these configurations before the confirmation. Both BF16 services
+ran in four groups of four panel passes, alternating which service ran first
+by group. Every service warmed all eight prompt shapes before timing.
+The INT8 and AR services each ran 16 passes in a separately warmed process.
+Each arm generated 8,192 measured tokens, using eight distinct prompts.
+The raw traces, session order and paired reports are in the
+[confirmation evidence](results/confirmation/protocol.json).
+
+### Screening and transfer
+
+The initial profile sweep and the subsequent transfer test used five passes.
+On the transfer panel, which also exercises English questions, Python tasks
+and two Chinese datasets, faster generation coexisted with differences in
+the output tokens.
 
 | Frozen panel and engine | Output tok/s | Exact vs MuxRT AR | Exact vs SGLang MTP |
 | --- | ---: | ---: | ---: |

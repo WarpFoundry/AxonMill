@@ -1,0 +1,153 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 8,
+  "repeats": 16,
+  "roles": {
+    "baseline": {
+      "waves": 128,
+      "sequences": 128,
+      "output_tokens": 8192,
+      "elapsed_s": 111.627881859,
+      "output_tok_s": 73.38668317963358,
+      "wave_p50_ms": 872.229539,
+      "wave_p95_ms": 879.137418
+    },
+    "official": {
+      "waves": 128,
+      "sequences": 128,
+      "output_tokens": 8192,
+      "elapsed_s": 30.736942658,
+      "output_tok_s": 266.51967605072923,
+      "wave_p50_ms": 240.24105,
+      "wave_p95_ms": 258.75229,
+      "draft": {
+        "waves": 128,
+        "accepted_tokens": 4864,
+        "proposed_tokens": 6624,
+        "acceptance_rate": 0.7342995169082126
+      },
+      "verification": {
+        "waves": 128,
+        "steps": 3312
+      },
+      "acceptance_length": {
+        "waves": 128,
+        "committed_tokens": 8064,
+        "steps": 3312,
+        "tokens_per_step": 2.4347826086956523
+      }
+    },
+    "muxrt": {
+      "waves": 128,
+      "sequences": 128,
+      "output_tokens": 8192,
+      "elapsed_s": 30.860055023,
+      "output_tok_s": 265.456428833147,
+      "wave_p50_ms": 243.54832399999998,
+      "wave_p95_ms": 250.93724600000002,
+      "draft": {
+        "waves": 128,
+        "accepted_tokens": 4768,
+        "proposed_tokens": 6400,
+        "acceptance_rate": 0.745
+      },
+      "verification": {
+        "waves": 128,
+        "steps": 3296
+      },
+      "acceptance_length": {
+        "waves": 128,
+        "committed_tokens": 8064,
+        "steps": 3296,
+        "tokens_per_step": 2.4466019417475726
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 0,
+      "first": null
+    },
+    "muxrt": {
+      "sequences": 0,
+      "first": null
+    }
+  },
+  "official_token_parity": {
+    "matched_sequences": 128,
+    "sequences": 128
+  },
+  "speedup_over_baseline": {
+    "official": 3.63171715225705,
+    "muxrt": 3.6172288667600805
+  },
+  "muxrt_over_official": {
+    "pooled": 0.9960106239308957,
+    "by_repeat": {
+      "0": 0.9987669987499436,
+      "1": 0.9972649941493709,
+      "2": 1.0042105777543566,
+      "3": 0.9971825355066906,
+      "4": 0.991810875579724,
+      "5": 0.9946004026992816,
+      "6": 0.9990971584980917,
+      "7": 0.9984921400821506,
+      "8": 0.9920127362404424,
+      "9": 0.9958935980800769,
+      "10": 0.999036116886267,
+      "11": 0.9980120115062701,
+      "12": 0.9945899077548176,
+      "13": 0.9934168423647656,
+      "14": 0.989349907478489,
+      "15": 0.9924838438482275
+    },
+    "median": 0.9965380667933837,
+    "median_lower_95": 0.9934168423647656,
+    "median_upper_95": 0.9984921400821506
+  },
+  "verdict": "slower_than_official",
+  "trace_sha256": {
+    "baseline": "323fb7402d9eed17e76ce7b6fd1f4188fc40375cf5bfc95deac2f1b884a842df",
+    "official": "faa100e17148a9d2abd13a3b5cb904b29f091cdf3f3b77a026a96fa21b1b09cf",
+    "muxrt": "5c8d3fa6a73710cc76f3cea97d8ffc68913eb94338c37d3cbfbd64df6f32872e"
+  },
+  "experiment": {
+    "checkpoint": "Qwen3.5-0.8B BF16, native single-layer MTP, full vocabulary",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti 16 GB",
+    "panel": "../../gsm8k-panel.jsonl",
+    "sequences_per_repeat": 8,
+    "new_tokens": 64,
+    "batch_size": 1,
+    "repeats": 16,
+    "warmup": "One complete eight-prompt panel before measuring each resident service.",
+    "official_vs_bf16_session_order": [
+      [
+        "official",
+        "muxrt"
+      ],
+      [
+        "muxrt",
+        "official"
+      ],
+      [
+        "official",
+        "muxrt"
+      ],
+      [
+        "muxrt",
+        "official"
+      ]
+    ],
+    "repeats_per_paired_service_session": 4,
+    "muxrt_ar_and_int8_sessions": "One separately warmed resident service each, 16 complete panel repeats per role.",
+    "sampler": "Greedy, fixed maximum and minimum output, EOS ignored",
+    "comparison": "Fixed before the warmed confirmation. All arms run serially with an exclusive GPU lock.",
+    "sglang": "0.5.10, 1519acf37c23f2189adb93f57ca9cd2db1bebf18, NEXTN, two proposals, no radix prefix reuse",
+    "muxrt_bf16": "Snapshot GDN, resident target, separate target and draft graph, 256-token graph capacity, width 2, packed MLP and parallel projections, padded final verification, FP32 framework RMS reduction plus fused affine, maximum 8 rounds and 64 ms soft budget",
+    "muxrt_int8": "Same target and MTP implementation, stock RMS normalization, all-row INT8 draft output projection, maximum 4 rounds and 32 ms soft budget"
+  }
+}
