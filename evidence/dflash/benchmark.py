@@ -24,7 +24,8 @@ def stage(a):
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
-                                                           graph_capacity=a.graph_capacity, resident_kv=a.resident_kv)))
+                                                           graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
+                                                           gdn_strategy=a.gdn_strategy)))
     profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
                    session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
@@ -76,6 +77,7 @@ def main():
     p.add_argument('--pack-draft', action='store_true')
     p.add_argument('--graph-capacity', type=int, default=0)
     p.add_argument('--resident-kv', action='store_true')
+    p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
     a.output.mkdir(parents=True)
     if a.arm in ('muxrt', 'muxrt-ar'):

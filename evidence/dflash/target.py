@@ -22,7 +22,7 @@ def load(context):
             projections.bind(model, root, {})
     if 'linear_attention' in getattr(config, 'layer_types', ()):
         from axonmill.runtime.speculative_gdn import begin_block, commit_block, install
-        install(model, strategy='compact')
+        install(model, strategy=spec.get('gdn_strategy', 'snapshots'))
 
         class CacheTransaction:
             def __init__(self):
