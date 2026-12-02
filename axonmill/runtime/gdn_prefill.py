@@ -22,7 +22,8 @@ def bind(model, root, stage):
         ):
             nonlocal last_shape, offsets
             batch, length = q.shape[:2]
-            if kwargs or length < 64 or initial_state is not None:
+            if (kwargs or length < 64 or initial_state is not None
+                    or q.shape != k.shape or q.shape != v.shape):
                 return original(
                     q,
                     k,
@@ -69,7 +70,7 @@ def bind(model, root, stage):
             if (
                 layer.head_k_dim != 128
                 or layer.head_v_dim != 128
-                or layer.num_k_heads != layer.num_v_heads
+                or (layer.num_k_heads != layer.num_v_heads and not stage.get("expanded_query_heads"))
             ):
                 raise ValueError("unsupported GDN head layout for this adapter")
             layer.chunk_gated_delta_rule = wrap(layer.chunk_gated_delta_rule)

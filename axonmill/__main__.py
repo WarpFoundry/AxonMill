@@ -10,6 +10,10 @@ def main():
     from . import catalog_cli
 
     catalog_cli.register(commands)
+    family = commands.add_parser(
+        "family-plan", help="Check the rotary/folded text recipes without loading weights"
+    )
+    family.add_argument("checkpoint", type=Path)
     p = commands.add_parser("acquire")
     p.add_argument("weights", type=Path)
     p.add_argument("--hub", required=True)
@@ -44,6 +48,14 @@ def main():
     args = parser.parse_args()
     if args.command in ("catalog", "catalog-export", "history", "release", "run"):
         return catalog_cli.dispatch(args)
+    if args.command == "family-plan":
+        import json
+        from .family_transfer import checkpoint_plan, projection_plan
+
+        model, tensors = checkpoint_plan(args.checkpoint)
+        print(json.dumps(dict(model=model, checked_projections=len(tensors),
+                              fit_projections=projection_plan(model)), indent=2))
+        return
     if args.command == "kernel-study":
         import json
         from .kernel_study import compare

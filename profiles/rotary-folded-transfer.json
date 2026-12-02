@@ -1,0 +1,40 @@
+{
+  "model_type": "qwen3_5",
+  "text_model_type": "qwen3_5_text",
+  "rotary_bounds": [
+    [
+      1,
+      256,
+      1024
+    ],
+    [
+      4,
+      256,
+      1024
+    ]
+  ],
+  "folded_routes": [
+    {
+      "low": 297,
+      "high": 320,
+      "encoder": 128,
+      "matrix": [
+        64,
+        128
+      ],
+      "swap": false,
+      "prefetch": false
+    },
+    {
+      "low": 1024,
+      "high": 4096,
+      "encoder": 128,
+      "matrix": [
+        128,
+        128
+      ],
+      "swap": false,
+      "prefetch": false
+    }
+  ]
+}

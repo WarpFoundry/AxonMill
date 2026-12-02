@@ -119,13 +119,23 @@ def _input(
             _write(Codes, Scales, row, Physical, Rows, K + 3 * R, q, b, stride, T, R)
 
 
+def exact_scale_boost(blocks):
+    """Choose the largest allowed power of two that preserves every E4M3 scale."""
+    primary = blocks.view(torch.float8_e4m3fn).float()
+    for boost in (16, 8, 4, 2, 1):
+        restored = (primary / boost).to(torch.float8_e4m3fn).float() * boost
+        if torch.equal(restored, primary):
+            return boost
+    raise ValueError("invalid primary FP4 scales")
+
+
 class FoldedProjection:
-    def __init__(self, gate, tail_codes, tail_blocks, factor, config, kernels):
+    def __init__(self, gate, tail_codes, tail_blocks, factor, config, kernels, boost=16):
         self.down, self.gain = gate.down, gate.scale
         self.k, r = self.down.shape
         self.n = gate.up.size(0)
         self.factor = factor
-        self.alpha = gate.alpha * 16
+        self.alpha = gate.alpha * boost
         if (
             r != 32
             or self.k % 128
@@ -135,8 +145,8 @@ class FoldedProjection:
         ):
             raise ValueError("incompatible folded projection geometry")
         primary = from_blocked(gate.blocks, self.n, self.k // 16).view(torch.float8_e4m3fn).float()
-        small = (primary / 16).to(torch.float8_e4m3fn)
-        if not torch.equal(small.float() * 16, primary):
+        small = (primary / boost).to(torch.float8_e4m3fn)
+        if not torch.equal(small.float() * boost, primary):
             raise ValueError("folding would change a primary projection scale")
         self.codes = torch.cat((gate.codes, tail_codes), 1)
         self.blocks = to_blocked(torch.cat((small.view(torch.uint8), tail_blocks), 1)).flatten()
