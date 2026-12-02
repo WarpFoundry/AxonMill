@@ -174,6 +174,17 @@ Across nine interleaved MuxRT trials, folding all 33 projections improved prefil
 
 The all-range folded package failed the full-vocabulary agent fidelity requirement. Exact bank means were 0.12329 flat and 0.51599 agent across 498,433 positions. The grouped agent estimate was 0.48644. The full check took 111.85 seconds. The experiment remains available for replay. This configuration has no qualified release. [Exact per-record scores](results/folded-exact.json) · [Grouped scores](results/folded-independent.json) · [Mixed-batch generation](results/folded-b4.json)
 
+A second fit starts from the deployed folded head, freezes the decoder and original vocabulary weights, and updates only the two rank-128 matrices. It samples 256 positions per training context from 128 development episodes per bank, alternating singleton and mixed-length contexts. The 64 flat and 32 agent search episodes are disjoint from this fit. Every real position and vocabulary class contributes to each search record's validation KL. After 12 epochs, flat/agent search means fell from 0.12526/0.48088 to 0.11752/0.43267. The recipe binds those factors to the measured folded tactics and source weights before adding them to the rotary and recurrent package. [Training identities, search results and selected factors](results/folded-wave-fit.json)
+
+```sh
+"$WORKER_PYTHON" -Bm evidence.fivefold.wave_alignment "$FOLDED_RUN" "$FOLDED_ID" \
+  "$DEVELOPMENT" wave-factors wave-fit.json --epochs 12
+export AXONMILL_HEAD_ALIGNMENT="$PWD/wave-factors/selected.safetensors"
+"$WORKER_PYTHON" -Bm evidence.fivefold.wave_catalog "$ROTARY_CATALOG" "$ROTARY_PACKAGE" \
+  "$FOLDED_RUN/packages/$FOLDED_ID" folded-tactics.json wave-fit.json \
+  "$AXONMILL_HEAD_ALIGNMENT" wave-catalog.json --parent "$ROTARY_STRATEGY"
+```
+
 ```sh
 "$WORKER_PYTHON" -Bm evidence.fivefold.folded_gate "$PACKAGE" "$PANEL" "$NVFP4_LIBRARY" folded.json
 "$WORKER_PYTHON" -Bm evidence.fivefold.folded_catalog "$PARENT_CATALOG" folded.json \
