@@ -46,6 +46,9 @@ def load(context):
             model(ids, use_cache=True, logits_to_keep=1)
         return dict(input_tokens=ids.shape[1])
 
+    if spec.get('pack_draft'):
+        from axonmill.runtime.dflash_projection import bind as pack_draft
+        generate.prepare_dflash_draft = pack_draft
     generate.fixed_warmup = warm
     generate.speculative_target = model
     generate.speculative_target_id = spec['target_revision']

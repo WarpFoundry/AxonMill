@@ -23,7 +23,7 @@ def stage(a):
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
-                                                           group_projections=a.group_projections)))
+                                                           group_projections=a.group_projections, pack_draft=a.pack_draft)))
     profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
                    session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
@@ -68,6 +68,7 @@ def main():
     p.add_argument('--repeats', type=int, default=5)
     p.add_argument('--context', type=int, default=2048)
     p.add_argument('--group-projections', action='store_true')
+    p.add_argument('--pack-draft', action='store_true')
     a = p.parse_args()
     a.output.mkdir(parents=True)
     if a.arm == 'muxrt':
