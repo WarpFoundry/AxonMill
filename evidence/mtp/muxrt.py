@@ -1,6 +1,7 @@
 """Stage an optional native Qwen3.5 MTP plugin and record resident MuxRT timings."""
 import argparse
 import json
+import math
 from pathlib import Path
 import shutil
 from time import perf_counter_ns
@@ -21,6 +22,13 @@ def stage(package, dest, args):
         modules.append("speculative_graph.py")
     if args.resident_target:
         modules.extend(["hybrid_verifier.py", "dense_verifier.py"])
+    if args.draft_int8:
+        modules.extend(["mtp_draft_vocab.py", "int8_decode.py"])
+        for name in ("draft-vocab-int8.safetensors", "libint8_decode.so"):
+            link(args.draft_int8 / name, dest / name)
+            manifest["files"].append(name)
+    if args.norm:
+        modules.extend(["norm.py", "qwen35_norm.py"])
     if args.pack_parallel:
         modules.append("grouped.py")
     if args.pack_mlp:
@@ -33,10 +41,15 @@ def stage(package, dest, args):
         shutil.copyfile(Path(runtime_path[0]) / name, dest / name)
         manifest["files"].append(name)
     target = manifest["targets"]["cuda"]
+    if args.draft_int8:
+        bytes_on_disk = (dest / "draft-vocab-int8.safetensors").stat().st_size
+        target["resident_mib"]["$device"] += 1 + math.ceil(bytes_on_disk / (1 << 20))
     options = dict(draft_tokens=args.width, graph_capacity=args.graph_capacity, gdn_strategy=strategy,
                    capture_draft=args.capture_draft, resident_target=args.resident_target,
-                   rounds_per_step=args.rounds_per_step, slice_ms=args.slice_ms,
-                   pack_mlp=args.pack_mlp, pack_parallel=args.pack_parallel, direct_graph_projections=args.direct_projections, pad_tail=args.pad_tail)
+                   rounds_per_step=args.rounds_per_step, slice_ms=args.slice_ms, norm=args.norm,
+                   draft_vocab_precision="int8" if args.draft_int8 else "bf16",
+                   pack_mlp=args.pack_mlp, pack_parallel=args.pack_parallel,
+                   direct_graph_projections=args.direct_projections, pad_tail=args.pad_tail)
     target["speculative_decoding"] = dict(entrypoint="qwen35_mtp:bind", options=options)
     target.setdefault("plugin_warmups", {})["speculative_decoding"] = {}
     save(dest / "muxrt_model.json", manifest)
@@ -48,6 +61,8 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--width", type=int, default=2)
     parser.add_argument("--gdn-strategy", choices=("snapshots", "compact"))
+    parser.add_argument("--draft-int8", type=Path)
+    parser.add_argument("--norm", choices=("affine", "reduce"))
     parser.add_argument("--rounds-per-step", type=int, default=1)
     parser.add_argument("--slice-ms", type=float, default=32)
     parser.add_argument("--pack-parallel", action="store_true")

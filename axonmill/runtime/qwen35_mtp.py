@@ -81,6 +81,20 @@ class Decoder:
         if type(self.width) is not int or self.width < 1:
             raise ValueError("draft_tokens must be a positive integer")
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
+        self.draft_lm_head = self.lm_head
+        draft_dtype = options.get("draft_vocab_precision", "bf16")
+        if draft_dtype not in ("bf16", "int8"):
+            raise ValueError(f"unknown MTP draft vocabulary precision {draft_dtype!r}")
+        if draft_dtype == "int8":
+            from .mtp_draft_vocab import load
+            self.draft_lm_head = load(self.lm_head, context["root"])
+        norm_mode = options.get("norm")
+        if norm_mode not in (None, "affine", "reduce"):
+            raise ValueError(f"unknown Qwen3.5 normalization mode {norm_mode!r}")
+        if norm_mode is not None:
+            from . import qwen35_norm
+            qwen35_norm.bind(self.body, self.width + 1, reduction=norm_mode == "reduce")
+            qwen35_norm.bind(self.head, self.width + 1, reduction=norm_mode == "reduce")
         if options.get("pack_mlp", False):
             from . import projections
             projections.bind(self.body, None, {})
@@ -115,7 +129,7 @@ class Decoder:
                 self.graph = TargetGraph(self.body, self.lm_head)
             if options.get("capture_draft", False):
                 from .qwen35_mtp_graph import DraftGraphs
-                self.draft_graph = DraftGraphs(self.head, self.body, self.lm_head, self.width, self.graph_capacity)
+                self.draft_graph = DraftGraphs(self.head, self.body, self.draft_lm_head, self.width, self.graph_capacity)
         self.plugin_warmups = dict(getattr(target, "plugin_warmups", {}),
                                    speculative_decoding=self.probe)
 
@@ -211,7 +225,7 @@ class Decoder:
             hidden = self.head(self.body, state.verified_hidden, state.shifted, state.draft_cache)
             confirmed_draft_cache = state.draft_cache.get_seq_length()
             for i in range(width):
-                token = self.lm_head(hidden).argmax(dim=-1)
+                token = self.draft_lm_head(hidden).argmax(dim=-1)
                 proposed.append(token)
                 if i + 1 != width:
                     hidden = self.head(self.body, hidden, token, state.draft_cache)
