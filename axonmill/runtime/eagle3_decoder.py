@@ -64,15 +64,20 @@ class Decoder:
         self.fixed_warmup = target.fixed_warmup
 
     def open(self, task, data):
+        format_output = None
         if task != "spec-generate":
-            return Session(fallback=(task, data))
+            prepare = getattr(self.base, "prepare_speculative_request", None)
+            prepared = prepare(task, data) if prepare else None
+            if prepared is None:
+                return Session(fallback=(task, data))
+            data, format_output = prepared
         ids = data["input_ids"]
         limit = data["max_new_tokens"]
         if not ids or limit < 1 or len(ids) + limit + self.width > self.capacity:
             raise ValueError("request exceeds the selected EAGLE3 graph profile")
         return Session(ids=ids, limit=limit, stop=set(data.get("stop_ids", [])), emitted=[],
                        target_cache=self.target_graph.open(), draft_cache=DynamicCache(config=self.head.config),
-                       accepted=0, proposed=0, steps=0)
+                       accepted=0, proposed=0, steps=0, format_output=format_output)
 
     @torch.inference_mode()
     def step(self, s):
@@ -133,6 +138,8 @@ class Decoder:
         if len(s.emitted) == s.limit or s.emitted[-1] in s.stop:
             result["output"] = dict(token_ids=s.emitted, accepted_tokens=s.accepted, proposed_tokens=s.proposed,
                                     verification_steps=s.steps, verification_tokens=len(s.emitted) - 1)
+            if s.format_output is not None:
+                result["output"] = s.format_output(result["output"])
             s.close()
         return result
 
