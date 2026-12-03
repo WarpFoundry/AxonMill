@@ -1,0 +1,27 @@
+# Speculative decoding on an RTX 5060 Ti
+
+The measurements below use resident MuxRT model workers reached through the service socket. Each reference runs independently on the same 16 GiB GPU. Throughput is returned output tokens divided by elapsed request time, including prompt prefill, verification, scheduling and final delivery. Model loading and warmup occur before timing. The runs use batch one, greedy decoding and one in-flight request. Each model uses its own tokenizer and chat template. A faster configuration can still change a sequence. The agreement column counts distinct prompts whose complete returned tokens match the indicated reference in every repeat.
+
+## Learned decoders
+
+| Target and workload | Method and MuxRT target/draft precision | Upstream reference | Reference tok/s | MuxRT tok/s | Complete agreement |
+| --- | --- | --- | ---: | ---: | ---: |
+| Qwen3.5-0.8B, GSM8K, 8 × 16 | MTP, BF16 target and INT8 draft vocabulary | SGLang 0.5.10 NEXTN | 266.52 | 290.12 | 8/8 |
+| Qwen3.5-0.8B, mixed, 8 × 5 | Same MTP package variant | SGLang 0.5.10 NEXTN | 210.09 | 275.02 | 4/8 |
+| Qwen3.5-4B, mixed, 16 × 5 | MTP, full BF16 | SGLang 0.5.10 NEXTN | 70.68 | 70.87 | 9/16 |
+| Qwen3.5-4B, mixed, 16 × 5 | MTP, BF16 target and INT8 draft vocabulary | SGLang 0.5.10 NEXTN | 70.68 | 76.26 | 9/16 |
+| Qwen3-4B, four-source panel, 14 × 5 | DSpark, BF16 target and draft | DeepSpec evaluator | 150.30 | 155.99 | 14/14 |
+| Qwen3-8B-FP8, same 14 × 5 | DSpark, FP8 target and BF16 draft in both engines | DeepSpec evaluator | 82.38 | 94.06 | 14/14 |
+| Qwen3-4B, four-source panel, 14 × 5 | First-generation DFlash, BF16 | z-lab Transformers reference | 134.85 | 135.08 | 14/14 |
+| Qwen3-4B, mixed, 16 × 5 | First-generation DFlash, BF16 grouped target | z-lab Transformers reference | 80.20 | 79.41 | 12/16 |
+| Qwen3-4B, same mixed 16 × 5 | Same DFlash profile | SGLang 0.5.23 DFLASH | 91.56 | 79.41 | 8/16 |
+
+Each panel above has a 64-token output cap. The DSpark protocol honors EOS. The MTP and DFlash trials use a fixed 64-token budget. Counts such as 14 × 5 mean 14 prompts evaluated in five passes. The 0.8B mixed MTP reference's first pass was slower; the paired median advantage was 11.09%. On the fully warmed 0.8B GSM8K panel the BF16-only MuxRT profile ran at 265.46 tok/s. The 4B MTP INT8 head retains every vocabulary row and uses a separate matrix for proposals. Independent ordinary decoding on that panel reached 39.89 tok/s in MuxRT and 44.90 in SGLang. On 8B DSpark the independent FP8 ordinary baseline reached 25.08 tok/s. MuxRT and DeepSpec each reproduced ordinary greedy token sequences on 9/14 distinct prompts. Excluding the first timed 8B panel pass, MuxRT reached 105.96 tok/s and DeepSpec 95.92. [0.8B MTP protocols and traces](mtp/README.md) · [4B MTP](mtp/qwen35-4b/README.md) · [DFlash author loop](dflash/README.md) · [DFlash mixed-panel traces](dflash/transformers-mixed16/comparison.json) · [SGLang DFlash protocol](dflash/sglang-0.5.23/README.md)
+
+The 4B and 8B DSpark evidence is checked into MuxRT under `tests/evidence/dspark-qwen3-4b` and `tests/evidence/dspark-qwen3-8b-fp8`. Each directory contains the independent reference, ordinary and service traces. The 8B operator shares the same quantized input between independent projections and caches immutable FP8 scales. Its target weights, projection dimensions and activation quantization rule follow the reference. The 8B comparison uses Qwen's FP8 release; the DeepSpec paper used a BF16 target.
+
+## Workload and fidelity
+
+The mixed short panel covers MMLU-Pro, MBPP, CMRC2018 and CrossWOZ with four prompts per source. The long panel draws 32 different items with eight per source. Exact token comparison and scoring against a dataset reference answer are separate measurements. The answer-level spot checks use the stored gold answers for multiple-choice and extractive QA. They count every unique question once and expose unparsed responses and exact-string failures. The short output cap truncates some answers before a choice is stated. [Frozen short messages](mtp/qwen35-4b/confirmation-messages.jsonl) · [Long messages](lookup/long-messages.jsonl) · [Scoring rules and reports](answer-checks/README.md)
+
+These comparisons characterize single-user decoding on this hardware. Concurrency, sampling, long-context prefill, and the EAGLE-4, DFlash 2 and JetSpec++ publication configurations require their own evidence. DSpark and DFlash use the drafts trained for the target checkpoint; using a different model in the same family requires rechecking compatibility and measurement.
