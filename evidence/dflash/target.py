@@ -148,7 +148,17 @@ def load(context):
         def prepare_draft(draft):
             if transform is not None:
                 transform(draft)
-            bind_overlay(draft, root, json.loads(overlay.read_text()))
+            metadata = json.loads(overlay.read_text())
+            if "proposal_output_head" in metadata["modules"]:
+                from torch import nn
+                head = model.get_output_embeddings()
+                if type(head) is not nn.Linear or head.bias is not None:
+                    raise ValueError("a draft vocabulary overlay requires a bias-free linear target head")
+                proposal = nn.Linear(head.in_features, head.out_features, bias=False,
+                                     dtype=head.weight.dtype, device="meta")
+                proposal.weight = head.weight
+                draft.proposal_output_head = proposal
+            bind_overlay(draft, root, metadata)
 
         generate.prepare_dflash_draft = prepare_draft
     generate.prepare_speculative_request = prepare

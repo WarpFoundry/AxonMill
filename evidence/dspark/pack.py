@@ -11,12 +11,32 @@ from torchao.quantization import Int4WeightOnlyConfig
 from axonmill.plugins.torchao import save_packed_linear
 
 
+def pack_proposal_head(checkpoint, output, config):
+    cfg = json.loads((checkpoint / "config.json").read_text())
+    keys = ["lm_head.weight"]
+    if cfg.get("tie_word_embeddings"):
+        keys.append("model.embed_tokens.weight")
+    shards = sorted(checkpoint.glob("*.safetensors"))
+    for key in keys:
+        for shard in shards:
+            with safe_open(shard, framework="pt", device="cpu") as reader:
+                if key in reader.keys():
+                    weight = reader.get_tensor(key)
+                    if weight.ndim != 2 or weight.dtype != torch.bfloat16:
+                        raise ValueError("expected a BF16 output vocabulary")
+                    save_packed_linear(weight, config, output)
+                    return weight.numel()
+    raise ValueError("cannot locate the checkpoint output vocabulary")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--group', type=int, default=128)
     parser.add_argument('--include-head', action='store_true', help='also pack an explicit lm_head, retaining every row')
+    parser.add_argument('--proposal-head-from', type=Path,
+                        help='pack a private drafter copy of the specified target vocabulary')
     args = parser.parse_args()
     args.output.mkdir()
     select = re.compile(r'.*\.mlp\.(gate_proj|up_proj|down_proj)\.weight')
@@ -37,6 +57,10 @@ def main():
                 elements += n * k
     if args.include_head and "lm_head" not in modules:
         raise ValueError("checkpoint has no explicit lm_head.weight")
+    if args.proposal_head_from:
+        name = "proposal_output_head"
+        modules[name] = name + ".pt"
+        elements += pack_proposal_head(args.proposal_head_from, args.output / modules[name], config)
     if not modules:
         raise ValueError('no supported MLP projections in checkpoint')
     metadata = dict(torchao_version=version('torchao'), bits=4, group_size=args.group,
