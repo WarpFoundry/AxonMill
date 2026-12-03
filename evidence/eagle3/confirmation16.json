@@ -1,0 +1,110 @@
+{
+  "profile": "residual",
+  "width": 3,
+  "target_positions": 4,
+  "capacity": 288,
+  "panel_sha256": "224689271bfe96bd85f0b7b72cd940faebe1b228fc67353865dd4ec83f79570c",
+  "all": {
+    "responses": 48,
+    "returned_tokens": 3072,
+    "full_sequence_matches": 30,
+    "first_stop_matches": 33,
+    "unique_prompts": 16,
+    "rates": {
+      "muxrt": 57.725601854753585,
+      "sglang": 59.13933865532926
+    },
+    "rounds": {
+      "muxrt": 1908,
+      "sglang": 1923
+    },
+    "wall_s": {
+      "muxrt": 53.217288365907734,
+      "sglang": 51.94511927
+    },
+    "ratio": 0.9760948155200874
+  },
+  "unseen": {
+    "responses": 45,
+    "returned_tokens": 2880,
+    "full_sequence_matches": 27,
+    "first_stop_matches": 30,
+    "unique_prompts": 15,
+    "rates": {
+      "muxrt": 58.60040461180173,
+      "sglang": 60.01374333101489
+    },
+    "rounds": {
+      "muxrt": 1761,
+      "sglang": 1776
+    },
+    "wall_s": {
+      "muxrt": 49.14641834094073,
+      "sglang": 47.989007853000004
+    },
+    "ratio": 0.9764497489946982
+  },
+  "by_repeat": {
+    "0": {
+      "responses": 16,
+      "returned_tokens": 1024,
+      "full_sequence_matches": 10,
+      "first_stop_matches": 11,
+      "unique_prompts": 16,
+      "rates": {
+        "muxrt": 57.73423654730585,
+        "sglang": 59.13777415200081
+      },
+      "rounds": {
+        "muxrt": 636,
+        "sglang": 641
+      },
+      "wall_s": {
+        "muxrt": 17.73644307500217,
+        "sglang": 17.315497829999998
+      },
+      "ratio": 0.9762666480972471
+    },
+    "1": {
+      "responses": 16,
+      "returned_tokens": 1024,
+      "full_sequence_matches": 10,
+      "first_stop_matches": 11,
+      "unique_prompts": 16,
+      "rates": {
+        "muxrt": 57.739380504171365,
+        "sglang": 59.32510124347332
+      },
+      "rounds": {
+        "muxrt": 636,
+        "sglang": 641
+      },
+      "wall_s": {
+        "muxrt": 17.734862948971568,
+        "sglang": 17.260821786
+      },
+      "ratio": 0.9732706610513133
+    },
+    "2": {
+      "responses": 16,
+      "returned_tokens": 1024,
+      "full_sequence_matches": 10,
+      "first_stop_matches": 11,
+      "unique_prompts": 16,
+      "rates": {
+        "muxrt": 57.70320178783646,
+        "sglang": 58.95629061298861
+      },
+      "rounds": {
+        "muxrt": 636,
+        "sglang": 641
+      },
+      "wall_s": {
+        "muxrt": 17.745982341933995,
+        "sglang": 17.368799654
+      },
+      "ratio": 0.9787454602024083
+    }
+  },
+  "timing_note": "A separate SGLang image import and decompression on this host overlapped part of the SGLang reference measurement. Inference GPU jobs remained serialized."
+}

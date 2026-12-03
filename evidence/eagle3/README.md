@@ -64,3 +64,14 @@ python evidence/eagle3/prepare_int8.py /models/eagle3/model.safetensors \
 Pass `--packed --int8-pack /tmp/eagle3-int8` and a new package path. The operator accelerates one- and four-row draft calls. Larger proposal seeds and other row counts use the original BF16 projection. Compare this profile separately with the original BF16 draft. The optional `--fused-residual --native-ops` target variant additionally uses FlashInfer cached FP32 rotary embeddings and fused SiLU/product. Its worker needs the FlashInfer extension binaries or the local CUDA toolkit, a C++ linker and Ninja to build them on first use.
 
 The native RoPE and fused activation ablation reached 59.07 tokens/s, used 1,550 verifier passes and matched 20/40 complete SGLang outputs. The residual-only BF16 profile was faster on this panel and was selected for the larger confirmation run. [Native-operator comparison](native-ops-comparison.json) · [All requests](muxrt-eagle3-native-ops.jsonl.gz)
+
+## Confirmation on sixteen mixed prompts
+
+The selected residual-only BF16 profile used the same three proposals and four verification positions with a 288-token graph. Each of 16 prompts from four datasets was warmed and then timed three times. Fifteen prompts were absent from the original eight. The services ran sequentially. An unrelated container-image import used host CPU and storage during part of the SGLang reference run. [Rendered token fixture](../panels/qwen3-4b-mixed16.jsonl)
+
+| Panel | MuxRT tokens/s | SGLang tokens/s | MuxRT / SGLang | Exact output through 64 tokens |
+|---|---:|---:|---:|---:|
+| All 16 prompts | 57.73 | 59.14 | 97.61% | 30/48 |
+| 15 previously unseen prompts | 58.60 | 60.01 | 97.64% | 27/45 |
+
+MuxRT used 1,908 verifier passes across the 48 requests and SGLang used 1,923. Matching or slightly improving the number of verification passes was insufficient to match end-to-end reference speed. Outputs agreed through the first stop or length cap on 33/48 requests. [Paired measurements](confirmation16.json) · [MuxRT traces](muxrt-eagle3-confirm16.jsonl.gz) · [SGLang traces](sglang-eagle3-confirm16.jsonl.gz)
