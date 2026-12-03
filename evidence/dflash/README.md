@@ -67,3 +67,13 @@ The verifier shares a prefix among alternatives and commits the selected path.
 `--width 12 --sibling-count 4` keeps the same number of target rows while
 spending more of them on the primary continuation. Both use the existing draft
 checkpoint and can be compared with upstream width 16 on the same token panel.
+
+The optional XPress package takes a co-trained DFlash backbone and causal
+refiner in one safetensors checkpoint. Use `--xpress` and point `--draft` at
+that checkpoint. The target supplies the refinement callback. The checkpoint
+selects the number of Jacobi passes and candidate count. An override of
+`--refine-candidates 0` evaluates the entire draft vocabulary. All modes verify
+emitted tokens with the original target. `--capture-refiner` records the
+full-width passes in one CUDA graph per worker and runs shorter tails eagerly.
+The optional `--sibling-count` can use the second choices after the last pass.
+[Author implementation](https://github.com/Supercomputing-System-AI-Lab/xPress/tree/4718c90b5885dbdf83048c045431f47a834b4251)

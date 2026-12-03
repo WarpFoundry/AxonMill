@@ -1,0 +1,36 @@
+"""Check proposal refinement, gathered readout, and the causal channel mixer."""
+import unittest
+
+
+class Refiner(unittest.TestCase):
+    def test_dense_and_gathered_readouts_follow_the_same_causal_steps(self):
+        import torch
+        from torch.nn import functional as F
+        from axonmill.runtime.xpress_refiner import XPressRefiner
+
+        torch.manual_seed(301)
+        vocab, dim, rank, span = 33, 12, 5, 6
+        sizes = {"w1.weight": (vocab, rank), "w2.weight": (vocab, rank), "down_h.weight": (rank, dim),
+                 "down_g.weight": (rank, dim), "in_proj.weight": (rank, rank * 3), "mix.L": (rank, span, span),
+                 "mlp.gate_proj.weight": (11, rank), "mlp.up_proj.weight": (11, rank), "mlp.down_proj.weight": (rank, 11)}
+        w = {name: torch.randn(shape) * .4 for name, shape in sizes.items()}
+        h = torch.randn(1, span, dim)
+        base = torch.randn(1, span - 1, vocab)
+        anchor, previous = torch.tensor([[7]]), torch.tensor([[19]])
+        for candidates in (0, 9, vocab):
+            tokens = base.argmax(-1)
+            ids = base.topk(candidates, dim=-1).indices if candidates else None
+            for _ in range(3):
+                prev = torch.cat((previous, anchor, tokens[:, :-1]), dim=1)
+                state = torch.cat((h @ w["down_h.weight"].T, (h.mean(1, keepdim=True) @ w["down_g.weight"].T).expand(-1, span, -1),
+                                   w["w1.weight"][prev]), -1) @ w["in_proj.weight"].T
+                mixed = torch.stack([state[:, i] + (state[:, :i+1] * w["mix.L"][:, i, :i+1].T).sum(1)
+                                     for i in range(span)], dim=1)
+                ff = (F.silu(mixed @ w["mlp.gate_proj.weight"].T) * (mixed @ w["mlp.up_proj.weight"].T)) @ w["mlp.down_proj.weight"].T
+                logits = base + (mixed + ff)[:, 1:] @ w["w2.weight"].T
+                if ids is not None:
+                    logits = torch.full_like(logits, -torch.inf).scatter(-1, ids, logits.gather(-1, ids))
+                tokens = logits.argmax(-1)
+            result, alt = XPressRefiner(w, 3, candidates).propose(h, base, anchor, previous, 3)
+            torch.testing.assert_close(result, tokens)
+            torch.testing.assert_close(alt, logits[:, :3].topk(2).indices[:, :, 1])

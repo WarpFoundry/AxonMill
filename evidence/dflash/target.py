@@ -172,6 +172,17 @@ def load(context):
             bind_overlay(draft, root, metadata)
 
         generate.prepare_dflash_draft = prepare_draft
+    if (root / "xpress_refiner.py").is_file():
+        from .xpress_refiner import load as load_refiner
+
+        def build_refiner(path, checkpoint, options):
+            if options["proposal_refiner"] != "xpress":
+                raise ValueError("unknown proposal refiner for this package")
+            return load_refiner(path, checkpoint, model.device, model.dtype,
+                                options.get("refine_passes"), options.get("refine_candidates"),
+                                options.get("capture_refiner", False)).propose
+
+        generate.build_dflash_refiner = build_refiner
     generate.prepare_speculative_request = prepare
     generate.fixed_warmup = warm
     generate.speculative_target = model

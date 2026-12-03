@@ -46,6 +46,13 @@ def stage(a, package=None, model_name='dflash-comparison'):
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
                        rounds_per_step=a.rounds_per_step)),
                    plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=a.width + 1)})
+    if a.xpress:
+        source = Path(__file__).resolve().parents[2] / "axonmill/runtime/xpress_refiner.py"
+        shutil.copy(source, package / source.name)
+        files.append(source.name)
+        profile["speculative_decoding"]["options"].update(proposal_refiner="xpress", draft_architecture="Qwen3XPressModel",
+                                                         refine_passes=a.refine_passes,
+                                                         refine_candidates=a.refine_candidates, capture_refiner=a.capture_refiner)
     if a.sibling_count:
         profile["speculative_decoding"]["options"]["sibling_count"] = a.sibling_count
     if a.min_width is not None:
@@ -96,6 +103,10 @@ def main():
     p.add_argument('--panel', type=Path)
     p.add_argument('--target-revision')
     p.add_argument('--width', type=int, default=16)
+    p.add_argument('--xpress', action='store_true', help='load the causal refiner from the co-trained checkpoint')
+    p.add_argument('--capture-refiner', action='store_true', help='capture the full-width refinement passes')
+    p.add_argument('--refine-passes', type=int, help='number of parallel token refinement passes')
+    p.add_argument('--refine-candidates', type=int, help='draft readout candidates per position; zero uses the full vocabulary')
     p.add_argument('--sibling-count', type=int, default=0, help='verify a second draft choice at the first N positions')
     p.add_argument('--min-width', type=int, help='adapt proposal widths between this minimum and --width')
     p.add_argument('--rounds-per-step', type=int, default=4)
