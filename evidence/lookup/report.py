@@ -50,6 +50,7 @@ def main():
     for field in ("runs", "output", "evaluator"):
         parser.add_argument(field, type=Path)
     parser.add_argument("model")
+    parser.add_argument("--prefix", default="", help="run directory prefix for a separate workload")
     parser.add_argument("--arms", nargs="+", default=["ar", "official", "muxrt-ar", "muxrt", "graph"])
     args = parser.parse_args()
     sys.path.insert(0, str(args.evaluator.resolve()))
@@ -58,7 +59,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     trials, summary, hashes = {}, {}, {}
     for arm in args.arms:
-        path = args.runs / f"{args.model}-{arm}" / "trials.jsonl"
+        path = args.runs / f"{args.prefix}{args.model}-{arm}" / "trials.jsonl"
         raw = path.read_bytes()
         rows, _ = load_trials(path)
         trials[arm] = rows
@@ -73,8 +74,10 @@ def main():
         if arm in ("ar", "official"):
             continue
         for ref in ("ar", "official"):
-            pairs[f"{arm}_over_{ref}"] = compare_pair(trials[arm], trials[ref])
-    pairs["official_over_ar"] = compare_pair(trials["official"], trials["ar"])
+            if ref in trials:
+                pairs[f"{arm}_over_{ref}"] = compare_pair(trials[arm], trials[ref])
+    if "ar" in trials and "official" in trials:
+        pairs["official_over_ar"] = compare_pair(trials["official"], trials["ar"])
     report = dict(model=args.model, arms=summary, pairs=pairs, trace_sha256=hashes)
     (args.output / "comparison.json").write_text(json.dumps(report, indent=2) + "\n")
 
