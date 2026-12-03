@@ -33,16 +33,10 @@ def read_rows(path):
         yield from map(json.loads, f)
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("checkpoint", type=Path)
-    p.add_argument("references", type=Path)
-    p.add_argument("output", type=Path)
-    p.add_argument("arms", nargs="+", metavar="NAME=TRIALS")
-    args = p.parse_args()
-    tok = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
-    generation = args.checkpoint / "generation_config.json"
-    cfg = json.loads((args.checkpoint / "config.json").read_text())
+def response_decoder(checkpoint):
+    tok = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
+    generation = checkpoint / "generation_config.json"
+    cfg = json.loads((checkpoint / "config.json").read_text())
     cfg = cfg.get("text_config", cfg)
     if generation.is_file():
         cfg = {**cfg, **json.loads(generation.read_text())}
@@ -50,6 +44,22 @@ def main():
     stops = {stops} if isinstance(stops, int) else set(stops or ())
     if tok.eos_token_id is not None:
         stops.add(tok.eos_token_id)
+
+    def decode(ids):
+        end = next((i for i, token in enumerate(ids) if token in stops), len(ids))
+        return tok.decode(ids[:end], skip_special_tokens=True)
+
+    return decode
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("checkpoint", type=Path)
+    p.add_argument("references", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("arms", nargs="+", metavar="NAME=TRIALS")
+    args = p.parse_args()
+    decode = response_decoder(args.checkpoint)
     gold = {r["id"]: r["messages"][r["target_message_index"]]["content"]
             for r in read_rows(args.references) if r["source"] in {"MMLU-Pro", "CMRC2018"}}
     result = {"checkpoint": args.checkpoint.name, "reference_sha256": sha256(args.references.read_bytes()).hexdigest(),
@@ -64,8 +74,7 @@ def main():
             if key not in gold:
                 continue
             ids, = r["token_ids"]
-            end = next((i for i, x in enumerate(ids) if x in stops), len(ids))
-            answer = tok.decode(ids[:end], skip_special_tokens=True)
+            answer = decode(ids)
             if key.startswith("MMLU-Pro/"):
                 letter = choice(answer)
                 expected = choice(gold[key])

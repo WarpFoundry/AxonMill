@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from score import read_rows
+from score import read_rows, response_decoder
 
 
 RUNNER = """
@@ -43,7 +43,6 @@ def passes(image, item, candidate):
 
 def main():
     import pyarrow.parquet as pq
-    from transformers import AutoTokenizer
 
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("checkpoint", type=Path)
@@ -80,13 +79,13 @@ def main():
     for key, row in items.items():
         if not row["test_list"] or not passes(image, row, row["code"]):
             raise ValueError(f"reference program failed for {key}")
-    tokenizer = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
+    decode = response_decoder(args.checkpoint)
     results, cache = {}, {}
     for name, rows in records.items():
         statuses = {key: set() for key in ids}
         for r in rows:
             key = r["id"]
-            generated = code(tokenizer.decode(r["token_ids"][0], skip_special_tokens=True))
+            generated = code(decode(r["token_ids"][0]))
             pair = key, generated
             if pair not in cache:
                 cache[pair] = passes(image, items[key], generated)
