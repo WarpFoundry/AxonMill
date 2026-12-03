@@ -49,6 +49,37 @@ class QwenMTPTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "MTP checkpoint"):
             MTPHead(body)
 
+    def test_resident_draft_switch_materializes_only_the_confirmed_prefix(self):
+        from types import SimpleNamespace
+        import torch
+        from axonmill.runtime.draft_chain_graph import DraftGraphs
+
+        class Cursor:
+            graph_length = None
+
+            def __init__(self, token):
+                self.layers = [SimpleNamespace(keys=torch.full((1, 1, 2, 1), token),
+                                               values=torch.full((1, 1, 2, 1), -token))]
+
+            def get_seq_length(self):
+                return self.graph_length if self.graph_length is not None else self.layers[0].keys.shape[2]
+
+        graph = DraftGraphs(None, None, None, 2, 12)
+        first, second = Cursor(1), Cursor(9)
+        graph._activate(first)
+        graph.slot.keys[:, :, 2:6] = 3
+        graph.slot.values[:, :, 2:6] = -3
+        graph.length = first.graph_length = 4
+        graph._activate(second)
+        self.assertEqual(first.layers[0].keys.flatten().tolist(), [1, 1, 3, 3])
+        self.assertEqual(first.layers[0].values.flatten().tolist(), [-1, -1, -3, -3])
+        self.assertIsNone(first.graph_length)
+        graph.slot.keys[:, :, 2:5] = 8
+        graph.length = second.graph_length = 3
+        graph._activate(first)
+        self.assertEqual(second.layers[0].keys.flatten().tolist(), [9, 9, 8])
+        self.assertEqual(graph.slot.keys[:, :, :4].flatten().tolist(), [1, 1, 3, 3])
+
     def test_fixed_draft_chain_matches_eager_proposals_and_confirmed_keys(self):
         import torch
         from transformers.cache_utils import DynamicCache

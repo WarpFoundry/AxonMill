@@ -28,6 +28,18 @@ class DraftGraphs:
         self.slot = None
         self.active = None
 
+    def release(self, cache):
+        """Materialize the admitted prefix before an eager step or a graph owner change."""
+        if self.active is None or self.active() is not cache:
+            return
+        if getattr(cache, "graph_length", None) is not None:
+            count = cache.graph_length
+            layer = cache.layers[0]
+            layer.keys = self.slot.keys[:, :, :count].clone()
+            layer.values = self.slot.values[:, :, :count].clone()
+            cache.graph_length = None
+        self.active = None
+
     def _activate(self, cache):
         layer = cache.layers[0]
         if self.slot is None:
@@ -35,6 +47,9 @@ class DraftGraphs:
             self.columns = torch.arange(self.capacity, device=layer.keys.device)
         if self.active and self.active() is cache and self.length == cache.get_seq_length():
             return
+        previous = self.active() if self.active else None
+        if previous is not None and previous is not cache:
+            self.release(previous)
         n = cache.get_seq_length()
         self.slot.keys[:, :, :n].copy_(layer.keys)
         self.slot.values[:, :, :n].copy_(layer.values)
@@ -77,6 +92,8 @@ class DraftGraphs:
         cursor, count = cache.get_seq_length(), shifted.shape[1]
         self._activate(cache)
         if count not in self.graphs:
+            # Warmup writes from offset zero. Save a graph-owned prefix first.
+            self.release(cache)
             self.graphs[count] = self._build(hidden, shifted)
             # Capture warmup used the shared KV slot at offset zero.
             self.active = None
@@ -87,5 +104,8 @@ class DraftGraphs:
         offset.fill_(cursor)
         graph.replay()
         self.length = cursor + count
-        cache.update(self.slot.keys[:, :, cursor:self.length], self.slot.values[:, :, cursor:self.length], 0)
+        if hasattr(cache, "graph_length"):
+            cache.graph_length = self.length
+        else:
+            cache.update(self.slot.keys[:, :, cursor:self.length], self.slot.values[:, :, cursor:self.length], 0)
         return output

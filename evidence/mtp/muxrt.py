@@ -20,6 +20,9 @@ def stage(package, dest, args):
     modules = ["qwen35_mtp.py", "speculative_gdn.py"]
     if args.graph_capacity:
         modules.append("speculative_graph.py")
+    resident_draft = getattr(args, "resident_draft", False)
+    if resident_draft and not args.resident_target:
+        modules.append("dense_verifier.py")
     if args.resident_target:
         modules.extend(["hybrid_verifier.py", "dense_verifier.py"])
     int4 = getattr(args, "draft_int4", None)
@@ -52,7 +55,7 @@ def stage(package, dest, args):
         bytes_on_disk = (dest / vocab_file).stat().st_size
         target["resident_mib"]["$device"] += 1 + math.ceil(bytes_on_disk / (1 << 20))
     options = dict(draft_tokens=args.width, graph_capacity=args.graph_capacity, gdn_strategy=strategy,
-                   capture_draft=args.capture_draft, resident_target=args.resident_target,
+                   capture_draft=args.capture_draft, resident_target=args.resident_target, resident_draft=resident_draft,
                    rounds_per_step=args.rounds_per_step, slice_ms=args.slice_ms, norm=args.norm,
                    draft_vocab_precision=precision if vocab else "bf16",
                    pack_mlp=args.pack_mlp, pack_parallel=args.pack_parallel,
@@ -78,6 +81,7 @@ def main():
     parser.add_argument("--pack-mlp", action="store_true")
     parser.add_argument("--direct-projections", action="store_true")
     parser.add_argument("--pad-tail", action="store_true")
+    parser.add_argument("--resident-draft", action="store_true")
     parser.add_argument("--resident-target", action="store_true")
     parser.add_argument("--capture-draft", action="store_true")
     parser.add_argument("--graph-capacity", type=int, default=0)

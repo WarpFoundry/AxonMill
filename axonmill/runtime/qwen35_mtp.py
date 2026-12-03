@@ -118,6 +118,9 @@ class Decoder:
         if type(self.rounds) is not int or self.rounds < 1 or self.slice_ms <= 0:
             raise ValueError("rounds_per_step and slice_ms must be positive")
         self.graph = None
+        self.resident_draft = options.get("resident_draft", False)
+        if self.resident_draft and not options.get("capture_draft"):
+            raise ValueError("resident draft KV requires the captured proposal chain")
         self.draft_graph = None
         self.resident = options.get("resident_target", False)
         if self.graph_capacity:
@@ -147,7 +150,11 @@ class Decoder:
     def open(self, task, data):
         state = self.target.open(task, data)
         if task in ("chat", "rsi-generate") and len(state.lengths) == 1:
-            state.draft_cache = DynamicCache(config=self.head.config)
+            if self.resident_draft:
+                from .dense_verifier import CursorCache
+                state.draft_cache = CursorCache(config=self.head.config)
+            else:
+                state.draft_cache = DynamicCache(config=self.head.config)
             state.steps = state.proposed = state.accepted = 0
             state.measure_decode = task == "rsi-generate" and data.get("measure_decode", False)
         return state
@@ -227,6 +234,8 @@ class Decoder:
                 seen + state.shifted.shape[1] + width <= self.graph_capacity):
             proposed = [self.draft_graph.propose(state.draft_cache, state.verified_hidden, state.shifted)]
         elif width:
+            if self.resident_draft:
+                self.draft_graph.release(state.draft_cache)
             hidden = self.head(self.body, state.verified_hidden, state.shifted, state.draft_cache)
             confirmed_draft_cache = state.draft_cache.get_seq_length()
             for i in range(width):
