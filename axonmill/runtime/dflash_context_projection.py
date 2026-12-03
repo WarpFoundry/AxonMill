@@ -45,13 +45,13 @@ def bind(draft):
         raise ValueError("expected a first-generation dense DFlash draft")
     for i, layer in enumerate(layers):
         if (type(layer) is not Qwen3DFlashAttention or layer.layer_idx != i or layer.training
-                or layer.is_causal or layer.sliding_window is not None or any(
+                or any(
                     type(proj) is not nn.Linear or proj.bias is not None
                     for proj in (layer.q_proj, layer.k_proj, layer.v_proj))
                 or layer.k_proj.weight.shape != layer.v_proj.weight.shape
                 or layer.k_proj.weight.shape != layers[0].k_proj.weight.shape
                 or layer.q_proj.weight.shape != layers[0].q_proj.weight.shape):
-            raise ValueError("shared DFlash context projection needs uniform dense noncausal attention")
+            raise ValueError("shared DFlash context projection needs uniform Qwen3 DFlash projection dimensions")
     context_kv = ContextKV(layers)
     draft.hidden_norm = nn.Sequential(draft.hidden_norm, context_kv)
     for i, layer in enumerate(layers):

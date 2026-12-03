@@ -28,9 +28,12 @@ def attend(layer, query, packed, rotation, mask, cache, cache_position, kwargs):
     if cache is not None:
         key, value = cache.update(key, value, layer.layer_idx,
                                             {'sin': sin, 'cos': cos, 'cache_position': cache_position})
+    if mask is None and (layer.is_causal or layer.sliding_window is not None):
+        from dflash.model import _attention_mask
+        mask = _attention_mask(query, key, is_causal=layer.is_causal, sliding_window=layer.sliding_window)
     out, weights = ALL_ATTENTION_FUNCTIONS['sdpa'](
         layer, query, key, value, mask, dropout=0.0,
-        scaling=layer.scaling, sliding_window=None, **kwargs)
+        scaling=layer.scaling, sliding_window=layer.sliding_window, **kwargs)
     return layer.o_proj(out.reshape(batch, width, -1)), weights
 
 

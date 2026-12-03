@@ -16,7 +16,12 @@ class DFlashProjection(unittest.TestCase):
         from axonmill.runtime.dflash_context_projection import bind
         self.compare_cached(bind)
 
-    def compare_cached(self, bind):
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "requires PyTorch")
+    def test_shared_context_with_sliding_and_full_attention(self):
+        from axonmill.runtime.dflash_context_projection import bind
+        self.compare_cached(bind, window=8)
+
+    def compare_cached(self, bind, window=None):
         try:
             import torch
             from transformers import DynamicCache, Qwen3Config
@@ -28,11 +33,17 @@ class DFlashProjection(unittest.TestCase):
         config = Qwen3Config(vocab_size=64, hidden_size=32, intermediate_size=64, num_attention_heads=4,
                              num_key_value_heads=2, head_dim=8, num_hidden_layers=2,
                              num_target_layers=3, dflash_config={'target_layer_ids':[0,1]}, attn_implementation='sdpa')
+        if window:
+            config.sliding_window = window
+            config.layer_types = ["sliding_attention", "full_attention"]
         for dtype in (torch.float32, torch.bfloat16):
             reference = DFlashDraftModel(config).to(dtype).eval()
             packed = copy.deepcopy(reference)
             self.assertEqual(bind(packed), 2)
             caches = [DynamicCache(config=config), DynamicCache(config=config)]
+            if window:
+                for kv in caches:
+                    kv.activate_past_recording()
             with torch.inference_mode():
                 for start, count in [(0, 5), (5, 2)]:
                     noise = torch.randn(1, 4, 32, dtype=dtype)
