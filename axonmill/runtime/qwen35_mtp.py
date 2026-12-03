@@ -128,7 +128,7 @@ class Decoder:
             else:
                 self.graph = TargetGraph(self.body, self.lm_head)
             if options.get("capture_draft", False):
-                from .qwen35_mtp_graph import DraftGraphs
+                from .draft_chain_graph import DraftGraphs
                 self.draft_graph = DraftGraphs(self.head, self.body, self.draft_lm_head, self.width, self.graph_capacity)
         self.plugin_warmups = dict(getattr(target, "plugin_warmups", {}),
                                    speculative_decoding=self.probe)

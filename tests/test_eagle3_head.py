@@ -12,7 +12,7 @@ class EagleHeadTest(unittest.TestCase):
         from transformers import DynamicCache, LlamaConfig
         from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding
         from axonmill.runtime.eagle3_head import Head
-        from axonmill.runtime.qwen35_mtp_graph import DraftGraphs
+        from axonmill.runtime.draft_chain_graph import DraftGraphs
 
         torch.manual_seed(20)
         h = 32

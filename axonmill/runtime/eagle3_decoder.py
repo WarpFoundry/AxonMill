@@ -7,7 +7,7 @@ from transformers import DynamicCache
 
 from .dense_verifier import DenseVerifier
 from .eagle3_head import Head
-from .qwen35_mtp_graph import DraftGraphs
+from .draft_chain_graph import DraftGraphs
 
 
 class Session(SimpleNamespace):

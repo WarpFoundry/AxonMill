@@ -34,7 +34,7 @@ def stage(package, dest, args):
     if args.pack_mlp:
         modules.extend(["projections.py", "mlp_contract.py"])
     if args.capture_draft:
-        modules.append("qwen35_mtp_graph.py")
+        modules.extend(["draft_chain_graph.py", "qwen35_mtp_graph.py"])
     if strategy == "compact":
         modules.append("speculative_gdn_fast.py")
     for name in modules:
