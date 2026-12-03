@@ -1,0 +1,53 @@
+{
+  "model": "Qwen3-4B",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Which planet is known as the Red Planet?"
+      },
+      {
+        "role": "assistant",
+        "content": "Mars."
+      },
+      {
+        "role": "user",
+        "content": "Repeat the planet name only."
+      }
+    ],
+    "max_tokens": 24,
+    "temperature": 0,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "outputs": {
+    "ar": {
+      "input_tokens": 40,
+      "output_tokens": 4,
+      "text": "Mars.",
+      "token_ids": [
+        44,
+        1561,
+        13,
+        151645
+      ]
+    },
+    "lookup": {
+      "accepted_tokens": 2,
+      "input_tokens": 40,
+      "output_tokens": 4,
+      "proposed_tokens": 4,
+      "text": "Mars.",
+      "token_ids": [
+        44,
+        1561,
+        13,
+        151645
+      ],
+      "verification_steps": 2,
+      "verification_tokens": 4
+    }
+  },
+  "exact": true
+}
