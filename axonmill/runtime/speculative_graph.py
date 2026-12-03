@@ -92,6 +92,10 @@ class TargetGraph:
         mask.masked_fill_(~allowed, torch.finfo(dtype).min)
         if self.recurrent:
             speculative_gdn.begin_block(self.static)
+        if hasattr(self.body, "forward_tapped"):
+            hidden, features = self.body.forward_tapped(self.inputs, self.static, self.tap_layers,
+                                                       positions=self.positions[None], mask=mask[None, None])
+            return hidden, self.lm_head(hidden).argmax(dim=-1), features
         taps = {}
         handles = []
         for idx in self.tap_layers:
