@@ -81,8 +81,8 @@ def run(a):
         raise ValueError("existing package has a different target or context; use a new package path")
     if a.profile == "eagle3":
         plugin = profiles[a.profile]["speculative_decoding"]
-        if a.profile_rounds and plugin["entrypoint"] != "phase_profile:bind":
-            raise ValueError("existing package has no round profiler; use a new package path")
+        if (plugin["entrypoint"] == "phase_profile:bind") != a.profile_rounds:
+            raise ValueError("existing package uses a different timing mode; use a new package path")
         loaded = plugin["options"]
         expected = {"draft_tokens": a.width, "pack_parallel": a.packed, "rms": a.rms}
         if (loaded.get("draft_int8", False) != bool(a.int8_pack) or loaded.get("fused_residual", False) != a.fused_residual or loaded.get("native_ops", False) != a.native_ops

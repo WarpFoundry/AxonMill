@@ -25,7 +25,7 @@ def bind(head, root):
     device = head.lm_head.weight.device
     arch = "sm_%d%d" % torch.cuda.get_device_capability(device)
     with safe_open(root / "eagle3-int8.safetensors", framework="pt", device=str(device)) as handle:
-        meta = handle.metadata()
+        meta = handle.metadata() or {}
         if meta.get("format") != "eagle3-w8a8-v1" or meta.get("architecture") != arch:
             raise ValueError("EAGLE3 INT8 artifact format or GPU architecture mismatch")
         with (root / "draft" / "model.safetensors").open("rb") as source:
