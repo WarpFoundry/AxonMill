@@ -5,8 +5,8 @@ import torch
 from .dense_verifier import DenseVerifier
 
 
-def verifier_factory(model, proposal_width, capacity):
-    verifier = DenseVerifier(model, (), capacity)
+def verifier_factory(model, proposal_width, capacity, natural_width=False):
+    verifier = DenseVerifier(model, (), capacity, variable_width=natural_width)
     width = proposal_width + 1
 
     class Session:
@@ -19,7 +19,7 @@ def verifier_factory(model, proposal_width, capacity):
             tokens = pending + candidates
             length = self.cache.get_seq_length()
             if length and length + width <= capacity and len(pending) == 1:
-                padded = tokens + [0] * (width - len(tokens))
+                padded = tokens if natural_width else tokens + [0] * (width - len(tokens))
                 ids = torch.tensor([padded], device=model.device)
                 predictions, _ = self.slot.verify(ids)
                 self.graph_width = len(tokens)

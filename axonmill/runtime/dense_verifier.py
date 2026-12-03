@@ -19,14 +19,26 @@ class CursorCache(DynamicCache):
 
 
 class DenseVerifier:
-    def __init__(self, target, tap_layers, capacity):
+    def __init__(self, target, tap_layers, capacity, *, variable_width=False):
         self.config = target.config.get_text_config()
         template = DynamicCache(config=self.config)
         if not template.layers or any(type(layer) is not DynamicLayer for layer in template.layers):
             raise ValueError('resident graph storage requires dense full-attention KV layers')
-        self.graph = TargetGraph(target.model, target.get_output_embeddings(), tap_layers, mirror_attention=False)
+        self.graph_args = (target.model, target.get_output_embeddings(), tap_layers)
+        self.shared_attention = {} if variable_width else None
+        self.graphs = {}
+        self.graph = self.new_graph()
         self.capacity = capacity
         self.owner = None
+
+    def new_graph(self):
+        return TargetGraph(*self.graph_args, mirror_attention=False, shared_attention=self.shared_attention)
+
+    def select_width(self, width):
+        if self.shared_attention is not None:
+            if width not in self.graphs:
+                self.graphs[width] = self.new_graph()
+            self.graph = self.graphs[width]
 
     def materialize(self, cache):
         if cache.graph_length is None:
@@ -43,6 +55,8 @@ class DenseVerifier:
             return
         if previous is not None:
             self.materialize(previous)
+        for graph in self.graphs.values():
+            graph.active = None
         self.owner = weakref.ref(cache)
 
     def open(self):
@@ -59,6 +73,7 @@ class DenseTransaction:
     def verify(self, ids):
         v = self.verifier
         v.activate(self.cache)
+        v.select_width(ids.shape[1])
         _, predictions, taps = v.graph.verify(self.cache, ids, v.capacity)
         return predictions, taps
 

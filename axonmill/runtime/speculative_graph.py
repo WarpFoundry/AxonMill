@@ -12,7 +12,8 @@ from . import speculative_gdn
 class TargetGraph:
     """Capture one block shape per decoder; returned tensors live until the next replay."""
 
-    def __init__(self, body, lm_head, tap_layers=(), *, mirror_attention=True):
+    def __init__(self, body, lm_head, tap_layers=(), *, mirror_attention=True, shared_attention=None):
+        self.shared_attention = shared_attention
         self.mirror_attention = mirror_attention
         self.body = body
         self.lm_head = lm_head
@@ -47,8 +48,13 @@ class TargetGraph:
                 continue
             self.attention.append(idx)
             keys, values = layer.keys, layer.values
-            layer.keys = keys.new_zeros((*keys.shape[:-2], capacity, keys.shape[-1]))
-            layer.values = values.new_zeros((*values.shape[:-2], capacity, values.shape[-1]))
+            if self.shared_attention is not None and idx in self.shared_attention:
+                layer.keys, layer.values = self.shared_attention[idx]
+            else:
+                layer.keys = keys.new_zeros((*keys.shape[:-2], capacity, keys.shape[-1]))
+                layer.values = values.new_zeros((*values.shape[:-2], capacity, values.shape[-1]))
+                if self.shared_attention is not None:
+                    self.shared_attention[idx] = layer.keys, layer.values
 
             def update(slot, k, v, *args, index=idx, **kwargs):
                 slot.keys.index_copy_(-2, self.positions, k)
