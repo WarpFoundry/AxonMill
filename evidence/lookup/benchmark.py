@@ -40,6 +40,7 @@ def main():
     for name, default in (("width", 4), ("ngram", 2), ("context", 1024), ("tokens", 64),
                           ("repeats", 8), ("grant", 12288), ("rounds", 4), ("graph-capacity", 0)):
         parser.add_argument("--" + name, type=int, default=default)
+    parser.add_argument("--assistant-graph-capacity", type=int, default=0)
     parser.add_argument("--assistant", type=Path, help="compare an independent checkpoint via stock assisted generation")
     parser.add_argument("--natural-width", action="store_true")
     parser.add_argument("--warmups", type=int, help="number of prompts warmed per arm (all by default)")
@@ -53,6 +54,7 @@ def main():
                     context=args.context, warmups=args.warmups, graph_capacity=args.graph_capacity,
                     natural_width=args.natural_width, width=args.width, max_ngram=args.ngram,
                     output_tokens=args.tokens, repeats=args.repeats, target=args.target.name)
+    workload["assistant_graph_capacity"] = args.assistant_graph_capacity
     workload["assistant"] = args.assistant.name if args.assistant else None
     (args.output / "workload.json").write_text(json.dumps(workload, indent=2) + "\n")
     if args.arm in ("ar", "official"):

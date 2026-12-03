@@ -61,6 +61,9 @@ def load(context):
 
     target = Target()
     options = context["plan"]["options"].get("speculative_decoding", {}).get("options", {})
+    if options.get("assistant_graph_capacity"):
+        from axonmill.runtime.assisted_graph import runner_factory
+        target.assistant_runner_factory = runner_factory
     if options.get("graph_capacity"):
         from axonmill.runtime.lookup_graph import verifier_factory
         target.open_lookup_verifier = verifier_factory(model, options["draft_tokens"], options["graph_capacity"],

@@ -33,6 +33,7 @@ def stage(args, package):
                    graph_capacity=args.graph_capacity, natural_width=args.natural_width)
     if assistant:
         options["draft"] = "assistant"
+        options["assistant_graph_capacity"] = getattr(args, "assistant_graph_capacity", 0)
         del options["max_ngram"]
     lookup = dict(memory, profile=profile,
                   speculative_decoding=dict(entrypoint=f"{decoder}:bind", options=options),
@@ -49,6 +50,7 @@ def main():
     parser.add_argument("package", type=Path)
     parser.add_argument("--muxrt-root", type=Path, required=True)
     parser.add_argument("--grant", type=int, required=True, help="fixed CUDA memory grant in MiB")
+    parser.add_argument("--assistant-graph-capacity", type=int, default=0)
     parser.add_argument("--assistant", type=Path, help="optional same-vocabulary pretrained draft checkpoint")
     parser.add_argument("--context", type=int, default=1024)
     parser.add_argument("--width", type=int, default=4)
