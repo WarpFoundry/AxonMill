@@ -49,3 +49,16 @@ The original fixed-budget comparison performed 1,630 target verifications in Mux
 Passing `--fused-residual` on the packed, fused-RMS 256-token profile routes Qwen3 through the optional FlashInfer RMSNorm and fused add/RMSNorm operators. The latter rounds the stored residual to BF16 while feeding the higher-precision sum into normalization. This matches the residual convention used by the SGLang reference. The model weights, trained EAGLE3 vocabulary and verification width stay fixed.
 
 This change increased throughput on the original panel from 56.94 to **60.41 tokens/s**, which was 94.88% of the 63.67 tokens/s reference run. It reduced the total target passes from 1,630 to 1,540. For the CMRC2018 question identified above, the new profile matched the entire SGLang output and required 28 passes versus SGLang's 25. Across the full panel it matched SGLang on 25/40 complete outputs and 30/40 through the first stop or length limit. This experimental profile changes BF16 rounding, and it matched only 15/40 complete outputs of the ordinary Hugging Face MuxRT target. [RSI report](residual-comparison.json) · [Request traces](muxrt-eagle3-residual256.jsonl.gz)
+
+## Optional proposal precision
+
+To test a lower-bandwidth draft while retaining the BF16 target, compile the existing native operator for the deployment GPU and quantize the trained EAGLE3 draft checkpoint. The pack preserves every matrix row and all 32,000 proposal vocabulary entries. It covers the feature projection, packed QKV, attention output, packed gate/up, down projection and the trained draft vocabulary head. Its resident grant includes the INT8 codes, scales and activation scratch. The loader checks both the GPU ISA and the original draft checkpoint's digest.
+
+```sh
+nvcc -O3 -arch=sm_120 -shared -Xcompiler -fPIC \
+  axonmill/compilers/int8_decode.cu -o /tmp/libint8_decode.so
+python evidence/eagle3/prepare_int8.py /models/eagle3/model.safetensors \
+  /tmp/libint8_decode.so /tmp/eagle3-int8 --architecture sm_120
+```
+
+Pass `--packed --int8-pack /tmp/eagle3-int8` and a new package path. The operator accelerates one- and four-row draft calls. Larger proposal seeds and other row counts use the original BF16 projection. Compare this profile separately with the original BF16 draft. The optional `--fused-residual --native-ops` target variant additionally uses FlashInfer cached FP32 rotary embeddings and fused SiLU/product. Its worker needs the FlashInfer extension binaries or the local CUDA toolkit, a C++ linker and Ninja to build them on first use.
