@@ -3,7 +3,8 @@ import os
 import unittest
 
 
-@unittest.skipUnless(os.environ.get("AXON_FP8_V4_REVISION"), "requires the optional v4 FP8 CUDA worker")
+@unittest.skipUnless(os.environ.get("AXON_FP8_V4_REVISION") or os.environ.get("AXON_FP8_V1_REVISION"),
+                     "requires a pinned FP8 CUDA worker")
 class Fp8GraphTest(unittest.TestCase):
     def test_replay_matches_eager_for_each_activation(self):
         import torch
@@ -12,7 +13,17 @@ class Fp8GraphTest(unittest.TestCase):
         from axonmill.runtime.fp8_shared_input import pin_cuda_kernel
         from axonmill.runtime.fp8_graph import bind
 
-        pin_cuda_kernel(os.environ["AXON_FP8_V4_REVISION"])
+        if os.environ.get("AXON_FP8_V1_REVISION"):
+            from pathlib import Path
+            from huggingface_hub import hf_hub_download
+            from kernels import get_local_kernel
+            from transformers.integrations.hub_kernels import _KERNEL_MODULE_MAPPING
+            revision = os.environ["AXON_FP8_V1_REVISION"]
+            metadata = hf_hub_download("kernels-community/finegrained-fp8", "build/torch-cuda/metadata.json",
+                                       revision=revision, local_files_only=True)
+            _KERNEL_MODULE_MAPPING["finegrained-fp8"] = get_local_kernel(Path(metadata).parents[2], "finegrained_fp8")
+        else:
+            pin_cuda_kernel(os.environ["AXON_FP8_V4_REVISION"])
         torch.manual_seed(619)
 
         class Model(nn.Module):

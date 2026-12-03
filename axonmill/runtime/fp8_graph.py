@@ -7,14 +7,39 @@ import torch
 from .fp8_packed import PackedLinear
 
 
-def _wrap(linear, weight, scale, block, width, dtype, ops):
+def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None):
     ordinary = linear.forward
     n, k = weight.shape
     source = torch.empty((1, width, k), device=weight.device, dtype=dtype)
     output = source.new_empty((1, width, n))
-    tile = ops.adaptive_block_size_m(width)
     block_n, block_k = block
+    tile = min(max(1 << (width - 1).bit_length(), 16), 128) if quant is not None else ops.adaptive_block_size_m(width)
     grid = ((width + tile - 1) // tile, (n + block_n - 1) // block_n)
+
+    if quant is not None:
+        if k % block_k:
+            raise ValueError("separate FP8 activation quantization requires complete input groups")
+        codes = torch.empty_like(source, dtype=torch.float8_e4m3fn)
+        row_scales = source.new_empty((width, k // block_k), dtype=torch.float32)
+        scale = scale.float()
+
+        def project():
+            quant[(width * k // block_k,)](source, codes, row_scales, BLOCK_SIZE=block_k)
+            ops.w8a8_block_fp8_matmul_kernel[grid](
+                codes, weight, output, row_scales, scale, width, n, k,
+                k, 1, weight.stride(1), weight.stride(0), n, 1,
+                row_scales.stride(0), row_scales.stride(1), scale.stride(1), scale.stride(0),
+                BLOCK_SIZE_M=tile, BLOCK_SIZE_N=block_n, BLOCK_SIZE_K=block_k, GROUP_SIZE_M=8,
+            )
+    else:
+        def project():
+            ops.w8a8_block_dynamic_fp8_matmul_kernel[grid](
+                source, weight, output, scale, width, n, k,
+                source.stride(-2), source.stride(-1), weight.stride(1), weight.stride(0),
+                output.stride(-2), output.stride(-1), scale.stride(1), scale.stride(0),
+                BLOCK_SIZE_M=tile, BLOCK_SIZE_N=block_n, BLOCK_SIZE_K=block_k,
+                GROUP_SIZE_M=ops.GROUP_SIZE_M,
+            )
 
     def forward(x):
         if not torch.cuda.is_current_stream_capturing():
@@ -24,22 +49,22 @@ def _wrap(linear, weight, scale, block, width, dtype, ops):
         # CUDA graph-local tensors have no queryable device address during
         # capture with the private async allocator. The copy itself is captured.
         source.copy_(x)
-        ops.w8a8_block_dynamic_fp8_matmul_kernel[grid](
-            source, weight, output, scale, width, n, k,
-            source.stride(-2), source.stride(-1), weight.stride(1), weight.stride(0),
-            output.stride(-2), output.stride(-1), scale.stride(1), scale.stride(0),
-            BLOCK_SIZE_M=tile, BLOCK_SIZE_N=block_n, BLOCK_SIZE_K=block_k,
-            GROUP_SIZE_M=ops.GROUP_SIZE_M,
-        )
+        project()
         return output
 
     return forward
 
 
 def bind(model, width):
-    from transformers.integrations.finegrained_fp8 import FP8Linear, load_finegrained_fp8_kernel
+    from transformers.integrations import finegrained_fp8 as fp8
 
-    ops = importlib.import_module(load_finegrained_fp8_kernel().matmul.__module__)
+    quant = None
+    if hasattr(fp8, "load_finegrained_fp8_kernel"):
+        kernels = fp8.load_finegrained_fp8_kernel()
+    else:
+        kernels = fp8._load_finegrained_fp8_kernel()
+        quant = importlib.import_module(kernels.act_quant.__module__)._fp8_act_quant_kernel
+    ops = importlib.import_module(kernels.matmul.__module__)
     dtype = model.get_input_embeddings().weight.dtype
     if width < 1:
         raise ValueError("FP8 verifier width must be positive")
@@ -47,7 +72,7 @@ def bind(model, width):
     for layer in model.modules():
         if isinstance(layer, PackedLinear):
             weight, scale, block = layer.weight, layer.scale, layer.block
-        elif type(layer) is FP8Linear:
+        elif type(layer) is fp8.FP8Linear:
             if layer.bias is not None or layer.activation_scale is not None:
                 raise ValueError("FP8 verifier requires dynamic, bias-free projections")
             weight, scale, block = layer.weight, layer.weight_scale_inv, layer.block_size
@@ -58,7 +83,7 @@ def bind(model, width):
                 or not weight.is_contiguous()
                 or scale.shape != tuple((size + tile - 1) // tile for size, tile in zip(weight.shape, block))):
             raise ValueError("FP8 verifier requires block-scaled E4M3 matrices with floating scales")
-        layer.forward = _wrap(layer, weight, scale, block, width, dtype, ops)
+        layer.forward = _wrap(layer, weight, scale, block, width, dtype, ops, quant)
         count += 1
     if not count:
         raise ValueError("no block-scaled FP8 verifier projections")
