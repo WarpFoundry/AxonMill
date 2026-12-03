@@ -1,0 +1,255 @@
+{
+  "model": "SmolLM2-135M-Instruct",
+  "stop_ids": [
+    2
+  ],
+  "arms": {
+    "ar": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 20.010742738930276,
+      "output_tok_s": 153.5175400572973,
+      "wave_p50_ms": 417.8023905114969,
+      "wave_p95_ms": 425.0019380124286,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 153.5175400572973
+    },
+    "official": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 15.256820479000453,
+      "output_tok_s": 201.35256911676404,
+      "wave_p50_ms": 321.2332895054715,
+      "wave_p95_ms": 453.856980020646,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 201.35256911676404
+    },
+    "muxrt-ar": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 23.496293165168026,
+      "output_tok_s": 130.7440275112873,
+      "wave_p50_ms": 488.1059689942049,
+      "wave_p95_ms": 500.5036359943915,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 130.7440275112873
+    },
+    "muxrt": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 15.151196070975857,
+      "output_tok_s": 202.75626990827655,
+      "wave_p50_ms": 313.21227898297366,
+      "wave_p95_ms": 464.11570100462995,
+      "draft": {
+        "waves": 48,
+        "accepted_tokens": 1332,
+        "proposed_tokens": 4443,
+        "acceptance_rate": 0.299797434166104
+      },
+      "verification": {
+        "waves": 48,
+        "steps": 1740
+      },
+      "acceptance_length": {
+        "waves": 48,
+        "committed_tokens": 3072,
+        "steps": 1740,
+        "tokens_per_step": 1.7655172413793103
+      },
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 202.75626990827655
+    },
+    "graph": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 7.169313113117823,
+      "output_tok_s": 428.49293252084436,
+      "wave_p50_ms": 151.1242104897974,
+      "wave_p95_ms": 213.05157800088637,
+      "draft": {
+        "waves": 48,
+        "accepted_tokens": 1374,
+        "proposed_tokens": 4311,
+        "acceptance_rate": 0.3187195546276966
+      },
+      "verification": {
+        "waves": 48,
+        "steps": 1698
+      },
+      "acceptance_length": {
+        "waves": 48,
+        "committed_tokens": 3072,
+        "steps": 1698,
+        "tokens_per_step": 1.8091872791519434
+      },
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 428.49293252084436
+    }
+  },
+  "pairs": {
+    "muxrt-ar_over_ar": {
+      "exact_requests": 48,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 48,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 0.8516553057226538,
+      "paired_prompt_bootstrap_95": [
+        0.8478942974144109,
+        0.855078926361361
+      ]
+    },
+    "muxrt-ar_over_official": {
+      "exact_requests": 15,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 5,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 27,
+      "exact_through_first_stop_unique": 9,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 28,
+        "CMRC2018/TRAIN_332_QUERY_3": 51,
+        "CrossWOZ/10917": 43,
+        "CrossWOZ/12056": 14,
+        "CrossWOZ/12429": 10,
+        "MBPP/521": 34,
+        "MBPP/71": 29,
+        "MMLU-Pro/2147": 31,
+        "MMLU-Pro/2258": 13,
+        "MMLU-Pro/7045": 46,
+        "MMLU-Pro/9188": 29
+      },
+      "throughput_ratio": 0.6493288269665386,
+      "paired_prompt_bootstrap_95": [
+        0.5353940624791508,
+        0.7535102674438007
+      ]
+    },
+    "muxrt_over_ar": {
+      "exact_requests": 15,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 5,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 27,
+      "exact_through_first_stop_unique": 9,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 28,
+        "CMRC2018/TRAIN_332_QUERY_3": 51,
+        "CrossWOZ/10917": 43,
+        "CrossWOZ/12056": 14,
+        "CrossWOZ/12429": 10,
+        "MBPP/521": 34,
+        "MBPP/71": 29,
+        "MMLU-Pro/2147": 31,
+        "MMLU-Pro/2258": 13,
+        "MMLU-Pro/7045": 46,
+        "MMLU-Pro/9188": 29
+      },
+      "throughput_ratio": 1.3207368345832136,
+      "paired_prompt_bootstrap_95": [
+        1.1352430199129262,
+        1.606335734370325
+      ]
+    },
+    "muxrt_over_official": {
+      "exact_requests": 48,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 48,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 1.0069713577416461,
+      "paired_prompt_bootstrap_95": [
+        0.996573119242236,
+        1.0179289008887977
+      ]
+    },
+    "graph_over_ar": {
+      "exact_requests": 21,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 7,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 33,
+      "exact_through_first_stop_unique": 11,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 28,
+        "CrossWOZ/10917": 42,
+        "CrossWOZ/12056": 14,
+        "CrossWOZ/12429": 10,
+        "MBPP/71": 6,
+        "MMLU-Pro/2147": 35,
+        "MMLU-Pro/2258": 13,
+        "MMLU-Pro/7045": 46,
+        "MMLU-Pro/9188": 29
+      },
+      "throughput_ratio": 2.7911659629311285,
+      "paired_prompt_bootstrap_95": [
+        2.4153033211312067,
+        3.344938624524924
+      ]
+    },
+    "graph_over_official": {
+      "exact_requests": 30,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 10,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 36,
+      "exact_through_first_stop_unique": 12,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_332_QUERY_3": 51,
+        "CrossWOZ/10917": 42,
+        "MBPP/521": 34,
+        "MBPP/71": 6,
+        "MMLU-Pro/2147": 31,
+        "MMLU-Pro/2258": 57
+      },
+      "throughput_ratio": 2.1280728346324795,
+      "paired_prompt_bootstrap_95": [
+        1.9058954812647844,
+        2.2973320496984795
+      ]
+    },
+    "official_over_ar": {
+      "exact_requests": 15,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 5,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 27,
+      "exact_through_first_stop_unique": 9,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 28,
+        "CMRC2018/TRAIN_332_QUERY_3": 51,
+        "CrossWOZ/10917": 43,
+        "CrossWOZ/12056": 14,
+        "CrossWOZ/12429": 10,
+        "MBPP/521": 34,
+        "MBPP/71": 29,
+        "MMLU-Pro/2147": 31,
+        "MMLU-Pro/2258": 13,
+        "MMLU-Pro/7045": 46,
+        "MMLU-Pro/9188": 29
+      },
+      "throughput_ratio": 1.3115932488340634,
+      "paired_prompt_bootstrap_95": [
+        1.1328425227238037,
+        1.590203464072326
+      ]
+    }
+  },
+  "trace_sha256": {
+    "ar": "d4b1ae6de9ce3aac02c01d80245d716cf5c7bf5551df9e86976b3a4509c46316",
+    "official": "9eace39cff6ca2fc5525b095f1e2c8a039897b9162896d5101237a2a2035dc96",
+    "muxrt-ar": "c89eb4e69f4002e8bf33feef74798287e309d9e0d2e2037a0031dbbb5c5b2259",
+    "muxrt": "e3fcd362e87b83757ea6086895395d19b7135954557eaa5d9e3f6d27866021e2",
+    "graph": "7a460255cf933c9dc4a1cf63ee628c52768a58a52fe1771572bcb4167f06363e"
+  }
+}

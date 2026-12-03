@@ -12,6 +12,8 @@ The measurements below use resident MuxRT model workers reached through the serv
 | Qwen3.5-4B, mixed, 16 × 5 | MTP, BF16 target and INT8 draft vocabulary | SGLang 0.5.10 NEXTN | 70.68 | 76.26 | 9/16 |
 | Qwen3-4B, four-source panel, 14 × 5 | DSpark, BF16 target and draft | DeepSpec evaluator | 150.30 | 155.99 | 14/14 |
 | Qwen3-8B-FP8, same 14 × 5 | DSpark, FP8 target and BF16 draft in both engines | DeepSpec evaluator | 82.38 | 94.06 | 14/14 |
+| Qwen3-4B, mixed, 16 × 3 | EAGLE3, three proposals, full BF16 | SGLang 0.5.10 EAGLE3, clean rerun | 59.45 | 57.73 | 10/16 |
+| Qwen3-4B, same mixed 16 × 3 | EAGLE3, BF16 target and W8A8 draft | SGLang 0.5.10 EAGLE3, clean rerun | 59.45 | 60.69 | 10/16 |
 | Qwen3-4B, four-source panel, 14 × 5 | First-generation DFlash, BF16 | z-lab Transformers reference | 134.85 | 135.08 | 14/14 |
 | Qwen3-4B, mixed, 16 × 5 | First-generation DFlash, BF16 grouped target | z-lab Transformers reference | 80.20 | 79.41 | 12/16 |
 | Qwen3-4B, same mixed 16 × 5 | Same DFlash profile | SGLang 0.5.23 DFLASH | 91.56 | 79.41 | 8/16 |
@@ -19,6 +21,8 @@ The measurements below use resident MuxRT model workers reached through the serv
 Each panel above has a 64-token output cap. The DSpark protocol honors EOS. The MTP and DFlash trials use a fixed 64-token budget. Counts such as 14 × 5 mean 14 prompts evaluated in five passes. The 0.8B mixed MTP reference's first pass was slower; the paired median advantage was 11.09%. On the fully warmed 0.8B GSM8K panel the BF16-only MuxRT profile ran at 265.46 tok/s. The 4B MTP INT8 head retains every vocabulary row and uses a separate matrix for proposals. Independent ordinary decoding on that panel reached 39.89 tok/s in MuxRT and 44.90 in SGLang. On 8B DSpark the independent FP8 ordinary baseline reached 25.08 tok/s. MuxRT and DeepSpec each reproduced ordinary greedy token sequences on 9/14 distinct prompts. Excluding the first timed 8B panel pass, MuxRT reached 105.96 tok/s and DeepSpec 95.92. [0.8B MTP protocols and traces](mtp/README.md) · [4B MTP](mtp/qwen35-4b/README.md) · [DFlash author loop](dflash/README.md) · [DFlash mixed-panel traces](dflash/transformers-mixed16/comparison.json) · [SGLang DFlash protocol](dflash/sglang-0.5.23/README.md)
 
 The 4B and 8B DSpark evidence is checked into MuxRT under `tests/evidence/dspark-qwen3-4b` and `tests/evidence/dspark-qwen3-8b-fp8`. Each directory contains the independent reference, ordinary and service traces. The 8B operator shares the same quantized input between independent projections and caches immutable FP8 scales. Its target weights, projection dimensions and activation quantization rule follow the reference. The 8B comparison uses Qwen's FP8 release; the DeepSpec paper used a BF16 target.
+
+On the three EAGLE3 confirmation passes, the INT8-draft MuxRT/stock throughput ratios were 1.0207, 1.0217 and 1.0202. On the 15 items excluded from the earlier EAGLE3 tuning set, MuxRT measured 61.50 tok/s vs 60.32. The BF16 and INT8 MuxRT drafts produced identical service tokens in all 48 confirmation requests and 40 pilot requests. Mixed-panel MuxRT and SGLang agreed on 10/16 full sequences and 11/16 through the first stop. The test applies to a three-proposal greedy chain. [EAGLE3 protocols, ablations and clean reference](eagle3/README.md)
 
 ## Workload and fidelity
 
