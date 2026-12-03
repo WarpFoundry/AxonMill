@@ -1,0 +1,7 @@
+{
+  "tag": "lmsysorg/sglang:v0.5.23",
+  "image_id": "sha256:f3a303d4028dc4597e312c96ada28fa19509f46559601a94e89dc630ac1ef152",
+  "manifest_digest": "sha256:f7876bef696ccf9cf75a2bf7ccb82970f5fac577f082fb8ca95c9a59d2160eb5",
+  "linux_arch": "amd64",
+  "layers": 70
+}
