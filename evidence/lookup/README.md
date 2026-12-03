@@ -12,6 +12,18 @@ The comparison reports total output tokens divided by total elapsed time. It als
 | SmolLM2-1.7B-Instruct | [31b70e2e](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct/tree/31b70e2e869a7173562077fd711b654946d38674) | Llama |
 | SmolLM2-135M-Instruct | [12fd25f7](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac) | Llama |
 
+## Measured throughput
+
+| Target | Generated tokens | Unique prompts × passes | Official tok/s | MuxRT tok/s | Throughput ratio (paired prompt 95% interval) | Full token agreement |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Qwen3-4B](Qwen3-4B/comparison.json) | 64 | 16 × 3 | 50.20 | 52.32 | 1.042 (1.040–1.044) | 16/16 |
+| [Qwen3-4B](Qwen3-4B/long/comparison.json) | 256 | 32 × 2 | 55.61 | 58.56 | 1.053 (1.052–1.054) | 32/32 |
+| [SmolLM2-1.7B-Instruct](SmolLM2-1.7B-Instruct/comparison.json) | 64 | 16 × 3 | 119.30 | 128.78 | 1.079 (1.074–1.085) | 16/16 |
+| [SmolLM2-1.7B-Instruct](SmolLM2-1.7B-Instruct/long/comparison.json) | 256 | 32 × 2 | 112.31 | 120.50 | 1.073 (1.071–1.075) | 32/32 |
+| [SmolLM2-135M-Instruct](SmolLM2-135M-Instruct/comparison.json) | 64 | 16 × 3 | 201.35 | 202.76 | 1.007 (0.997–1.018) | 16/16 |
+
+The eager verifier matched each complete upstream output. On SmolLM2-135M the throughput interval includes 1.0. On the larger targets the paired prompt intervals lie above 1.0 on both workloads. The fixed-width graph on SmolLM2-1.7B ran at 136.68 tok/s but only matched 12/16 full reference outputs. Ordinary and speculative multi-turn chat returned identical text and stop IDs in both tested deployment packages. [Qwen3 chat receipt](Qwen3-4B/chat.json) · [SmolLM2 chat receipt](SmolLM2-1.7B-Instruct/chat.json)
+
 ## Reproduction and service use
 
 Use [render.py](render.py) with a messages file, a local checkpoint and a new token panel path. Use [benchmark.py](benchmark.py) on that token panel with the same context and output budget for all arms. The `ar` and `official` arms run stock Transformers through its public generation API. The `muxrt-ar` and `muxrt` arms send requests to separate resident MuxRT service instances. Pass the engine checkout, release binary, optional model-worker interpreter and install cache for those arms. Run one arm at a time. The public [Transformers generation API](https://huggingface.co/docs/transformers/main/en/main_classes/text_generation) documents the upstream prompt lookup options.

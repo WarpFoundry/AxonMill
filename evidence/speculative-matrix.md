@@ -24,6 +24,10 @@ The 4B and 8B DSpark evidence is checked into MuxRT under `tests/evidence/dspark
 
 On the three EAGLE3 confirmation passes, the INT8-draft MuxRT/stock throughput ratios were 1.0207, 1.0217 and 1.0202. On the 15 items excluded from the earlier EAGLE3 tuning set, MuxRT measured 61.50 tok/s vs 60.32. The BF16 and INT8 MuxRT drafts produced identical service tokens in all 48 confirmation requests and 40 pilot requests. Mixed-panel MuxRT and SGLang agreed on 10/16 full sequences and 11/16 through the first stop. The test applies to a three-proposal greedy chain. [EAGLE3 protocols, ablations and clean reference](eagle3/README.md)
 
+## Prompt lookup
+
+The checkpoint supplies the target. The proposer indexes the current request's prompt and committed tokens. On the short panel the MuxRT/Transformers rates in tok/s were 52.32/50.20 (Qwen3-4B), 128.78/119.30 (SmolLM2-1.7B) and 202.76/201.35 (SmolLM2-135M). All 48 outputs per model matched. On 32 separate prompts at 256 tokens, the rates were 58.56/55.61 for Qwen3-4B and 120.50/112.31 for SmolLM2-1.7B. Both reproduced all 64 upstream outputs. The 135M confidence interval includes equal speed. [Paired intervals, raw token IDs and deployed chat checks](lookup/README.md)
+
 ## Workload and fidelity
 
 The mixed short panel covers MMLU-Pro, MBPP, CMRC2018 and CrossWOZ with four prompts per source. The long panel draws 32 different items with eight per source. Exact token comparison and scoring against a dataset reference answer are separate measurements. The answer-level spot checks use the stored gold answers for multiple-choice and extractive QA. They count every unique question once and expose unparsed responses and exact-string failures. The short output cap truncates some answers before a choice is stated. [Frozen short messages](mtp/qwen35-4b/confirmation-messages.jsonl) · [Long messages](lookup/long-messages.jsonl) · [Scoring rules and reports](answer-checks/README.md)

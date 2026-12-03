@@ -1,0 +1,292 @@
+{
+  "model": "SmolLM2-1.7B-Instruct",
+  "stop_ids": [
+    2
+  ],
+  "arms": {
+    "ar": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 32.46847791195614,
+      "output_tok_s": 94.61484484521436,
+      "wave_p50_ms": 675.5086634948384,
+      "wave_p95_ms": 728.1245189951733,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 94.61484484521436
+    },
+    "official": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 25.74949409806868,
+      "output_tok_s": 119.30331478747044,
+      "wave_p50_ms": 575.9148114884738,
+      "wave_p95_ms": 641.6921190102585,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 119.30331478747044
+    },
+    "muxrt-ar": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 32.936764168029185,
+      "output_tok_s": 93.26963584910706,
+      "wave_p50_ms": 693.0725115089444,
+      "wave_p95_ms": 736.7887340078596,
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 93.26963584910706
+    },
+    "muxrt": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 23.854116130794864,
+      "output_tok_s": 128.78280558189078,
+      "wave_p50_ms": 532.8425199841149,
+      "wave_p95_ms": 607.3563319805544,
+      "draft": {
+        "waves": 48,
+        "accepted_tokens": 1026,
+        "proposed_tokens": 4767,
+        "acceptance_rate": 0.21522970421648835
+      },
+      "verification": {
+        "waves": 48,
+        "steps": 2046
+      },
+      "acceptance_length": {
+        "waves": 48,
+        "committed_tokens": 3072,
+        "steps": 2046,
+        "tokens_per_step": 1.501466275659824
+      },
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 128.78280558189078
+    },
+    "graph": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 22.47603191799135,
+      "output_tok_s": 136.6789303026822,
+      "wave_p50_ms": 501.6830010135891,
+      "wave_p95_ms": 606.8061039841268,
+      "draft": {
+        "waves": 48,
+        "accepted_tokens": 1038,
+        "proposed_tokens": 4743,
+        "acceptance_rate": 0.21884882985452245
+      },
+      "verification": {
+        "waves": 48,
+        "steps": 2034
+      },
+      "acceptance_length": {
+        "waves": 48,
+        "committed_tokens": 3072,
+        "steps": 2034,
+        "tokens_per_step": 1.5103244837758112
+      },
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 136.6789303026822
+    },
+    "natural": {
+      "waves": 48,
+      "sequences": 48,
+      "output_tokens": 3072,
+      "elapsed_s": 22.97635416200501,
+      "output_tok_s": 133.70267442517195,
+      "wave_p50_ms": 508.9888784859795,
+      "wave_p95_ms": 607.5295050104614,
+      "draft": {
+        "waves": 48,
+        "accepted_tokens": 1011,
+        "proposed_tokens": 4815,
+        "acceptance_rate": 0.20996884735202492
+      },
+      "verification": {
+        "waves": 48,
+        "steps": 2061
+      },
+      "acceptance_length": {
+        "waves": 48,
+        "committed_tokens": 3072,
+        "steps": 2061,
+        "tokens_per_step": 1.490538573508006
+      },
+      "raw_returned_tokens": 3072,
+      "raw_returned_tok_s": 133.70267442517195
+    }
+  },
+  "pairs": {
+    "muxrt-ar_over_ar": {
+      "exact_requests": 48,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 48,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 0.9857822628329836,
+      "paired_prompt_bootstrap_95": [
+        0.9836166059083937,
+        0.9873711744720272
+      ]
+    },
+    "muxrt-ar_over_official": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 39,
+      "exact_through_first_stop_unique": 13,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 35,
+        "MBPP/144": 17,
+        "MBPP/71": 18,
+        "MMLU-Pro/7045": 35
+      },
+      "throughput_ratio": 0.7817857870526034,
+      "paired_prompt_bootstrap_95": [
+        0.705063410536233,
+        0.8514375237247925
+      ]
+    },
+    "muxrt_over_ar": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 39,
+      "exact_through_first_stop_unique": 13,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 35,
+        "MBPP/144": 17,
+        "MBPP/71": 18,
+        "MMLU-Pro/7045": 35
+      },
+      "throughput_ratio": 1.3611268484620322,
+      "paired_prompt_bootstrap_95": [
+        1.2487703434290778,
+        1.5096399915846008
+      ]
+    },
+    "muxrt_over_official": {
+      "exact_requests": 48,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 48,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 1.0794570612837315,
+      "paired_prompt_bootstrap_95": [
+        1.0744826465883497,
+        1.084721285147846
+      ]
+    },
+    "graph_over_ar": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 39,
+      "exact_through_first_stop_unique": 13,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 32,
+        "CrossWOZ/10917": 45,
+        "MBPP/71": 18,
+        "MMLU-Pro/7045": 35
+      },
+      "throughput_ratio": 1.4445823012898535,
+      "paired_prompt_bootstrap_95": [
+        1.3015872706072107,
+        1.6323972541447374
+      ]
+    },
+    "graph_over_official": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 39,
+      "exact_through_first_stop_unique": 13,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 32,
+        "CrossWOZ/10917": 45,
+        "MBPP/144": 17,
+        "MMLU-Pro/7045": 47
+      },
+      "throughput_ratio": 1.1456423532419453,
+      "paired_prompt_bootstrap_95": [
+        1.1185577935073798,
+        1.1787784650042112
+      ]
+    },
+    "natural_over_ar": {
+      "exact_requests": 39,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 13,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 42,
+      "exact_through_first_stop_unique": 14,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 35,
+        "CrossWOZ/12429": 47,
+        "MBPP/71": 18
+      },
+      "throughput_ratio": 1.4131257589007677,
+      "paired_prompt_bootstrap_95": [
+        1.2807542435780503,
+        1.588514202383098
+      ]
+    },
+    "natural_over_official": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 42,
+      "exact_through_first_stop_unique": 14,
+      "first_differing_token_zero_based": {
+        "CrossWOZ/12429": 47,
+        "MBPP/144": 17,
+        "MBPP/71": 18,
+        "MMLU-Pro/7045": 35
+      },
+      "throughput_ratio": 1.120695386069975,
+      "paired_prompt_bootstrap_95": [
+        1.099434728828575,
+        1.146507580689896
+      ]
+    },
+    "official_over_ar": {
+      "exact_requests": 36,
+      "requests": 48,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 39,
+      "exact_through_first_stop_unique": 13,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_2100_QUERY_1": 35,
+        "MBPP/144": 17,
+        "MBPP/71": 18,
+        "MMLU-Pro/7045": 35
+      },
+      "throughput_ratio": 1.260936536783898,
+      "paired_prompt_bootstrap_95": [
+        1.1574050733074115,
+        1.3984343667363315
+      ]
+    }
+  },
+  "trace_sha256": {
+    "ar": "0dd3349d9633390d953f2c012a91ecad32a54a688afb9815cb93b5443eef8563",
+    "official": "5a1fd32227cb3c863fa36bedeb91b8b9b42e688e2ff49ef0ca107d2dc571ac7f",
+    "muxrt-ar": "6067040caaa3597c8552807f4db37e04446e4a1cf149ab973f8c28826c98855f",
+    "muxrt": "f58cabc476b2a623756ca3f8b4f3c93478e71ec130b1877f68e549d3354f4335",
+    "graph": "15b8769cc95323f9d9f3ec5f415659fd856f8268dbc8a65fc55907dcc4bd8103",
+    "natural": "b5dfb597d50f388a5a3b7d572750b89757672accec42c0e94f45573175753124"
+  }
+}
