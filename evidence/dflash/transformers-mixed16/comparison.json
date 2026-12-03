@@ -1,0 +1,67 @@
+{
+  "arms": {
+    "official": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 63.83968153918977,
+      "output_tok_s": 80.20090132901032,
+      "wave_p50_ms": 724.7706134949112,
+      "wave_p95_ms": 1374.3107880000025
+    },
+    "muxrt": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 64.47852482498274,
+      "output_tok_s": 79.4062831601292,
+      "wave_p50_ms": 751.0661695123417,
+      "wave_p95_ms": 1309.6615960239433,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 3110,
+        "proposed_tokens": 25135,
+        "acceptance_rate": 0.12373184802068829
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 1960
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 1960,
+        "tokens_per_step": 2.5714285714285716
+      }
+    }
+  },
+  "pairs_over_official": {
+    "muxrt": {
+      "exact_requests": 60,
+      "requests": 80,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 60,
+      "exact_through_first_stop_unique": 12,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_1695_QUERY_3": 37,
+        "CMRC2018/TRAIN_2100_QUERY_1": 43,
+        "CrossWOZ/12056": 5,
+        "MMLU-Pro/2147": 23
+      },
+      "throughput_ratio": 0.9900921541315187,
+      "paired_prompt_bootstrap_95": [
+        0.9626347803456564,
+        1.0131789913603573
+      ]
+    }
+  },
+  "trace_sha256": {
+    "official": "4eab8193f195efda0b90ac3384f19b36f8faaa72aa6a2726bc93d6819048fa6b",
+    "muxrt": "5b603f5987ae2adf342eaef66e3f27384dd47dfe340315354740ca0d1c4b669d"
+  },
+  "stop_ids": [
+    151643,
+    151645
+  ]
+}
