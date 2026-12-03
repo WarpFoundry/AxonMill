@@ -1,0 +1,35 @@
+# EAGLE3 on Qwen3-4B
+
+MuxRT loads the published AngelSlim EAGLE3 head as an optional Python package profile. Ordinary deployment loads the local Qwen3 weights on their own. Both models remain in one isolated MuxRT worker for speculative requests. The draft consumes three target features, predicts in its trained 32,000-token vocabulary and maps proposals to the target vocabulary. A target verification step accepts the matching prefix and corrects a rejected draft. The draft and target caches retain only confirmed inputs. The selected top-1 configuration is a linear tree of three proposals and four verification positions.
+
+The target is Qwen/Qwen3-4B at revision `1cfa9a7208912126459214e8b04321603b3df60c`. The draft is AngelSlim/Qwen3-4B_eagle3 at `fd331e59626c8e95c392381a16ee59d518727fbb`. Its safetensors digest is `58ac5bbfdd71047ebaa5d5535b895c2af37004eb820ca2dda55bd7666658853e`. The independently implemented head uses shared target embeddings, its trained bottleneck, one auxiliary attention/MLP layer and the original learned output projection. [Target release](https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c) · [Draft release](https://huggingface.co/AngelSlim/Qwen3-4B_eagle3/tree/fd331e59626c8e95c392381a16ee59d518727fbb) · [Reference model structure](https://github.com/sgl-project/sglang/blob/v0.5.10/python/sglang/srt/models/llama_eagle3.py)
+
+## Resident-service results
+
+Each service ran alone on the RTX 5060 Ti at batch one. All arms used identical prompt IDs, greedy decoding, a 64-token budget and five timed repeats after warming each of eight prompts. MMLU-Pro, MBPP, CMRC2018 and CrossWOZ each provide two examples. Rates include service request and result transfer. The MuxRT draft and target used CUDA graphs, a 512-token capacity and packed BF16 projections. The SGLang server used its native EAGLE3 algorithm, matching depth and top-k, Triton attention, a maximum graph batch of one, and disabled prefix reuse. [Frozen prompts](mixed-panel.jsonl)
+
+| Service | Tokens/s | Speed vs its ordinary decoder | Exactly matches its ordinary output |
+|---|---:|---:|---:|
+| MuxRT ordinary BF16 | 41.71 | 1.00× | 40/40 |
+| MuxRT EAGLE3 | 51.86 | 1.24× | 25/40 |
+| SGLang 0.5.10 ordinary BF16 | 47.25 | 1.00× | 40/40 |
+| SGLang 0.5.10 EAGLE3 | 63.67 | 1.35× | 30/40 |
+
+The two EAGLE3 services produced identical tokens in 25 of 40 requests. MuxRT reached 81.45% of SGLang's EAGLE3 throughput. The two ordinary services themselves agreed on 15 of 40 requests. Repeated runs of the same eight prompts characterize timing variability. Sequence equality is a numerical fidelity measure and this panel has no task-level accuracy score. [RSI report](first-comparison.json) · [MuxRT ordinary](muxrt-ar.jsonl.gz) · [MuxRT EAGLE3](muxrt-eagle3.jsonl.gz) · [SGLang ordinary](sglang-ar.jsonl.gz) · [SGLang EAGLE3](sglang-eagle3.jsonl.gz)
+
+## Reproduction
+
+Run `python evidence/eagle3/benchmark.py --help` for the MuxRT package and service arguments. Select `--profile ar` and `--profile eagle3 --packed` in independent runs on the same staged package. Pass a new package path when changing the configuration. Regenerate the frozen panel with `evidence/mtp/holdout.py` using the RSI sample corpus and the specified target tokenizer.
+
+SGLang 0.5.10 registers this checkpoint layout as `LlamaForCausalLMEagle3`. Use `sglang_draft.py SOURCE DEST` to expose the publisher's identical tensors under that architecture name. The following commands show the reference settings. For the ordinary service, omit the four speculative options.
+
+```sh
+python -m sglang.launch_server --model-path /models/Qwen3-4B \
+  --host 127.0.0.1 --port 8080 --context-length 512 --max-running-requests 1 \
+  --mem-fraction-static 0.8 --chunked-prefill-size 256 --cuda-graph-max-bs 1 \
+  --attention-backend triton --disable-radix-cache --speculative-algorithm EAGLE3 \
+  --speculative-draft-model-path /models/sglang-eagle3 --speculative-num-steps 3 \
+  --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+python evidence/mtp/sglang.py http://127.0.0.1:8080 evidence/eagle3/mixed-panel.jsonl \
+  /tmp/eagle3.jsonl --warm-panel --tokens 64 --repeats 5
+```
