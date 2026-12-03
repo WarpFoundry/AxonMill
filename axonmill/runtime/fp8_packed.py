@@ -6,25 +6,34 @@ from .grouped import Group, Projection
 
 
 class PackedLinear(nn.Module):
-    def __init__(self, parts, ops):
+    def __init__(self, parts, project):
         super().__init__()
         self.block = parts[0].block_size
-        self.ops = ops
+        self.project = project
         self.register_buffer("weight", torch.cat([part.weight.detach() for part in parts]))
         self.register_buffer("scale", torch.cat([part.weight_scale_inv.detach().float() for part in parts]))
 
     def forward(self, x):
-        data, scales = self.ops.act_quant(x, self.block[1])
-        return self.ops.matmul(data, self.weight, scales, self.scale, self.block, x.dtype)
+        return self.project(x, self.weight, self.scale, self.block)
 
 
 def bind(model):
-    from transformers.integrations.finegrained_fp8 import FP8Linear, _load_finegrained_fp8_kernel
+    from transformers.integrations import finegrained_fp8 as fp8
+    from transformers.integrations.finegrained_fp8 import FP8Linear
     from transformers.models.qwen3.modeling_qwen3 import Qwen3Attention, Qwen3MLP
 
     if model.training or model.config.model_type != 'qwen3' or torch.cuda.get_device_capability(model.device) != (12, 0):
         raise ValueError('expected an SM120 Qwen3 inference package')
-    ops = _load_finegrained_fp8_kernel()
+    if hasattr(fp8, "load_finegrained_fp8_kernel"):
+        # The newer ABI accepts the original activations and quantizes inside the op.
+        fp8.load_finegrained_fp8_kernel()
+        project = fp8.finegrained_fp8_linear
+    else:
+        ops = fp8._load_finegrained_fp8_kernel()
+
+        def project(x, weight, scale, block):
+            data, scales = ops.act_quant(x, block[1])
+            return ops.matmul(data, weight, scales, scale, block, x.dtype)
     count = 0
     for layer in model.model.layers:
         for parent, expected, names in ((layer.self_attn, Qwen3Attention, ('q_proj','k_proj','v_proj')),
@@ -38,7 +47,7 @@ def bind(model):
                         or part.in_features != parts[0].in_features or part.weight.dtype != torch.float8_e4m3fn
                         or part.weight_scale_inv.dtype not in (torch.float32, torch.bfloat16)):
                     raise ValueError('expected aligned, bias-free dynamic FP8 block projections')
-            packed = PackedLinear(parts, ops)
+            packed = PackedLinear(parts, project)
             parent.packed_fp8 = packed
             group = Group(packed, [p.out_features for p in parts])
             for index, name in enumerate(names):

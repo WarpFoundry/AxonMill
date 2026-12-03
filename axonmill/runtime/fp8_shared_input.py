@@ -3,6 +3,18 @@
 import torch
 
 
+def pin_cuda_kernel(revision):
+    """Load the requested finegrained-FP8 CUDA build from the worker's local HF cache."""
+    from pathlib import Path
+    from huggingface_hub import hf_hub_download
+    from kernels import get_local_kernel
+    from transformers.integrations.hub_kernels import _KERNEL_MODULE_MAPPING
+
+    metadata = hf_hub_download('kernels-community/finegrained-fp8', 'build/torch-cuda/metadata.json',
+                               revision=revision, local_files_only=True)
+    _KERNEL_MODULE_MAPPING['finegrained-fp8'] = get_local_kernel(Path(metadata).parents[2], backend='cuda')
+
+
 def bind(model):
     from transformers.integrations.finegrained_fp8 import FP8Linear, _load_finegrained_fp8_kernel
     from transformers.models.qwen3.modeling_qwen3 import Qwen3Attention, Qwen3MLP
