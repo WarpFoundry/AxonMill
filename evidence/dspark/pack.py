@@ -15,6 +15,7 @@ def main():
     parser.add_argument('target', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--group', type=int, default=128)
+    parser.add_argument('--include-head', action='store_true', help='also pack an explicit lm_head, retaining every row')
     args = parser.parse_args()
     args.output.mkdir()
     select = re.compile(r'.*\.mlp\.(gate_proj|up_proj|down_proj)\.weight')
@@ -23,7 +24,9 @@ def main():
     elements = 0
     for shard in sorted(args.target.glob('*.safetensors')):
         with safe_open(shard, framework='pt', device='cpu') as reader:
-            for key in filter(select.fullmatch, reader.keys()):
+            for key in reader.keys():
+                if not select.fullmatch(key) and not (args.include_head and key == 'lm_head.weight'):
+                    continue
                 matrix = reader.get_tensor(key)
                 n, k = matrix.shape
                 name = key.removesuffix('.weight')
@@ -31,6 +34,8 @@ def main():
                 save_packed_linear(matrix, config, args.output / filename)
                 modules[name] = filename
                 elements += n * k
+    if args.include_head and "lm_head" not in modules:
+        raise ValueError("checkpoint has no explicit lm_head.weight")
     if not modules:
         raise ValueError('no supported MLP projections in checkpoint')
     metadata = dict(torchao_version=version('torchao'), bits=4, group_size=args.group,
