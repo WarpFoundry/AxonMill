@@ -13,10 +13,13 @@ def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None, column_ti
     source = torch.empty((1, width, k), device=weight.device, dtype=dtype)
     output = source.new_empty((1, width, n))
     block_n, block_k = block
-    if column_tile and (quant is None or (block_n, block_k) != (128, 128)):
-        raise ValueError("explicit verifier column tiles require the split block-128 FP8 kernel")
+    if column_tile and (block_n, block_k) != (128, 128):
+        raise ValueError("explicit verifier column tiles require block-128 FP8 projections")
     tile = min(max(1 << (width - 1).bit_length(), 16), 128) if quant is not None else ops.adaptive_block_size_m(width)
     grid = ((width + tile - 1) // tile, (n + block_n - 1) // block_n)
+
+    if column_tile:
+        from .fp8_verify_tile import project as project_tile
 
     if quant is not None:
         if k % block_k:
@@ -37,8 +40,15 @@ def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None, column_ti
                 BLOCK_SIZE_M=tile, BLOCK_SIZE_N=block_n, BLOCK_SIZE_K=block_k, GROUP_SIZE_M=8,
             )
         if column_tile:
-            from .fp8_verify_tile import project as project_tile
             project_tile(codes.zero_(), weight, row_scales.zero_(), scale, output, column_tile)
+    elif column_tile:
+        scale = scale.float()
+
+        def project():
+            project_tile(source, weight, None, scale, output, column_tile, ops.fp8_act_quant_inline)
+
+        source.zero_()
+        project()
     else:
         def project():
             ops.w8a8_block_dynamic_fp8_matmul_kernel[grid](

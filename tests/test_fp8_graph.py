@@ -9,7 +9,6 @@ class Fp8GraphTest(unittest.TestCase):
     def test_replay_matches_eager_for_each_activation(self):
         self.check_replay(0)
 
-    @unittest.skipUnless(os.environ.get("AXON_FP8_V1_REVISION"), "requires separate FP8 activation quantization")
     def test_narrow_column_tiles_match_eager_for_each_activation(self):
         self.check_replay(64)
 

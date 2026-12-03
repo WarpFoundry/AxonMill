@@ -28,7 +28,7 @@ def load(context):
         fp8_packed.bind(model)
         if spec.get("fp8_graph_width") and context["plan"]["options"].get("speculative_decoding"):
             from axonmill.runtime import fp8_graph
-            fp8_graph.bind(model, spec["fp8_graph_width"])
+            fp8_graph.bind(model, spec["fp8_graph_width"], column_tile=spec.get("fp8_verify_tile", 0))
     elif spec['group_projections']:
         from axonmill.runtime import projections
         if config.model_type == 'qwen3':

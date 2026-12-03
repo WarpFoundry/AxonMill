@@ -33,7 +33,7 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
                                                            fp8_packed=a.fp8_packed, pad_verification=a.pad_verification,
-                                                           sibling_count=a.sibling_count,
+                                                           sibling_count=a.sibling_count, fp8_verify_tile=a.fp8_verify_tile,
                                                            fp8_graph_width=a.width + a.sibling_count if a.fp8_packed and a.graph_capacity else 0,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
@@ -100,6 +100,7 @@ def main():
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
     p.add_argument('--fp8-kernel-revision', help='use a pinned local CUDA kernel for an official FP8 checkpoint')
+    p.add_argument('--fp8-verify-tile', type=int, choices=(32, 64, 128), default=0)
     p.add_argument('--fp8-packed', action='store_true', help='use packed FP8 target projections in MuxRT')
     p.add_argument('--draft-mlp-overlay', type=Path, help='prepacked full-width MLPs for the draft model')
     p.add_argument('--measure-decode', action='store_true')
@@ -122,6 +123,8 @@ def main():
         p.error("tree verification requires a fused dense graph with a fixed width and valid fork count")
     if a.pad_verification and not (a.resident_kv and a.graph_capacity and not a.fused_residual):
         p.error("padded tails require the standard dense resident verifier")
+    if a.fp8_verify_tile and not (a.fp8_packed and a.graph_capacity and a.width + a.sibling_count <= 16):
+        p.error("column tiling requires a packed FP8 graph with at most 16 verifier positions")
     if a.fp8_packed and not a.fp8_kernel_revision:
         p.error("packed FP8 requires the pinned reference kernel")
     if a.measure_decode and a.arm == "muxrt-ar":
