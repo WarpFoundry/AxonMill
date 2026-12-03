@@ -9,8 +9,8 @@ from time import perf_counter
 import uuid
 
 
-def stage(a):
-    package = a.output / 'package'
+def stage(a, package=None, model_name='dflash-comparison'):
+    package = package or a.output / 'package'
     package.mkdir()
     files = []
     for folder, source in [('target', a.target), ('draft', a.draft)]:
@@ -37,7 +37,7 @@ def stage(a):
     ordinary['profile'] = 'ar'
     ordinary['files'] = ['target.py', 'chat_request.py', 'release.json', *[f for f in files if f.startswith('target/')]]
     profile['profile'] = 'dflash'
-    manifest = dict(abi=1, model='dflash-comparison', tasks=['spec-generate', 'chat'], entrypoint='target:load',
+    manifest = dict(abi=1, model=model_name, tasks=['spec-generate', 'chat'], entrypoint='target:load',
                     files=['target.py', 'chat_request.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': [ordinary, profile]})
     (package / 'muxrt_model.json').write_text(json.dumps(manifest, indent=2))
     return package
@@ -63,11 +63,12 @@ def measure(a, client):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('arm', choices=('ar', 'official', 'muxrt', 'muxrt-ar'))
-    for field in ['target', 'draft', 'panel', 'output']:
+    p.add_argument('arm', choices=('ar', 'official', 'muxrt', 'muxrt-ar', 'package'))
+    for field in ['target', 'draft', 'output']:
         p.add_argument('--'+field, type=Path, required=True)
     for field in ['muxrt-root', 'binary', 'worker-python', 'cache']:
         p.add_argument('--'+field, type=Path)
+    p.add_argument('--panel', type=Path)
     p.add_argument('--target-revision')
     p.add_argument('--width', type=int, default=16)
     p.add_argument('--rounds-per-step', type=int, default=4)
@@ -81,6 +82,13 @@ def main():
     p.add_argument('--resident-kv', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.arm == 'package':
+        if not (a.target_revision and a.muxrt_root):
+            p.error('package requires the target revision and MuxRT source checkout')
+        stage(a, a.output, a.target.name)
+        return
+    if not a.panel:
+        p.error('benchmark arms require a rendered token panel')
     a.output.mkdir(parents=True)
     if a.arm in ('muxrt', 'muxrt-ar'):
         if not all((a.target_revision, a.muxrt_root, a.binary, a.worker_python, a.cache)):
