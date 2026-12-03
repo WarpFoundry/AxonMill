@@ -36,9 +36,11 @@ def streamed_output(stream):
     return response, dict(decode_tokens=total-1, decode_elapsed_s=(end-first)/1e9 if total > 1 else 0)
 
 
-def generate(url, input_ids, cap, isolate_prefixes=False, measure_decode=False):
+def generate(url, input_ids, cap, isolate_prefixes=False, measure_decode=False, stop_ids=()):
     payload = {"input_ids": input_ids, "sampling_params": {
         "temperature": 0, "max_new_tokens": cap, "ignore_eos": True}}
+    if stop_ids:
+        payload["sampling_params"].update(ignore_eos=False, stop_token_ids=list(stop_ids), no_stop_trim=True)
     if measure_decode:
         payload["stream"] = True
     if isolate_prefixes:
@@ -55,7 +57,8 @@ def generate(url, input_ids, cap, isolate_prefixes=False, measure_decode=False):
     elapsed = (perf_counter_ns() - start) / 1e9
     meta = response["meta_info"]
     tokens = response["output_ids"]
-    if len(tokens) != cap or meta["prompt_tokens"] != len(input_ids):
+    valid_length = len(tokens) == cap or (0 < len(tokens) < cap and tokens[-1] in stop_ids)
+    if not valid_length or meta["prompt_tokens"] != len(input_ids):
         raise ValueError("unexpected input or output length")
     result = dict(token_ids=[tokens], elapsed_s=elapsed, **decode)
     if isolate_prefixes:
@@ -68,11 +71,11 @@ def generate(url, input_ids, cap, isolate_prefixes=False, measure_decode=False):
         # The last verification can compute tokens past the hard output cap.
         # Each earlier round emits draft matches plus one target token.
         # If the last round is truncated its committed prefix can be all draft.
-        accepted = min(meta[accepted_key], cap - meta["spec_verify_ct"])
+        accepted = max(0, min(meta[accepted_key], len(tokens) - meta["spec_verify_ct"]))
         result.update(sglang_accepted_tokens=meta[accepted_key],
                       accepted_tokens=accepted,
                       proposed_tokens=meta[proposed_key],
-                      verification_steps=meta["spec_verify_ct"], verification_tokens=cap - 1)
+                      verification_steps=meta["spec_verify_ct"], verification_tokens=len(tokens) - 1)
         # SGLang's numerator includes the prefill token; preserve its own metric.
         result["sglang_accept_length"] = meta["spec_accept_length"]
     return result
@@ -84,6 +87,9 @@ def main():
     parser.add_argument("panel", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--measure-decode", action="store_true", help="time from the first streamed token to the last")
+    parser.add_argument("--stop-id", type=int, action="append", default=[],
+                        help="honor the model's EOS and retain the stopping token in the output")
+    parser.add_argument("--warmup", type=int, default=1, help="number of initial prompts to warm")
     parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
@@ -91,13 +97,13 @@ def main():
                         help="use a new cache namespace and verify zero prefix reuse for each request")
     args = parser.parse_args()
     rows = [json.loads(line) for line in args.panel.read_text().splitlines()]
-    for row in rows if args.warm_panel else rows[:1]:
-        generate(args.url, row["input_ids"][0], args.tokens, args.isolate_prefixes, args.measure_decode)
+    for row in rows if args.warm_panel else rows[:args.warmup]:
+        generate(args.url, row["input_ids"][0], args.tokens, args.isolate_prefixes, args.measure_decode, args.stop_id)
     with args.output.open("x") as stream:
         for repeat in range(args.repeats):
             for row in rows:
                 ids, = row["input_ids"]
-                result = generate(args.url, ids, args.tokens, args.isolate_prefixes, args.measure_decode)
+                result = generate(args.url, ids, args.tokens, args.isolate_prefixes, args.measure_decode, args.stop_id)
                 stream.write(json.dumps(dict(**row, repeat=repeat, **result)) + "\n")
                 stream.flush()
 
