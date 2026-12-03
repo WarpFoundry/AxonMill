@@ -114,6 +114,9 @@ class Decoder:
         self.verifier.install(target.model, strategy=strategy,
                               direct_graph_projections=options.get("direct_graph_projections", False))
         self.pad_tail = options.get("pad_tail", False)
+        self.verifier_output_scope = options.get("verifier_output_scope", "round")
+        if self.verifier_output_scope not in ("round", "turn"):
+            raise ValueError("verifier_output_scope must be round or turn")
         self.rounds = options.get("rounds_per_step", 1)
         self.slice_ms = options.get("slice_ms", 32)
         if type(self.rounds) is not int or self.rounds < 1 or self.slice_ms <= 0:
@@ -177,7 +180,7 @@ class Decoder:
         steps = state.steps
         start = perf_counter()
         # No other session can replay the graph within this synchronous worker turn.
-        advance = partial(self._step_once, borrow=True)
+        advance = partial(self._step_once, borrow=True) if self.verifier_output_scope == "turn" else self._step_once
         result = decode_slice(advance, state, max_rounds=self.rounds, budget_ms=budget)
         if state.borrowed_verification and "output" not in result:
             self.own_verification(state)

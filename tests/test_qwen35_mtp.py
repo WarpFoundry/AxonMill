@@ -16,6 +16,7 @@ class QwenMTPTest(unittest.TestCase):
 
         decoder = object.__new__(Decoder)
         decoder.rounds, decoder.slice_ms = 3, 1000
+        decoder.verifier_output_scope = "turn"
         ids = torch.zeros((1, 2), dtype=torch.long)
         features = torch.zeros((1, 2, 4))
         state = SimpleNamespace(draft_cache=True, generated=[1], steps=0, task="chat")
