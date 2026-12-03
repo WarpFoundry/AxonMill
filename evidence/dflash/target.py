@@ -131,6 +131,17 @@ def load(context):
     elif spec.get('pack_draft'):
         from axonmill.runtime.dflash_projection import bind as pack_draft
         generate.prepare_dflash_draft = pack_draft
+    overlay = root / 'torchao/metadata.json'
+    if overlay.is_file():
+        from axonmill.runtime.torchao_weights import bind as bind_overlay
+        transform = getattr(generate, 'prepare_dflash_draft', None)
+
+        def prepare_draft(draft):
+            if transform is not None:
+                transform(draft)
+            bind_overlay(draft, root, json.loads(overlay.read_text()))
+
+        generate.prepare_dflash_draft = prepare_draft
     generate.prepare_speculative_request = prepare
     generate.fixed_warmup = warm
     generate.speculative_target = model

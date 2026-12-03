@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
-from time import perf_counter
+from time import perf_counter_ns
 import uuid
 
 
@@ -20,6 +20,14 @@ def stage(a, package=None, model_name='dflash-comparison'):
             if file.suffix in ('.safetensors', '.json', '.txt', '.jinja'):
                 os.link(file.resolve(), dest / file.name)
                 files.append(f'{folder}/{file.name}')
+    if a.draft_mlp_overlay:
+        meta = json.loads((a.draft_mlp_overlay / "metadata.json").read_text())
+        (package / "torchao").mkdir()
+        for filename in ["metadata.json", *meta["modules"].values()]:
+            if Path(filename).name != filename:
+                raise ValueError("invalid draft overlay filename")
+            os.link(a.draft_mlp_overlay / filename, package / "torchao" / filename)
+            files.append("torchao/" + filename)
     shutil.copy(Path(__file__).resolve().parents[1] / 'chat_request.py', package / 'chat_request.py')
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
@@ -54,9 +62,16 @@ def measure(a, client):
     with (a.output / 'trials.jsonl').open('x') as stream:
         for repeat in range(a.repeats):
             for row in prompts:
-                start = perf_counter()
+                start = perf_counter_ns()
                 result = client(row['input_ids'][0])
-                elapsed = perf_counter() - start
+                end = perf_counter_ns()
+                elapsed = (end - start) / 1e9
+                if 'decode_started_ns' in result:
+                    first = result.pop('decode_started_ns')
+                    if not start <= first <= end:
+                        raise ValueError('inconsistent first-token clock')
+                    count = len(result['token_ids'])-1
+                    result.update(decode_elapsed_s=(end-first)/1e9 if count else 0, decode_tokens=count)
                 if len(result['token_ids']) != a.tokens:
                     raise ValueError('fixed output budget was not met')
                 result['token_ids'] = [result['token_ids']]
@@ -75,6 +90,8 @@ def main():
     p.add_argument('--width', type=int, default=16)
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
+    p.add_argument('--draft-mlp-overlay', type=Path, help='prepacked full-width MLPs for the draft model')
+    p.add_argument('--measure-decode', action='store_true')
     p.add_argument('--warm-panel', action='store_true')
     p.add_argument('--repeats', type=int, default=5)
     p.add_argument('--context', type=int, default=2048)
@@ -89,6 +106,8 @@ def main():
     p.add_argument('--affine-norm', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.measure_decode and a.arm == "muxrt-ar":
+        p.error("this package only exposes a first-token timestamp for speculative execution")
     if a.fused_residual and not (a.graph_capacity and a.group_projections and a.resident_kv):
         p.error('fused residuals require a packed dense target and a resident graph')
     if a.arm == 'package':
@@ -108,7 +127,7 @@ def main():
                        profile='dflash' if a.arm == 'muxrt' else 'ar') as sock:
             def serve(ids):
                 request = dict(id=uuid.uuid4().hex, model='dflash-comparison', task='spec-generate',
-                               input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=[]))
+                               input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=[], measure_decode=a.measure_decode))
                 return exchange(sock, request)['ok']
             measure(a, serve)
     else:
@@ -120,8 +139,13 @@ def main():
         def generate(ids):
             prompt = torch.tensor([ids], device=model.device)
             output = dflash_generate(draft, model, prompt, a.tokens, None,
-                                     block_size=1 if a.arm == 'ar' else a.width)
-            return dict(token_ids=output[0, len(ids):].tolist())
+                                     block_size=1 if a.arm == 'ar' else a.width, return_stats=a.measure_decode)
+            timing = {}
+            if a.measure_decode:
+                count = output.num_output_tokens - 1
+                timing = dict(decode_tokens=count, decode_elapsed_s=output.time_per_output_token * output.num_output_tokens if count else 0)
+                output = output.output_ids
+            return dict(token_ids=output[0, len(ids):].tolist(), **timing)
         measure(a, generate)
 
 
