@@ -7,7 +7,7 @@ import triton.language as tl
 
 @triton.jit
 def _score_tiles(Base, Previous, Embedding, Projection, Tags, BiasCache, Best, Index,
-                 V: tl.constexpr, R: tl.constexpr, SLOTS: tl.constexpr, TILE: tl.constexpr):
+                 V: tl.constexpr, R: tl.constexpr, SLOTS: tl.constexpr, TILE: tl.constexpr, TWO: tl.constexpr = False):
     pid = tl.program_id(0)
     token = tl.load(Previous).to(tl.int32)
     slot = token % SLOTS
@@ -30,16 +30,31 @@ def _score_tiles(Base, Previous, Embedding, Projection, Tags, BiasCache, Best, I
     winner = tl.min(tl.where(scores == value, rows, V), axis=0)
     tl.store(Best + pid, value)
     tl.store(Index + pid, winner)
+    if TWO:
+        rest = tl.where(rows != winner, scores, -float("inf"))
+        second = tl.max(rest, axis=0)
+        runner_up = tl.min(tl.where((rest == second) & (rows != winner) & live, rows, V), axis=0)
+        offset = tl.num_programs(0) + pid
+        tl.store(Best + offset, second)
+        tl.store(Index + offset, runner_up)
 
 
 @triton.jit
-def _finish(Best, Index, Previous, Output, Tags, N: tl.constexpr, SLOTS: tl.constexpr, BLOCK: tl.constexpr):
+def _finish(Best, Index, Previous, Output, Tags, N: tl.constexpr, SLOTS: tl.constexpr, BLOCK: tl.constexpr,
+            SECOND_OFFSET: tl.constexpr = 0):
     ids = tl.arange(0, BLOCK)
     scores = tl.load(Best + ids, ids < N, other=-float("inf"))
     indices = tl.load(Index + ids, ids < N, other=0x7fffffff)
     token = tl.load(Previous).to(tl.int32)
     winner = tl.min(tl.where(scores == tl.max(scores, axis=0), indices, 0x7fffffff), axis=0)
     tl.store(Output, winner)
+    if SECOND_OFFSET:
+        local_second = tl.load(Best + N + ids, ids < N, other=-float("inf"))
+        local_second_id = tl.load(Index + N + ids, ids < N, other=0x7fffffff)
+        other_scores = tl.where(indices == winner, local_second, scores)
+        other_ids = tl.where(indices == winner, local_second_id, indices)
+        second = tl.min(tl.where(other_scores == tl.max(other_scores, axis=0), other_ids, 0x7fffffff), axis=0)
+        tl.store(Output + SECOND_OFFSET, second)
     # Publish only after all tiles in the preceding launch have filled this slot.
     tl.store(Tags + token % SLOTS, token)
 
@@ -62,22 +77,31 @@ class CachedMarkov:
         self.bias_cache = torch.empty((slots, self.vocab), dtype=torch.bfloat16, device=device)
         self.tile = 32
         self.blocks = triton.cdiv(self.vocab, self.tile)
-        self.best = torch.empty(self.blocks, dtype=torch.float32, device=device)
-        self.index = torch.empty(self.blocks, dtype=torch.int32, device=device)
+        self.best = torch.empty(self.blocks * 2, dtype=torch.float32, device=device)
+        self.index = torch.empty(self.blocks * 2, dtype=torch.int32, device=device)
 
     def __call__(self, base, previous, hidden):
+        return self._select(base, previous, False)
+
+    def top_two(self, base, previous):
+        """Return the main branch and a sibling at each position, given that main prefix."""
+        if self.vocab < 2:
+            raise ValueError("two distinct choices require at least two tokens")
+        return self._select(base, previous, True)
+
+    def _select(self, base, previous, two):
         # The worker serializes decoder steps on one stream. The cache belongs to these weights.
         batch, width, vocab = base.shape
         if batch != 1 or vocab != self.vocab or base.stride(-1) != 1:
             raise ValueError("cached Markov selection requires contiguous vocabulary rows at batch one")
-        tokens = torch.empty((1, width), dtype=torch.long, device=base.device)
+        tokens = torch.empty((2 if two else 1, width), dtype=torch.long, device=base.device)
         for pos in range(width):
-            next_token = tokens[:, pos]
+            next_token = tokens[:1, pos]
             _score_tiles[(self.blocks,)](base[:, pos], previous, self.embedding, self.projection,
                                          self.tags, self.bias_cache, self.best, self.index,
-                                         vocab, self.rank, self.slots, self.tile)
+                                         vocab, self.rank, self.slots, self.tile, TWO=two)
             _finish[(1,)](self.best, self.index, previous, next_token, self.tags,
-                          self.blocks, self.slots, triton.next_power_of_2(self.blocks))
+                          self.blocks, self.slots, triton.next_power_of_2(self.blocks), SECOND_OFFSET=width if two else 0)
             previous = next_token
         return tokens
 
