@@ -28,7 +28,7 @@ def stage(package, dest, args):
             link(args.draft_int8 / name, dest / name)
             manifest["files"].append(name)
     if args.norm:
-        modules.extend(["norm.py", "qwen35_norm.py"])
+        modules.extend(["norm.py", "graph_norm.py", "qwen35_norm.py"])
     if args.pack_parallel:
         modules.append("grouped.py")
     if args.pack_mlp:

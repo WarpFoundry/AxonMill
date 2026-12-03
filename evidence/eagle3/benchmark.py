@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from axonmill.measure import endpoints, exchange
 
 
-def stage(package, target, draft, revision, capacity, width, pack):
+def stage(package, target, draft, revision, capacity, width, pack, rms=None):
     package.mkdir()
     files = []
     for prefix, source in (("target", target), ("draft", draft)):
@@ -29,6 +29,8 @@ def stage(package, target, draft, revision, capacity, width, pack):
     (package / "release.json").write_text(json.dumps({"target_revision": revision, "group_projections": False}))
     modules = ["eagle3_head", "eagle3_decoder", "dense_verifier", "speculative_graph",
                "speculative_gdn", "draft_chain_graph"]
+    if rms:
+        modules.extend(["norm", "graph_norm"])
     if pack:
         modules.extend(["projections", "grouped", "mlp_contract"])
     for module in modules:
@@ -38,7 +40,7 @@ def stage(package, target, draft, revision, capacity, width, pack):
     common = dict(requires=["cuda"], resident_mib={"$device": 11150, "cpu:0": 2048},
                   session_mib={"$device": 256}, work_mib={"$device": 512}, context=capacity)
     plain = dict(common, profile="ar", files=["target.py", "release.json", *target_files])
-    options = dict(target_revision=revision, draft_tokens=width, capacity=capacity, pack_parallel=pack)
+    options = dict(target_revision=revision, draft_tokens=width, capacity=capacity, pack_parallel=pack, rms=rms)
     candidate = dict(common, profile="eagle3", speculative_decoding=dict(entrypoint="eagle3_decoder:bind", options=options),
                      plugin_warmups={"speculative_decoding": {"input_ids": [17, 19], "max_new_tokens": 8}})
     manifest = dict(abi=1, model="eagle3-comparison", tasks=["spec-generate"], entrypoint="target:load",
@@ -49,7 +51,7 @@ def stage(package, target, draft, revision, capacity, width, pack):
 def run(a):
     a.output.mkdir(parents=True)
     if not a.package.exists():
-        stage(a.package, a.target, a.draft, a.target_revision, a.capacity, a.width, a.packed)
+        stage(a.package, a.target, a.draft, a.target_revision, a.capacity, a.width, a.packed, a.rms)
     panel = [json.loads(line) for line in a.panel.read_text().splitlines()]
     with endpoints(a.muxrt, [a.package], a.python, a.cache, a.output, 1280,
                    native=True, profile=a.profile) as socket:
@@ -83,4 +85,5 @@ if __name__ == "__main__":
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--packed", action="store_true")
+    parser.add_argument("--rms", choices=("affine", "fused"))
     run(parser.parse_args())

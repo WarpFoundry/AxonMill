@@ -27,18 +27,24 @@ class Decoder:
         self.rounds = opts.get("rounds_per_step", 4)
         if self.width < 1 or self.rounds < 1:
             raise ValueError("draft_tokens and rounds_per_step must be positive")
+        self.head = Head.from_checkpoint(context["root"] / "draft", model)
         depth = model.config.num_hidden_layers
-        # SGLang collects the inputs to layers 2, N/2 and N-3; use prior layer outputs.
-        self.taps = tuple(opts.get("target_layers", (1, depth // 2 - 1, depth - 4)))
+        # SGLang collects the inputs to layers 2, N/2 and N-3 by default.
+        trained = (getattr(self.head.config, "eagle_config", None) or {}).get("eagle_aux_hidden_state_layer_ids")
+        self.taps = tuple(opts.get("target_layers", trained or (1, depth // 2 - 1, depth - 4)))
         if len(self.taps) != 3 or not all(0 <= x < depth for x in self.taps):
             raise ValueError("three target feature layers are required")
-        self.head = Head.from_checkpoint(context["root"] / "draft", model)
         if opts.get("pack_parallel", False):
             from .grouped import bind as pack_attention
             from .projections import bind_qwen3, bind as pack_mlp
             bind_qwen3(model)
             pack_attention(self.head, None, {})
             pack_mlp(self.head, None, {})
+        if opts.get("rms") in ("affine", "fused"):
+            from .graph_norm import bind as graph_norm
+            reduction = opts["rms"] == "fused"
+            graph_norm(model, self.width + 1, reduction, classes=("Qwen3RMSNorm",))
+            graph_norm(self.head, self.width + 1, reduction, classes=("LlamaRMSNorm",))
         self.target_graph = DenseVerifier(model, self.taps, self.capacity)
         self.proposals = DraftGraphs(self.head, model.model, self.head.scores, self.width, self.capacity,
                                      token_map=self.head.token_map)
