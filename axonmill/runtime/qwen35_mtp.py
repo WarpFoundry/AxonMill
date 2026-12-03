@@ -1,6 +1,7 @@
 """Optional native one-layer MTP decoder for dense Qwen3.5 text packages."""
 
 import copy
+from functools import partial
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
@@ -175,7 +176,11 @@ class Decoder:
         budget = self.slice_ms if budget_ms is None else min(budget_ms, self.slice_ms)
         steps = state.steps
         start = perf_counter()
-        result = decode_slice(self._step_once, state, max_rounds=self.rounds, budget_ms=budget)
+        # No other session can replay the graph within this synchronous worker turn.
+        advance = partial(self._step_once, borrow=True)
+        result = decode_slice(advance, state, max_rounds=self.rounds, budget_ms=budget)
+        if state.borrowed_verification and "output" not in result:
+            self.own_verification(state)
         if state.task == "rsi-generate":
             if not hasattr(state, "slice_times"):
                 state.slice_times, state.slice_rounds = [], []
@@ -186,7 +191,7 @@ class Decoder:
         return result
 
     @torch.inference_mode()
-    def _step_once(self, state):
+    def _step_once(self, state, borrow=False):
         if not hasattr(state, "draft_cache"):
             return self.target.step(state)
         prefill = not state.generated
@@ -205,7 +210,7 @@ class Decoder:
                 state.decode_started_ns = perf_counter_ns()
             state.prefill = perf_counter() - start
         else:
-            emitted = self.verify(state)
+            emitted = self.verify(state, borrow=borrow)
             state.decode += perf_counter() - start
         state.generated.extend(emitted)
         report = dict(phase="prefill" if prefill else "decode",
@@ -225,7 +230,15 @@ class Decoder:
                     report["output"]["decode_started_ns"] = state.decode_started_ns
         return report
 
-    def verify(self, state):
+    @staticmethod
+    @torch.inference_mode()
+    def own_verification(state):
+        state.shifted = state.shifted.clone()
+        state.verified_hidden = state.verified_hidden.clone()
+        state.anchor = state.shifted[:, -1:]
+        state.borrowed_verification = False
+
+    def verify(self, state, borrow=False):
         from runtime.speculation import greedy_commit
 
         remaining = state.limit - len(state.generated)
@@ -276,11 +289,10 @@ class Decoder:
             self.verifier.commit_block(state.cache, len(emitted))
         state.shifted = predictions[:, :len(emitted)]
         state.verified_hidden = hidden[:, :len(emitted)]
-        if captured:
-            # Another scheduled request may replay global scratch before this one's next tick.
-            state.shifted = state.shifted.clone()
-            state.verified_hidden = state.verified_hidden.clone()
         state.anchor = state.shifted[:, -1:]
+        state.borrowed_verification = captured
+        if captured and not borrow:
+            self.own_verification(state)
         state.steps += 1
         state.proposed += width
         state.accepted += matched

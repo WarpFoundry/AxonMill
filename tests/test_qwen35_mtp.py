@@ -6,6 +6,42 @@ import unittest
 
 @unittest.skipUnless(importlib.util.find_spec("transformers"), "requires the optional model worker")
 class QwenMTPTest(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("runtime"), "requires the MuxRT cooperative worker")
+    def test_multiround_turn_owns_borrowed_verifier_outputs_before_yield(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        import torch
+        from axonmill.runtime.qwen35_mtp import Decoder
+
+        decoder = object.__new__(Decoder)
+        decoder.rounds, decoder.slice_ms = 3, 1000
+        ids = torch.zeros((1, 2), dtype=torch.long)
+        features = torch.zeros((1, 2, 4))
+        state = SimpleNamespace(draft_cache=True, generated=[1], steps=0, task="chat")
+
+        def advance(s, borrow=False):
+            self.assertTrue(borrow)
+            s.steps += 1
+            ids.fill_(s.steps)
+            features.fill_(s.steps)
+            s.shifted, s.verified_hidden = ids, features
+            s.anchor = ids[:, -1:]
+            s.borrowed_verification = True
+            return {"phase": "decode", "work": {"unit": "tokens", "count": 1}}
+
+        decoder._step_once = advance
+        decoder.own_verification = Mock(wraps=Decoder.own_verification)
+        result = decoder.step_with_budget(state, 1000)
+        self.assertEqual(result["work"]["count"], 3)
+        decoder.own_verification.assert_called_once_with(state)
+        ids.fill_(91)
+        features.fill_(92)
+        self.assertFalse(state.borrowed_verification)
+        self.assertEqual(state.shifted.tolist(), [[3, 3]])
+        self.assertEqual(state.anchor.item(), 3)
+        torch.testing.assert_close(state.verified_hidden, torch.full_like(features, 3))
+
     def test_sharded_native_head_preserves_prefix_cache_and_shared_vocabulary(self):
         import torch
         from safetensors.torch import save_file
