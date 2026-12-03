@@ -88,6 +88,28 @@ packed input and MLP projections. It measured 77.28 tok/s and matched
 16 outputs. The ordinary BF16 graph without packing or affine RMS reached
 70.23 tok/s in that control. See [the control measurements](pilot/packing-control.json).
 
+## Local deployment
+
+The assembled release is `Qwen3.5-4B-MTP-edge`. Its default profile uses
+ordinary autoregressive generation. Deployment entries may select
+`"profile": "mtp-bf16"` or `"profile": "mtp-draft-int8"` to opt into the
+measured speed and fidelity trade-off. Both profiles use the original
+checkpoint shards. The default and BF16 profiles require a 14,592 MiB
+fixed GPU grant on this host, and the INT8 draft profile requires 15,201 MiB.
+
+We loaded all three profiles separately through the MuxRT service. The
+ordinary chat API returned the same seven output IDs, including EOS, on
+a short Chinese question. The default loaded with no speculative decoder.
+Both named profiles reported their verifier ready. The [stage-specific
+receipts](installed-chat.json) retain the release manifest digest, memory
+receipts and exact chat output.
+
+To assemble the identical three-profile format from measured local staging
+directories, run `python -m evidence.mtp.assemble MODEL BASE BF16 INT8 OUTPUT`
+from AxonMill. The assembler hard-links shared weights and rejects conflicting
+payloads. To exercise the assembled release on the installed worker, run
+`python -m evidence.mtp.chat_smoke --help`.
+
 ## Reproduction
 
 Use the [parent runner](../muxrt.py) with the checkpoint's stock AxonMill

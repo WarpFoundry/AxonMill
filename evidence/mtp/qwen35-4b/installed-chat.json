@@ -1,0 +1,155 @@
+{
+  "model": "Qwen3.5-4B-MTP-edge",
+  "profiles": {
+    "default": {
+      "model": "Qwen3.5-4B-MTP-edge",
+      "profile": "default",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "用一句话回答：北京是哪个国家的首都？"
+          }
+        ],
+        "max_tokens": 32,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "output": {
+        "text": "北京是中华人民共和国的首都。",
+        "token_ids": [
+          98116,
+          95761,
+          99584,
+          102357,
+          95983,
+          1710,
+          248046
+        ]
+      },
+      "decoder_probe": null,
+      "manifest_sha256": "05a0252e911cd0346654fe19dd7f26bbbd283a7b7332ff897ae2a3e2a3217276",
+      "fixed_memory": {
+        "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+        "receipt": {
+          "backed_bytes": 13824425984,
+          "backend": "cuda-private-async",
+          "boundary": {
+            "tokens": 2
+          },
+          "driver_mib": 13416,
+          "peak_mib": 14592,
+          "pool_limit_bytes": 13824425984,
+          "used_bytes": 9087051072
+        },
+        "reserved_mib": {
+          "cpu:0": 4096,
+          "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 14592
+        }
+      }
+    },
+    "mtp-bf16": {
+      "model": "Qwen3.5-4B-MTP-edge",
+      "profile": "mtp-bf16",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "用一句话回答：北京是哪个国家的首都？"
+          }
+        ],
+        "max_tokens": 32,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "output": {
+        "text": "北京是中华人民共和国的首都。",
+        "token_ids": [
+          98116,
+          95761,
+          99584,
+          102357,
+          95983,
+          1710,
+          248046
+        ]
+      },
+      "decoder_probe": {
+        "ready": true,
+        "verification_steps": 3
+      },
+      "manifest_sha256": "05a0252e911cd0346654fe19dd7f26bbbd283a7b7332ff897ae2a3e2a3217276",
+      "fixed_memory": {
+        "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+        "receipt": {
+          "backed_bytes": 13824425984,
+          "backend": "cuda-private-async",
+          "boundary": {
+            "tokens": 2
+          },
+          "driver_mib": 13452,
+          "peak_mib": 14592,
+          "pool_limit_bytes": 13824425984,
+          "used_bytes": 9459048948
+        },
+        "reserved_mib": {
+          "cpu:0": 4096,
+          "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 14592
+        }
+      }
+    },
+    "mtp-draft-int8": {
+      "model": "Qwen3.5-4B-MTP-edge",
+      "profile": "mtp-draft-int8",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "用一句话回答：北京是哪个国家的首都？"
+          }
+        ],
+        "max_tokens": 32,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "output": {
+        "text": "北京是中华人民共和国的首都。",
+        "token_ids": [
+          98116,
+          95761,
+          99584,
+          102357,
+          95983,
+          1710,
+          248046
+        ]
+      },
+      "decoder_probe": {
+        "ready": true,
+        "verification_steps": 3
+      },
+      "manifest_sha256": "05a0252e911cd0346654fe19dd7f26bbbd283a7b7332ff897ae2a3e2a3217276",
+      "fixed_memory": {
+        "device": "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b",
+        "receipt": {
+          "backed_bytes": 14461960192,
+          "backend": "cuda-private-async",
+          "boundary": {
+            "tokens": 2
+          },
+          "driver_mib": 14060,
+          "peak_mib": 15201,
+          "pool_limit_bytes": 14461960192,
+          "used_bytes": 10089839560
+        },
+        "reserved_mib": {
+          "cpu:0": 4096,
+          "cuda:GPU-fa6ac507-b2c2-4f2a-8e1e-41ba34bdab6b": 15201
+        }
+      }
+    }
+  }
+}
