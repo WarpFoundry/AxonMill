@@ -17,9 +17,14 @@ class ResidualTarget:
         self.embed_tokens = body.embed_tokens
         self.native_ops = native_ops
         if native_ops:
+            rotary = body.rotary_emb
+            head_dim = body.layers[0].self_attn.head_dim
+            if (rotary.rope_type != "default" or rotary.attention_scaling != 1
+                    or rotary.inv_freq.numel() * 2 != head_dim):
+                raise ValueError("the cached native RoPE path requires unscaled, full-head Qwen3 rotations")
             from flashinfer.rope import apply_rope_with_cos_sin_cache_inplace
             self.apply_rope = apply_rope_with_cos_sin_cache_inplace
-            inv_freq = body.rotary_emb.inv_freq.float()
+            inv_freq = rotary.inv_freq.float()
             phase = torch.arange(capacity, device=inv_freq.device, dtype=torch.float32)[:, None] * inv_freq
             self.cos_sin = torch.cat((phase.cos(), phase.sin()), dim=-1)
             self.bind_gates(body)
@@ -36,6 +41,8 @@ class ResidualTarget:
 
     @staticmethod
     def bind_gates(model):
+        if model.config.hidden_act != "silu":
+            raise ValueError("the native packed EAGLE3 gate requires SiLU")
         from flashinfer.activation import silu_and_mul
 
         def mlp(layer, x):
