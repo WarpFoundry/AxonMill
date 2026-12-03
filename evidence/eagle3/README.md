@@ -37,3 +37,9 @@ python -m sglang.launch_server --model-path /models/Qwen3-4B \
 python evidence/mtp/sglang.py http://127.0.0.1:8080 evidence/eagle3/mixed-panel.jsonl \
   /tmp/eagle3.jsonl --warm-panel --tokens 64 --repeats 5
 ```
+
+## Where EAGLE3 spends time
+
+On the 256-token fused-RMS profile, CUDA stream events measured 326 verification rounds across the eight warmed prompts. The four-position target pass averaged **22.88 ms**, equivalent to 351.6 GB/s if each pass reads the 8.045 GB BF16 parameter set once. The three-proposal draft graph averaged **3.30 ms** per replay. Target verification accounted for 87.0% of the inclusive 8.57 s decode time. The mean CPU time to submit a target pass was 0.024 ms. Select `--profile-rounds --repeats 1` on a fresh package to collect the same diagnostics. Use the uninstrumented runs for end-to-end throughput. [Phase totals](round-profile.json) · [Instrumented requests](round-profile-trials.jsonl.gz)
+
+The original fixed-budget comparison performed 1,630 target verifications in MuxRT and 1,505 in SGLang. Of the 125 extra verifications, 120 came from one CMRC2018 question across five repeats. Both services answered that the two characters began dating in kindergarten and first emitted the stop token at output position 17. The fixed 64-token protocol then continued to generate tokens. SGLang repeatedly emitted the stop token, while MuxRT generated another question. Across all eight prompts, the services' outputs agreed through the first stop token or length limit for seven. These counts explain the sensitivity of this throughput panel to small numerical differences. [Prompt-by-prompt counts](round-profile.json)
