@@ -77,6 +77,15 @@ class DenseTransaction:
         _, predictions, taps = v.graph.verify(self.cache, ids, v.capacity)
         return predictions, taps
 
+    def verify_prefix(self, ids, graph_width):
+        # The caller retains its natural draft length. Causal masking prevents
+        # trailing input positions from contributing to earlier predictions.
+        from torch.nn.functional import pad
+
+        length = ids.shape[1]
+        predictions, taps = self.verify(pad(ids, (0, graph_width - length), value=0))
+        return predictions[:, :length], tuple(tap[:, :length] for tap in taps)
+
     def commit(self, consumed, width):
         self.cache.graph_length = self.cache.get_seq_length() + consumed
         self.verifier.graph.cached_length = self.cache.graph_length

@@ -73,6 +73,9 @@ def load(context):
             model(ids, use_cache=True, logits_to_keep=1)
         return dict(input_tokens=ids.shape[1])
 
+    if spec.get('pad_verification') and config.model_type != 'qwen3':
+        raise ValueError("padded verification requires the dense Qwen3 target")
+
     if spec.get('graph_capacity'):
         from axonmill.runtime.speculative_graph import TargetGraph
         graph = None
@@ -99,6 +102,9 @@ def load(context):
 
                 def verify(self, ids):
                     self.tail = ids.shape[1] < width
+                    if self.tail and spec.get('pad_verification'):
+                        self.tail = False
+                        return self.slot.verify_prefix(ids, width)
                     if self.tail:
                         if self.slot is not None:
                             self.slot.finish_graph()

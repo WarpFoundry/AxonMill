@@ -32,7 +32,7 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
-                                                           fp8_packed=a.fp8_packed,
+                                                           fp8_packed=a.fp8_packed, pad_verification=a.pad_verification,
                                                            fp8_graph_width=a.width if a.fp8_packed and a.graph_capacity else 0,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
@@ -105,11 +105,14 @@ def main():
     group.add_argument('--shared-draft-context', action='store_true')
     p.add_argument('--graph-capacity', type=int, default=0)
     p.add_argument('--resident-kv', action='store_true')
+    p.add_argument('--pad-verification', action='store_true', help='verify short causal tails at the resident graph width')
     p.add_argument('--fused-residual', action='store_true')
     p.add_argument('--pack-parallel', action='store_true', help='pack parallel hybrid recurrent and attention projections')
     p.add_argument('--affine-norm', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.pad_verification and not (a.resident_kv and a.graph_capacity and not a.fused_residual):
+        p.error("padded tails require the standard dense resident verifier")
     if a.fp8_packed and not a.fp8_kernel_revision:
         p.error("packed FP8 requires the pinned reference kernel")
     if a.measure_decode and a.arm == "muxrt-ar":
