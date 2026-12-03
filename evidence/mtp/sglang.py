@@ -28,14 +28,16 @@ def generate(url, input_ids, cap, isolate_prefixes=False):
         if meta.get("cached_tokens") != 0:
             raise ValueError(f"cold-prefix benchmark requires reported zero cached tokens: {meta.get('cached_tokens')}")
         result["cached_tokens"] = 0
-    if "spec_accept_token_num" in meta:
+    accepted_key = "spec_num_correct_drafts" if "spec_num_correct_drafts" in meta else "spec_accept_token_num"
+    proposed_key = "spec_num_proposed_drafts" if "spec_num_proposed_drafts" in meta else "spec_draft_token_num"
+    if accepted_key in meta:
         # The last verification can compute tokens past the hard output cap.
         # Each earlier round emits draft matches plus one target token.
         # If the last round is truncated its committed prefix can be all draft.
-        accepted = min(meta["spec_accept_token_num"], cap - meta["spec_verify_ct"])
-        result.update(sglang_accepted_tokens=meta["spec_accept_token_num"],
+        accepted = min(meta[accepted_key], cap - meta["spec_verify_ct"])
+        result.update(sglang_accepted_tokens=meta[accepted_key],
                       accepted_tokens=accepted,
-                      proposed_tokens=meta["spec_draft_token_num"],
+                      proposed_tokens=meta[proposed_key],
                       verification_steps=meta["spec_verify_ct"], verification_tokens=cap - 1)
         # SGLang's numerator includes the prefill token; preserve its own metric.
         result["sglang_accept_length"] = meta["spec_accept_length"]
