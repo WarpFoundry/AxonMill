@@ -1,0 +1,80 @@
+{
+  "checkpoint": "SmolLM2-1.7B-Instruct",
+  "reference_sha256": "48de21a0e2518c9af8dd9e553ee3ce8f99b7e73e05179c37e5b9331272a3b953",
+  "arms": {
+    "official": {
+      "counts_by_unique_question": {
+        "MMLU-Pro": {
+          "correct": 1,
+          "incorrect": 3
+        },
+        "CMRC2018": {
+          "incorrect": 4
+        }
+      },
+      "per_question": {
+        "MMLU-Pro/2258": [
+          "correct"
+        ],
+        "MMLU-Pro/9188": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7045": [
+          "incorrect"
+        ],
+        "MMLU-Pro/2147": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_332_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2100_QUERY_1": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_1604_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_1695_QUERY_3": [
+          "incorrect"
+        ]
+      }
+    },
+    "muxrt": {
+      "counts_by_unique_question": {
+        "MMLU-Pro": {
+          "correct": 1,
+          "incorrect": 3
+        },
+        "CMRC2018": {
+          "incorrect": 4
+        }
+      },
+      "per_question": {
+        "MMLU-Pro/2258": [
+          "correct"
+        ],
+        "MMLU-Pro/9188": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7045": [
+          "incorrect"
+        ],
+        "MMLU-Pro/2147": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_332_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2100_QUERY_1": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_1604_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_1695_QUERY_3": [
+          "incorrect"
+        ]
+      }
+    }
+  }
+}
