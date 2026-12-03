@@ -25,6 +25,8 @@ The 4B and 8B DSpark evidence is checked into MuxRT under `tests/evidence/dspark
 
 On the three EAGLE3 confirmation passes, the INT8-draft MuxRT/stock throughput ratios were 1.0207, 1.0217 and 1.0202. On the 15 items excluded from the earlier EAGLE3 tuning set, MuxRT measured 61.50 tok/s vs 60.32. The BF16 and INT8 MuxRT drafts produced identical service tokens in all 48 confirmation requests and 40 pilot requests. Mixed-panel MuxRT and SGLang agreed on 10/16 full sequences and 11/16 through the first stop. The test applies to a three-proposal greedy chain. [EAGLE3 protocols, ablations and clean reference](eagle3/README.md)
 
+On the independent 32-prompt mixed panel, 8B DSpark honored EOS with a 256-token cap. MuxRT delivered 59.62 tok/s, DeepSpec 54.80. Both returned the same 8,996 tokens in 64 requests (32/32 unique prompts, two passes). The paired throughput ratio was 1.088 (95% prompt bootstrap interval 1.079–1.094). This broader workload includes requests that stop early. Detailed output and wall times are in the MuxRT 8B evidence directory under `long/`. [Independent answer check](answer-checks/dspark-8b-long.json)
+
 ## Prompt lookup
 
 The checkpoint supplies the target. The proposer indexes the current request's prompt and committed tokens. On the short panel the MuxRT/Transformers rates in tok/s were 52.32/50.20 (Qwen3-4B), 128.78/119.30 (SmolLM2-1.7B) and 202.76/201.35 (SmolLM2-135M). All 48 outputs per model matched. On 32 separate prompts at 256 tokens, the rates were 58.56/55.61 for Qwen3-4B and 120.50/112.31 for SmolLM2-1.7B. Both reproduced all 64 upstream outputs. The 135M confidence interval includes equal speed. [Paired intervals, raw token IDs and deployed chat checks](lookup/README.md)
