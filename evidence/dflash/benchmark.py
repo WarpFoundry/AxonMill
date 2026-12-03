@@ -45,6 +45,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
                        rounds_per_step=a.rounds_per_step)),
                    plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=a.width + 1)})
+    if a.min_width is not None:
+        profile["speculative_decoding"]["options"]["min_block_size"] = a.min_width
     ordinary = {k: v for k, v in profile.items() if k not in ('speculative_decoding', 'plugin_warmups')}
     ordinary['profile'] = 'ar'
     ordinary['files'] = ['target.py', 'chat_request.py', 'release.json', *[f for f in files if f.startswith('target/')]]
@@ -90,6 +92,7 @@ def main():
     p.add_argument('--panel', type=Path)
     p.add_argument('--target-revision')
     p.add_argument('--width', type=int, default=16)
+    p.add_argument('--min-width', type=int, help='adapt proposal widths between this minimum and --width')
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
     p.add_argument('--fp8-kernel-revision', help='use a pinned local CUDA kernel for an official FP8 checkpoint')
