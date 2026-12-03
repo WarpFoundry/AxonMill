@@ -1,0 +1,51 @@
+{
+  "model": "SmolLM2-1.7B-Instruct",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Which planet is known as the Red Planet?"
+      },
+      {
+        "role": "assistant",
+        "content": "Mars."
+      },
+      {
+        "role": "user",
+        "content": "Repeat the planet name only."
+      }
+    ],
+    "max_tokens": 24,
+    "temperature": 0,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "outputs": {
+    "ar": {
+      "input_tokens": 58,
+      "output_tokens": 3,
+      "text": "Mars.",
+      "token_ids": [
+        38861,
+        30,
+        2
+      ]
+    },
+    "assisted": {
+      "accepted_tokens": 2,
+      "input_tokens": 58,
+      "output_tokens": 3,
+      "proposed_tokens": 5,
+      "text": "Mars.",
+      "token_ids": [
+        38861,
+        30,
+        2
+      ],
+      "verification_steps": 2,
+      "verification_tokens": 3
+    }
+  },
+  "exact": true
+}
