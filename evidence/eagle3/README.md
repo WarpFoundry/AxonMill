@@ -75,3 +75,7 @@ The selected residual-only BF16 profile used the same three proposals and four v
 | 15 previously unseen prompts | 58.60 | 60.01 | 97.64% | 27/45 |
 
 MuxRT used 1,908 verifier passes across the 48 requests and SGLang used 1,923. Matching or slightly improving the number of verification passes was insufficient to match end-to-end reference speed. Outputs agreed through the first stop or length cap on 33/48 requests. [Paired measurements](confirmation16.json) · [MuxRT traces](muxrt-eagle3-confirm16.jsonl.gz) · [SGLang traces](sglang-eagle3-confirm16.jsonl.gz)
+
+## Draft-only INT8 service results
+
+On the original eight-prompt panel, the W8A8 draft with the residual-only BF16 target reached **64.20 tokens/s**. Its BF16-draft counterpart reached 60.41 tokens/s and SGLang's unmodified BF16 EAGLE3 reached 63.67 tokens/s. The MuxRT INT8 and BF16 draft profiles agreed on all 40 complete outputs. The INT8 arm used 1,520 target passes, compared with 1,540 for the MuxRT BF16 draft. The fixed device grant increased by 210 MiB to 12,128 MiB. The 0.83% measured throughput advantage over SGLang applies to this separate draft-precision experiment. It matched SGLang's full token sequence in 25/40 requests, so the strict cross-engine exact-output acceptance criterion did not pass. [Paired report](draft-int8-comparison.json) · [Raw requests](muxrt-eagle3-draft-int8.jsonl.gz)

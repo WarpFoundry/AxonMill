@@ -1,0 +1,130 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 8,
+  "repeats": 5,
+  "roles": {
+    "baseline": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 42.37470741497236,
+      "output_tok_s": 60.41339648508036,
+      "wave_p50_ms": 1027.175088005606,
+      "wave_p95_ms": 1340.0759590149391,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1000,
+        "proposed_tokens": 4620,
+        "acceptance_rate": 0.21645021645021645
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1540
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1540,
+        "tokens_per_step": 1.6363636363636365
+      }
+    },
+    "official": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 40.204984738,
+      "output_tok_s": 63.673696599625856,
+      "wave_p50_ms": 979.445795,
+      "wave_p95_ms": 1304.237119,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1035,
+        "proposed_tokens": 4515,
+        "acceptance_rate": 0.2292358803986711
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1505
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1505,
+        "tokens_per_step": 1.6744186046511629
+      }
+    },
+    "muxrt": {
+      "waves": 40,
+      "sequences": 40,
+      "output_tokens": 2560,
+      "elapsed_s": 39.87397512292955,
+      "output_tok_s": 64.20227710198552,
+      "wave_p50_ms": 980.1736240042374,
+      "wave_p95_ms": 1247.9582920204848,
+      "draft": {
+        "waves": 40,
+        "accepted_tokens": 1020,
+        "proposed_tokens": 4560,
+        "acceptance_rate": 0.2236842105263158
+      },
+      "verification": {
+        "waves": 40,
+        "steps": 1520
+      },
+      "acceptance_length": {
+        "waves": 40,
+        "committed_tokens": 2520,
+        "steps": 1520,
+        "tokens_per_step": 1.6578947368421053
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 15,
+      "first": {
+        "repeat": 0,
+        "id": "MBPP/395",
+        "sequence": 0,
+        "offset": 46,
+        "expected_length": 64,
+        "actual_length": 64
+      }
+    },
+    "muxrt": {
+      "sequences": 0,
+      "first": null
+    }
+  },
+  "official_token_parity": {
+    "matched_sequences": 25,
+    "sequences": 40
+  },
+  "speedup_over_baseline": {
+    "official": 1.053966509155807,
+    "muxrt": 1.0627159013951624
+  },
+  "muxrt_over_official": {
+    "pooled": 1.0083013949336619,
+    "by_repeat": {
+      "0": 1.0065354893796787,
+      "1": 1.0071704974251632,
+      "2": 1.0083620454335462,
+      "3": 1.0078461616724357,
+      "4": 1.0115957605198482
+    },
+    "median": 1.0078461616724357,
+    "median_lower_95": 1.0065354893796787,
+    "median_upper_95": 1.0115957605198482
+  },
+  "verdict": "greedy_output_mismatch",
+  "trace_sha256": {
+    "baseline": "073ce35f649a0d11fbf5bf8028ae9b3523e2947faf6d2fe68c044e0267cd2ee7",
+    "official": "0169d534e6920180f89f592848d688fd9c811b814733f74fd2d949fbec047fc1",
+    "muxrt": "1fd1f9bcd805fb85c27c513f61582c6c064c34b44dcff904a135ac36938584b4"
+  }
+}
