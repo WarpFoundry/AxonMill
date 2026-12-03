@@ -22,6 +22,10 @@ def stage(a, package=None, model_name='dflash-comparison'):
                 files.append(f'{folder}/{file.name}')
     if a.draft_mlp_overlay:
         meta = json.loads((a.draft_mlp_overlay / "metadata.json").read_text())
+        from axonmill.source import digest
+        for key, source in [("source_shards", a.draft), ("head_source_shards", a.target)]:
+            if key in meta and {shard.name: digest(shard) for shard in source.glob("*.safetensors")} != meta[key]:
+                raise ValueError(f"draft overlay {key} does not match the selected checkpoint")
         (package / "torchao").mkdir()
         for filename in ["metadata.json", *meta["modules"].values()]:
             if Path(filename).name != filename:

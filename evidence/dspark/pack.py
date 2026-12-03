@@ -34,6 +34,7 @@ def main():
     parser.add_argument('target', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--group', type=int, default=128)
+    parser.add_argument('--mlp-prefix', default='', help='only pack MLPs below this module path (e.g. layers)')
     parser.add_argument('--include-head', action='store_true', help='also pack an explicit lm_head, retaining every row')
     parser.add_argument('--proposal-head-from', type=Path,
                         help='pack a private drafter copy of the specified target vocabulary')
@@ -46,7 +47,8 @@ def main():
     for shard in sorted(args.target.glob('*.safetensors')):
         with safe_open(shard, framework='pt', device='cpu') as reader:
             for key in reader.keys():
-                if not select.fullmatch(key) and not (args.include_head and key == 'lm_head.weight'):
+                eligible = select.fullmatch(key) and (not args.mlp_prefix or key.startswith(args.mlp_prefix + '.'))
+                if not eligible and not (args.include_head and key == 'lm_head.weight'):
                     continue
                 matrix = reader.get_tensor(key)
                 n, k = matrix.shape
@@ -65,6 +67,11 @@ def main():
         raise ValueError('no supported MLP projections in checkpoint')
     metadata = dict(torchao_version=version('torchao'), bits=4, group_size=args.group,
                     weight_elements=elements, modules=modules)
+    from axonmill.source import digest
+    metadata['source_shards'] = {shard.name: digest(shard) for shard in sorted(args.target.glob('*.safetensors'))}
+    if args.proposal_head_from:
+        metadata['head_source_shards'] = {shard.name: digest(shard)
+                                          for shard in sorted(args.proposal_head_from.glob('*.safetensors'))}
     shutil.copyfile(Path(__file__).resolve().parents[2] / 'axonmill/runtime/torchao_weights.py',
                     args.output / 'torchao_weights.py')
     (args.output / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
