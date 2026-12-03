@@ -40,3 +40,7 @@ class SharedInputTest(unittest.TestCase):
             self.assertEqual(bind(model)["projections"], 14)
             for ids, reference in zip(prompts, expected, strict=True):
                 self.assertTrue(torch.equal(reference, model(ids).logits), str(ids.shape))
+            from axonmill.runtime.fp8_packed import bind as pack
+            self.assertEqual(pack(model), 2 * cfg.num_hidden_layers)
+            for ids, reference in zip(prompts, expected):
+                self.assertTrue(torch.equal(reference, model(ids).logits), f"packed {ids.shape}")
