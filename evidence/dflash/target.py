@@ -173,16 +173,18 @@ def load(context):
 
         generate.prepare_dflash_draft = prepare_draft
     if (root / "xpress_refiner.py").is_file():
-        from .xpress_refiner import load as load_refiner
+        from .xpress_refiner import ProjectedRefiner, load as load_refiner
 
-        def build_refiner(path, checkpoint, options):
+        def build_proposer(draft, path, checkpoint, options):
             if options["proposal_refiner"] != "xpress":
                 raise ValueError("unknown proposal refiner for this package")
-            return load_refiner(path, checkpoint, model.device, model.dtype,
-                                options.get("refine_passes"), options.get("refine_candidates"),
-                                options.get("capture_refiner", False)).propose
+            head = getattr(draft, "proposal_output_head", model.get_output_embeddings())
+            refiner = load_refiner(path, checkpoint, model.device, model.dtype,
+                                   options.get("refine_passes"), options.get("refine_candidates"))
+            return ProjectedRefiner(refiner, lambda hidden: draft.compute_logits(hidden, head),
+                                    checkpoint["block_size"], options.get("capture_refiner", False))
 
-        generate.build_dflash_refiner = build_refiner
+        generate.build_dflash_proposer = build_proposer
     generate.prepare_speculative_request = prepare
     generate.fixed_warmup = warm
     generate.speculative_target = model

@@ -51,37 +51,43 @@ class XPressRefiner:
         return choice, alternate
 
 
-class CapturedRefiner:
-    """Replay one full-width proposal graph owned by the serial model worker."""
-    def __init__(self, refiner, block_size):
-        self.refiner, self.block_size = refiner, block_size
+class ProjectedRefiner:
+    """Keep full-vocabulary draft scores inside the optional CUDA graph."""
+
+    def __init__(self, refiner, project, block_size, capture):
+        self.refiner, self.project = refiner, project
+        self.block_size, self.capture = block_size, capture
         self.graph = None
 
-    def propose(self, hidden, logits, anchor, previous, forks):
-        args = (hidden, logits, anchor, previous)
-        if not hidden.is_cuda or hidden.shape[1] != self.block_size:
-            return self.refiner.propose(*args, forks)
+    def _run(self, hidden, anchor, previous, forks):
+        logits = self.project(hidden[:, 1:])
+        return self.refiner.propose(hidden, logits, anchor, previous, forks)
+
+    def __call__(self, hidden, anchor, previous, forks):
+        args = (hidden, anchor, previous)
+        if not self.capture or not hidden.is_cuda or hidden.shape[1] != self.block_size:
+            return self._run(*args, forks)
         if self.graph is None:
             self.forks = forks
             self.inputs = tuple(x.contiguous().clone() for x in args)
             stream = torch.cuda.Stream(device=hidden.device)
             stream.wait_stream(torch.cuda.current_stream(hidden.device))
             with torch.cuda.stream(stream):
-                self.refiner.propose(*self.inputs, forks)
+                self._run(*self.inputs, forks)
             torch.cuda.current_stream(hidden.device).wait_stream(stream)
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph, stream=stream):
-                self.outputs = self.refiner.propose(*self.inputs, forks)
+                self.outputs = self._run(*self.inputs, forks)
             self.graph = graph
         if forks != self.forks:
-            return self.refiner.propose(*args, forks)
+            return self._run(*args, forks)
         for dest, value in zip(self.inputs, args):
             dest.copy_(value)
         self.graph.replay()
         return self.outputs
 
 
-def load(checkpoint, config, device, dtype, passes=None, candidates=None, capture=False):
+def load(checkpoint, config, device, dtype, passes=None, candidates=None):
     from safetensors import safe_open
 
     weights = {}
@@ -94,6 +100,5 @@ def load(checkpoint, config, device, dtype, passes=None, candidates=None, captur
                 "mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"}
     if not expected <= weights.keys() or weights["mix.L"].shape[1:] != (config["block_size"],) * 2:
         raise ValueError("incomplete or incompatible XPress head")
-    head = XPressRefiner(weights, config["xpress_num_passes"] if passes is None else passes,
+    return XPressRefiner(weights, config["xpress_num_passes"] if passes is None else passes,
                          config.get("xpress_topc", 0) if candidates is None else candidates)
-    return CapturedRefiner(head, config["block_size"]) if capture else head

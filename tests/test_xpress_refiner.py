@@ -34,3 +34,32 @@ class Refiner(unittest.TestCase):
             result, alt = XPressRefiner(w, 3, candidates).propose(h, base, anchor, previous, 3)
             torch.testing.assert_close(result, tokens)
             torch.testing.assert_close(alt, logits[:, :3].topk(2).indices[:, :, 1])
+
+    def test_cuda_projection_replays_new_inputs_and_matches_eager_tail(self):
+        import torch
+        from axonmill.runtime.xpress_refiner import ProjectedRefiner, XPressRefiner
+
+        if not torch.cuda.is_available():
+            self.skipTest("requires a CUDA device")
+        torch.manual_seed(32)
+        span, dim, rank, vocab = 8, 32, 16, 128
+        def weight(*shape):
+            return torch.randn(*shape, device="cuda", dtype=torch.bfloat16) * 0.15
+        w = {"w1.weight": weight(vocab, rank), "w2.weight": weight(vocab, rank),
+             "down_h.weight": weight(rank, dim), "down_g.weight": weight(rank, dim),
+             "in_proj.weight": weight(rank, 3 * rank), "mix.L": weight(rank, span, span),
+             "mlp.gate_proj.weight": weight(dim, rank), "mlp.up_proj.weight": weight(dim, rank),
+             "mlp.down_proj.weight": weight(rank, dim)}
+        vocab_weight = weight(vocab, dim)
+        def project(value):
+            return torch.nn.functional.linear(value, vocab_weight)
+        refiner = XPressRefiner(w, 3, 32)
+        graph = ProjectedRefiner(refiner, project, span, True)
+        with torch.inference_mode():
+            for width, forks in [(span, 3), (span, 3), (span, 0), (4, 2), (span, 3)]:
+                hidden = weight(1, width, dim)
+                anchor, prev = torch.randint(vocab, (2, 1, 1), device="cuda")
+                eager = refiner.propose(hidden, project(hidden[:, 1:]), anchor, prev, forks)
+                out = graph(hidden, anchor, prev, forks)
+                torch.testing.assert_close(out, eager)
+        self.assertIsNotNone(graph.graph)
