@@ -17,6 +17,10 @@ Each service ran alone on the RTX 5060 Ti at batch one. All arms used identical 
 
 The two EAGLE3 services produced identical tokens in 25 of 40 requests. MuxRT reached 81.45% of SGLang's EAGLE3 throughput. The two ordinary services themselves agreed on 15 of 40 requests. Repeated runs of the same eight prompts characterize timing variability. Sequence equality is a numerical fidelity measure and this panel has no task-level accuracy score. [RSI report](first-comparison.json) · [MuxRT ordinary](muxrt-ar.jsonl.gz) · [MuxRT EAGLE3](muxrt-eagle3.jsonl.gz) · [SGLang ordinary](sglang-ar.jsonl.gz) · [SGLang EAGLE3](sglang-eagle3.jsonl.gz)
 
+## Shorter graph capacity and fused RMS normalization
+
+The same frozen inputs fit a 256-token graph. Enabling graph-staged fused RMS normalization in the Qwen3 target and auxiliary Llama layer at that capacity raised end-to-end throughput from 51.86 to **56.94 tokens/s**. This configuration matched all 40 sequences from the 512-token MuxRT EAGLE3 profile and accepted the same 910 draft tokens. Its throughput reached 89.43% of SGLang EAGLE3 and 1.37× the ordinary MuxRT configuration. Both changes were enabled together. Select a separate package and pass `--packed --capacity 256 --rms fused` to reproduce. [All 40 timings and outputs](muxrt-eagle3-fused256.jsonl.gz) · [Paired RSI report](fused-rms-comparison.json)
+
 ## Reproduction
 
 Run `python evidence/eagle3/benchmark.py --help` for the MuxRT package and service arguments. Select `--profile ar` and `--profile eagle3 --packed` in independent runs on the same staged package. Pass a new package path when changing the configuration. Regenerate the frozen panel with `evidence/mtp/holdout.py` using the RSI sample corpus and the specified target tokenizer.
