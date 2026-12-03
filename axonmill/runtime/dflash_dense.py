@@ -19,8 +19,10 @@ def fused_verifier(model, capacity):
             graph = DenseVerifier(target, tuple(taps), capacity)
         slot = graph.open()
 
+        cache = slot.cache
+
         def prefill(ids):
-            hidden, features = body.forward_tapped(ids, slot.cache, tuple(taps))
+            hidden, features = body.forward_tapped(ids, cache, tuple(taps))
             return head(hidden[:, -1:]).argmax(-1), features
 
         slot.prefill = prefill
