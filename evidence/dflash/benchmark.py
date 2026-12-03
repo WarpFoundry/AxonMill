@@ -126,8 +126,8 @@ def main():
         p.error("tree verification requires a fused dense graph with a fixed width and valid fork count")
     if a.pad_verification and not (a.resident_kv and a.graph_capacity and not a.fused_residual):
         p.error("padded tails require the standard dense resident verifier")
-    if a.fp8_verify_tile and not (a.fp8_packed and a.graph_capacity and a.width + a.sibling_count <= 16):
-        p.error("column tiling requires a packed FP8 graph with at most 16 verifier positions")
+    if a.fp8_verify_tile and not (a.fp8_packed and a.graph_capacity and a.width + a.sibling_count <= 64):
+        p.error("column tiling requires a packed FP8 graph with at most 64 verifier positions")
     if a.fp8_packed and not a.fp8_kernel_revision:
         p.error("packed FP8 requires the pinned reference kernel")
     if a.measure_decode and a.arm == "muxrt-ar":

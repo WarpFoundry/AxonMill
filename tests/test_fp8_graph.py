@@ -12,7 +12,10 @@ class Fp8GraphTest(unittest.TestCase):
     def test_narrow_column_tiles_match_eager_for_each_activation(self):
         self.check_replay(64)
 
-    def check_replay(self, column_tile):
+    def test_partial_large_row_tile_matches_eager(self):
+        self.check_replay(64, width=23)
+
+    def check_replay(self, column_tile, width=16):
         import torch
         from torch import nn
         from transformers.integrations.finegrained_fp8 import FP8Linear
@@ -43,9 +46,9 @@ class Fp8GraphTest(unittest.TestCase):
             w, scale = model.projection.weight, model.projection.weight_scale_inv
             w.copy_(torch.randn(w.shape, device=w.device).to(w.dtype))
             scale.copy_(torch.rand(scale.shape, device=w.device))
-            inputs = [torch.randn(1, 16, 512, device=w.device, dtype=torch.bfloat16) for _ in range(3)]
+            inputs = [torch.randn(1, width, 512, device=w.device, dtype=torch.bfloat16) for _ in range(3)]
             expected = [model.projection(x + 1) for x in inputs]
-            self.assertEqual(bind(model, 16, column_tile=column_tile), 1)
+            self.assertEqual(bind(model, width, column_tile=column_tile), 1)
             source = torch.empty_like(inputs[0])
             dest = torch.empty_like(expected[0])
             graph = torch.cuda.CUDAGraph()

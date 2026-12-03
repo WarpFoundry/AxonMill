@@ -5,13 +5,13 @@ import triton.language as tl
 
 @triton.jit
 def _project(Inputs, Weights, InputScale, WeightScale, Output, rows: tl.constexpr,
-             n: tl.constexpr, k: tl.constexpr, tile: tl.constexpr, encode: tl.constexpr):
+             n: tl.constexpr, k: tl.constexpr, tile: tl.constexpr, height: tl.constexpr, encode: tl.constexpr):
     columns = tl.program_id(0) * tile + tl.arange(0, tile)
     lanes = tl.arange(0, 128)
-    local = tl.arange(0, 16)
+    local = tl.arange(0, height)
     source_rows = local % rows
     groups = k // 128
-    acc = tl.full((16, tile), 0, tl.float32)
+    acc = tl.full((height, tile), 0, tl.float32)
     for group in range(groups):
         offsets = group * 128 + lanes
         x = tl.load(Inputs + source_rows[:, None] * k + offsets[None, :])
@@ -28,8 +28,9 @@ def _project(Inputs, Weights, InputScale, WeightScale, Output, rows: tl.constexp
 def project(inputs, weights, input_scale, weight_scale, output, tile, encode=None):
     n, k = weights.shape
     rows = inputs.numel() // k
-    if (not 1 <= rows <= 16 or tile not in (32, 64, 128) or k % 128 or n % 128
+    if (not 1 <= rows <= 64 or tile not in (32, 64, 128) or k % 128 or n % 128
             or not weight_scale.is_contiguous()):
-        raise ValueError("verification tiles require aligned block-128 FP8 projections and up to 16 rows")
-    _project[(n // tile,)](inputs, weights, input_scale, weight_scale, output, rows, n, k, tile, encode,
+        raise ValueError("verification tiles require aligned block-128 FP8 projections and up to 64 rows")
+    height = max(16, triton.next_power_of_2(rows))
+    _project[(n // tile,)](inputs, weights, input_scale, weight_scale, output, rows, n, k, tile, height, encode,
                            num_warps=4, num_stages=3)
