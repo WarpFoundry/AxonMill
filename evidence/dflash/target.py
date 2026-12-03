@@ -135,7 +135,12 @@ def load(context):
         elif config.model_type == 'qwen3':
             if spec.get('fused_residual'):
                 from axonmill.runtime.dflash_dense import fused_verifier
-                generate.open_dflash_verifier = fused_verifier(model, capacity)
+                if spec.get("sibling_count"):
+                    tree = fused_verifier(model, capacity)
+                    generate.open_dflash_tree_verifier = lambda taps, parents, length: tree(
+                        taps, len(parents), length, parents)
+                else:
+                    generate.open_dflash_verifier = fused_verifier(model, capacity)
             else:
                 generate.open_dflash_verifier = open_verifier
         else:

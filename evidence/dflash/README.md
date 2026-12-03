@@ -59,3 +59,11 @@ python evidence/dspark/pack.py "$DFLASH_DRAFT" "$OVERLAY" --proposal-head-from "
 ```
 
 Add `--draft-mlp-overlay "$OVERLAY"` to the MuxRT benchmark arm. The evaluated overlay uses TorchAO 0.13.0 and group size 128.
+
+With a fused dense resident target, `--width 9 --sibling-count 7` uses nine
+draft positions (including the anchor) and verifies seven additional second
+choices from the same draft forward. The physical target graph has 16 rows.
+The verifier shares a prefix among alternatives and commits the selected path.
+`--width 12 --sibling-count 4` keeps the same number of target rows while
+spending more of them on the primary continuation. Both use the existing draft
+checkpoint and can be compared with upstream width 16 on the same token panel.

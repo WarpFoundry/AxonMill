@@ -11,12 +11,16 @@ def fused_verifier(model, capacity):
     target = SimpleNamespace(config=model.config, model=body, get_output_embeddings=lambda: head)
     graph = None
 
-    def open_request(taps, width, length):
+    def open_request(taps, width, length, parents=None):
         nonlocal graph
         if length + width > capacity:
             return None
         if graph is None:
-            graph = DenseVerifier(target, tuple(taps), capacity)
+            if parents:
+                from .dense_tree_verifier import DenseTreeVerifier
+                graph = DenseTreeVerifier(target, tuple(taps), capacity, parents)
+            else:
+                graph = DenseVerifier(target, tuple(taps), capacity)
         slot = graph.open()
 
         cache = slot.cache

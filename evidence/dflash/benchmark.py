@@ -33,7 +33,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
                                                            fp8_packed=a.fp8_packed, pad_verification=a.pad_verification,
-                                                           fp8_graph_width=a.width if a.fp8_packed and a.graph_capacity else 0,
+                                                           sibling_count=a.sibling_count,
+                                                           fp8_graph_width=a.width + a.sibling_count if a.fp8_packed and a.graph_capacity else 0,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
                                                            gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
@@ -45,6 +46,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
                        rounds_per_step=a.rounds_per_step)),
                    plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=a.width + 1)})
+    if a.sibling_count:
+        profile["speculative_decoding"]["options"]["sibling_count"] = a.sibling_count
     if a.min_width is not None:
         profile["speculative_decoding"]["options"]["min_block_size"] = a.min_width
     ordinary = {k: v for k, v in profile.items() if k not in ('speculative_decoding', 'plugin_warmups')}
@@ -92,6 +95,7 @@ def main():
     p.add_argument('--panel', type=Path)
     p.add_argument('--target-revision')
     p.add_argument('--width', type=int, default=16)
+    p.add_argument('--sibling-count', type=int, default=0, help='verify a second draft choice at the first N positions')
     p.add_argument('--min-width', type=int, help='adapt proposal widths between this minimum and --width')
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
@@ -114,6 +118,8 @@ def main():
     p.add_argument('--affine-norm', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.sibling_count and not (0 < a.sibling_count < a.width and a.fused_residual and a.min_width is None):
+        p.error("tree verification requires a fused dense graph with a fixed width and valid fork count")
     if a.pad_verification and not (a.resident_kv and a.graph_capacity and not a.fused_residual):
         p.error("padded tails require the standard dense resident verifier")
     if a.fp8_packed and not a.fp8_kernel_revision:
