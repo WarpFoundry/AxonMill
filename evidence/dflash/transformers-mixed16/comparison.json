@@ -83,6 +83,56 @@
         "steps": 1935,
         "tokens_per_step": 2.604651162790698
       }
+    },
+    "residual": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 59.852265060006175,
+      "output_tok_s": 85.54396387282644,
+      "wave_p50_ms": 634.5479374867864,
+      "wave_p95_ms": 1269.8762970103417,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 3155,
+        "proposed_tokens": 28650,
+        "acceptance_rate": 0.11012216404886561
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 1930
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 1930,
+        "tokens_per_step": 2.61139896373057
+      }
+    },
+    "shared": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 59.885472921974724,
+      "output_tok_s": 85.49652779182173,
+      "wave_p50_ms": 635.807977989316,
+      "wave_p95_ms": 1244.4794149778318,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 3160,
+        "proposed_tokens": 28575,
+        "acceptance_rate": 0.110586176727909
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 1925
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 1925,
+        "tokens_per_step": 2.618181818181818
+      }
     }
   },
   "pairs_over_official": {
@@ -132,13 +182,53 @@
         1.0003053462413007,
         1.0044666030450577
       ]
+    },
+    "residual": {
+      "exact_requests": 60,
+      "requests": 80,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 60,
+      "exact_through_first_stop_unique": 12,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_1604_QUERY_0": 12,
+        "CrossWOZ/10917": 58,
+        "CrossWOZ/12056": 60,
+        "MMLU-Pro/7045": 15
+      },
+      "throughput_ratio": 1.0666209787580456,
+      "paired_prompt_bootstrap_95": [
+        1.0474620642304386,
+        1.088249940289955
+      ]
+    },
+    "shared": {
+      "exact_requests": 60,
+      "requests": 80,
+      "exact_prompt_ids_all_repeats": 12,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 60,
+      "exact_through_first_stop_unique": 12,
+      "first_differing_token_zero_based": {
+        "CMRC2018/TRAIN_1604_QUERY_0": 12,
+        "CrossWOZ/10917": 58,
+        "CrossWOZ/12056": 60,
+        "MMLU-Pro/7045": 15
+      },
+      "throughput_ratio": 1.0660295130735131,
+      "paired_prompt_bootstrap_95": [
+        1.0453575400014425,
+        1.0881892816368834
+      ]
     }
   },
   "trace_sha256": {
     "official": "4eab8193f195efda0b90ac3384f19b36f8faaa72aa6a2726bc93d6819048fa6b",
     "muxrt": "5b603f5987ae2adf342eaef66e3f27384dd47dfe340315354740ca0d1c4b669d",
     "plain": "2f93457b5a733db86c1a2e55cd06c7b892b446721bc353e93facef42f1fbecc0",
-    "affine": "ee476e00d3ce1e4a6dc5d6d3aee9f14531738ef1a5cea5c39b4bb2d207662e6c"
+    "affine": "ee476e00d3ce1e4a6dc5d6d3aee9f14531738ef1a5cea5c39b4bb2d207662e6c",
+    "residual": "f259293302b1c822a4323cff3ff6d6782798ef009c6cc128621a87d2faaeee42",
+    "shared": "842468f3c2ffc1ec7f64239528464ab92a652d07b5e3af19f9145822f5494bc6"
   },
   "stop_ids": [
     151643,

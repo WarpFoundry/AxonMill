@@ -18,6 +18,7 @@ The measurements below use resident MuxRT model workers reached through the serv
 | Qwen3-4B, mixed, 16 × 5 | First-generation DFlash, BF16 grouped target | z-lab Transformers reference | 80.20 | 79.41 | 12/16 |
 | Qwen3-4B, same mixed 16 × 5 | First-generation DFlash, BF16 unpacked target with affine normalization | z-lab Transformers reference | 80.20 | 80.39 | 16/16 |
 | Qwen3-4B, same mixed 16 × 5 | Grouped DFlash profile | SGLang 0.5.23 DFLASH | 91.56 | 79.41 | 8/16 |
+| Qwen3-4B, same mixed 16 × 5 | DFlash, fastest tested dense serving profile (`residual`) | SGLang 0.5.23 DFLASH | 91.56 | 85.54 | 11/16 |
 | Qwen3.5-4B, mixed, 16 × 5 | First-generation DFlash, BF16 hybrid verifier graph | SGLang 0.5.23 DFLASH | 86.59 | 80.04 | 10/16 |
 | Qwen3.5-4B, same mixed 16 × 5 | DFlash, BF16 hybrid graph and packed target/draft projections | SGLang 0.5.23 DFLASH | 86.59 | 81.90 | 10/16 |
 
