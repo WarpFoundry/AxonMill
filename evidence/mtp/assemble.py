@@ -34,7 +34,11 @@ def assemble(base, bf16, int8, output, model):
                         or decoder["options"].get("draft_vocab_precision", "bf16") != dtype):
                     raise ValueError(f"unexpected draft configuration for {profile}")
             for name in item["files"]:
-                src, dst = source / name, staged / name
+                relative = Path(name)
+                if (relative.is_absolute() or ".." in relative.parts
+                        or relative == Path("muxrt_model.json")):
+                    raise ValueError(f"invalid release payload path {name!r}")
+                src, dst = source / relative, staged / relative
                 if dst.exists():
                     if not src.samefile(dst) and not filecmp.cmp(src, dst, shallow=False):
                         raise ValueError(f"profile {profile} changes shared file {name}")

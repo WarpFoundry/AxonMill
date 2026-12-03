@@ -37,3 +37,9 @@ class MTPAssemblyTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changes shared file"):
                 assemble(*inputs, root / "bad", "test")
             self.assertFalse((root / "bad").exists())
+            invalid = json.loads((inputs[0] / "muxrt_model.json").read_text())
+            invalid["files"].append("muxrt_model.json")
+            (inputs[0] / "muxrt_model.json").write_text(json.dumps(invalid))
+            with self.assertRaisesRegex(ValueError, "invalid release payload path"):
+                assemble(*inputs, root / "invalid", "test")
+            self.assertFalse((root / "invalid").exists())
