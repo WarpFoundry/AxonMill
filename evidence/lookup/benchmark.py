@@ -1,85 +1,78 @@
-"""Paired prompt-lookup measurements using official Transformers and resident MuxRT."""
+"""Pair stock Transformers prompt lookup with a resident MuxRT package."""
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
 from time import perf_counter
 import uuid
-from target import model_from, generate
+
+from target import generate, model_from
+from package import stage
 
 
-def stage(a):
-    dest = a.output/'package'
-    (dest/'target').mkdir(parents=True)
-    files = []
-    for f in sorted(a.target.iterdir()):
-        if f.suffix in ('.safetensors','.json','.txt','.jinja'):
-            os.link(f.resolve(),dest/'target'/f.name)
-            files.append('target/'+f.name)
-    shutil.copyfile(Path(__file__).with_name('target.py'),dest/'target.py')
-    shutil.copyfile(a.muxrt_root/'src/plugins/decoding/prompt_lookup.py',dest/'prompt_lookup.py')
-    core = dict(context=a.context, requires=['cuda'], resident_mib={'$device':a.grant-768,'cpu:0':2048},
-                work_mib={'$device':512},session_mib={'$device':256})
-    base=dict(core,profile='ar',files=['target.py',*files])
-    method=dict(core,profile='lookup',speculative_decoding=dict(entrypoint='prompt_lookup:bind',
-                options=dict(draft_tokens=a.width,max_ngram=a.ngram,rounds_per_step=a.rounds,graph_capacity=a.graph_capacity)),
-                plugin_warmups=dict(speculative_decoding=dict(input_ids=[1,2,3,4,1,2])))
-    manifest=dict(abi=1,model=a.target.name,tasks=['spec-generate'],entrypoint='target:load',
-                  files=['target.py','prompt_lookup.py',*files],targets=dict(cuda=[base,method]))
-    (dest/'muxrt_model.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    return dest
-
-
-def record(a, client):
-    rows=list(map(json.loads,a.panel.read_text().splitlines()))
-    if any(len(r['input_ids'])!=1 or len(r['input_ids'][0])+a.tokens>a.context for r in rows):
-        raise ValueError('input exceeds declared batch or context')
-    for r in rows:
-        client(r['input_ids'][0])
-    with (a.output/'trials.jsonl').open('x') as out:
-        for repeat in range(a.repeats):
+def record(args, client):
+    rows = [json.loads(line) for line in args.panel.read_text().splitlines()]
+    if any(len(row["input_ids"]) != 1 or len(row["input_ids"][0]) + args.tokens > args.context for row in rows):
+        raise ValueError("input exceeds declared batch or context")
+    for row in rows if args.warmups is None else rows[:args.warmups]:
+        client(row["input_ids"][0])
+    with (args.output / "trials.jsonl").open("x") as out:
+        for repeat in range(args.repeats):
             for row in rows:
-                start=perf_counter()
-                result=client(row['input_ids'][0])
-                elapsed=perf_counter()-start
-                if len(result['token_ids']) < a.tokens:
-                    raise ValueError('generation stopped before the fixed budget')
-                actual=len(result['token_ids'])
-                # Some upstream versions return the complete accepted suffix past the cap.
-                result['token_ids']=[result['token_ids'][:a.tokens]]
-                print(json.dumps(dict(**row,repeat=repeat,elapsed_s=elapsed,returned_tokens=actual,**result)),
-                      file=out,flush=True)
+                start = perf_counter()
+                result = client(row["input_ids"][0])
+                elapsed = perf_counter() - start
+                tokens = result.pop("token_ids")
+                if len(tokens) < args.tokens:
+                    raise ValueError("generation stopped before the fixed budget")
+                if len(tokens) > args.tokens:
+                    result["overflow_ids"] = tokens[args.tokens:]
+                trial = dict(**row, repeat=repeat, elapsed_s=elapsed, returned_tokens=len(tokens),
+                             token_ids=[tokens[:args.tokens]], **result)
+                print(json.dumps(trial), file=out, flush=True)
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('arm',choices=('ar','official','muxrt','muxrt-ar'))
-    for name in ('target','output','panel','muxrt-root','binary','worker-python','cache'):
-        p.add_argument('--'+name,type=Path,required=name in ('target','output','panel'))
-    for name,default in [('width',4),('ngram',2),('context',1024),('tokens',64),('repeats',8),
-                         ('grant',12288),('rounds',4),('graph-capacity',0)]:
-        p.add_argument('--'+name,type=int,default=default)
-    a=p.parse_args()
-    a.output.mkdir(parents=True)
-    (a.output/'workload.json').write_text(json.dumps(dict(arm=a.arm,panel_sha256=hashlib.sha256(a.panel.read_bytes()).hexdigest(),
-        width=a.width,max_ngram=a.ngram,output_tokens=a.tokens,repeats=a.repeats,target=a.target.name),indent=2)+'\n')
-    if a.arm in ('ar','official'):
-        model=model_from(a.target)
-        opts=dict(prompt_lookup_num_tokens=a.width,max_matching_ngram_size=a.ngram) if a.arm=='official' else {}
-        record(a,lambda ids:dict(token_ids=generate(model,ids,a.tokens,opts)))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("arm", choices=("ar", "official", "muxrt", "muxrt-ar"))
+    for name in ("target", "output", "panel", "muxrt-root", "binary", "worker-python", "cache"):
+        parser.add_argument("--" + name, type=Path, required=name in ("target", "output", "panel"))
+    for name, default in (("width", 4), ("ngram", 2), ("context", 1024), ("tokens", 64),
+                          ("repeats", 8), ("grant", 12288), ("rounds", 4), ("graph-capacity", 0)):
+        parser.add_argument("--" + name, type=int, default=default)
+    parser.add_argument("--natural-width", action="store_true")
+    parser.add_argument("--warmups", type=int, help="number of prompts warmed per arm (all by default)")
+    args = parser.parse_args()
+    if args.warmups is not None and args.warmups < 1:
+        parser.error("warmups must be positive")
+    if args.arm.startswith("muxrt") and not all((args.muxrt_root, args.binary, args.worker_python, args.cache)):
+        parser.error("MuxRT arms require --muxrt-root, --binary, --worker-python and --cache")
+    args.output.mkdir(parents=True)
+    workload = dict(arm=args.arm, panel_sha256=hashlib.sha256(args.panel.read_bytes()).hexdigest(),
+                    context=args.context, warmups=args.warmups, graph_capacity=args.graph_capacity,
+                    natural_width=args.natural_width, width=args.width, max_ngram=args.ngram,
+                    output_tokens=args.tokens, repeats=args.repeats, target=args.target.name)
+    (args.output / "workload.json").write_text(json.dumps(workload, indent=2) + "\n")
+    if args.arm in ("ar", "official"):
+        model = model_from(args.target)
+        options = {}
+        if args.arm == "official":
+            options.update(prompt_lookup_num_tokens=args.width, max_matching_ngram_size=args.ngram)
+        record(args, lambda ids: dict(token_ids=generate(model, ids, args.tokens, options)))
         return
-    from axonmill.measure import endpoints,exchange
-    pkg=stage(a)
-    with endpoints(a.binary,[pkg],a.worker_python,a.cache,a.output,1024,native=True,
-                   profile='lookup' if a.arm=='muxrt' else 'ar') as sock:
+
+    from axonmill.measure import endpoints, exchange
+    package = stage(args, args.output / "package")
+    profile = "lookup" if args.arm == "muxrt" else "ar"
+    with endpoints(args.binary, [package], args.worker_python, args.cache, args.output, 1024,
+                   native=True, profile=profile) as sock:
         def client(ids):
-            req=dict(id=uuid.uuid4().hex,task='spec-generate',model=a.target.name,
-                     input=dict(input_ids=ids,max_new_tokens=a.tokens,stop_ids=[]))
-            return exchange(sock,req)['ok']
-        record(a,client)
+            request = dict(id=uuid.uuid4().hex, task="spec-generate", model=args.target.name,
+                           input=dict(input_ids=ids, max_new_tokens=args.tokens, stop_ids=[]))
+            return exchange(sock, request)["ok"]
+
+        record(args, client)
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     main()
