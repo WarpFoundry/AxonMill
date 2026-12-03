@@ -1,0 +1,121 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 16,
+  "repeats": 5,
+  "roles": {
+    "baseline": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 128.362620776,
+      "output_tok_s": 39.887001130451274,
+      "wave_p50_ms": 1604.9449085,
+      "wave_p95_ms": 1613.8419489999999
+    },
+    "official": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 72.439270132,
+      "output_tok_s": 70.67989490603996,
+      "wave_p50_ms": 871.4997195000001,
+      "wave_p95_ms": 1191.323372,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 2885,
+        "proposed_tokens": 4410,
+        "acceptance_rate": 0.6541950113378685
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 2205
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 2205,
+        "tokens_per_step": 2.2857142857142856
+      }
+    },
+    "muxrt": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 72.242708053,
+      "output_tok_s": 70.87220479392568,
+      "wave_p50_ms": 858.8704785,
+      "wave_p95_ms": 1157.990206,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 2845,
+        "proposed_tokens": 4290,
+        "acceptance_rate": 0.6631701631701632
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 2195
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 2195,
+        "tokens_per_step": 2.296127562642369
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 45,
+      "first": {
+        "repeat": 0,
+        "id": "MMLU-Pro/9188",
+        "sequence": 0,
+        "offset": 23,
+        "expected_length": 64,
+        "actual_length": 64
+      }
+    },
+    "muxrt": {
+      "sequences": 50,
+      "first": {
+        "repeat": 0,
+        "id": "MMLU-Pro/9188",
+        "sequence": 0,
+        "offset": 23,
+        "expected_length": 64,
+        "actual_length": 64
+      }
+    }
+  },
+  "official_token_parity": {
+    "matched_sequences": 45,
+    "sequences": 80
+  },
+  "speedup_over_baseline": {
+    "official": 1.772003231701473,
+    "muxrt": 1.7768245991253302
+  },
+  "muxrt_over_official": {
+    "pooled": 1.0027208570151578,
+    "by_repeat": {
+      "0": 1.0048309295971944,
+      "1": 1.002923510603836,
+      "2": 1.0027864279129672,
+      "3": 1.001523635953398,
+      "4": 1.0015416402154074
+    },
+    "median": 1.0027864279129672,
+    "median_lower_95": 1.001523635953398,
+    "median_upper_95": 1.0048309295971944
+  },
+  "verdict": "greedy_output_mismatch",
+  "trace_sha256": {
+    "baseline": "09176dad57b168570367f0aff29b192f3c4996dae513e69957584162f94157c1",
+    "official": "db24f739dc90048f96296d07f62b0a83820db233c817cd0da90d33fedcc904cf",
+    "muxrt": "eca54f1c0c0f9982bbdd4c4142de36c10f7b3ee52891111902ef2924111d3d0a"
+  }
+}

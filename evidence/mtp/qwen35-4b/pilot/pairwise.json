@@ -3,19 +3,25 @@
   "hardware": "RTX 5060 Ti 16 GiB",
   "profile": "batch 1, 64-token greedy output",
   "panel": "pilot",
+  "first_eos_token_ids": [
+    248044,
+    248046
+  ],
   "repeats": 8,
   "roles": {
     "ar": {
       "waves": 64,
       "output_tokens": 4096,
       "pooled_tok_s": 39.92096752299778,
-      "request_p95_ms": 1613.6438422499998
+      "request_p95_ms": 1613.6438422499998,
+      "sequences_with_observed_eos": 16
     },
     "bf16": {
       "waves": 64,
       "output_tokens": 4096,
       "pooled_tok_s": 75.34203338676461,
       "request_p95_ms": 1044.590315,
+      "sequences_with_observed_eos": 16,
       "accepted_tokens": 2384,
       "proposed_tokens": 3224,
       "verification_steps": 1648,
@@ -27,6 +33,7 @@
       "output_tokens": 4096,
       "pooled_tok_s": 79.87978763294691,
       "request_p95_ms": 970.52374325,
+      "sequences_with_observed_eos": 16,
       "accepted_tokens": 2352,
       "proposed_tokens": 3264,
       "verification_steps": 1680,
@@ -37,13 +44,15 @@
       "waves": 64,
       "output_tokens": 4096,
       "pooled_tok_s": 44.927357421402114,
-      "request_p95_ms": 1430.0267975000002
+      "request_p95_ms": 1430.0267975000002,
+      "sequences_with_observed_eos": 16
     },
     "sglang-mtp": {
       "waves": 64,
       "output_tokens": 4096,
       "pooled_tok_s": 72.2224064167868,
       "request_p95_ms": 1147.95153825,
+      "sequences_with_observed_eos": 16,
       "accepted_tokens": 2344,
       "proposed_tokens": 3440,
       "verification_steps": 1720
@@ -53,6 +62,7 @@
     "ar/bf16": {
       "matched": 56,
       "different": 8,
+      "matched_through_first_eos_or_cap": 56,
       "mean_matching_prefix": 62.5,
       "by_source": {
         "MMLU-Pro": {
@@ -75,49 +85,15 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 52
+          "at": 52,
+          "occurrences": 8
         }
       ]
     },
     "ar/int8": {
       "matched": 48,
       "different": 16,
+      "matched_through_first_eos_or_cap": 48,
       "mean_matching_prefix": 61.875,
       "by_source": {
         "MMLU-Pro": {
@@ -140,89 +116,20 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 59
+          "at": 59,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 52
+          "at": 52,
+          "occurrences": 8
         }
       ]
     },
     "ar/sglang-ar": {
       "matched": 40,
       "different": 24,
+      "matched_through_first_eos_or_cap": 40,
       "mean_matching_prefix": 58.5,
       "by_source": {
         "MMLU-Pro": {
@@ -245,129 +152,25 @@
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
-          "repeat": 0,
-          "at": 37
+          "at": 37,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 59
+          "at": 59,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 1,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 2,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 3,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 4,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 5,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 6,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 52
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 7,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 52
+          "at": 52,
+          "occurrences": 8
         }
       ]
     },
     "ar/sglang-mtp": {
       "matched": 48,
       "different": 16,
+      "matched_through_first_eos_or_cap": 48,
       "mean_matching_prefix": 56.625,
       "by_source": {
         "MMLU-Pro": {
@@ -390,89 +193,20 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 17
+          "at": 17,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 52
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 52
+          "at": 52,
+          "occurrences": 8
         }
       ]
     },
     "bf16/int8": {
       "matched": 56,
       "different": 8,
+      "matched_through_first_eos_or_cap": 56,
       "mean_matching_prefix": 63.375,
       "by_source": {
         "MMLU-Pro": {
@@ -495,49 +229,15 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 59
+          "at": 59,
+          "occurrences": 8
         }
       ]
     },
     "bf16/sglang-ar": {
       "matched": 40,
       "different": 24,
+      "matched_through_first_eos_or_cap": 40,
       "mean_matching_prefix": 59.875,
       "by_source": {
         "MMLU-Pro": {
@@ -560,129 +260,25 @@
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
-          "repeat": 0,
-          "at": 37
+          "at": 37,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 59
+          "at": 59,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 1,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 2,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 3,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 4,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 5,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 6,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 7,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 59
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 63
+          "at": 63,
+          "occurrences": 8
         }
       ]
     },
     "bf16/sglang-mtp": {
       "matched": 56,
       "different": 8,
+      "matched_through_first_eos_or_cap": 56,
       "mean_matching_prefix": 58.125,
       "by_source": {
         "MMLU-Pro": {
@@ -705,49 +301,15 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 17
+          "at": 17,
+          "occurrences": 8
         }
       ]
     },
     "int8/sglang-ar": {
       "matched": 48,
       "different": 16,
+      "matched_through_first_eos_or_cap": 48,
       "mean_matching_prefix": 60.5,
       "by_source": {
         "MMLU-Pro": {
@@ -770,89 +332,20 @@
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
-          "repeat": 0,
-          "at": 37
+          "at": 37,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 1,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 2,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 3,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 4,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 5,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 6,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 7,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 63
+          "at": 63,
+          "occurrences": 8
         }
       ]
     },
     "int8/sglang-mtp": {
       "matched": 56,
       "different": 8,
+      "matched_through_first_eos_or_cap": 56,
       "mean_matching_prefix": 58.125,
       "by_source": {
         "MMLU-Pro": {
@@ -875,49 +368,15 @@
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 17
+          "at": 17,
+          "occurrences": 8
         }
       ]
     },
     "sglang-ar/sglang-mtp": {
       "matched": 40,
       "different": 24,
+      "matched_through_first_eos_or_cap": 40,
       "mean_matching_prefix": 54.625,
       "by_source": {
         "MMLU-Pro": {
@@ -940,123 +399,18 @@
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
-          "repeat": 0,
-          "at": 37
+          "at": 37,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10679",
-          "repeat": 0,
-          "at": 17
+          "at": 17,
+          "occurrences": 8
         },
         {
           "id": "CrossWOZ/10776",
-          "repeat": 0,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 1,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 1,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 1,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 2,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 2,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 2,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 3,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 3,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 3,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 4,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 4,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 4,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 5,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 5,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 5,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 6,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 6,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 6,
-          "at": 63
-        },
-        {
-          "id": "MMLU-Pro/9430",
-          "repeat": 7,
-          "at": 37
-        },
-        {
-          "id": "CrossWOZ/10679",
-          "repeat": 7,
-          "at": 17
-        },
-        {
-          "id": "CrossWOZ/10776",
-          "repeat": 7,
-          "at": 63
+          "at": 63,
+          "occurrences": 8
         }
       ]
     }

@@ -6,6 +6,45 @@ read the same two BF16 checkpoint shards. The supplementary INT8 package
 represents the draft vocabulary matrix with one scale per row. All 248,320
 draft rows and the full BF16 target vocabulary remain present.
 
+## Independent 16-prompt comparison
+
+We kept the pilot's package settings and tested the next four eligible
+questions per source, 16 distinct prompts and five fully warmed passes.
+The 80 waves per role each emitted 64 measured tokens, 5,120 in total.
+One CMRC question reused a source passage from the pilot with a different
+question. The table reports exact matches across the 16 distinct prompts.
+
+| Decoder | Output tok/s | vs SGLang MTP, 64 tokens | vs SGLang MTP, through EOS | vs own AR, 64 tokens | vs own AR, through EOS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SGLang BF16 native MTP | 70.68 | 16/16 | 16/16 | 9/16 | 11/16 |
+| MuxRT BF16 MTP | 70.87 | 9/16 | 10/16 | 6/16 | 7/16 |
+| MuxRT MTP, INT8 draft vocabulary | 76.26 | 9/16 | 10/16 | 6/16 | 7/16 |
+
+The MuxRT and SGLang AR baselines produced 39.89 and 44.90 tok/s. MuxRT MTP
+with an INT8 draft ran 1.91× its own AR speed. The native SGLang MTP result
+was 1.57× SGLang AR. [All five timed traces and pairwise matches](confirmation/pairwise.json).
+
+The full BF16 deployment was 0.27% faster than SGLang on this panel and
+the INT8-draft deployment was 7.89% faster. The one-sided 95% lower bounds
+on the paired median speed ratios were 1.0015 and 1.0764 respectively.
+The narrow BF16 difference is specific to this device and measurement.
+MuxRT's two speculative profiles produced identical 64-token outputs on
+15 of 16 prompts. Their output fidelity against AR fell short of SGLang's
+on this panel, even with a completely BF16 target and draft.
+
+For the EOS comparison each sequence ends at its own first chat end
+(`248046`) or end-of-text (`248044`), including the token. A sequence
+without either token retains its 64-token cap. Two distinct prompts emitted
+an EOS within this cap in SGLang MTP. Speed always uses the full timed
+64-token response. The original task's answer accuracy is a separate metric and was not measured.
+
+The INT8 representation keeps every row of the 248,320 × 2,560 draft vocabulary
+matrix and adds 609 MiB to the model's GPU resident allowance. On identical
+random hidden vectors, the complete vocabulary projection plus argmax took
+3.092 ms in BF16 and 1.509 ms with INT8 codes. The measured kernel speedup was
+2.05×. Both methods chose the same token for 29 of 32 random vectors.
+[Kernel timings](draft-vocabulary-kernel.json).
+
 ## Eight-prompt pilot
 
 Each service warmed all eight prompts before its eight measured passes. The
