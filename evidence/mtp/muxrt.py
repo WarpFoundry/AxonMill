@@ -72,10 +72,13 @@ def main():
     parser.add_argument("--resident-target", action="store_true")
     parser.add_argument("--capture-draft", action="store_true")
     parser.add_argument("--graph-capacity", type=int, default=0)
+    parser.add_argument("--measure-decode", action="store_true")
     parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
+    if args.measure_decode and not args.width:
+        parser.error("this timer requires the native MTP profile")
     args.output.mkdir(parents=True)
     package = args.package
     if args.width:
@@ -89,13 +92,22 @@ def main():
         def generate(row):
             request = dict(id=uuid.uuid4().hex, model=model, task="rsi-generate",
                            input=dict(input_ids=row["input_ids"], output_tokens=args.tokens))
+            if args.measure_decode:
+                request["input"]["measure_decode"] = True
             start = perf_counter_ns()
             out = exchange(sock, request)["ok"]
-            elapsed = (perf_counter_ns()-start)/1e9
+            end = perf_counter_ns()
+            elapsed = (end-start)/1e9
             if out["input_tokens"] != list(map(len, row["input_ids"])) or out["output_tokens"] != [args.tokens]:
                 raise ValueError("target processed a different token budget")
             counters = {k: out[k] for k in ("accepted_tokens", "proposed_tokens",
                                             "verification_steps", "verification_tokens", "slice_ms", "slice_rounds") if k in out}
+            if args.measure_decode:
+                first = out["decode_started_ns"]
+                count = len(out["token_ids"][0]) - 1
+                if not start <= first <= end:
+                    raise ValueError("MTP first token outside the request time window")
+                counters.update(decode_tokens=count, decode_elapsed_s=(end-first)/1e9 if count else 0)
             if args.width and not counters:
                 raise ValueError("speculation did not run")
             return dict(token_ids=out["token_ids"], elapsed_s=elapsed, prefill_s=out["prefill_s"],

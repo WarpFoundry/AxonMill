@@ -2,7 +2,7 @@
 
 import copy
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, perf_counter_ns
 
 import torch
 from safetensors import safe_open
@@ -149,6 +149,7 @@ class Decoder:
         if task in ("chat", "rsi-generate") and len(state.lengths) == 1:
             state.draft_cache = DynamicCache(config=self.head.config)
             state.steps = state.proposed = state.accepted = 0
+            state.measure_decode = task == "rsi-generate" and data.get("measure_decode", False)
         return state
 
     def step(self, state):
@@ -190,6 +191,8 @@ class Decoder:
             state.anchor = self.lm_head(state.verified_hidden[:, -1:]).argmax(dim=-1)
             state.shifted = torch.cat((state.ids[:, 1:], state.anchor), dim=1)
             emitted = [state.anchor.item()]
+            if state.measure_decode:
+                state.decode_started_ns = perf_counter_ns()
             state.prefill = perf_counter() - start
         else:
             emitted = self.verify(state)
@@ -209,6 +212,8 @@ class Decoder:
                                         vocab_sha256=self.target.vocab, proposed_tokens=state.proposed,
                                         accepted_tokens=state.accepted, verification_steps=state.steps,
                                         verification_tokens=len(state.generated) - 1)
+                if state.measure_decode:
+                    report["output"]["decode_started_ns"] = state.decode_started_ns
         return report
 
     def verify(self, state):
