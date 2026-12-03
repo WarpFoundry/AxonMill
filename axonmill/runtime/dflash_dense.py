@@ -1,0 +1,29 @@
+"""Use the same fused residual arithmetic for DFlash target prefill and verification."""
+from types import SimpleNamespace
+
+from .dense_verifier import DenseVerifier
+from .eagle3_residual import ResidualTarget
+
+
+def fused_verifier(model, capacity):
+    body = ResidualTarget(model.model, capacity)
+    head = model.get_output_embeddings()
+    target = SimpleNamespace(config=model.config, model=body, get_output_embeddings=lambda: head)
+    graph = None
+
+    def open_request(taps, width, length):
+        nonlocal graph
+        if length + width > capacity:
+            return None
+        if graph is None:
+            graph = DenseVerifier(target, tuple(taps), capacity)
+        slot = graph.open()
+
+        def prefill(ids):
+            hidden, features = body.forward_tapped(ids, slot.cache, tuple(taps))
+            return head(hidden[:, -1:]).argmax(-1), features
+
+        slot.prefill = prefill
+        return slot
+
+    return open_request

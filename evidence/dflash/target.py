@@ -112,10 +112,17 @@ def load(context):
             from axonmill.runtime.dflash_hybrid import open_hybrid_verifier
             generate.open_dflash_verifier = open_hybrid_verifier(model, capacity)
         elif config.model_type == 'qwen3':
-            generate.open_dflash_verifier = open_verifier
+            if spec.get('fused_residual'):
+                from axonmill.runtime.dflash_dense import fused_verifier
+                generate.open_dflash_verifier = fused_verifier(model, capacity)
+            else:
+                generate.open_dflash_verifier = open_verifier
         else:
             raise ValueError('the selected graph needs a compatible dense or hybrid target adapter')
-    if spec.get('pack_draft'):
+    if spec.get('shared_draft_context'):
+        from axonmill.runtime.dflash_context_projection import bind as pack_context
+        generate.prepare_dflash_draft = pack_context
+    elif spec.get('pack_draft'):
         from axonmill.runtime.dflash_projection import bind as pack_draft
         generate.prepare_dflash_draft = pack_draft
     generate.prepare_speculative_request = prepare

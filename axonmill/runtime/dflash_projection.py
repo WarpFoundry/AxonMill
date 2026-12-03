@@ -8,24 +8,28 @@ from torch import nn
 
 def _attention(layer, hidden_states, target_hidden, position_embeddings, attention_mask=None,
                past_key_values=None, cache_position=None, **kwargs):
+    query = layer.q_proj(hidden_states)
+    packed = layer.kv_proj(torch.cat((target_hidden, hidden_states), dim=1))
+    return attend(layer, query, packed, position_embeddings, attention_mask, past_key_values, cache_position, kwargs)
+
+
+def attend(layer, query, packed, rotation, mask, cache, cache_position, kwargs):
     from dflash.model import apply_rotary_pos_emb
     from transformers.models.qwen3.modeling_qwen3 import ALL_ATTENTION_FUNCTIONS
 
-    batch, width, _ = hidden_states.shape
-    shape = (batch, width, -1, layer.head_dim)
-    query = layer.q_norm(layer.q_proj(hidden_states).view(shape)).transpose(1, 2)
-    both = torch.cat((target_hidden, hidden_states), dim=1)
-    packed = layer.kv_proj(both).reshape(batch, both.shape[1], 2, -1, layer.head_dim)
+    batch, width, _ = query.shape
+    query = layer.q_norm(query.view(batch, width, -1, layer.head_dim)).transpose(1, 2)
+    packed = packed.reshape(batch, packed.shape[1], 2, -1, layer.head_dim)
     key, value = packed.unbind(2)
     key = layer.k_norm(key).transpose(1, 2)
     value = value.transpose(1, 2)
-    cos, sin = position_embeddings
+    cos, sin = rotation
     query, key = apply_rotary_pos_emb(query, key, cos, sin)
-    if past_key_values is not None:
-        key, value = past_key_values.update(key, value, layer.layer_idx,
+    if cache is not None:
+        key, value = cache.update(key, value, layer.layer_idx,
                                             {'sin': sin, 'cos': cos, 'cache_position': cache_position})
     out, weights = ALL_ATTENTION_FUNCTIONS['sdpa'](
-        layer, query, key, value, attention_mask, dropout=0.0,
+        layer, query, key, value, mask, dropout=0.0,
         scaling=layer.scaling, sliding_window=None, **kwargs)
     return layer.o_proj(out.reshape(batch, width, -1)), weights
 

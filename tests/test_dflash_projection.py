@@ -1,18 +1,28 @@
 """Exercise the optional upstream draft ABI and packed KV, including a second cached block."""
 
 import copy
+import importlib.util
 import unittest
 
 
 class DFlashProjection(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "requires PyTorch")
     def test_cached_draft(self):
+        from axonmill.runtime.dflash_projection import bind
+        self.compare_cached(bind)
+
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "requires PyTorch")
+    def test_shared_context_kv_across_layers(self):
+        from axonmill.runtime.dflash_context_projection import bind
+        self.compare_cached(bind)
+
+    def compare_cached(self, bind):
         try:
             import torch
             from transformers import DynamicCache, Qwen3Config
             from dflash.model import DFlashDraftModel
         except ImportError as exc:
             self.skipTest(str(exc))
-        from axonmill.runtime.dflash_projection import bind
         torch.manual_seed(18)
         torch.set_num_threads(1)
         config = Qwen3Config(vocab_size=64, hidden_size=32, intermediate_size=64, num_attention_heads=4,

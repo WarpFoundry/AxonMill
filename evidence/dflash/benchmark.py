@@ -26,7 +26,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
-                                                           gdn_strategy=a.gdn_strategy)))
+                                                           gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
+                                                           shared_draft_context=a.shared_draft_context)))
     profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
                    session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
@@ -77,11 +78,16 @@ def main():
     p.add_argument('--repeats', type=int, default=5)
     p.add_argument('--context', type=int, default=2048)
     p.add_argument('--group-projections', action='store_true')
-    p.add_argument('--pack-draft', action='store_true')
+    group = p.add_mutually_exclusive_group()
+    group.add_argument('--pack-draft', action='store_true')
+    group.add_argument('--shared-draft-context', action='store_true')
     p.add_argument('--graph-capacity', type=int, default=0)
     p.add_argument('--resident-kv', action='store_true')
+    p.add_argument('--fused-residual', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.fused_residual and not (a.graph_capacity and a.group_projections and a.resident_kv):
+        p.error('fused residuals require a packed dense target and a resident graph')
     if a.arm == 'package':
         if not (a.target_revision and a.muxrt_root):
             p.error('package requires the target revision and MuxRT source checkout')
