@@ -1,0 +1,47 @@
+{
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is the capital of China?"
+      }
+    ],
+    "max_tokens": 32,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "output": {
+    "accepted_tokens": 13,
+    "input_tokens": 19,
+    "output_tokens": 22,
+    "proposed_tokens": 24,
+    "text": "The capital of China is Beijing. It is the political, cultural, and historical center of the country.",
+    "token_ids": [
+      785,
+      6722,
+      315,
+      5616,
+      374,
+      26549,
+      13,
+      1084,
+      374,
+      279,
+      4948,
+      11,
+      12752,
+      11,
+      323,
+      13656,
+      4126,
+      315,
+      279,
+      3146,
+      13,
+      151645
+    ],
+    "verification_steps": 8,
+    "verification_tokens": 21
+  }
+}

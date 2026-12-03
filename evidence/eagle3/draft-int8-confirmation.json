@@ -1,0 +1,52 @@
+{
+  "target": "residual-only BF16",
+  "draft": "W8A8",
+  "all_against_initial_reference": {
+    "responses": 48,
+    "returned_tokens": 3072,
+    "full_sequence_matches": 30,
+    "first_stop_matches": 33,
+    "unique_prompts": 16,
+    "rates": {
+      "muxrt": 60.69292914844891,
+      "sglang": 59.13933865532926
+    },
+    "rounds": {
+      "muxrt": 1908,
+      "sglang": 1923
+    },
+    "wall_s": {
+      "muxrt": 50.615451307123294,
+      "sglang": 51.94511927
+    },
+    "ratio": 1.0262700011269006
+  },
+  "unseen_against_initial_reference": {
+    "responses": 45,
+    "returned_tokens": 2880,
+    "full_sequence_matches": 27,
+    "first_stop_matches": 30,
+    "unique_prompts": 15,
+    "rates": {
+      "muxrt": 61.50256431819171,
+      "sglang": 60.01374333101489
+    },
+    "rounds": {
+      "muxrt": 1764,
+      "sglang": 1776
+    },
+    "wall_s": {
+      "muxrt": 46.82731577011873,
+      "sglang": 47.989007853000004
+    },
+    "ratio": 1.0248080007101874
+  },
+  "matched_target_against_bf16_draft": {
+    "full_sequence_matches": 48,
+    "first_stop_matches": 48,
+    "responses": 48,
+    "speedup": 1.051404007898637,
+    "bf16_tok_s": 57.725601854753585,
+    "int8_tok_s": 60.69292914844891
+  }
+}
