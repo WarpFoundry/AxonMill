@@ -33,6 +33,56 @@
         "steps": 1960,
         "tokens_per_step": 2.5714285714285716
       }
+    },
+    "plain": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 64.53568937210366,
+      "output_tok_s": 79.33594650982658,
+      "wave_p50_ms": 728.839062503539,
+      "wave_p95_ms": 1389.616726024542,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 3135,
+        "proposed_tokens": 24800,
+        "acceptance_rate": 0.12641129032258064
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 1935
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 1935,
+        "tokens_per_step": 2.604651162790698
+      }
+    },
+    "affine": {
+      "waves": 80,
+      "sequences": 80,
+      "output_tokens": 5120,
+      "elapsed_s": 63.69254520800314,
+      "output_tok_s": 80.38617366097435,
+      "wave_p50_ms": 718.2421454926953,
+      "wave_p95_ms": 1371.6051620140206,
+      "draft": {
+        "waves": 80,
+        "accepted_tokens": 3135,
+        "proposed_tokens": 24800,
+        "acceptance_rate": 0.12641129032258064
+      },
+      "verification": {
+        "waves": 80,
+        "steps": 1935
+      },
+      "acceptance_length": {
+        "waves": 80,
+        "committed_tokens": 5040,
+        "steps": 1935,
+        "tokens_per_step": 2.604651162790698
+      }
     }
   },
   "pairs_over_official": {
@@ -54,11 +104,41 @@
         0.9626347803456564,
         1.0131789913603573
       ]
+    },
+    "plain": {
+      "exact_requests": 80,
+      "requests": 80,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 80,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 0.9892151483979538,
+      "paired_prompt_bootstrap_95": [
+        0.9875360325572428,
+        0.9910342768248643
+      ]
+    },
+    "affine": {
+      "exact_requests": 80,
+      "requests": 80,
+      "exact_prompt_ids_all_repeats": 16,
+      "unique_prompts": 16,
+      "exact_through_first_stop_requests": 80,
+      "exact_through_first_stop_unique": 16,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 1.002310102865353,
+      "paired_prompt_bootstrap_95": [
+        1.0003053462413007,
+        1.0044666030450577
+      ]
     }
   },
   "trace_sha256": {
     "official": "4eab8193f195efda0b90ac3384f19b36f8faaa72aa6a2726bc93d6819048fa6b",
-    "muxrt": "5b603f5987ae2adf342eaef66e3f27384dd47dfe340315354740ca0d1c4b669d"
+    "muxrt": "5b603f5987ae2adf342eaef66e3f27384dd47dfe340315354740ca0d1c4b669d",
+    "plain": "2f93457b5a733db86c1a2e55cd06c7b892b446721bc353e93facef42f1fbecc0",
+    "affine": "ee476e00d3ce1e4a6dc5d6d3aee9f14531738ef1a5cea5c39b4bb2d207662e6c"
   },
   "stop_ids": [
     151643,
