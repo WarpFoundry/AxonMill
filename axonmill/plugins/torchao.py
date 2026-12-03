@@ -20,15 +20,27 @@ def apply(root, stage):
     ]
 
 
+def save_packed_linear(matrix, config, destination):
+    import torch
+    from torchao.quantization import quantize_
+
+    rows, cols = matrix.shape
+    layer = torch.nn.Linear(cols, rows, bias=False, device="meta", dtype=matrix.dtype)
+    layer.weight = torch.nn.Parameter(matrix.to("cuda"), requires_grad=False)
+    quantize_(layer, config)
+    packed = layer.weight.detach()
+    if type(packed) is torch.Tensor or tuple(packed.shape) != (rows, cols):
+        raise ValueError(f"torchao did not preserve and pack the full projection: {destination}")
+    torch.save(packed, destination)
+
+
 def pack(root, stage):
     from importlib.metadata import version
     from safetensors import safe_open
     from safetensors.torch import save_file
-    import torch
     from torchao.quantization import (
         Int4WeightOnlyConfig,
         Int8WeightOnlyConfig,
-        quantize_,
     )
 
     bits = stage["bits"]
@@ -66,16 +78,8 @@ def pack(root, stage):
                         f"selector includes an unsupported parameter: {key}"
                     )
                 name = key.removesuffix(".weight")
-                rows, cols = value.shape
-                layer = torch.nn.Linear(
-                    cols, rows, bias=False, device="meta", dtype=value.dtype
-                )
-                layer.weight = torch.nn.Parameter(value.to("cuda"), requires_grad=False)
-                quantize_(layer, config)
-                if type(layer.weight.detach()) is torch.Tensor:
-                    raise ValueError(f"torchao skipped {name}")
                 file = f"weight-{len(modules)}.pt"
-                torch.save(layer.weight.detach(), packed / file)
+                save_packed_linear(value, config, packed / file)
                 modules[name] = file
                 touched = True
             if touched and keep:
