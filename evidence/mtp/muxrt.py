@@ -42,8 +42,11 @@ def stage(package, dest, args):
     if strategy == "compact":
         modules.append("speculative_gdn_fast.py")
     for name in modules:
+        # The base package is hardlinked. Detach an operator before replacing it.
+        (dest / name).unlink(missing_ok=True)
         shutil.copyfile(Path(runtime_path[0]) / name, dest / name)
-        manifest["files"].append(name)
+        if name not in manifest["files"]:
+            manifest["files"].append(name)
     target = manifest["targets"]["cuda"]
     if vocab:
         bytes_on_disk = (dest / vocab_file).stat().st_size
