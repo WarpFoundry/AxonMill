@@ -3,9 +3,9 @@
 
 def chat_preparer(model, tokenizer, max_context):
     stops = model.generation_config.eos_token_id
-    if stops is None:
-        stops = tokenizer.eos_token_id
     stops = [stops] if isinstance(stops, int) else list(stops or ())
+    if tokenizer.eos_token_id is not None and tokenizer.eos_token_id not in stops:
+        stops.append(tokenizer.eos_token_id)
 
     def prepare(task, payload):
         if task != "chat":

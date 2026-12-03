@@ -47,7 +47,9 @@ def main():
     if generation.is_file():
         cfg = {**cfg, **json.loads(generation.read_text())}
     stops = cfg.get("eos_token_id", tok.eos_token_id)
-    stops = {stops} if isinstance(stops, int) else set(stops)
+    stops = {stops} if isinstance(stops, int) else set(stops or ())
+    if tok.eos_token_id is not None:
+        stops.add(tok.eos_token_id)
     gold = {r["id"]: r["messages"][r["target_message_index"]]["content"]
             for r in read_rows(args.references) if r["source"] in {"MMLU-Pro", "CMRC2018"}}
     result = {"checkpoint": args.checkpoint.name, "reference_sha256": sha256(args.references.read_bytes()).hexdigest(),
