@@ -41,6 +41,8 @@ def bind(model, width):
 
     ops = importlib.import_module(load_finegrained_fp8_kernel().matmul.__module__)
     dtype = model.get_input_embeddings().weight.dtype
+    if width < 1:
+        raise ValueError("FP8 verifier width must be positive")
     count = 0
     for layer in model.modules():
         if isinstance(layer, PackedLinear):
@@ -51,9 +53,10 @@ def bind(model, width):
             weight, scale, block = layer.weight, layer.weight_scale_inv, layer.block_size
         else:
             continue
-        if (not block or not all(block) or tuple(block) == tuple(weight.shape)
+        if (not block or len(block) != 2 or min(block) <= 0 or tuple(block) == tuple(weight.shape)
                 or weight.dtype != torch.float8_e4m3fn or scale.dtype not in (torch.float32, torch.bfloat16)
-                or not weight.is_contiguous() or scale.shape != tuple((s+b-1)//b for s, b in zip(weight.shape, block))):
+                or not weight.is_contiguous()
+                or scale.shape != tuple((size + tile - 1) // tile for size, tile in zip(weight.shape, block))):
             raise ValueError("FP8 verifier requires block-scaled E4M3 matrices with floating scales")
         layer.forward = _wrap(layer, weight, scale, block, width, dtype, ops)
         count += 1

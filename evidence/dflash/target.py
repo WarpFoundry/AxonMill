@@ -26,7 +26,7 @@ def load(context):
     if spec.get('fp8_packed'):
         from axonmill.runtime import fp8_packed
         fp8_packed.bind(model)
-        if spec.get("fp8_graph_width"):
+        if spec.get("fp8_graph_width") and context["plan"]["options"].get("speculative_decoding"):
             from axonmill.runtime import fp8_graph
             fp8_graph.bind(model, spec["fp8_graph_width"])
     elif spec['group_projections']:
