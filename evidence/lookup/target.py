@@ -34,6 +34,8 @@ def load(context):
 
     class Target:
         speculative_target = model
+        speculative_tokenizer = tokenizer
+        prepare_speculative_request = staticmethod(prepare)
         prepare_lookup_request = staticmethod(prepare)
 
         def open(self, task, payload):
@@ -63,4 +65,5 @@ def load(context):
         from axonmill.runtime.lookup_graph import verifier_factory
         target.open_lookup_verifier = verifier_factory(model, options["draft_tokens"], options["graph_capacity"],
                                                        options.get("natural_width", False))
+        target.open_speculative_verifier = target.open_lookup_verifier
     return target

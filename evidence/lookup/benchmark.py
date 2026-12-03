@@ -40,6 +40,7 @@ def main():
     for name, default in (("width", 4), ("ngram", 2), ("context", 1024), ("tokens", 64),
                           ("repeats", 8), ("grant", 12288), ("rounds", 4), ("graph-capacity", 0)):
         parser.add_argument("--" + name, type=int, default=default)
+    parser.add_argument("--assistant", type=Path, help="compare an independent checkpoint via stock assisted generation")
     parser.add_argument("--natural-width", action="store_true")
     parser.add_argument("--warmups", type=int, help="number of prompts warmed per arm (all by default)")
     args = parser.parse_args()
@@ -52,18 +53,26 @@ def main():
                     context=args.context, warmups=args.warmups, graph_capacity=args.graph_capacity,
                     natural_width=args.natural_width, width=args.width, max_ngram=args.ngram,
                     output_tokens=args.tokens, repeats=args.repeats, target=args.target.name)
+    workload["assistant"] = args.assistant.name if args.assistant else None
     (args.output / "workload.json").write_text(json.dumps(workload, indent=2) + "\n")
     if args.arm in ("ar", "official"):
         model = model_from(args.target)
         options = {}
-        if args.arm == "official":
+        if args.arm == "official" and args.assistant:
+            assistant = model_from(args.assistant)
+            assistant.generation_config.num_assistant_tokens = args.width
+            assistant.generation_config.num_assistant_tokens_schedule = "constant"
+            assistant.generation_config.assistant_confidence_threshold = 0.0
+            assistant.generation_config.eos_token_id = None
+            options["assistant_model"] = assistant
+        elif args.arm == "official":
             options.update(prompt_lookup_num_tokens=args.width, max_matching_ngram_size=args.ngram)
         record(args, lambda ids: dict(token_ids=generate(model, ids, args.tokens, options)))
         return
 
     from axonmill.measure import endpoints, exchange
     package = stage(args, args.output / "package")
-    profile = "lookup" if args.arm == "muxrt" else "ar"
+    profile = ("assisted" if args.assistant else "lookup") if args.arm == "muxrt" else "ar"
     with endpoints(args.binary, [package], args.worker_python, args.cache, args.output, 1024,
                    native=True, profile=profile) as sock:
         def client(ids):
