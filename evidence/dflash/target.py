@@ -27,6 +27,9 @@ def load(context):
         else:
             projections.bind(model, root, {})
     if 'linear_attention' in getattr(config, 'layer_types', ()):
+        if spec.get('pack_parallel'):
+            from axonmill.runtime import grouped
+            grouped.bind(getattr(model.model, 'language_model', model.model), root, {})
         from axonmill.runtime.speculative_gdn import begin_block, commit_block, install
         install(model, strategy=spec.get('gdn_strategy', 'snapshots'))
 
