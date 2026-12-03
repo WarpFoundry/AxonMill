@@ -155,6 +155,9 @@ class Decoder:
                 state.draft_cache = CursorCache(config=self.head.config)
             else:
                 state.draft_cache = DynamicCache(config=self.head.config)
+            state.stop_ids = set(data.get("stop_ids", ()))
+            if task == "chat":
+                state.stop_ids.add(self.target.tokenizer.eos_token_id)
             state.steps = state.proposed = state.accepted = 0
             state.measure_decode = task == "rsi-generate" and data.get("measure_decode", False)
         return state
@@ -207,8 +210,7 @@ class Decoder:
         state.generated.extend(emitted)
         report = dict(phase="prefill" if prefill else "decode",
                       work=dict(unit="tokens", count=state.lengths[0] if prefill else len(emitted)))
-        eos = self.target.tokenizer.eos_token_id
-        if len(state.generated) == state.limit or (state.task == "chat" and emitted[-1] == eos):
+        if len(state.generated) == state.limit or emitted[-1] in state.stop_ids:
             if state.task == "chat":
                 report["output"] = dict(token_ids=state.generated,
                                         text=self.target.tokenizer.decode(state.generated, skip_special_tokens=True))
@@ -267,8 +269,7 @@ class Decoder:
             hidden = checked.last_hidden_state
             predictions = self.lm_head(hidden).argmax(dim=-1)
         trace = torch.cat((inputs[:, 1:], predictions), dim=1)[0].tolist()
-        stops = (self.target.tokenizer.eos_token_id,) if state.task == "chat" else ()
-        emitted, matched = greedy_commit(trace[:width], trace[width:], remaining, stops)
+        emitted, matched = greedy_commit(trace[:width], trace[width:], remaining, state.stop_ids)
         if captured:
             self.graph.commit(state.cache, len(emitted))
         else:

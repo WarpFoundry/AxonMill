@@ -86,6 +86,8 @@ def main():
     parser.add_argument("--capture-draft", action="store_true")
     parser.add_argument("--graph-capacity", type=int, default=0)
     parser.add_argument("--measure-decode", action="store_true")
+    parser.add_argument("--stop-id", type=int, action="append", default=[])
+    parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
@@ -105,13 +107,19 @@ def main():
         def generate(row):
             request = dict(id=uuid.uuid4().hex, model=model, task="rsi-generate",
                            input=dict(input_ids=row["input_ids"], output_tokens=args.tokens))
+            if args.stop_id:
+                request["input"]["stop_ids"] = args.stop_id
             if args.measure_decode:
                 request["input"]["measure_decode"] = True
             start = perf_counter_ns()
             out = exchange(sock, request)["ok"]
             end = perf_counter_ns()
             elapsed = (end-start)/1e9
-            if out["input_tokens"] != list(map(len, row["input_ids"])) or out["output_tokens"] != [args.tokens]:
+            tokens, = out["token_ids"]
+            valid_length = len(tokens) == args.tokens or (0 < len(tokens) < args.tokens and tokens[-1] in args.stop_id)
+            if (out["input_tokens"] != list(map(len, row["input_ids"])) or
+                    out["output_tokens"] != [len(tokens)] or not valid_length or
+                    any(token in args.stop_id for token in tokens[:-1])):
                 raise ValueError("target processed a different token budget")
             counters = {k: out[k] for k in ("accepted_tokens", "proposed_tokens",
                                             "verification_steps", "verification_tokens", "slice_ms", "slice_rounds") if k in out}
@@ -126,7 +134,7 @@ def main():
             return dict(token_ids=out["token_ids"], elapsed_s=elapsed, prefill_s=out["prefill_s"],
                         decode_s=out["decode_s"], **counters)
 
-        for row in rows if args.warm_panel else rows[:1]:
+        for row in rows if args.warm_panel else rows[:args.warmup]:
             generate(row)
         with (args.output / "trials.jsonl").open("x") as stream:
             for repeat in range(args.repeats):
