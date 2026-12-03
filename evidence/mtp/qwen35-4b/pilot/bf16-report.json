@@ -1,0 +1,124 @@
+{
+  "protocol": "speculative-greedy-v1",
+  "panel_waves": 8,
+  "repeats": 8,
+  "roles": {
+    "baseline": {
+      "waves": 64,
+      "sequences": 64,
+      "output_tokens": 4096,
+      "elapsed_s": 102.602723685,
+      "output_tok_s": 39.92096752299778,
+      "wave_p50_ms": 1602.7977359999998,
+      "wave_p95_ms": 1612.3220279999998
+    },
+    "official": {
+      "waves": 64,
+      "sequences": 64,
+      "output_tokens": 4096,
+      "elapsed_s": 56.713701512,
+      "output_tok_s": 72.2224064167868,
+      "wave_p50_ms": 830.415377,
+      "wave_p95_ms": 1146.210429,
+      "draft": {
+        "waves": 64,
+        "accepted_tokens": 2344,
+        "proposed_tokens": 3440,
+        "acceptance_rate": 0.6813953488372093
+      },
+      "verification": {
+        "waves": 64,
+        "steps": 1720
+      },
+      "acceptance_length": {
+        "waves": 64,
+        "committed_tokens": 4032,
+        "steps": 1720,
+        "tokens_per_step": 2.344186046511628
+      }
+    },
+    "muxrt": {
+      "waves": 64,
+      "sequences": 64,
+      "output_tokens": 4096,
+      "elapsed_s": 54.365402895,
+      "output_tok_s": 75.34203338676461,
+      "wave_p50_ms": 822.8704315,
+      "wave_p95_ms": 1044.5357179999999,
+      "draft": {
+        "waves": 64,
+        "accepted_tokens": 2384,
+        "proposed_tokens": 3224,
+        "acceptance_rate": 0.739454094292804
+      },
+      "verification": {
+        "waves": 64,
+        "steps": 1648
+      },
+      "acceptance_length": {
+        "waves": 64,
+        "committed_tokens": 4032,
+        "steps": 1648,
+        "tokens_per_step": 2.4466019417475726
+      }
+    }
+  },
+  "greedy_mismatches": {
+    "baseline": {
+      "sequences": 0,
+      "first": null
+    },
+    "official": {
+      "sequences": 16,
+      "first": {
+        "repeat": 0,
+        "id": "CrossWOZ/10679",
+        "sequence": 0,
+        "offset": 17,
+        "expected_length": 64,
+        "actual_length": 64
+      }
+    },
+    "muxrt": {
+      "sequences": 8,
+      "first": {
+        "repeat": 0,
+        "id": "CrossWOZ/10776",
+        "sequence": 0,
+        "offset": 52,
+        "expected_length": 64,
+        "actual_length": 64
+      }
+    }
+  },
+  "official_token_parity": {
+    "matched_sequences": 56,
+    "sequences": 64
+  },
+  "speedup_over_baseline": {
+    "official": 1.8091346702752311,
+    "muxrt": 1.8872797444942027
+  },
+  "muxrt_over_official": {
+    "pooled": 1.04319472480569,
+    "by_repeat": {
+      "0": 1.0491407002925848,
+      "1": 1.042789839144867,
+      "2": 1.0427274650710814,
+      "3": 1.0493356917354417,
+      "4": 1.0405913386563475,
+      "5": 1.0398222938660127,
+      "6": 1.0408603736644113,
+      "7": 1.0402968182902999
+    },
+    "median": 1.0417939193677463,
+    "median_lower_95": 1.0402968182902999,
+    "median_upper_95": 1.0491407002925848
+  },
+  "verdict": "greedy_output_mismatch",
+  "trace_sha256": {
+    "baseline": "cac9143977df3613ab8a7bf1b635d90ce6c0f605fe349b2cb3fb1e704a41224f",
+    "official": "7e9c94e21cd0efb2f8314a4475af03556456d90b1ca951f01585dde83b329f82",
+    "muxrt": "a41a3c4b9fdf34163f92f4e0980f214343954ef3ca9dbdc32a72b863e231055c"
+  }
+}
