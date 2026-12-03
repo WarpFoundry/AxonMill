@@ -52,6 +52,16 @@ def run(a):
     a.output.mkdir(parents=True)
     if not a.package.exists():
         stage(a.package, a.target, a.draft, a.target_revision, a.capacity, a.width, a.packed, a.rms)
+    manifest = json.loads((a.package / "muxrt_model.json").read_text())
+    profiles = {row["profile"]: row for row in manifest["targets"]["cuda"]}
+    release = json.loads((a.package / "release.json").read_text())
+    if release["target_revision"] != a.target_revision or profiles[a.profile]["context"] != a.capacity:
+        raise ValueError("existing package has a different target or context; use a new package path")
+    if a.profile == "eagle3":
+        loaded = profiles[a.profile]["speculative_decoding"]["options"]
+        expected = {"draft_tokens": a.width, "pack_parallel": a.packed, "rms": a.rms}
+        if any(loaded.get(key) != value for key, value in expected.items()):
+            raise ValueError("existing package has other EAGLE3 options; use a new package path")
     panel = [json.loads(line) for line in a.panel.read_text().splitlines()]
     with endpoints(a.muxrt, [a.package], a.python, a.cache, a.output, 1280,
                    native=True, profile=a.profile) as socket:
