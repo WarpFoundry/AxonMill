@@ -3,6 +3,7 @@
 import weakref
 
 from transformers import DynamicCache
+from transformers.cache_utils import DynamicLayer
 
 from .speculative_graph import TargetGraph
 
@@ -20,7 +21,8 @@ class CursorCache(DynamicCache):
 class DenseVerifier:
     def __init__(self, target, tap_layers, capacity):
         self.config = target.config.get_text_config()
-        if any(t != 'full_attention' for t in self.config.layer_types):
+        template = DynamicCache(config=self.config)
+        if not template.layers or any(type(layer) is not DynamicLayer for layer in template.layers):
             raise ValueError('resident graph storage requires dense full-attention KV layers')
         self.graph = TargetGraph(target.model, target.get_output_embeddings(), tap_layers, mirror_attention=False)
         self.capacity = capacity
