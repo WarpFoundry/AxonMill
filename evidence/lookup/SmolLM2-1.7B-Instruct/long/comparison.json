@@ -1,0 +1,66 @@
+{
+  "model": "SmolLM2-1.7B-Instruct",
+  "stop_ids": [
+    2
+  ],
+  "arms": {
+    "official": {
+      "waves": 64,
+      "sequences": 64,
+      "output_tokens": 16384,
+      "elapsed_s": 145.88457724402542,
+      "output_tok_s": 112.30796503316455,
+      "wave_p50_ms": 2669.5386079954915,
+      "wave_p95_ms": 2909.311288007302,
+      "raw_returned_tokens": 16384,
+      "raw_returned_tok_s": 112.30796503316455
+    },
+    "muxrt": {
+      "waves": 64,
+      "sequences": 64,
+      "output_tokens": 16384,
+      "elapsed_s": 135.96655400993768,
+      "output_tok_s": 120.50022242089409,
+      "wave_p50_ms": 2483.918309008004,
+      "wave_p95_ms": 2721.8948660010938,
+      "draft": {
+        "waves": 64,
+        "accepted_tokens": 4736,
+        "proposed_tokens": 25612,
+        "acceptance_rate": 0.18491332188036858
+      },
+      "verification": {
+        "waves": 64,
+        "steps": 11648
+      },
+      "acceptance_length": {
+        "waves": 64,
+        "committed_tokens": 16384,
+        "steps": 11648,
+        "tokens_per_step": 1.4065934065934067
+      },
+      "raw_returned_tokens": 16384,
+      "raw_returned_tok_s": 120.50022242089409
+    }
+  },
+  "pairs": {
+    "muxrt_over_official": {
+      "exact_requests": 64,
+      "requests": 64,
+      "exact_prompt_ids_all_repeats": 32,
+      "unique_prompts": 32,
+      "exact_through_first_stop_requests": 64,
+      "exact_through_first_stop_unique": 32,
+      "first_differing_token_zero_based": {},
+      "throughput_ratio": 1.072944580424998,
+      "paired_prompt_bootstrap_95": [
+        1.0709968625670114,
+        1.0748969038791159
+      ]
+    }
+  },
+  "trace_sha256": {
+    "official": "5387754176dd5ce52963873a8c9816d38f314dc96a356bfc3134c315f5d493c2",
+    "muxrt": "4b7a23c5fd651d9400b71d0a245638289334c9843af70ccb9773e41bdead7b64"
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "checkpoint": "SmolLM2-1.7B-Instruct",
+  "reference_sha256": "48de21a0e2518c9af8dd9e553ee3ce8f99b7e73e05179c37e5b9331272a3b953",
+  "arms": {
+    "official": {
+      "counts_by_unique_question": {
+        "MMLU-Pro": {
+          "incorrect": 8
+        },
+        "CMRC2018": {
+          "incorrect": 8
+        }
+      },
+      "per_question": {
+        "MMLU-Pro/8950": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8427": [
+          "incorrect"
+        ],
+        "MMLU-Pro/599": [
+          "incorrect"
+        ],
+        "MMLU-Pro/10341": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8721": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7743": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7949": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8910": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_802_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2729_QUERY_1": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_897_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/DEV_1029_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2465_QUERY_4": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2759_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_3761_QUERY_4": [
+          "incorrect"
+        ],
+        "CMRC2018/DEV_537_QUERY_4": [
+          "incorrect"
+        ]
+      }
+    },
+    "muxrt": {
+      "counts_by_unique_question": {
+        "MMLU-Pro": {
+          "incorrect": 8
+        },
+        "CMRC2018": {
+          "incorrect": 8
+        }
+      },
+      "per_question": {
+        "MMLU-Pro/8950": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8427": [
+          "incorrect"
+        ],
+        "MMLU-Pro/599": [
+          "incorrect"
+        ],
+        "MMLU-Pro/10341": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8721": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7743": [
+          "incorrect"
+        ],
+        "MMLU-Pro/7949": [
+          "incorrect"
+        ],
+        "MMLU-Pro/8910": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_802_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2729_QUERY_1": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_897_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/DEV_1029_QUERY_0": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2465_QUERY_4": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_2759_QUERY_3": [
+          "incorrect"
+        ],
+        "CMRC2018/TRAIN_3761_QUERY_4": [
+          "incorrect"
+        ],
+        "CMRC2018/DEV_537_QUERY_4": [
+          "incorrect"
+        ]
+      }
+    }
+  }
+}
