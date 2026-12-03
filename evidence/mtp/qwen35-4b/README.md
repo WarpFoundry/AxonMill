@@ -43,6 +43,12 @@ No layers were removed. See the [pairwise traces](pilot/pairwise.json) and
 the [BF16](pilot/bf16-report.json) and [INT8](pilot/int8-report.json) paired
 reports for every comparison.
 
+A two-pass control kept the INT8 arm and its scheduling parameters, disabling
+packed input and MLP projections. It measured 77.28 tok/s and matched
+10 of 16 SGLang MTP outputs. The packed arm matched 14 of the corresponding
+16 outputs. The ordinary BF16 graph without packing or affine RMS reached
+70.23 tok/s in that control. See [the control measurements](pilot/packing-control.json).
+
 ## Reproduction
 
 Use the [parent runner](../muxrt.py) with the checkpoint's stock AxonMill

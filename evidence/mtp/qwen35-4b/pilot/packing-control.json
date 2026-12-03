@@ -1,0 +1,22 @@
+{
+  "stock-block": {
+    "waves": 16,
+    "tok_s": 70.22968766118665,
+    "unit_matches": {
+      "ar": 8,
+      "bf16": 10,
+      "int8": 12,
+      "official": 10
+    }
+  },
+  "int8-plain": {
+    "waves": 16,
+    "tok_s": 77.2786133687336,
+    "unit_matches": {
+      "ar": 8,
+      "bf16": 10,
+      "int8": 12,
+      "official": 10
+    }
+  }
+}
