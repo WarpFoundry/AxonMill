@@ -37,8 +37,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
                                                            fp8_packed=a.fp8_packed, pad_verification=a.pad_verification,
-                                                           sibling_count=a.sibling_count, fp8_verify_tile=a.fp8_verify_tile,
-                                                           fp8_graph_width=a.width + a.sibling_count if a.fp8_packed and a.graph_capacity else 0,
+                                                           sibling_count=a.sibling_count, continuation_length=a.continuation_length, fp8_verify_tile=a.fp8_verify_tile,
+                                                           fp8_graph_width=a.width + a.sibling_count + a.continuation_length if a.fp8_packed and a.graph_capacity else 0,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
                                                            gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
@@ -57,6 +57,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
         profile["speculative_decoding"]["options"].update(proposal_refiner="xpress", draft_architecture="Qwen3XPressModel",
                                                          refine_passes=a.refine_passes,
                                                          refine_candidates=a.refine_candidates, capture_refiner=a.capture_refiner)
+    if a.continuation_length:
+        profile["speculative_decoding"]["options"]["continuation_length"] = a.continuation_length
     if a.sibling_count:
         profile["speculative_decoding"]["options"]["sibling_count"] = a.sibling_count
     if a.min_width is not None:
@@ -111,6 +113,7 @@ def main():
     p.add_argument('--capture-refiner', action='store_true', help='capture the full-width refinement passes')
     p.add_argument('--refine-passes', type=int, help='number of parallel token refinement passes')
     p.add_argument('--refine-candidates', type=int, help='draft readout candidates per position; zero uses the full vocabulary')
+    p.add_argument('--continuation-length', type=int, default=0, help='verify a second path conditioned on the runner-up token')
     p.add_argument('--sibling-count', type=int, default=0, help='verify a second draft choice at the first N positions')
     p.add_argument('--min-width', type=int, help='adapt proposal widths between this minimum and --width')
     p.add_argument('--rounds-per-step', type=int, default=4)
@@ -138,11 +141,14 @@ def main():
     p.add_argument('--affine-norm', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.continuation_length and not (0 < a.continuation_length < a.width and a.xpress and not a.sibling_count
+                                      and a.fused_residual and a.min_width is None):
+        p.error("a conditioned secondary path requires XPress and a fixed-width fused tree verifier")
     if a.sibling_count and not (0 < a.sibling_count < a.width and a.fused_residual and a.min_width is None):
         p.error("tree verification requires a fused dense graph with a fixed width and valid fork count")
     if a.pad_verification and not (a.resident_kv and a.graph_capacity and not a.fused_residual):
         p.error("padded tails require the standard dense resident verifier")
-    if a.fp8_verify_tile and not (a.fp8_packed and a.graph_capacity and a.width + a.sibling_count <= 64):
+    if a.fp8_verify_tile and not (a.fp8_packed and a.graph_capacity and a.width + a.sibling_count + a.continuation_length <= 64):
         p.error("column tiling requires a packed FP8 graph with at most 64 verifier positions")
     if a.fp8_packed and not a.fp8_kernel_revision:
         p.error("packed FP8 requires the pinned reference kernel")

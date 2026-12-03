@@ -135,7 +135,7 @@ def load(context):
         elif config.model_type == 'qwen3':
             if spec.get('fused_residual'):
                 from axonmill.runtime.dflash_dense import fused_verifier
-                if spec.get("sibling_count"):
+                if spec.get("sibling_count") or spec.get("continuation_length"):
                     tree = fused_verifier(model, capacity)
                     generate.open_dflash_tree_verifier = lambda taps, parents, length: tree(
                         taps, len(parents), length, parents)
@@ -180,7 +180,8 @@ def load(context):
                 raise ValueError("unknown proposal refiner for this package")
             head = getattr(draft, "proposal_output_head", model.get_output_embeddings())
             refiner = load_refiner(path, checkpoint, model.device, model.dtype,
-                                   options.get("refine_passes"), options.get("refine_candidates"))
+                                   options.get("refine_passes"), options.get("refine_candidates"),
+                                   options.get("continuation_length", 0))
             return ProjectedRefiner(refiner, lambda hidden: draft.compute_logits(hidden, head),
                                     checkpoint["block_size"], options.get("capture_refiner", False))
 

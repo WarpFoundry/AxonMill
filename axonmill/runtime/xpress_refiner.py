@@ -6,12 +6,13 @@ from torch.nn import functional as F
 
 
 class XPressRefiner:
-    def __init__(self, weights, passes, candidates):
+    def __init__(self, weights, passes, candidates, continuation_length=0):
         self.weights = weights
         self.passes = passes
         self.candidates = candidates
         if passes < 1 or not 0 <= candidates <= weights["w2.weight"].shape[0] or candidates == 1:
             raise ValueError("invalid XPress pass count or candidate count")
+        self.continuation_length = continuation_length
         self.mix = weights["mix.L"].tril()
 
     def propose(self, hidden, logits, anchor, previous, forks):
@@ -28,26 +29,43 @@ class XPressRefiner:
         else:
             scores, ids, readout = logits, None, None
         choice = logits.argmax(-1)
-        for _ in range(self.passes):
-            preceding = torch.cat((previous, anchor, choice[:, :-1]), dim=1)
-            state = F.linear(torch.cat((context, F.embedding(preceding, w["w1.weight"])), -1), w["in_proj.weight"])
-            mixed = torch.bmm(self.mix[:, :span, :span], state.permute(2, 1, 0)).permute(2, 1, 0)
+        def advance(tokens, ctx, base, matrix):
+            length = ctx.shape[1]
+            preceding = torch.cat((previous, anchor, tokens[:, :-1]), dim=1)
+            state = F.linear(torch.cat((ctx, F.embedding(preceding, w["w1.weight"])), -1), w["in_proj.weight"])
+            mixed = torch.bmm(self.mix[:, :length, :length], state.permute(2, 1, 0)).permute(2, 1, 0)
             state = state + mixed
             feed = F.silu(F.linear(state, w["mlp.gate_proj.weight"])) * F.linear(state, w["mlp.up_proj.weight"])
             latent = (state + F.linear(feed, w["mlp.down_proj.weight"]))[:, 1:]
-            if readout is None:
-                refined = scores + F.linear(latent, w["w2.weight"])
-            else:
-                bias = torch.matmul(readout, latent.unsqueeze(-1)).squeeze(-1)
-                refined = scores + bias
+            bias = F.linear(latent, w["w2.weight"]) if matrix is None else torch.matmul(matrix, latent.unsqueeze(-1)).squeeze(-1)
+            return base + bias
+
+        def select(indices, candidates):
+            return indices.squeeze(-1) if candidates is None else candidates.gather(-1, indices).squeeze(-1)
+
+        for _ in range(self.passes):
+            refined = advance(choice, context, scores, readout)
             indices = refined.argmax(-1, keepdim=True)
-            choice = indices.squeeze(-1) if ids is None else ids.gather(-1, indices).squeeze(-1)
+            choice = select(indices, ids)
         alternate = None
         if forks:
-            rest = refined[:, :forks].clone()
-            rest.scatter_(-1, indices[:, :forks], float("-inf"))
-            second = rest.argmax(-1, keepdim=True)
-            alternate = second.squeeze(-1) if ids is None else ids[:, :forks].gather(-1, second).squeeze(-1)
+            chain = self.continuation_length
+            if chain and (chain != forks or chain >= span):
+                raise ValueError("the target tree and conditioned draft path must have the same length")
+            roots = 1 if chain else forks
+            rest = refined[:, :roots].clone()
+            rest.scatter_(-1, indices[:, :roots], float("-inf"))
+            alternate = select(rest.argmax(-1, keepdim=True), None if ids is None else ids[:, :roots])
+            if chain > 1:
+                # The causal mixer propagates the pinned first token by at least one position per pass.
+                root = alternate
+                alternate = torch.cat((root, choice[:, 1:chain]), dim=1)
+                candidates = None if ids is None else ids[:, :chain]
+                matrix = None if readout is None else readout[:, :chain]
+                for _ in range(min(self.passes, chain - 1)):
+                    branch = advance(alternate, context[:, :chain + 1], scores[:, :chain], matrix)
+                    updated = select(branch.argmax(-1, keepdim=True), candidates)
+                    alternate = torch.cat((root, updated[:, 1:]), dim=1)
         return choice, alternate
 
 
@@ -87,7 +105,7 @@ class ProjectedRefiner:
         return self.outputs
 
 
-def load(checkpoint, config, device, dtype, passes=None, candidates=None):
+def load(checkpoint, config, device, dtype, passes=None, candidates=None, continuation_length=0):
     from safetensors import safe_open
 
     weights = {}
@@ -101,4 +119,4 @@ def load(checkpoint, config, device, dtype, passes=None, candidates=None):
     if not expected <= weights.keys() or weights["mix.L"].shape[1:] != (config["block_size"],) * 2:
         raise ValueError("incomplete or incompatible XPress head")
     return XPressRefiner(weights, config["xpress_num_passes"] if passes is None else passes,
-                         config.get("xpress_topc", 0) if candidates is None else candidates)
+                         config.get("xpress_topc", 0) if candidates is None else candidates, continuation_length)

@@ -20,20 +20,33 @@ class Refiner(unittest.TestCase):
         for candidates in (0, 9, vocab):
             tokens = base.argmax(-1)
             ids = base.topk(candidates, dim=-1).indices if candidates else None
-            for _ in range(3):
-                prev = torch.cat((previous, anchor, tokens[:, :-1]), dim=1)
-                state = torch.cat((h @ w["down_h.weight"].T, (h.mean(1, keepdim=True) @ w["down_g.weight"].T).expand(-1, span, -1),
-                                   w["w1.weight"][prev]), -1) @ w["in_proj.weight"].T
-                mixed = torch.stack([state[:, i] + (state[:, :i+1] * w["mix.L"][:, i, :i+1].T).sum(1)
-                                     for i in range(span)], dim=1)
-                ff = (F.silu(mixed @ w["mlp.gate_proj.weight"].T) * (mixed @ w["mlp.up_proj.weight"].T)) @ w["mlp.down_proj.weight"].T
-                logits = base + (mixed + ff)[:, 1:] @ w["w2.weight"].T
-                if ids is not None:
-                    logits = torch.full_like(logits, -torch.inf).scatter(-1, ids, logits.gather(-1, ids))
-                tokens = logits.argmax(-1)
+            def iterate(tokens, root=None):
+                for _ in range(3):
+                    prev = torch.cat((previous, anchor, tokens[:, :-1]), dim=1)
+                    state = torch.cat((h @ w["down_h.weight"].T, (h.mean(1, keepdim=True) @ w["down_g.weight"].T).expand(-1, span, -1),
+                                       w["w1.weight"][prev]), -1) @ w["in_proj.weight"].T
+                    mixed = torch.stack([state[:, i] + (state[:, :i+1] * w["mix.L"][:, i, :i+1].T).sum(1)
+                                         for i in range(span)], dim=1)
+                    ff = (F.silu(mixed @ w["mlp.gate_proj.weight"].T) * (mixed @ w["mlp.up_proj.weight"].T)) @ w["mlp.down_proj.weight"].T
+                    logits = base + (mixed + ff)[:, 1:] @ w["w2.weight"].T
+                    if ids is not None:
+                        logits = torch.full_like(logits, -torch.inf).scatter(-1, ids, logits.gather(-1, ids))
+                    tokens = logits.argmax(-1)
+                    if root is not None:
+                        tokens[:, :1] = root
+                return tokens, logits
+            tokens, logits = iterate(tokens)
             result, alt = XPressRefiner(w, 3, candidates).propose(h, base, anchor, previous, 3)
             torch.testing.assert_close(result, tokens)
             torch.testing.assert_close(alt, logits[:, :3].topk(2).indices[:, :, 1])
+
+            primary, continuation = XPressRefiner(w, 3, candidates, 4).propose(h, base, anchor, previous, 4)
+            forced = alt[:, :1]
+            branch_seed = tokens.clone()
+            branch_seed[:, :1] = forced
+            expected, _ = iterate(branch_seed, forced)
+            torch.testing.assert_close(primary, tokens)
+            torch.testing.assert_close(continuation, expected[:, :4])
 
     def test_cuda_projection_replays_new_inputs_and_matches_eager_tail(self):
         import torch
