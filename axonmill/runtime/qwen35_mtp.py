@@ -83,11 +83,11 @@ class Decoder:
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
         self.draft_lm_head = self.lm_head
         draft_dtype = options.get("draft_vocab_precision", "bf16")
-        if draft_dtype not in ("bf16", "int8"):
+        if draft_dtype not in ("bf16", "int8", "int4"):
             raise ValueError(f"unknown MTP draft vocabulary precision {draft_dtype!r}")
-        if draft_dtype == "int8":
+        if draft_dtype in ("int8", "int4"):
             from .mtp_draft_vocab import load
-            self.draft_lm_head = load(self.lm_head, context["root"])
+            self.draft_lm_head = load(self.lm_head, context["root"], bits=int(draft_dtype[3:]))
         norm_mode = options.get("norm")
         if norm_mode not in (None, "affine", "reduce"):
             raise ValueError(f"unknown Qwen3.5 normalization mode {norm_mode!r}")

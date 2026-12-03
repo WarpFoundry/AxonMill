@@ -34,3 +34,30 @@ class DraftVocabTest(unittest.TestCase):
         torch.testing.assert_close(target.weight, original, atol=0, rtol=0)
         with self.assertRaisesRegex(ValueError, "layout"):
             Projection(fake, target, target.weight, packed=(tensors["codes"][:-1], tensors["scales"]))
+
+    def test_int4_group_scales_and_nibble_order(self):
+        import torch
+        from safetensors.torch import load_file, save_file
+        from axonmill.runtime.int8_decode import Projection
+        from evidence.mtp.prepare_draft_vocab import pack
+
+        target = torch.nn.Linear(128, 5, bias=False, dtype=torch.bfloat16)
+        original = target.weight.detach().clone()
+        original[0].zero_()
+        with TemporaryDirectory() as tmp:
+            src, dst = (Path(tmp) / name for name in ("src.safetensors", "draft.safetensors"))
+            save_file({"head": original}, src)
+            pack(src, "head", dst, bits=4)
+            tensors = load_file(dst)
+        codes, scales = tensors["codes"], tensors["scales"]
+        fake = SimpleNamespace(int4_project=object())
+        projection = Projection(fake, target, original, 4, packed=(codes, scales))
+        online = Projection(fake, target, original, 4)
+        torch.testing.assert_close(projection.weight, online.weight, atol=0, rtol=0)
+        self.assertEqual(scales.shape, (5, 2))
+        packed = codes.reshape(5, -1, 4)
+        signed = torch.cat([packed & 15, packed >> 4], dim=-1).float().reshape(5, 2, 64) - 8
+        error = (signed * scales[..., None] - original.float().reshape_as(signed)).abs()
+        self.assertTrue(torch.all(error <= scales[..., None] * 0.50001))
+        with self.assertRaisesRegex(ValueError, "layout"):
+            Projection(fake, target, original, 4, packed=(codes, scales[:, :1]))

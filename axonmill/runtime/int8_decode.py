@@ -1,4 +1,4 @@
-"""Dispatch a calibrated-per-row INT8 projection for one or four input rows."""
+"""Dispatch a quantized projection for one or four input rows."""
 
 import ctypes
 import torch
@@ -13,6 +13,28 @@ def library(path):
     return lib
 
 
+def packed_layout(rows, width, bits):
+    if bits == 8:
+        return (rows, width), (rows,), torch.int8
+    if bits == 4 and width % 64 == 0:
+        return (rows, width // 2), (rows, width // 64), torch.uint8
+    raise ValueError("expected INT8 rows or INT4 rows in complete groups of 64")
+
+
+def encode_rows(block, bits):
+    part = block.float()
+    if bits == 8:
+        scales = part.abs().amax(-1).clamp_min(1e-12) / 127
+        return (part / scales[:, None]).round().clamp(-127, 127).to(torch.int8), scales
+    if bits != 4 or part.size(1) % 64:
+        raise ValueError("INT4 rows require complete groups of 64")
+    grouped = part.reshape(len(part), -1, 64)
+    scales = grouped.abs().amax(-1).clamp_min(1e-12) / 7
+    codes = ((grouped / scales[:, :, None]).round().clamp(-7, 7).to(torch.int16) + 8).reshape(len(part), -1, 8)
+    packed = (codes[:, :, :4] | (codes[:, :, 4:] << 4)).reshape(len(part), -1)
+    return packed.to(torch.uint8), scales
+
+
 class Projection:
     def __init__(self, lib, layer, weight, bits=8, *, packed=None):
         self.lib = lib
@@ -20,49 +42,26 @@ class Projection:
         self.width = weight.size(1)
         n = weight.size(0)
         self.project = lib.int8_project if bits == 8 else lib.int4_project
+        code_shape, scale_shape, code_dtype = packed_layout(n, self.width, bits)
         if packed is not None:
             self.weight, self.scales = packed
-            if (bits != 8 or self.weight.dtype != torch.int8 or self.scales.dtype != torch.float32
-                    or self.weight.shape != weight.shape or self.scales.shape != (n,)
+            if (self.weight.dtype != code_dtype or self.scales.dtype != torch.float32
+                    or self.weight.shape != code_shape or self.scales.shape != scale_shape
                     or any(t.device != weight.device or not t.is_contiguous()
                            for t in (self.weight, self.scales))):
-                raise ValueError("invalid packed INT8 projection layout")
+                raise ValueError(f"invalid packed INT{bits} projection layout")
         else:
-            self._pack(weight, bits)
+            self.scales = weight.new_empty(scale_shape, dtype=torch.float32)
+            self.weight = weight.new_empty(code_shape, dtype=code_dtype)
+            for start in range(0, n, 4096):
+                block = weight[start:start + 4096]
+                codes, scales = encode_rows(block, bits)
+                self.weight[start:start + len(block)].copy_(codes)
+                self.scales[start:start + len(block)].copy_(scales)
         self.scratch = torch.empty(
             (4, weight.shape[1]), device=weight.device, dtype=torch.int8
         )
         self.x_scales = self.scales.new_empty(4)
-
-    def _pack(self, weight, bits):
-        n = weight.size(0)
-        if bits == 4:
-            if self.width % 64:
-                raise ValueError("INT4 requires complete 64-weight groups")
-            self.scales = weight.new_empty((n, self.width // 64), dtype=torch.float32)
-            self.weight = weight.new_empty((n, self.width // 2), dtype=torch.uint8)
-        elif bits == 8:
-            self.scales = weight.new_empty(n, dtype=torch.float32)
-            self.weight = torch.empty_like(weight, dtype=torch.int8)
-        else:
-            raise ValueError("unsupported weight precision")
-        for start in range(0, n, 4096):
-            part = weight[start : start + 4096].float()
-            if bits == 4:
-                grouped = part.reshape(len(part), self.width // 64, 64)
-                scales = grouped.abs().amax(-1).clamp_min(1e-12) / 7
-                codes = (
-                    (grouped / scales[:, :, None]).round().clamp(-7, 7).to(torch.int16)
-                    + 8
-                ).reshape(len(part), -1, 8)
-                packed = (codes[:, :, :4] | (codes[:, :, 4:] << 4)).reshape(
-                    len(part), -1
-                )
-            else:
-                scales = part.abs().amax(-1).clamp_min(1e-12) / 127
-                packed = (part / scales[:, None]).round().clamp(-127, 127)
-            self.scales[start : start + len(part)].copy_(scales)
-            self.weight[start : start + len(part)].copy_(packed)
 
     def __call__(self, x):
         n, k = self.weight.size(0), self.width
@@ -89,7 +88,7 @@ class Projection:
             torch.cuda.current_stream().cuda_stream,
         )
         if rc:
-            raise RuntimeError(f"small-row INT8 kernel failed with CUDA status {rc}")
+            raise RuntimeError(f"small-row projection kernel failed with CUDA status {rc}")
         return out
 
 

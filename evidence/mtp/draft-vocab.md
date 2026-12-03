@@ -13,3 +13,8 @@ python evidence/mtp/prepare_draft_vocab.py /models/Qwen3.5-0.8B \
 python evidence/mtp/benchmark_draft_vocab.py /models/Qwen3.5-0.8B \
   model.language_model.embed_tokens.weight /tmp/mtp-int8 /tmp/vocabulary-timings.json
 ```
+
+The offline packer also accepts `--bits 4`. It retains every vocabulary row
+and stores one float scale per group of 64 weights. Pass the resulting
+directory to the MuxRT benchmark with `--draft-int4 PATH`. The target
+continues to verify proposals with the original output weights.

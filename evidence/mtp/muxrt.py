@@ -22,10 +22,14 @@ def stage(package, dest, args):
         modules.append("speculative_graph.py")
     if args.resident_target:
         modules.extend(["hybrid_verifier.py", "dense_verifier.py"])
-    if args.draft_int8:
+    int4 = getattr(args, "draft_int4", None)
+    vocab = int4 or args.draft_int8
+    precision = "int4" if int4 else "int8"
+    vocab_file = f"draft-vocab-{precision}.safetensors"
+    if vocab:
         modules.extend(["mtp_draft_vocab.py", "int8_decode.py"])
-        for name in ("draft-vocab-int8.safetensors", "libint8_decode.so"):
-            link(args.draft_int8 / name, dest / name)
+        for name in (vocab_file, "libint8_decode.so"):
+            link(vocab / name, dest / name)
             manifest["files"].append(name)
     if args.norm:
         modules.extend(["norm.py", "graph_norm.py", "qwen35_norm.py"])
@@ -41,13 +45,13 @@ def stage(package, dest, args):
         shutil.copyfile(Path(runtime_path[0]) / name, dest / name)
         manifest["files"].append(name)
     target = manifest["targets"]["cuda"]
-    if args.draft_int8:
-        bytes_on_disk = (dest / "draft-vocab-int8.safetensors").stat().st_size
+    if vocab:
+        bytes_on_disk = (dest / vocab_file).stat().st_size
         target["resident_mib"]["$device"] += 1 + math.ceil(bytes_on_disk / (1 << 20))
     options = dict(draft_tokens=args.width, graph_capacity=args.graph_capacity, gdn_strategy=strategy,
                    capture_draft=args.capture_draft, resident_target=args.resident_target,
                    rounds_per_step=args.rounds_per_step, slice_ms=args.slice_ms, norm=args.norm,
-                   draft_vocab_precision="int8" if args.draft_int8 else "bf16",
+                   draft_vocab_precision=precision if vocab else "bf16",
                    pack_mlp=args.pack_mlp, pack_parallel=args.pack_parallel,
                    direct_graph_projections=args.direct_projections, pad_tail=args.pad_tail)
     target["speculative_decoding"] = dict(entrypoint="qwen35_mtp:bind", options=options)
@@ -61,7 +65,9 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--width", type=int, default=2)
     parser.add_argument("--gdn-strategy", choices=("snapshots", "compact"))
-    parser.add_argument("--draft-int8", type=Path)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--draft-int8", type=Path)
+    group.add_argument("--draft-int4", type=Path)
     parser.add_argument("--norm", choices=("affine", "reduce"))
     parser.add_argument("--rounds-per-step", type=int, default=1)
     parser.add_argument("--slice-ms", type=float, default=32)
