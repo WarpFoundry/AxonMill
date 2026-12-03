@@ -19,8 +19,9 @@ class GraphCache:
 class DraftGraphs:
     """Seed length varies with acceptance. All graph shapes share the active request's KV."""
 
-    def __init__(self, head, body, lm_head, width, capacity):
+    def __init__(self, head, body, lm_head, width, capacity, *, token_map=None):
         self.head, self.body, self.lm_head = head, body, lm_head
+        self.token_map = token_map
         self.width = width
         self.capacity = capacity
         self.graphs = {}
@@ -49,6 +50,8 @@ class DraftGraphs:
             fused = self.head.fuse(self.body, hidden, shifted)
             hidden = self.head.block(self.body, fused, self.slot, positions[None], mask[None, None])
             shifted = self.lm_head(hidden).argmax(dim=-1)
+            if self.token_map is not None:
+                shifted = self.token_map[shifted]
             output[:, i:i+1].copy_(shifted)
             positions = (offset + count + i).view(1)
         self.slot.positions = None
