@@ -10,13 +10,22 @@ import random
 import sys
 
 
-def compare_pair(left, right):
+def through_stop(tokens, stops):
+    for i, token in enumerate(tokens):
+        if token in stops:
+            return tokens[:i + 1]
+    return tokens
+
+
+def compare_pair(left, right, stops):
     ids = sorted({key[1] for key in left})
     if left.keys() != right.keys():
         raise ValueError("arms must cover identical prompt IDs and repeats")
     times = {i: [0., 0.] for i in ids}
     matches = Counter()
     errors = {}
+    stop_errors = set()
+    stop_matches = 0
     for key in sorted(left):
         a, b = left[key], right[key]
         if a["input_sha256"] != b["input_sha256"]:
@@ -27,6 +36,10 @@ def compare_pair(left, right):
         y, = b["token_ids"]
         if len(x) != len(y):
             raise ValueError(f"output budgets differ at {key}")
+        if through_stop(x, stops) == through_stop(y, stops):
+            stop_matches += 1
+        else:
+            stop_errors.add(key[1])
         if x == y:
             matches[key[1]] += 1
         else:
@@ -40,6 +53,8 @@ def compare_pair(left, right):
     ratios.sort()
     return dict(exact_requests=sum(matches.values()), requests=len(left),
                 exact_prompt_ids_all_repeats=len(ids)-len(errors), unique_prompts=len(ids),
+                exact_through_first_stop_requests=stop_matches,
+                exact_through_first_stop_unique=len(ids) - len(stop_errors),
                 first_differing_token_zero_based=errors,
                 throughput_ratio=sum(t[1] for t in times.values())/sum(t[0] for t in times.values()),
                 paired_prompt_bootstrap_95=[ratios[102], ratios[-103]])
@@ -50,6 +65,7 @@ def main():
     for field in ("runs", "output", "evaluator"):
         parser.add_argument(field, type=Path)
     parser.add_argument("model")
+    parser.add_argument("--stop-id", type=int, action="append", required=True)
     parser.add_argument("--prefix", default="", help="run directory prefix for a separate workload")
     parser.add_argument("--arms", nargs="+", default=["ar", "official", "muxrt-ar", "muxrt", "graph"])
     args = parser.parse_args()
@@ -75,10 +91,10 @@ def main():
             continue
         for ref in ("ar", "official"):
             if ref in trials:
-                pairs[f"{arm}_over_{ref}"] = compare_pair(trials[arm], trials[ref])
+                pairs[f"{arm}_over_{ref}"] = compare_pair(trials[arm], trials[ref], args.stop_id)
     if "ar" in trials and "official" in trials:
-        pairs["official_over_ar"] = compare_pair(trials["official"], trials["ar"])
-    report = dict(model=args.model, arms=summary, pairs=pairs, trace_sha256=hashes)
+        pairs["official_over_ar"] = compare_pair(trials["official"], trials["ar"], args.stop_id)
+    report = dict(model=args.model, stop_ids=args.stop_id, arms=summary, pairs=pairs, trace_sha256=hashes)
     (args.output / "comparison.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
