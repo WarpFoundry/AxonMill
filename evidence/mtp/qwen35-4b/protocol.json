@@ -1,0 +1,54 @@
+{
+  "model": "Qwen3.5-4B",
+  "architecture": "Qwen3_5ForConditionalGeneration",
+  "weights_sha256": {
+    "model.safetensors-00002-of-00002.safetensors": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+    "model.safetensors-00001-of-00002.safetensors": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61"
+  },
+  "config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+  "text_layers": 32,
+  "hidden_size": 2560,
+  "vocabulary": 248320,
+  "native_mtp_tensors": 15,
+  "gpu": "NVIDIA GeForce RTX 5060 Ti, 16 GiB",
+  "batch_size": 1,
+  "output_tokens": 64,
+  "ignore_eos": true,
+  "temperature": 0,
+  "chat_template": {
+    "generation_prompt": true,
+    "enable_thinking": false
+  },
+  "sglang_image": "edge-baselines/sglang:0.5.10",
+  "sglang_image_id": "sha256:f03ef4cca294612156f302f757f880db691f61d3c4d6ae0c6a40f20bf68344ec",
+  "sglang_upstream_commit": "1519acf37c23f2189adb93f57ca9cd2db1bebf18",
+  "sglang": {
+    "context_len": 2048,
+    "mem_fraction_static": 0.81,
+    "prefill_chunk": 512,
+    "attention_backend": "triton",
+    "radix_cache": false,
+    "mtp": "NEXTN",
+    "steps": 2,
+    "topk": 1,
+    "draft_tokens": 3
+  },
+  "transformers": "5.5.4",
+  "draft_int8": {
+    "source_tensor": "model.language_model.embed_tokens.weight",
+    "packed_bytes": 636692752,
+    "extra_reserved_mib": 609
+  },
+  "warmup": "One complete untimed panel per resident service before measured requests.",
+  "input_source": "RSI-evaluator samples.jsonl at 1693e3870dc9e6935bcc46fca0e6420b9d0da0c3",
+  "pilot": {
+    "prompts": 8,
+    "repeats": 8
+  },
+  "confirmation": {
+    "prompts": 16,
+    "repeats": 5,
+    "shared_source_passage": "CMRC2018/TRAIN_2100, distinct questions in pilot and confirmation"
+  },
+  "protocol": "Two independent warmed MuxRT and SGLang AR references, separate BF16 and INT8-draft MuxRT MTP services, and a separate native SGLang MTP service. All arms ran serially under one GPU lock."
+}

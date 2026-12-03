@@ -53,6 +53,25 @@
     "ar/bf16": {
       "matched": 56,
       "different": 8,
+      "mean_matching_prefix": 62.5,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 8,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10776",
@@ -99,6 +118,25 @@
     "ar/int8": {
       "matched": 48,
       "different": 16,
+      "mean_matching_prefix": 61.875,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 0,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
@@ -185,6 +223,25 @@
     "ar/sglang-ar": {
       "matched": 40,
       "different": 24,
+      "mean_matching_prefix": 58.5,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 8,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 0,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
@@ -311,6 +368,25 @@
     "ar/sglang-mtp": {
       "matched": 48,
       "different": 16,
+      "mean_matching_prefix": 56.625,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 0,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
@@ -397,6 +473,25 @@
     "bf16/int8": {
       "matched": 56,
       "different": 8,
+      "mean_matching_prefix": 63.375,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 8,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
@@ -443,6 +538,25 @@
     "bf16/sglang-ar": {
       "matched": 40,
       "different": 24,
+      "mean_matching_prefix": 59.875,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 8,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 0,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
@@ -569,6 +683,25 @@
     "bf16/sglang-mtp": {
       "matched": 56,
       "different": 8,
+      "mean_matching_prefix": 58.125,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 8,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
@@ -615,6 +748,25 @@
     "int8/sglang-ar": {
       "matched": 48,
       "different": 16,
+      "mean_matching_prefix": 60.5,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 8,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 8,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
@@ -701,6 +853,25 @@
     "int8/sglang-mtp": {
       "matched": 56,
       "different": 8,
+      "mean_matching_prefix": 58.125,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 16,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 8,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "CrossWOZ/10679",
@@ -747,6 +918,25 @@
     "sglang-ar/sglang-mtp": {
       "matched": 40,
       "different": 24,
+      "mean_matching_prefix": 54.625,
+      "by_source": {
+        "MMLU-Pro": {
+          "matched": 8,
+          "waves": 16
+        },
+        "MBPP": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CMRC2018": {
+          "matched": 16,
+          "waves": 16
+        },
+        "CrossWOZ": {
+          "matched": 0,
+          "waves": 16
+        }
+      },
       "first_differences": [
         {
           "id": "MMLU-Pro/9430",
