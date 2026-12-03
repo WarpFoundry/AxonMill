@@ -64,7 +64,7 @@ def measure(a, client):
     prompts = [json.loads(line) for line in a.panel.read_text().splitlines()]
     if any(len(row['input_ids']) != 1 or len(row['input_ids'][0]) + a.tokens > a.context for row in prompts):
         raise ValueError('panel exceeds the declared batch or context')
-    for row in prompts if a.warm_panel else prompts[:2]:
+    for row in prompts if a.warm_panel else prompts[:a.warmup]:
         client(row['input_ids'][0])
     with (a.output / 'trials.jsonl').open('x') as stream:
         for repeat in range(a.repeats):
@@ -79,8 +79,9 @@ def measure(a, client):
                         raise ValueError('inconsistent first-token clock')
                     count = len(result['token_ids'])-1
                     result.update(decode_elapsed_s=(end-first)/1e9 if count else 0, decode_tokens=count)
-                if len(result['token_ids']) != a.tokens:
-                    raise ValueError('fixed output budget was not met')
+                ids = result['token_ids']
+                if not (len(ids) == a.tokens or (0 < len(ids) < a.tokens and ids[-1] in a.stop_id)):
+                    raise ValueError('output ended outside the requested token budget or stop policy')
                 result['token_ids'] = [result['token_ids']]
                 print(json.dumps(dict(**row, repeat=repeat, elapsed_s=elapsed, **result)), file=stream, flush=True)
 
@@ -104,6 +105,8 @@ def main():
     p.add_argument('--fp8-packed', action='store_true', help='use packed FP8 target projections in MuxRT')
     p.add_argument('--draft-mlp-overlay', type=Path, help='prepacked full-width MLPs for the draft model')
     p.add_argument('--measure-decode', action='store_true')
+    p.add_argument('--warmup', type=int, default=2)
+    p.add_argument('--stop-id', type=int, action='append', default=[], help='retain and stop on these token IDs')
     p.add_argument('--warm-panel', action='store_true')
     p.add_argument('--repeats', type=int, default=5)
     p.add_argument('--context', type=int, default=2048)
@@ -148,7 +151,7 @@ def main():
                        profile='dflash' if a.arm == 'muxrt' else 'ar') as sock:
             def serve(ids):
                 request = dict(id=uuid.uuid4().hex, model='dflash-comparison', task='spec-generate',
-                               input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=[], measure_decode=a.measure_decode))
+                               input=dict(input_ids=ids, max_new_tokens=a.tokens, stop_ids=a.stop_id, measure_decode=a.measure_decode))
                 return exchange(sock, request)['ok']
             measure(a, serve)
     else:
@@ -162,7 +165,7 @@ def main():
 
         def generate(ids):
             prompt = torch.tensor([ids], device=model.device)
-            output = dflash_generate(draft, model, prompt, a.tokens, None,
+            output = dflash_generate(draft, model, prompt, a.tokens, a.stop_id or None,
                                      block_size=1 if a.arm == 'ar' else a.width, return_stats=a.measure_decode)
             timing = {}
             if a.measure_decode:
