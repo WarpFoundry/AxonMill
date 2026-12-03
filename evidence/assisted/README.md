@@ -8,7 +8,19 @@ To install this pair with ordinary and assisted chat profiles, run the following
 
 ```sh
 python evidence/lookup/package.py "$TARGET" "$PACKAGE" \
-  --assistant "$DRAFT" --muxrt-root "$MUXRT" --width 4 --context 1024 --grant 6400
+  --assistant "$DRAFT" --muxrt-root "$MUXRT" --width 4 --context 1024 --grant 6400 --assistant-graph-capacity 1024
 ```
 
 The normal service smoke used conversation history, the target's own chat template and EOS. Both deployed profiles returned the same token sequence and the speculative reply reported actual verifier work. [Service receipt](chat.json)
+
+
+## Matched measurements
+
+Each rate is all returned tokens divided by total measured request time in tok/s. Each version and arm generated 3,072 tokens in 48 requests. The graph arm replays a one-token draft step and keeps an independent KV cursor for each request. Rejected proposals roll back the cursor before the next round. Both weights and target verification remain BF16.
+
+| Transformers release | Official assisted | MuxRT eager assisted | MuxRT graph assisted | Official ordinary | MuxRT ordinary | Graph vs official assisted, identical complete outputs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5.24.1 | 79.38 | 74.16 | 106.34 | 95.17 | 94.03 | 48/48 |
+| 5.5.4 | 82.15 | 75.78 | 105.48 | — | — | 48/48 |
+
+For 5.24.1 the graph arm improved throughput by 34.0% over the same version's independent assisted implementation and 13.1% over MuxRT ordinary decoding. The paired prompt bootstrap interval for the first ratio was 1.322–1.356. For 5.5.4 the gain over upstream assisted was 28.4% (interval 1.266–1.301). Each graph arm matched every official assisted output on all three passes. Both ordinary arms on 5.24.1 matched official assisted in 33/48 requests. MuxRT's graph-assisted and ordinary chat profiles also produced the same completed reply and EOS on a separate multi-turn request. [5.24.1 paired results](5.24.1/comparison.json) · [5.5.4 paired results](5.5.4/comparison.json) · [Deployed graph chat](chat-graph.json) · [Answer spot checks](../answer-checks/assisted-1.7b.json)

@@ -21,6 +21,8 @@ The measurements below use resident MuxRT model workers reached through the serv
 | Qwen3-4B, same mixed 16 × 5 | DFlash, fastest tested dense serving profile (`residual`) | SGLang 0.5.23 DFLASH | 91.56 | 85.54 | 11/16 |
 | Qwen3.5-4B, mixed, 16 × 5 | First-generation DFlash, BF16 hybrid verifier graph | SGLang 0.5.23 DFLASH | 86.59 | 80.04 | 10/16 |
 | Qwen3.5-4B, same mixed 16 × 5 | DFlash, BF16 hybrid graph and packed target/draft projections | SGLang 0.5.23 DFLASH | 86.59 | 81.90 | 10/16 |
+| SmolLM2-1.7B-Instruct, mixed, 16 × 3 | Autoregressive assistance, BF16 135M draft with CUDA graph | Transformers 5.24.1 assisted generation | 79.38 | 106.34 | 16/16 |
+| Same BF16 target and draft, mixed, 16 × 3 | Same graph policy in a different library environment | Transformers 5.5.4 assisted generation | 82.15 | 105.48 | 16/16 |
 
 Each panel above has a 64-token output cap. The DSpark protocol honors EOS. The MTP and DFlash trials use a fixed 64-token budget. Counts such as 14 × 5 mean 14 prompts evaluated in five passes. The 0.8B mixed MTP reference's first pass was slower; the paired median advantage was 11.09%. On the fully warmed 0.8B GSM8K panel the BF16-only MuxRT profile ran at 265.46 tok/s. The 4B MTP INT8 head retains every vocabulary row and uses a separate matrix for proposals. Independent ordinary decoding on that panel reached 39.89 tok/s in MuxRT and 44.90 in SGLang. On 8B DSpark the independent FP8 ordinary baseline reached 25.08 tok/s. MuxRT and DeepSpec each reproduced ordinary greedy token sequences on 9/14 distinct prompts. Excluding the first timed 8B panel pass, MuxRT reached 105.96 tok/s and DeepSpec 95.92. [0.8B MTP protocols and traces](mtp/README.md) · [4B MTP](mtp/qwen35-4b/README.md) · [DFlash author loop](dflash/README.md) · [DFlash mixed-panel traces](dflash/transformers-mixed16/comparison.json) · [SGLang DFlash protocol](dflash/sglang-0.5.23/README.md)
 
@@ -29,6 +31,8 @@ The 4B and 8B DSpark evidence is checked into MuxRT under `tests/evidence/dspark
 On the three EAGLE3 confirmation passes, the INT8-draft MuxRT/stock throughput ratios were 1.0207, 1.0217 and 1.0202. On the 15 items excluded from the earlier EAGLE3 tuning set, MuxRT measured 61.50 tok/s vs 60.32. The BF16 and INT8 MuxRT drafts produced identical service tokens in all 48 confirmation requests and 40 pilot requests. Mixed-panel MuxRT and SGLang agreed on 10/16 full sequences and 11/16 through the first stop. The test applies to a three-proposal greedy chain. [EAGLE3 protocols, ablations and clean reference](eagle3/README.md)
 
 On the independent 32-prompt mixed panel, 8B DSpark honored EOS with a 256-token cap. MuxRT delivered 59.62 tok/s, DeepSpec 54.80. Both returned the same 8,996 tokens in 64 requests (32/32 unique prompts, two passes). The paired throughput ratio was 1.088 (95% prompt bootstrap interval 1.079–1.094). This broader workload includes requests that stop early. Detailed output and wall times are in the MuxRT 8B evidence directory under `long/`. [Independent answer check](answer-checks/dspark-8b-long.json)
+
+The independent 135M assistant uses its own KV state and four proposals per round. On Transformers 5.24.1 the unoptimized MuxRT draft took 74.16 tok/s. Replaying the small model in a CUDA graph raised throughput to 106.34, 13.1% above MuxRT ordinary decoding (94.03). Both speculative engines matched all 48 requests; each ordinary arm reproduced 33/48 speculative outputs. [Both library releases, raw timings and chat](assisted/README.md)
 
 ## Prompt lookup
 
