@@ -33,6 +33,7 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
                                                            fp8_packed=a.fp8_packed,
+                                                           fp8_graph_width=a.width if a.fp8_packed and a.graph_capacity else 0,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
                                                            gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
