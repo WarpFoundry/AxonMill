@@ -4,11 +4,14 @@ import json
 from pathlib import Path
 from time import perf_counter_ns
 import urllib.request
+import uuid
 
 
-def generate(url, input_ids, cap):
+def generate(url, input_ids, cap, isolate_prefixes=False):
     payload = {"input_ids": input_ids, "sampling_params": {
         "temperature": 0, "max_new_tokens": cap, "ignore_eos": True}}
+    if isolate_prefixes:
+        payload["extra_key"] = uuid.uuid4().hex
     request = urllib.request.Request(url.rstrip("/") + "/generate",
                                      json.dumps(payload).encode(),
                                      {"Content-Type": "application/json"})
@@ -21,6 +24,10 @@ def generate(url, input_ids, cap):
     if len(tokens) != cap or meta["prompt_tokens"] != len(input_ids):
         raise ValueError("unexpected input or output length")
     result = dict(token_ids=[tokens], elapsed_s=elapsed)
+    if isolate_prefixes:
+        if meta.get("cached_tokens") != 0:
+            raise ValueError(f"cold-prefix benchmark requires reported zero cached tokens: {meta.get('cached_tokens')}")
+        result["cached_tokens"] = 0
     if "spec_accept_token_num" in meta:
         # The last verification can compute tokens past the hard output cap.
         # Each earlier round emits draft matches plus one target token.
@@ -43,15 +50,17 @@ def main():
     parser.add_argument("--warm-panel", action="store_true")
     parser.add_argument("--tokens", type=int, default=64)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--isolate-prefixes", action="store_true",
+                        help="use a new cache namespace and verify zero prefix reuse for each request")
     args = parser.parse_args()
     rows = [json.loads(line) for line in args.panel.read_text().splitlines()]
     for row in rows if args.warm_panel else rows[:1]:
-        generate(args.url, row["input_ids"][0], args.tokens)
+        generate(args.url, row["input_ids"][0], args.tokens, args.isolate_prefixes)
     with args.output.open("x") as stream:
         for repeat in range(args.repeats):
             for row in rows:
                 ids, = row["input_ids"]
-                result = generate(args.url, ids, args.tokens)
+                result = generate(args.url, ids, args.tokens, args.isolate_prefixes)
                 stream.write(json.dumps(dict(**row, repeat=repeat, **result)) + "\n")
                 stream.flush()
 
