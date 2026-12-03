@@ -34,7 +34,7 @@ class SpeculativeGraphTest(unittest.TestCase):
         model = Qwen3_5ForCausalLM(config).to(device="cuda", dtype=torch.bfloat16).eval()
         body = model.model
         speculative_gdn.install(model, strategy="snapshots" if resident else "compact")
-        graph = ResidentHybridGraph(body, model.lm_head) if resident else TargetGraph(body, model.lm_head, tap_layers=[0])
+        graph = ResidentHybridGraph(body, model.lm_head, tap_layers=[0]) if resident else TargetGraph(body, model.lm_head, tap_layers=[0])
 
         def prompt(values):
             return torch.tensor([values], device="cuda")
@@ -49,10 +49,10 @@ class SpeculativeGraphTest(unittest.TestCase):
                 eager, cache = sessions[i]
                 block = prompt([13+i, 20-i, 27+i])
                 speculative_gdn.begin_block(eager)
-                reference = body(input_ids=block, past_key_values=eager, use_cache=True).last_hidden_state
+                forward = body(input_ids=block, past_key_values=eager, use_cache=True, output_hidden_states=True)
+                reference = forward.last_hidden_state
                 hidden, tokens, taps = graph.verify(cache, block, 32)
-                if not resident:
-                    self.assertEqual(taps[0].shape, hidden.shape)
+                torch.testing.assert_close(taps[0], forward.hidden_states[1], atol=.035, rtol=.035)
                 torch.testing.assert_close(hidden, reference, atol=.035, rtol=.035)
                 self.assertTrue(torch.equal(tokens, model.lm_head(reference).argmax(dim=-1)))
                 graph.commit(cache, count)

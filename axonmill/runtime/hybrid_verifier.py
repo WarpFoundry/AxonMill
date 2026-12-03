@@ -7,8 +7,8 @@ from .speculative_graph import TargetGraph
 
 
 class ResidentHybridGraph(TargetGraph):
-    def __init__(self, body, lm_head):
-        super().__init__(body, lm_head, mirror_attention=False)
+    def __init__(self, body, lm_head, tap_layers=()):
+        super().__init__(body, lm_head, tap_layers, mirror_attention=False)
         self.commits = {}
 
     def _configure(self, source, ids, capacity):
