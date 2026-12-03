@@ -7,6 +7,13 @@ import unittest
                      "requires a pinned FP8 CUDA worker")
 class Fp8GraphTest(unittest.TestCase):
     def test_replay_matches_eager_for_each_activation(self):
+        self.check_replay(0)
+
+    @unittest.skipUnless(os.environ.get("AXON_FP8_V1_REVISION"), "requires separate FP8 activation quantization")
+    def test_narrow_column_tiles_match_eager_for_each_activation(self):
+        self.check_replay(64)
+
+    def check_replay(self, column_tile):
         import torch
         from torch import nn
         from transformers.integrations.finegrained_fp8 import FP8Linear
@@ -39,7 +46,7 @@ class Fp8GraphTest(unittest.TestCase):
             scale.copy_(torch.rand(scale.shape, device=w.device))
             inputs = [torch.randn(1, 16, 512, device=w.device, dtype=torch.bfloat16) for _ in range(3)]
             expected = [model.projection(x + 1) for x in inputs]
-            self.assertEqual(bind(model, 16), 1)
+            self.assertEqual(bind(model, 16, column_tile=column_tile), 1)
             source = torch.empty_like(inputs[0])
             dest = torch.empty_like(expected[0])
             graph = torch.cuda.CUDAGraph()

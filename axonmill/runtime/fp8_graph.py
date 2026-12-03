@@ -7,12 +7,14 @@ import torch
 from .fp8_packed import PackedLinear
 
 
-def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None):
+def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None, column_tile=0):
     ordinary = linear.forward
     n, k = weight.shape
     source = torch.empty((1, width, k), device=weight.device, dtype=dtype)
     output = source.new_empty((1, width, n))
     block_n, block_k = block
+    if column_tile and (quant is None or (block_n, block_k) != (128, 128)):
+        raise ValueError("explicit verifier column tiles require the split block-128 FP8 kernel")
     tile = min(max(1 << (width - 1).bit_length(), 16), 128) if quant is not None else ops.adaptive_block_size_m(width)
     grid = ((width + tile - 1) // tile, (n + block_n - 1) // block_n)
 
@@ -25,12 +27,18 @@ def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None):
 
         def project():
             quant[(width * k // block_k,)](source, codes, row_scales, BLOCK_SIZE=block_k)
+            if column_tile:
+                project_tile(codes, weight, row_scales, scale, output, column_tile)
+                return
             ops.w8a8_block_fp8_matmul_kernel[grid](
                 codes, weight, output, row_scales, scale, width, n, k,
                 k, 1, weight.stride(1), weight.stride(0), n, 1,
                 row_scales.stride(0), row_scales.stride(1), scale.stride(1), scale.stride(0),
                 BLOCK_SIZE_M=tile, BLOCK_SIZE_N=block_n, BLOCK_SIZE_K=block_k, GROUP_SIZE_M=8,
             )
+        if column_tile:
+            from .fp8_verify_tile import project as project_tile
+            project_tile(codes.zero_(), weight, row_scales.zero_(), scale, output, column_tile)
     else:
         def project():
             ops.w8a8_block_dynamic_fp8_matmul_kernel[grid](
@@ -55,7 +63,7 @@ def _wrap(linear, weight, scale, block, width, dtype, ops, quant=None):
     return forward
 
 
-def bind(model, width):
+def bind(model, width, *, column_tile=0):
     from transformers.integrations import finegrained_fp8 as fp8
 
     quant = None
@@ -83,7 +91,7 @@ def bind(model, width):
                 or not weight.is_contiguous()
                 or scale.shape != tuple((size + tile - 1) // tile for size, tile in zip(weight.shape, block))):
             raise ValueError("FP8 verifier requires block-scaled E4M3 matrices with floating scales")
-        layer.forward = _wrap(layer, weight, scale, block, width, dtype, ops, quant)
+        layer.forward = _wrap(layer, weight, scale, block, width, dtype, ops, quant, column_tile)
         count += 1
     if not count:
         raise ValueError("no block-scaled FP8 verifier projections")
