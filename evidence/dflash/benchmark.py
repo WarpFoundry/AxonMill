@@ -44,7 +44,7 @@ def stage(a, package=None, model_name='dflash-comparison'):
                                                            gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
                                                            shared_draft_context=a.shared_draft_context,
                                                            affine_norm=a.affine_norm, pack_parallel=a.pack_parallel)))
-    profile = dict(requires=['cuda'], resident_mib={'$device': 12160, 'cpu:0': 2048},
+    profile = dict(requires=['cuda'], resident_mib={'$device': a.resident_mib, 'cpu:0': 2048},
                    session_mib={'$device': 256}, work_mib={'$device': 512}, context=a.context,
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
@@ -124,6 +124,7 @@ def main():
     p.add_argument('--stop-id', type=int, action='append', default=[], help='retain and stop on these token IDs')
     p.add_argument('--warm-panel', action='store_true')
     p.add_argument('--repeats', type=int, default=5)
+    p.add_argument('--resident-mib', type=int, default=12160, help='fixed device resident allocation for this package')
     p.add_argument('--context', type=int, default=2048)
     p.add_argument('--group-projections', action='store_true')
     group = p.add_mutually_exclusive_group()
