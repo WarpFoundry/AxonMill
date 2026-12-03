@@ -17,9 +17,10 @@ def stage(a):
         dest = package / folder
         dest.mkdir()
         for file in sorted(source.iterdir()):
-            if file.suffix in ('.safetensors', '.json', '.txt'):
+            if file.suffix in ('.safetensors', '.json', '.txt', '.jinja'):
                 os.link(file.resolve(), dest / file.name)
                 files.append(f'{folder}/{file.name}')
+    shutil.copy(Path(__file__).resolve().parents[1] / 'chat_request.py', package / 'chat_request.py')
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
     (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
@@ -31,13 +32,13 @@ def stage(a):
                    speculative_decoding=dict(entrypoint='dflash_block:bind', options=dict(
                        trained_for=a.target_revision, draft_path='draft', block_size=a.width,
                        rounds_per_step=a.rounds_per_step)),
-                   plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=3)})
+                   plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=a.width + 1)})
     ordinary = {k: v for k, v in profile.items() if k not in ('speculative_decoding', 'plugin_warmups')}
     ordinary['profile'] = 'ar'
-    ordinary['files'] = ['target.py', 'release.json', *[f for f in files if f.startswith('target/')]]
+    ordinary['files'] = ['target.py', 'chat_request.py', 'release.json', *[f for f in files if f.startswith('target/')]]
     profile['profile'] = 'dflash'
-    manifest = dict(abi=1, model='dflash-comparison', tasks=['spec-generate'], entrypoint='target:load',
-                    files=['target.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': [ordinary, profile]})
+    manifest = dict(abi=1, model='dflash-comparison', tasks=['spec-generate', 'chat'], entrypoint='target:load',
+                    files=['target.py', 'chat_request.py', 'release.json', 'dflash_block.py', *files], targets={'cuda': [ordinary, profile]})
     (package / 'muxrt_model.json').write_text(json.dumps(manifest, indent=2))
     return package
 

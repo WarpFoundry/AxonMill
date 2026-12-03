@@ -14,19 +14,20 @@ def stage(args, package):
         if source.suffix in (".safetensors", ".json", ".txt", ".jinja"):
             os.link(source.resolve(), weights / source.name)
             files.append(f"target/{source.name}")
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "chat_request.py", package / "chat_request.py")
     shutil.copyfile(Path(__file__).with_name("target.py"), package / "target.py")
     shutil.copyfile(args.muxrt_root / "src/plugins/decoding/prompt_lookup.py", package / "prompt_lookup.py")
     memory = dict(context=args.context, requires=["cuda"],
                   resident_mib={"$device": args.grant - 768, "cpu:0": 2048},
                   work_mib={"$device": 512}, session_mib={"$device": 256})
-    ordinary = dict(memory, profile="ar", files=["target.py", *files])
+    ordinary = dict(memory, profile="ar", files=["target.py", "chat_request.py", *files])
     options = dict(draft_tokens=args.width, max_ngram=args.ngram, rounds_per_step=args.rounds,
                    graph_capacity=args.graph_capacity, natural_width=args.natural_width)
     lookup = dict(memory, profile="lookup",
                   speculative_decoding=dict(entrypoint="prompt_lookup:bind", options=options),
                   plugin_warmups=dict(speculative_decoding=dict(input_ids=[1, 2, 3, 4, 1, 2])))
     manifest = dict(abi=1, model=args.target.name, tasks=["spec-generate", "chat"], entrypoint="target:load",
-                    files=["target.py", "prompt_lookup.py", *files], targets={"cuda": [ordinary, lookup]})
+                    files=["target.py", "chat_request.py", "prompt_lookup.py", *files], targets={"cuda": [ordinary, lookup]})
     (package / "muxrt_model.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return package
 

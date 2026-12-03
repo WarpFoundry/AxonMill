@@ -6,13 +6,16 @@ from pathlib import Path
 
 def load(context):
     import torch
-    from transformers import AutoModelForCausalLM, DynamicCache
+    from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
     root = Path(context['root'])
     spec = json.loads((root / 'release.json').read_text())
     model = AutoModelForCausalLM.from_pretrained(
         root / 'target', dtype=torch.bfloat16, attn_implementation='sdpa', local_files_only=True,
     ).to('cuda').eval()
+    from .chat_request import chat_preparer
+    tokenizer = AutoTokenizer.from_pretrained(root / 'target', local_files_only=True)
+    prepare = chat_preparer(model, tokenizer, context['plan']['context'])
     config = model.config.get_text_config()
     if spec['group_projections']:
         from axonmill.runtime import projections
@@ -36,13 +39,18 @@ def load(context):
 
     @torch.inference_mode()
     def generate(task, payload):
+        format_output = None
         if task != 'spec-generate':
-            raise ValueError(task)
+            prepared = prepare(task, payload)
+            if prepared is None:
+                raise ValueError(task)
+            payload, format_output = prepared
         ids = torch.tensor([payload['input_ids']], device=model.device)
         output = model.generate(input_ids=ids, do_sample=False, max_new_tokens=payload['max_new_tokens'],
                                 attention_mask=torch.ones_like(ids), eos_token_id=payload.get('stop_ids') or None,
                                 pad_token_id=model.generation_config.pad_token_id)
-        return dict(token_ids=output[0, ids.shape[1]:].tolist())
+        result = dict(token_ids=output[0, ids.shape[1]:].tolist())
+        return format_output(result) if format_output else result
 
     def warm(plan):
         ids = torch.zeros((1, max(1, int(plan['context']) - 2)), device=model.device, dtype=torch.long)
@@ -110,6 +118,7 @@ def load(context):
     if spec.get('pack_draft'):
         from axonmill.runtime.dflash_projection import bind as pack_draft
         generate.prepare_dflash_draft = pack_draft
+    generate.prepare_speculative_request = prepare
     generate.fixed_warmup = warm
     generate.speculative_target = model
     generate.speculative_target_id = spec['target_revision']
