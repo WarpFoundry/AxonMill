@@ -62,3 +62,5 @@ python evidence/eagle3/prepare_int8.py /models/eagle3/model.safetensors \
 ```
 
 Pass `--packed --int8-pack /tmp/eagle3-int8` and a new package path. The operator accelerates one- and four-row draft calls. Larger proposal seeds and other row counts use the original BF16 projection. Compare this profile separately with the original BF16 draft. The optional `--fused-residual --native-ops` target variant additionally uses FlashInfer cached FP32 rotary embeddings and fused SiLU/product. Its worker needs the FlashInfer extension binaries or the local CUDA toolkit, a C++ linker and Ninja to build them on first use.
+
+The native RoPE and fused activation ablation reached 59.07 tokens/s, used 1,550 verifier passes and matched 20/40 complete SGLang outputs. The residual-only BF16 profile was faster on this panel and was selected for the larger confirmation run. [Native-operator comparison](native-ops-comparison.json) · [All requests](muxrt-eagle3-native-ops.jsonl.gz)
