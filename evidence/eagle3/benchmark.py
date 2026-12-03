@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT))
 from axonmill.measure import endpoints, exchange
 
 
-def stage(package, target, draft, revision, capacity, width, pack, rms=None, fused_residual=False, native_ops=False, profile_rounds=False):
+def stage(package, target, draft, revision, capacity, width, pack, rms=None, fused_residual=False, native_ops=False, profile_rounds=False, int8_pack=None):
     if native_ops and not (pack and fused_residual):
         raise ValueError("native operations require packed projections and fused residuals")
+    if int8_pack and not pack:
+        raise ValueError("the INT8 proposal profile requires packed draft projections")
     package.mkdir()
     files = []
     for prefix, source in (("target", target), ("draft", draft)):
@@ -33,6 +35,15 @@ def stage(package, target, draft, revision, capacity, width, pack, rms=None, fus
                "speculative_gdn", "draft_chain_graph"]
     if fused_residual:
         modules.append("eagle3_residual")
+    draft_extra_mib = 0
+    if int8_pack:
+        modules.extend(["eagle3_int8", "int8_decode"])
+        for file in ("libint8_decode.so", "eagle3-int8.safetensors"):
+            shutil.copyfile(int8_pack / file, package / file)
+            files.append(file)
+        weight_bytes = (package / "eagle3-int8.safetensors").stat().st_size
+        draft_extra_mib = (weight_bytes + (1 << 20) - 1) // (1 << 20)
+        draft_extra_mib += 1  # Small activation and scale scratch for all six projections.
     if rms:
         modules.extend(["norm", "graph_norm"])
     if pack:
@@ -49,9 +60,11 @@ def stage(package, target, draft, revision, capacity, width, pack, rms=None, fus
     common = dict(requires=["cuda"], resident_mib={"$device": 11150, "cpu:0": 2048},
                   session_mib={"$device": 256}, work_mib={"$device": 512}, context=capacity)
     plain = dict(common, profile="ar", files=["target.py", "release.json", *target_files])
-    options = dict(target_revision=revision, draft_tokens=width, capacity=capacity, pack_parallel=pack, rms=rms, fused_residual=fused_residual, native_ops=native_ops)
+    options = dict(target_revision=revision, draft_tokens=width, capacity=capacity, pack_parallel=pack, rms=rms, fused_residual=fused_residual, native_ops=native_ops, draft_int8=bool(int8_pack))
     candidate = dict(common, profile="eagle3", speculative_decoding=dict(entrypoint=entrypoint, options=options),
                      plugin_warmups={"speculative_decoding": {"input_ids": [17, 19], "max_new_tokens": 8}})
+    if int8_pack:
+        candidate["resident_mib"] = {**common["resident_mib"], "$device": 11150 + draft_extra_mib}
     manifest = dict(abi=1, model="eagle3-comparison", tasks=["spec-generate"], entrypoint="target:load",
                     files=["target.py", "release.json", *files], targets={"cuda": [plain, candidate]})
     (package / "muxrt_model.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -60,7 +73,7 @@ def stage(package, target, draft, revision, capacity, width, pack, rms=None, fus
 def run(a):
     a.output.mkdir(parents=True)
     if not a.package.exists():
-        stage(a.package, a.target, a.draft, a.target_revision, a.capacity, a.width, a.packed, a.rms, a.fused_residual, a.native_ops, a.profile_rounds)
+        stage(a.package, a.target, a.draft, a.target_revision, a.capacity, a.width, a.packed, a.rms, a.fused_residual, a.native_ops, a.profile_rounds, a.int8_pack)
     manifest = json.loads((a.package / "muxrt_model.json").read_text())
     profiles = {row["profile"]: row for row in manifest["targets"]["cuda"]}
     release = json.loads((a.package / "release.json").read_text())
@@ -72,7 +85,7 @@ def run(a):
             raise ValueError("existing package has no round profiler; use a new package path")
         loaded = plugin["options"]
         expected = {"draft_tokens": a.width, "pack_parallel": a.packed, "rms": a.rms}
-        if (loaded.get("fused_residual", False) != a.fused_residual or loaded.get("native_ops", False) != a.native_ops
+        if (loaded.get("draft_int8", False) != bool(a.int8_pack) or loaded.get("fused_residual", False) != a.fused_residual or loaded.get("native_ops", False) != a.native_ops
                 or any(loaded.get(key) != value for key, value in expected.items())):
             raise ValueError("existing package has other EAGLE3 options; use a new package path")
     panel = [json.loads(line) for line in a.panel.read_text().splitlines()]
@@ -112,4 +125,5 @@ if __name__ == "__main__":
     parser.add_argument("--fused-residual", action="store_true")
     parser.add_argument("--native-ops", action="store_true")
     parser.add_argument("--profile-rounds", action="store_true", help="collect CPU/CUDA phase timings for serial requests")
+    parser.add_argument("--int8-pack", type=Path, help="prepared draft-only W8A8 package")
     run(parser.parse_args())

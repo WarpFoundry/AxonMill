@@ -54,6 +54,9 @@ class Decoder:
                 self.body.bind_gates(self.head)
             verifier = SimpleNamespace(model=self.body, config=model.config,
                                        get_output_embeddings=model.get_output_embeddings)
+        if opts.get("draft_int8"):
+            from .eagle3_int8 import bind as bind_draft_int8
+            bind_draft_int8(self.head, context["root"])
         self.target_graph = DenseVerifier(verifier, self.taps, self.capacity)
         self.proposals = DraftGraphs(self.head, model.model, self.head.scores, self.width, self.capacity,
                                      token_map=self.head.token_map)
