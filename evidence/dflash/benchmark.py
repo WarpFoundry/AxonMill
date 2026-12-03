@@ -46,7 +46,7 @@ def measure(a, client):
     prompts = [json.loads(line) for line in a.panel.read_text().splitlines()]
     if any(len(row['input_ids']) != 1 or len(row['input_ids'][0]) + a.tokens > a.context for row in prompts):
         raise ValueError('panel exceeds the declared batch or context')
-    for row in prompts[:2]:
+    for row in prompts if a.warm_panel else prompts[:2]:
         client(row['input_ids'][0])
     with (a.output / 'trials.jsonl').open('x') as stream:
         for repeat in range(a.repeats):
@@ -71,6 +71,7 @@ def main():
     p.add_argument('--width', type=int, default=16)
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
+    p.add_argument('--warm-panel', action='store_true')
     p.add_argument('--repeats', type=int, default=5)
     p.add_argument('--context', type=int, default=2048)
     p.add_argument('--group-projections', action='store_true')
