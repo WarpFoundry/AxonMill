@@ -17,6 +17,9 @@ def load(context):
     tokenizer = AutoTokenizer.from_pretrained(root / 'target', local_files_only=True)
     prepare = chat_preparer(model, tokenizer, context['plan']['context'])
     config = model.config.get_text_config()
+    if spec.get('affine_norm'):
+        from axonmill.runtime.norm import bind as bind_norm
+        bind_norm(model, root, {'fuse_reduction': False})
     if spec['group_projections']:
         from axonmill.runtime import projections
         if config.model_type == 'qwen3':
