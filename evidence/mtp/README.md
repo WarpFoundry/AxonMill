@@ -175,3 +175,10 @@ hybrid cache stays in the graph. Scheduler switches and eager tails materialize
 its committed state. This option measured 233.0 tok/s and reproduced all 40
 reference sequences, a 3.2% increase over the snapshot graph with mirrored
 caches.
+
+For resident graph verification, an immutable package can select
+`--gdn-strategy snapshots_direct_history` to write each convolution history
+into its preallocated capture buffer. The prefix snapshots and commit rule
+are the same as for `snapshots`. Ordinary eager verification allocates its
+history locally. Choose the strategy per profile using full-request timing
+at its intended generation length.

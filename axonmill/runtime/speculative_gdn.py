@@ -89,7 +89,14 @@ def _norm(module, output, gate, buffers):
 
 def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     batch, width, _ = raw.shape
-    history = torch.cat((conv, raw.transpose(1, 2)), dim=-1)
+    history_inputs = (conv, raw.transpose(1, 2))
+    direct_history = buffers is not None and module._axon_direct_history
+    if direct_history:
+        if "history" not in buffers:
+            buffers["history"] = conv.new_empty((*conv.shape[:-1], conv.shape[-1] + width))
+        history = torch.cat(history_inputs, dim=-1, out=buffers["history"])
+    else:
+        history = torch.cat(history_inputs, dim=-1)
     # The first window ends at the first proposed input. Drop the previous window's first tap.
     mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
                      groups=history.shape[1])
@@ -107,7 +114,8 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
         packed = _stage(buffers, "packed", packed)
         g = _stage(buffers, "g", g)
         beta = _stage(buffers, "beta", beta)
-        history = _stage(buffers, "history", history)
+        if not direct_history:
+            history = _stage(buffers, "history", history)
         if "output" not in buffers:
             buffers["output"] = raw.new_empty((batch, width, heads, v))
         output = buffers["output"]
@@ -168,7 +176,7 @@ def install(model, strategy="snapshots", *, direct_graph_projections=False):
                 module.A_log, module.dt_bias, initial, module.num_k_heads, storage, buffers)
 
         operations = (compact, speculative_gdn_fast.commit)
-    elif strategy == "snapshots":
+    elif strategy in ("snapshots", "snapshots_direct_history"):
         operations = (_snapshot_verify, _snapshot_commit)
     else:
         raise ValueError(f"unknown GDN verification strategy {strategy!r}")
@@ -181,6 +189,7 @@ def install(model, strategy="snapshots", *, direct_graph_projections=False):
     for layer in layers:
         if layer.head_v_dim % 16 or layer.head_k_dim != triton.next_power_of_2(layer.head_k_dim):
             raise ValueError('unsupported GDN head dimensions')
+        layer._axon_direct_history = strategy == "snapshots_direct_history"
         layer._axon_direct_graph_projections = direct_graph_projections
         if getattr(layer, '_axon_block_verifier', False):
             layer._axon_block_verifier = operations

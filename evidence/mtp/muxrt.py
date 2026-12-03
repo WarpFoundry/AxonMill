@@ -70,7 +70,7 @@ def main():
     for name in ("package", "panel", "output", "muxrt", "worker_python", "cache"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--width", type=int, default=2)
-    parser.add_argument("--gdn-strategy", choices=("snapshots", "compact"))
+    parser.add_argument("--gdn-strategy", choices=("snapshots", "snapshots_direct_history", "compact"))
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--draft-int8", type=Path)
     group.add_argument("--draft-int4", type=Path)
