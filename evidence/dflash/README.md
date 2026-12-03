@@ -39,3 +39,13 @@ On 16 different prompts from MMLU-Pro, MBPP, CMRC2018 and CrossWOZ, an unpacked 
 SGLang 0.5.23's independent serving implementation reached 91.56 tok/s. The affine arm matched 55/80 of its complete outputs. Both runtime and input mix affect comparisons. [Stock SGLang measurements](sglang-0.5.23/Qwen3-4B/comparison.json)
 
 Use the `package` action of the benchmark script to export a two-profile model directory with an ordinary default and an explicit `dflash` profile. Supply the local checkpoints, target revision, MuxRT checkout, output directory and relevant optimization switches. A real multi-turn chat over the local service returned the same text, token IDs and EOS in both profiles. [Service receipt](chat.json)
+
+## Stock FP8 target with a block-16 draft
+
+For the 8B FP8 experiment install the optional Transformers 5.15.0 worker with PyTorch 2.8.0+cu128, Triton 3.8.0 and kernels 0.16.0. The dense projections use the CUDA variant of the finegrained-FP8 v4 operator. Download its pinned files into the worker's cache before starting the offline benchmark.
+
+```bash
+python -c 'from huggingface_hub import snapshot_download; snapshot_download("kernels-community/finegrained-fp8", revision="3c8fcc86c0e42b7abe5bcf666d3a3afdce93a0e8", allow_patterns=["build/torch-cuda/**"])'
+```
+
+Pass `--fp8-kernel-revision 3c8fcc86c0e42b7abe5bcf666d3a3afdce93a0e8` to each arm. The MuxRT eager profile adds `--fp8-packed --pack-draft`. Its grouped QKV and gate/up matrices preserve the target checkpoint's original FP8 codes. The independent author loop uses the stock target with the same CUDA operator. The separately measured SGLang server uses its own FP8 implementation. This combination uses the published Qwen3-8B draft with the FP8 version of its base model. [Target revision](https://huggingface.co/Qwen/Qwen3-8B-FP8/tree/220b46e3b2180893580a4454f21f22d3ebb187d3) · [Draft revision](https://huggingface.co/z-lab/Qwen3-8B-DFlash-b16/tree/9b41424b7109f9c5413454f481b09a82b85333f4)

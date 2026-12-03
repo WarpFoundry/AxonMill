@@ -31,7 +31,8 @@ def stage(a, package=None, model_name='dflash-comparison'):
     shutil.copy(Path(__file__).resolve().parents[1] / 'chat_request.py', package / 'chat_request.py')
     shutil.copy(Path(__file__).with_name('target.py'), package / 'target.py')
     shutil.copy(a.muxrt_root / 'src/plugins/decoding/dflash_block.py', package / 'dflash_block.py')
-    (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision,
+    (package / 'release.json').write_text(json.dumps(dict(target_revision=a.target_revision, fp8_kernel_revision=a.fp8_kernel_revision,
+                                                           fp8_packed=a.fp8_packed,
                                                            group_projections=a.group_projections, pack_draft=a.pack_draft,
                                                            graph_capacity=a.graph_capacity, resident_kv=a.resident_kv,
                                                            gdn_strategy=a.gdn_strategy, fused_residual=a.fused_residual,
@@ -90,6 +91,8 @@ def main():
     p.add_argument('--width', type=int, default=16)
     p.add_argument('--rounds-per-step', type=int, default=4)
     p.add_argument('--tokens', type=int, default=64)
+    p.add_argument('--fp8-kernel-revision', help='use a pinned local CUDA kernel for an official FP8 checkpoint')
+    p.add_argument('--fp8-packed', action='store_true', help='use packed FP8 target projections in MuxRT')
     p.add_argument('--draft-mlp-overlay', type=Path, help='prepacked full-width MLPs for the draft model')
     p.add_argument('--measure-decode', action='store_true')
     p.add_argument('--warm-panel', action='store_true')
@@ -106,6 +109,8 @@ def main():
     p.add_argument('--affine-norm', action='store_true')
     p.add_argument('--gdn-strategy', choices=('snapshots', 'compact'), default='snapshots')
     a = p.parse_args()
+    if a.fp8_packed and not a.fp8_kernel_revision:
+        p.error("packed FP8 requires the pinned reference kernel")
     if a.measure_decode and a.arm == "muxrt-ar":
         p.error("this package only exposes a first-token timestamp for speculative execution")
     if a.fused_residual and not (a.graph_capacity and a.group_projections and a.resident_kv):
@@ -132,6 +137,9 @@ def main():
             measure(a, serve)
     else:
         import torch
+        if a.fp8_kernel_revision:
+            from axonmill.runtime.fp8_shared_input import pin_cuda_kernel
+            pin_cuda_kernel(a.fp8_kernel_revision)
         from dflash.benchmark import load_transformers_models
         from dflash.model import dflash_generate
         model, draft, _ = load_transformers_models(str(a.target), str(a.draft), 'cuda')

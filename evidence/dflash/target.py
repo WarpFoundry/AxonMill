@@ -1,4 +1,4 @@
-"""Local BF16 benchmark target with model-owned speculative cache transactions."""
+"""Local benchmark target with model-owned speculative cache transactions."""
 
 import json
 from pathlib import Path
@@ -10,6 +10,9 @@ def load(context):
 
     root = Path(context['root'])
     spec = json.loads((root / 'release.json').read_text())
+    if spec.get('fp8_kernel_revision'):
+        from axonmill.runtime.fp8_shared_input import pin_cuda_kernel
+        pin_cuda_kernel(spec['fp8_kernel_revision'])
     model = AutoModelForCausalLM.from_pretrained(
         root / 'target', dtype=torch.bfloat16, attn_implementation='sdpa', local_files_only=True,
     ).to('cuda').eval()
@@ -20,7 +23,10 @@ def load(context):
     if spec.get('affine_norm'):
         from axonmill.runtime.norm import bind as bind_norm
         bind_norm(model, root, {'fuse_reduction': False})
-    if spec['group_projections']:
+    if spec.get('fp8_packed'):
+        from axonmill.runtime import fp8_packed
+        fp8_packed.bind(model)
+    elif spec['group_projections']:
         from axonmill.runtime import projections
         if config.model_type == 'qwen3':
             projections.bind_qwen3(model)
