@@ -49,3 +49,13 @@ python -c 'from huggingface_hub import snapshot_download; snapshot_download("ker
 ```
 
 Pass `--fp8-kernel-revision 3c8fcc86c0e42b7abe5bcf666d3a3afdce93a0e8` to each arm. The MuxRT eager profile adds `--fp8-packed --pack-draft`. Its grouped QKV and gate/up matrices preserve the target checkpoint's original FP8 codes. The independent author loop uses the stock target with the same CUDA operator. The separately measured SGLang server uses its own FP8 implementation. This combination uses the published Qwen3-8B draft with the FP8 version of its base model. [Target revision](https://huggingface.co/Qwen/Qwen3-8B-FP8/tree/220b46e3b2180893580a4454f21f22d3ebb187d3) · [Draft revision](https://huggingface.co/z-lab/Qwen3-8B-DFlash-b16/tree/9b41424b7109f9c5413454f481b09a82b85333f4)
+
+The FP8 verifier can use `--graph-capacity 288 --resident-kv --group-projections`. It preallocates activation and output storage for each block-scaled FP8 operator before capture in the fixed async pool. `--pad-verification` runs the short final target block through the same causal graph while the draft uses its natural tail width. The graph only commits accepted positions. Use `--min-width 4 --width 16` to test the per-request acceptance controller on this variable-length interface.
+
+For a full-width W4A16 proposal, export the draft MLPs and a private copy of the target vocabulary before staging. The packer can read an explicit output projection or a tied embedding from a dense target checkpoint. The MuxRT decoder uses this private head only for proposal logits. Target verification keeps its declared checkpoint precision.
+
+```bash
+python evidence/dspark/pack.py "$DFLASH_DRAFT" "$OVERLAY" --proposal-head-from "$TARGET"
+```
+
+Add `--draft-mlp-overlay "$OVERLAY"` to the MuxRT benchmark arm. The evaluated overlay uses TorchAO 0.13.0 and group size 128.
