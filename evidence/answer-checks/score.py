@@ -41,7 +41,11 @@ def main():
     p.add_argument("arms", nargs="+", metavar="NAME=TRIALS")
     args = p.parse_args()
     tok = AutoTokenizer.from_pretrained(args.checkpoint, local_files_only=True)
-    cfg = json.loads((args.checkpoint / "generation_config.json").read_text())
+    generation = args.checkpoint / "generation_config.json"
+    cfg = json.loads((args.checkpoint / "config.json").read_text())
+    cfg = cfg.get("text_config", cfg)
+    if generation.is_file():
+        cfg = {**cfg, **json.loads(generation.read_text())}
     stops = cfg.get("eos_token_id", tok.eos_token_id)
     stops = {stops} if isinstance(stops, int) else set(stops)
     gold = {r["id"]: r["messages"][r["target_message_index"]]["content"]
