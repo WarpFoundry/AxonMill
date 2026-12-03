@@ -90,9 +90,12 @@ class TargetGraph:
         self.active = weakref.ref(cache)
         self.cached_length = cache.get_seq_length()
 
+    def layout(self):
+        return self.positions, self.columns[None, :] <= self.positions[:, None]
+
     def _forward(self):
         self.positions.copy_(self.local + self.offset)
-        allowed = self.columns[None, :] <= self.positions[:, None]
+        rotary_positions, allowed = self.layout()
         dtype = self.body.embed_tokens.weight.dtype
         mask = torch.zeros(allowed.shape, device=allowed.device, dtype=dtype)
         mask.masked_fill_(~allowed, torch.finfo(dtype).min)
@@ -100,7 +103,7 @@ class TargetGraph:
             speculative_gdn.begin_block(self.static)
         if hasattr(self.body, "forward_tapped"):
             hidden, features = self.body.forward_tapped(self.inputs, self.static, self.tap_layers,
-                                                       positions=self.positions[None], mask=mask[None, None])
+                                                       positions=rotary_positions[None], mask=mask[None, None])
             return hidden, self.lm_head(hidden).argmax(dim=-1), features
         taps = {}
         handles = []
@@ -110,7 +113,7 @@ class TargetGraph:
             handles.append(self.body.layers[idx].register_forward_hook(collect))
         try:
             hidden = self.body(input_ids=self.inputs, past_key_values=self.static, use_cache=True,
-                               attention_mask=mask[None, None], position_ids=self.positions[None]).last_hidden_state
+                               attention_mask=mask[None, None], position_ids=rotary_positions[None]).last_hidden_state
         finally:
             for handle in handles:
                 handle.remove()
