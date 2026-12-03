@@ -4,6 +4,7 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 import re
+import shutil
 from safetensors import safe_open
 import torch
 from torchao.quantization import Int4WeightOnlyConfig
@@ -40,6 +41,8 @@ def main():
         raise ValueError('no supported MLP projections in checkpoint')
     metadata = dict(torchao_version=version('torchao'), bits=4, group_size=args.group,
                     weight_elements=elements, modules=modules)
+    shutil.copyfile(Path(__file__).resolve().parents[2] / 'axonmill/runtime/torchao_weights.py',
+                    args.output / 'torchao_weights.py')
     (args.output / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
 
 
