@@ -45,7 +45,16 @@ class Decoder:
             reduction = opts["rms"] == "fused"
             graph_norm(model, self.width + 1, reduction, classes=("Qwen3RMSNorm",))
             graph_norm(self.head, self.width + 1, reduction, classes=("LlamaRMSNorm",))
-        self.target_graph = DenseVerifier(model, self.taps, self.capacity)
+        self.body = model.model
+        verifier = model
+        if opts.get("fused_residual", False):
+            from .eagle3_residual import ResidualTarget
+            self.body = ResidualTarget(model.model, self.capacity, native_ops=opts.get("native_ops", False))
+            if opts.get("native_ops", False):
+                self.body.bind_gates(self.head)
+            verifier = SimpleNamespace(model=self.body, config=model.config,
+                                       get_output_embeddings=model.get_output_embeddings)
+        self.target_graph = DenseVerifier(verifier, self.taps, self.capacity)
         self.proposals = DraftGraphs(self.head, model.model, self.head.scores, self.width, self.capacity,
                                      token_map=self.head.token_map)
         self.plugin_warmups = {"speculative_decoding": self.probe}
@@ -70,11 +79,16 @@ class Decoder:
         initial = not s.emitted
         if initial:
             ids = torch.tensor([s.ids], device=self.model.device)
-            out = self.model.model(input_ids=ids, past_key_values=s.target_cache.cache,
-                                   use_cache=True, output_hidden_states=True)
-            s.anchor = self.model.lm_head(out.last_hidden_state[:, -1:]).argmax(-1)
+            if hasattr(self.body, "forward_tapped"):
+                hidden, features = self.body.forward_tapped(ids, s.target_cache.cache, self.taps)
+            else:
+                out = self.body(input_ids=ids, past_key_values=s.target_cache.cache,
+                                use_cache=True, output_hidden_states=True)
+                hidden = out.last_hidden_state
+                features = [out.hidden_states[i + 1] for i in self.taps]
+            s.anchor = self.model.lm_head(hidden[:, -1:]).argmax(-1)
             s.emitted.append(s.anchor.item())
-            s.features = torch.cat([out.hidden_states[i + 1] for i in self.taps], dim=-1)
+            s.features = torch.cat(features, dim=-1)
             s.shifted = torch.cat((ids[:, 1:], s.anchor), dim=1)
             work = len(s.ids)
         else:
