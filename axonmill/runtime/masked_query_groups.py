@@ -32,11 +32,25 @@ def bind(model):
             or config.num_attention_heads % config.num_key_value_heads):
         raise ValueError("masked query grouping requires dense Qwen3 SDPA with divisible query groups")
 
+    _bind_full_layers(model.model.layers, config)
+
+
+def bind_hybrid(body):
+    config = body.config
+    if (config.model_type != "qwen3_5_text" or config._attn_implementation != "sdpa"
+            or config.num_attention_heads % config.num_key_value_heads):
+        raise ValueError("masked hybrid query grouping requires Qwen3.5 text SDPA with divisible query groups")
+    layers = (layer for kind, layer in zip(config.layer_types, body.layers, strict=True)
+              if kind == "full_attention")
+    _bind_full_layers(layers, config)
+
+
+def _bind_full_layers(layers, config):
     name = "axonmill_masked_query_groups"
     AttentionInterface.register(name, masked_query_attention)
     # Only the leaf attention modules dispatch through this implementation.
     # The body's mask builder and all other models keep their original backend.
     attention_config = copy(config)
     attention_config._attn_implementation = name
-    for layer in model.model.layers:
+    for layer in layers:
         layer.self_attn.config = attention_config

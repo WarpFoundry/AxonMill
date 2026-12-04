@@ -42,3 +42,17 @@ class MaskedQueryGroupsTest(unittest.TestCase):
         self.assertEqual(model.config._attn_implementation, "sdpa")
         torch.testing.assert_close(before, after)
         torch.testing.assert_close(before[:1], unpadded)
+
+    def test_hybrid_binding_keeps_recurrent_layer_and_mask_builder(self):
+        from axonmill.runtime.masked_query_groups import bind_hybrid
+
+        config = SimpleNamespace(model_type="qwen3_5_text", _attn_implementation="sdpa",
+                                 num_attention_heads=8, num_key_value_heads=2,
+                                 layer_types=["linear_attention", "full_attention"])
+        recurrent = SimpleNamespace(config=config)
+        attention = SimpleNamespace(config=config)
+        body = SimpleNamespace(config=config, layers=[recurrent, SimpleNamespace(self_attn=attention)])
+        bind_hybrid(body)
+        self.assertIs(recurrent.config, body.config)
+        self.assertEqual(body.config._attn_implementation, "sdpa")
+        self.assertEqual(attention.config._attn_implementation, "axonmill_masked_query_groups")
