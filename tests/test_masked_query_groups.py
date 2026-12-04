@@ -1,0 +1,44 @@
+import importlib.util
+import unittest
+from types import SimpleNamespace
+
+
+@unittest.skipUnless(importlib.util.find_spec("transformers"), "requires the optional model worker")
+class MaskedQueryGroupsTest(unittest.TestCase):
+    def test_per_batch_masks_and_head_order(self):
+        import torch
+        from torch.nn import functional as F
+        from axonmill.runtime.masked_query_groups import masked_query_attention
+
+        generator = torch.Generator().manual_seed(228)
+        def sample(heads, length):
+            return torch.randn(2, heads, length, 8, generator=generator, dtype=torch.float64)
+
+        q, k, v = sample(6, 4), sample(2, 11), sample(2, 11)
+        bias = torch.zeros(2, 1, 4, 11, dtype=q.dtype)
+        limit = torch.tensor([3, 5])[:, None] + torch.arange(4)
+        bias.masked_fill_(torch.arange(11) > limit[:, None, :, None], float("-inf"))
+        expected = F.scaled_dot_product_attention(q, k.repeat_interleave(3, dim=1), v.repeat_interleave(3, dim=1),
+                                                  attn_mask=bias, scale=0.37)
+        actual, _ = masked_query_attention(SimpleNamespace(training=False), q, k, v, bias, scaling=0.37)
+        torch.testing.assert_close(actual, expected.transpose(1, 2), atol=1e-12, rtol=1e-12)
+
+    def test_model_mask_builder_and_plain_prefill_are_preserved(self):
+        import torch
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+        from axonmill.runtime.masked_query_groups import bind
+
+        cfg = Qwen3Config(vocab_size=32, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                          num_attention_heads=4, num_key_value_heads=2, head_dim=8)
+        cfg._attn_implementation = "sdpa"
+        torch.manual_seed(38)
+        model = Qwen3ForCausalLM(cfg).eval()
+        ids = torch.tensor([[3, 5, 9, 12], [0, 0, 6, 2]])
+        with torch.inference_mode():
+            before = model(ids, attention_mask=ids.ne(0)).logits
+            bind(model)
+            after = model(ids, attention_mask=ids.ne(0)).logits
+            unpadded = model(ids[:1]).logits
+        self.assertEqual(model.config._attn_implementation, "sdpa")
+        torch.testing.assert_close(before, after)
+        torch.testing.assert_close(before[:1], unpadded)
