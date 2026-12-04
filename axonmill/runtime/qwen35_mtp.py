@@ -82,6 +82,10 @@ class Decoder:
         if type(self.width) is not int or self.width < 1:
             raise ValueError("draft_tokens must be a positive integer")
         self.head = MTPHead.from_checkpoint(self.body, context["root"] / "checkpoint")
+        if options.get("grouped_query_rows", False):
+            from .masked_query_groups import bind_hybrid
+            bind_hybrid(self.body)
+            bind_hybrid(self.head)
         self.draft_lm_head = self.lm_head
         draft_dtype = options.get("draft_vocab_precision", "bf16")
         if draft_dtype not in ("bf16", "int8", "int4"):
@@ -90,9 +94,13 @@ class Decoder:
             from .mtp_draft_vocab import load
             self.draft_lm_head = load(self.lm_head, context["root"], bits=int(draft_dtype[3:]))
         norm_mode = options.get("norm")
-        if norm_mode not in (None, "affine", "reduce"):
+        if norm_mode not in (None, "affine", "reduce", "static_gain"):
             raise ValueError(f"unknown Qwen3.5 normalization mode {norm_mode!r}")
-        if norm_mode is not None:
+        if norm_mode == "static_gain":
+            from . import static_gain
+            static_gain.bind(self.body)
+            static_gain.bind(self.head)
+        elif norm_mode is not None:
             from . import qwen35_norm
             qwen35_norm.bind(self.body, self.width + 1, reduction=norm_mode == "reduce")
             qwen35_norm.bind(self.head, self.width + 1, reduction=norm_mode == "reduce")

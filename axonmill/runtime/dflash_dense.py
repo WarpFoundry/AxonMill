@@ -5,7 +5,10 @@ from .dense_verifier import DenseVerifier
 from .eagle3_residual import ResidualTarget
 
 
-def fused_verifier(model, capacity):
+def fused_verifier(model, capacity, *, grouped_query_rows=False):
+    if grouped_query_rows:
+        from .masked_query_groups import bind
+        bind(model)
     body = ResidualTarget(model.model, capacity)
     head = model.get_output_embeddings()
     target = SimpleNamespace(config=model.config, model=body, get_output_embeddings=lambda: head)
