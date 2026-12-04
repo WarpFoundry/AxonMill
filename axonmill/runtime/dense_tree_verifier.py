@@ -7,16 +7,21 @@ from .speculative_graph import TargetGraph
 
 
 class TreeGraph(TargetGraph):
-    def __init__(self, parents, *args):
+    def __init__(self, parents, *args, compact_columns=False):
         super().__init__(*args, mirror_attention=False)
         if not parents or parents[0] != -1 or any(not 0 <= p < i for i, p in enumerate(parents[1:], 1)):
             raise ValueError("expected one root followed by children in topological order")
         self.parents = tuple(parents)
+        self.compact_columns = compact_columns
 
     def _configure(self, source, ids, capacity):
         if ids.shape[1] != len(self.parents):
             raise ValueError("tree width differs from the captured layout")
+        self.column_bank = None
         super()._configure(source, ids, capacity)
+        if self.compact_columns:
+            from .tree_kv_columns import ColumnBank
+            self.column_bank = ColumnBank.from_layers(self.static.layers)
         width = len(self.parents)
         paths = []
         for node, parent in enumerate(self.parents):
@@ -35,12 +40,13 @@ class TreeGraph(TargetGraph):
 
 
 class DenseTreeVerifier(DenseVerifier):
-    def __init__(self, target, tap_layers, capacity, parents):
+    def __init__(self, target, tap_layers, capacity, parents, *, compact_columns=False):
         self.parents = tuple(parents)
+        self.compact_columns = compact_columns
         super().__init__(target, tap_layers, capacity)
 
     def new_graph(self):
-        return TreeGraph(self.parents, *self.graph_args)
+        return TreeGraph(self.parents, *self.graph_args, compact_columns=self.compact_columns)
 
     def open(self):
         return TreeTransaction(self)
@@ -56,6 +62,10 @@ class TreeTransaction(DenseTransaction):
         start = self.cache.get_seq_length()
         for slot, node in enumerate(path):
             if slot == node:
+                continue
+            columns = self.verifier.graph.column_bank
+            if columns is not None:
+                columns.copy(start + slot, start + node)
                 continue
             targets, sources = [], []
             for layer in self.verifier.graph.static.layers:
