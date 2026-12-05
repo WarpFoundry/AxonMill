@@ -134,13 +134,23 @@ def load(context):
             generate.open_dflash_verifier = open_hybrid_verifier(model, capacity)
         elif config.model_type == 'qwen3':
             if spec.get('fused_residual'):
-                from axonmill.runtime.dflash_dense import fused_verifier
-                if spec.get("sibling_count") or spec.get("continuation_length"):
-                    tree = fused_verifier(model, capacity)
-                    generate.open_dflash_tree_verifier = lambda taps, parents, length: tree(
-                        taps, len(parents), length, parents)
+                def install_verifier(factory):
+                    verifier = factory(model, capacity)
+                    if spec.get("sibling_count") or spec.get("continuation_length"):
+                        generate.open_dflash_tree_verifier = lambda taps, parents, length: verifier(
+                            taps, len(parents), length, parents)
+                    else:
+                        generate.open_dflash_verifier = verifier
+
+                stages = context.get("stage_providers", {})
+                if "target" in stages.get("verify", {}):
+                    def bind_stages(selected):
+                        install_verifier(stages["verify"]["target"])
+                        return {"verify": {"target": selected["verify"]["target"]}}
+                    generate.bind_stages = bind_stages
                 else:
-                    generate.open_dflash_verifier = fused_verifier(model, capacity)
+                    from axonmill.runtime.dflash_dense import fused_verifier
+                    install_verifier(fused_verifier)
             else:
                 generate.open_dflash_verifier = open_verifier
         else:
@@ -179,9 +189,9 @@ def load(context):
             if options["proposal_refiner"] != "xpress":
                 raise ValueError("unknown proposal refiner for this package")
             head = getattr(draft, "proposal_output_head", model.get_output_embeddings())
+            extra = {"continuation_length": options["continuation_length"]} if options.get("continuation_length") else {}
             refiner = load_refiner(path, checkpoint, model.device, model.dtype,
-                                   options.get("refine_passes"), options.get("refine_candidates"),
-                                   options.get("continuation_length", 0))
+                                   options.get("refine_passes"), options.get("refine_candidates"), **extra)
             return ProjectedRefiner(refiner, lambda hidden: draft.compute_logits(hidden, head),
                                     checkpoint["block_size"], options.get("capture_refiner", False))
 
