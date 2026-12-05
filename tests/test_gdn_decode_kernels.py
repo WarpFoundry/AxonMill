@@ -92,3 +92,30 @@ class DecodeKernelsTest(unittest.TestCase):
             torch.testing.assert_close(beta, F.linear(x, wb).sigmoid(), rtol=0.008, atol=1e-4)
             torch.testing.assert_close(gate, decay * F.softplus(F.linear(x, wa).float() + bias),
                                        rtol=0.008, atol=1e-4)
+
+    def test_paired_snapshot_gates_replay_into_owned_buffers(self):
+        import torch
+        from axonmill.runtime.gdn_gates import gates_into
+
+        if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
+            self.skipTest("requires BF16 CUDA support")
+        heads = 16
+        bias = torch.linspace(-2, 2, heads, device="cuda").bfloat16()
+        decay = -torch.linspace(0.25, 2, heads, device="cuda")
+        for batch, width in ((1, 1), (1, 4), (3, 17)):
+            values = torch.empty(batch, width, heads, 2, device="cuda", dtype=torch.bfloat16)
+            a, b = values.unbind(-1)
+            beta = torch.empty_like(b, memory_format=torch.contiguous_format)
+            g = torch.empty(beta.shape, device="cuda")
+            values.zero_()
+            gates_into(a, b, decay, bias, beta, g)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                gates_into(a, b, decay, bias, beta, g)
+            for direction in (1, -1):
+                source = torch.linspace(-32, 32, values.numel(), device="cuda")
+                values.copy_(direction * source.reshape_as(values))
+                graph.replay()
+                torch.testing.assert_close(beta, b.sigmoid(), rtol=0, atol=0)
+                expected = decay * torch.nn.functional.softplus(a.float() + bias)
+                torch.testing.assert_close(g, expected, rtol=3e-7, atol=0)

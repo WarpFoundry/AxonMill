@@ -96,6 +96,16 @@ def prepare_decay(body):
         layer.register_buffer("_axon_decay", -layer.A_log.detach().float().exp(), persistent=False)
 
 
+def prepare_snapshot_gates(body):
+    """Bind the release's paired gate kernel to captured snapshot verification."""
+    from .gdn_gates import gates_into
+
+    prepare_decay(body)
+    for layer in body.modules():
+        if hasattr(layer, "_axon_block_verifier"):
+            layer._axon_snapshot_gates = gates_into
+
+
 def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     batch, width, _ = raw.shape
     history_inputs = (conv, raw.transpose(1, 2))
@@ -113,8 +123,22 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     decay = getattr(module, "_axon_decay", None)
     if decay is None:
         decay = -module.A_log.float().exp()
-    g = (decay * F.softplus(a.float() + module.dt_bias)).contiguous()
-    beta = b.sigmoid().contiguous()
+    paired = getattr(module, "_axon_snapshot_gates", None) if buffers is not None else None
+    if paired is not None:
+        if "g" not in buffers:
+            buffers["g"] = a.new_empty(a.shape, dtype=torch.float32)
+            buffers["beta"] = b.new_empty(b.shape)
+        g, beta = buffers["g"], buffers["beta"]
+        # The fixed async pool requires stable addresses for captured Triton arguments.
+        a = _stage(buffers, "gate_a", a)
+        b = _stage(buffers, "gate_b", b)
+        paired(a, b, decay, module.dt_bias, beta, g)
+    else:
+        g = (decay * F.softplus(a.float() + module.dt_bias)).contiguous()
+        beta = b.sigmoid().contiguous()
+        if buffers is not None:
+            g = _stage(buffers, "g", g)
+            beta = _stage(buffers, "beta", beta)
     v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
     scratch = cache._axon_prefix_states.get(module.layer_idx)
     if not torch.is_tensor(scratch) or scratch.shape[0] < width:
@@ -124,8 +148,6 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
         output = raw.new_empty((batch, width, heads, v))
     else:
         packed = _stage(buffers, "packed", packed)
-        g = _stage(buffers, "g", g)
-        beta = _stage(buffers, "beta", beta)
         if not direct_history:
             history = _stage(buffers, "history", history)
         if "output" not in buffers:

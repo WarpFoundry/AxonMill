@@ -43,6 +43,12 @@ def _gates(
 def gates(a, b, decay, bias):
     beta = torch.empty(b.shape, device=b.device, dtype=b.dtype)
     g = torch.empty(a.shape, device=a.device, dtype=torch.float32)
+    gates_into(a, b, decay, bias, beta, g)
+    return beta, g
+
+
+def gates_into(a, b, decay, bias, beta, g):
+    """Write both gates into contiguous caller-owned destinations on the input device."""
     _gates[(triton.cdiv(a.numel(), 256),)](
         a,
         b,
@@ -58,7 +64,6 @@ def gates(a, b, decay, bias):
         256,
         enable_fp_fusion=False,
     )
-    return beta, g
 
 
 def bind(model, root, stage):
