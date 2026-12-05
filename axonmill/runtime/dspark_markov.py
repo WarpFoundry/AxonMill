@@ -60,7 +60,7 @@ def _finish(Best, Index, Previous, Output, Tags, N: tl.constexpr, SLOTS: tl.cons
 
 
 class CachedMarkov:
-    def __init__(self, draft, slots=256):
+    def __init__(self, draft, slots=256, *, tile=32):
         head = draft.markov_head
         if head is None or head.markov_head_type != "vanilla":
             raise ValueError("cached Markov selection requires a token-only vanilla head")
@@ -75,7 +75,9 @@ class CachedMarkov:
         self.slots = slots
         self.tags = torch.full((slots,), -1, dtype=torch.int32, device=device)
         self.bias_cache = torch.empty((slots, self.vocab), dtype=torch.bfloat16, device=device)
-        self.tile = 32
+        if tile not in (32, 128):
+            raise ValueError("expected a 32- or 128-row Markov score tile")
+        self.tile = tile
         self.blocks = triton.cdiv(self.vocab, self.tile)
         self.best = torch.empty(self.blocks * 2, dtype=torch.float32, device=device)
         self.index = torch.empty(self.blocks * 2, dtype=torch.int32, device=device)
@@ -89,12 +91,19 @@ class CachedMarkov:
             raise ValueError("two distinct choices require at least two tokens")
         return self._select(base, previous, True)
 
-    def _select(self, base, previous, two):
+    def top_two_into(self, base, previous, tokens):
+        if (tokens.shape != (2, base.shape[1]) or tokens.dtype != torch.long
+                or tokens.device != base.device or not tokens.is_contiguous()):
+            raise ValueError("expected two contiguous output rows of device token IDs")
+        return self._select(base, previous, True, tokens)
+
+    def _select(self, base, previous, two, tokens=None):
         # The worker serializes decoder steps on one stream. The cache belongs to these weights.
         batch, width, vocab = base.shape
         if batch != 1 or vocab != self.vocab or base.stride(-1) != 1:
             raise ValueError("cached Markov selection requires contiguous vocabulary rows at batch one")
-        tokens = torch.empty((2 if two else 1, width), dtype=torch.long, device=base.device)
+        if tokens is None:
+            tokens = torch.empty((2 if two else 1, width), dtype=torch.long, device=base.device)
         for pos in range(width):
             next_token = tokens[:1, pos]
             _score_tiles[(self.blocks,)](base[:, pos], previous, self.embedding, self.projection,
@@ -108,3 +117,8 @@ class CachedMarkov:
 
 def build(draft):
     return CachedMarkov(draft)
+
+
+def build_wide(draft):
+    """Use fewer score tiles for a release qualified with a large vocabulary."""
+    return CachedMarkov(draft, tile=128)
