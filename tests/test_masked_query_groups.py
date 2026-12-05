@@ -43,6 +43,45 @@ class MaskedQueryGroupsTest(unittest.TestCase):
         torch.testing.assert_close(before, after)
         torch.testing.assert_close(before[:1], unpadded)
 
+    def test_explicit_mask_is_expanded_once_per_forward(self):
+        from unittest.mock import patch
+
+        import torch
+        from transformers import Qwen3Config, Qwen3ForCausalLM
+        from axonmill.runtime.masked_query_groups import bind_shared
+
+        cfg = Qwen3Config(vocab_size=32, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
+                          num_attention_heads=4, num_key_value_heads=2, head_dim=8)
+        cfg._attn_implementation = "sdpa"
+        torch.manual_seed(38)
+        model = Qwen3ForCausalLM(cfg).eval()
+        ids = torch.tensor([[3, 5, 9, 12]])
+        causal = torch.ones(4, 4, dtype=torch.bool).triu(1)
+        mask = torch.zeros(1, 1, 4, 4)
+
+        def forward():
+            return model(ids, attention_mask=mask, use_cache=False).logits
+
+        repeats = []
+        repeat = torch.Tensor.repeat
+
+        def record(tensor, *dims):
+            if tensor is mask:
+                repeats.append(dims)
+            return repeat(tensor, *dims)
+
+        with torch.inference_mode():
+            open_reference = forward()
+            mask.masked_fill_(causal, float("-inf"))
+            causal_reference = forward()
+            bind_shared(model)
+            with patch.object(torch.Tensor, "repeat", record):
+                torch.testing.assert_close(forward(), causal_reference)
+                mask.zero_()
+                torch.testing.assert_close(forward(), open_reference)
+        self.assertFalse(torch.equal(open_reference, causal_reference))
+        self.assertEqual(repeats, [(1, 1, 2, 1)] * 2)
+
     def test_hybrid_binding_keeps_recurrent_layer_and_mask_builder(self):
         from axonmill.runtime.masked_query_groups import bind_hybrid
 

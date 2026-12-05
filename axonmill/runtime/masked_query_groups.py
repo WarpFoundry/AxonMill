@@ -7,7 +7,16 @@ from transformers import AttentionInterface
 from transformers.integrations.sdpa_attention import sdpa_attention_forward
 
 
+def _scope_mask(module, args, kwargs):
+    mask = kwargs.get("attention_mask")
+    if getattr(mask, "ndim", None) == 4 and not module.training:
+        kwargs["axonmill_mask_rows"] = {}
+    return args, kwargs
+
+
 def masked_query_attention(module, query, key, value, attention_mask, **kwargs):
+    # The dictionary lives for one body call. Captured graphs replay its single repeat.
+    rows = kwargs.pop("axonmill_mask_rows", None)
     batch, heads, span, dim = query.shape
     kv_heads = key.shape[1]
     if (attention_mask is None or heads == kv_heads or attention_mask.ndim != 4
@@ -19,7 +28,14 @@ def masked_query_attention(module, query, key, value, attention_mask, **kwargs):
     # and repeat the per-position mask across its queries, including padded slots.
     groups = heads // kv_heads
     packed = query.reshape(batch, kv_heads, groups * span, dim)
-    mask = attention_mask.repeat(1, 1, groups, 1)
+    if rows is None:
+        mask = attention_mask.repeat(1, 1, groups, 1)
+    else:
+        entry = rows.get(groups)
+        if entry is None or entry[0] is not attention_mask:
+            entry = (attention_mask, attention_mask.repeat(1, 1, groups, 1))
+            rows[groups] = entry
+        mask = entry[1]
     output = F.scaled_dot_product_attention(packed, key, value, attn_mask=mask,
                                             scale=kwargs.get("scaling"))
     return output.reshape(batch, heads, span, dim).transpose(1, 2).contiguous(), None
@@ -54,3 +70,9 @@ def _bind_full_layers(layers, config):
     attention_config._attn_implementation = name
     for layer in layers:
         layer.self_attn.config = attention_config
+
+
+def bind_shared(model):
+    """Expand an explicit 4-D verifier mask once per group count in a forward."""
+    bind(model)
+    model.model.register_forward_pre_hook(_scope_mask, with_kwargs=True)
