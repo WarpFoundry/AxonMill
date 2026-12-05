@@ -8,7 +8,7 @@ from transformers.cache_utils import DynamicCache
 from transformers.masking_utils import create_causal_mask
 
 
-def bind(decoder, group):
+def bind(decoder, group, *, check_urgent_each_layer=False):
     from runtime.cooperation import yield_requested
     from .dense_verifier import CursorCache
 
@@ -42,8 +42,10 @@ def bind(decoder, group):
                 position_ids=cursor.positions, past_key_values=cursor.cache, use_cache=True)
             cursor.layer += 1
             count = cursor.layer - first
-            if cursor.layer < depth and count % group == 0:
-                if yield_requested() or (budget_ms is not None and (perf_counter() - start) * 1000 >= budget_ms):
+            if cursor.layer < depth:
+                boundary = count % group == 0
+                urgent = (boundary or check_urgent_each_layer) and yield_requested()
+                if urgent or (boundary and budget_ms is not None and (perf_counter() - start) * 1000 >= budget_ms):
                     torch.cuda.current_stream(cursor.hidden.device).synchronize()
                     return dict(phase="prefill_layers", next_phase="prefill_layers",
                                 work=dict(unit="layers", count=count))
@@ -53,3 +55,8 @@ def bind(decoder, group):
         return None
 
     return advance
+
+
+def bind_responsive(decoder, group):
+    """Let an urgent peer run at the next complete layer while keeping normal budget checks grouped."""
+    return bind(decoder, group, check_urgent_each_layer=True)
