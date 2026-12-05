@@ -331,6 +331,11 @@ def bind_staged(target, context, options):
         if "recurrent" in stages.get("verify", {}):
             stages["verify"]["recurrent"](decoder.body)
             confirmed["verify"] = {"recurrent": selected["verify"]["recurrent"]}
+        if "prediction" in stages.get("verify", {}):
+            if not hasattr(decoder.graph, "prediction_factory"):
+                raise ValueError("the selected target graph does not support a prediction provider")
+            decoder.graph.prediction_factory = stages["verify"]["prediction"](decoder.lm_head)
+            confirmed.setdefault("verify", {})["prediction"] = selected["verify"]["prediction"]
         if "forward" in stages.get("prefill", {}):
             decoder.prefill_forward = stages["prefill"]["forward"](decoder, options["layers_per_check"])
             confirmed["prefill"] = {"forward": selected["prefill"]["forward"]}
