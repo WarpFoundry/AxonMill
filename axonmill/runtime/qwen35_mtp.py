@@ -75,6 +75,7 @@ class Decoder:
         from . import speculative_gdn
 
         self.target = target
+        self.prefill_forward = None
         backbone = target.model.model
         self.body = getattr(backbone, "language_model", backbone)
         self.lm_head = target.model.lm_head
@@ -182,7 +183,7 @@ class Decoder:
             limited = getattr(self.target, "step_with_budget", None)
             return limited(state, budget_ms) if budget_ms is not None and callable(limited) else self.target.step(state)
         if self.rounds == 1 or not state.generated:
-            return self._step_once(state)
+            return self._step_once(state, budget_ms=budget_ms)
         from runtime.speculation import decode_slice
         budget = self.slice_ms if budget_ms is None else min(budget_ms, self.slice_ms)
         steps = state.steps
@@ -202,24 +203,30 @@ class Decoder:
         return result
 
     @torch.inference_mode()
-    def _step_once(self, state, borrow=False):
+    def _step_once(self, state, borrow=False, budget_ms=None):
         if not hasattr(state, "draft_cache"):
             return self.target.step(state)
         prefill = not state.generated
         start = perf_counter()
         if prefill:
-            cache = None
-            if self.resident:
-                from .dense_verifier import CursorCache
-                cache = CursorCache(config=self.body.config)
-            out = self.body(input_ids=state.ids, use_cache=True, past_key_values=cache)
-            state.cache, state.verified_hidden = out.past_key_values, out.last_hidden_state
+            if self.prefill_forward is None:
+                cache = None
+                if self.resident:
+                    from .dense_verifier import CursorCache
+                    cache = CursorCache(config=self.body.config)
+                out = self.body(input_ids=state.ids, use_cache=True, past_key_values=cache)
+                state.cache, state.verified_hidden = out.past_key_values, out.last_hidden_state
+            else:
+                progress = self.prefill_forward(state, budget_ms)
+                if progress is not None:
+                    state.prefill += perf_counter() - start
+                    return progress
             state.anchor = self.lm_head(state.verified_hidden[:, -1:]).argmax(dim=-1)
             state.shifted = torch.cat((state.ids[:, 1:], state.anchor), dim=1)
             emitted = [state.anchor.item()]
             if state.measure_decode:
                 state.decode_started_ns = perf_counter_ns()
-            state.prefill = perf_counter() - start
+            state.prefill += perf_counter() - start
         else:
             emitted = self.verify(state, borrow=borrow)
             state.decode += perf_counter() - start
@@ -314,14 +321,23 @@ def bind(target, context, options):
     return Decoder(target, context, options)
 
 
-def bind_recurrent_stage(target, context, options):
-    """Install the package's selected recurrent provider before the MTP warmup."""
+def bind_staged(target, context, options):
+    """Attach the selected model stages before warmup on the shared decoder."""
     decoder = bind(target, context, options)
-    prepare = context["stage_providers"]["verify"]["recurrent"]
+    stages = context["stage_providers"]
 
     def bind_stages(selected):
-        prepare(decoder.body)
-        return {"verify": {"recurrent": selected["verify"]["recurrent"]}}
+        confirmed = {}
+        if "recurrent" in stages.get("verify", {}):
+            stages["verify"]["recurrent"](decoder.body)
+            confirmed["verify"] = {"recurrent": selected["verify"]["recurrent"]}
+        if "forward" in stages.get("prefill", {}):
+            decoder.prefill_forward = stages["prefill"]["forward"](decoder, options["layers_per_check"])
+            confirmed["prefill"] = {"forward": selected["prefill"]["forward"]}
+        return confirmed
 
     decoder.bind_stages = bind_stages
     return decoder
+
+
+bind_recurrent_stage = bind_staged
