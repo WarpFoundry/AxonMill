@@ -12,7 +12,9 @@ from . import speculative_gdn
 class TargetGraph:
     """Capture one block shape per decoder; returned tensors live until the next replay."""
 
-    def __init__(self, body, lm_head, tap_layers=(), *, mirror_attention=True, shared_attention=None):
+    def __init__(self, body, lm_head, tap_layers=(), *, mirror_attention=True, shared_attention=None,
+                 prediction_factory=None):
+        self.prediction_factory = prediction_factory
         self.shared_attention = shared_attention
         self.mirror_attention = mirror_attention
         self.body = body
@@ -28,6 +30,7 @@ class TargetGraph:
             raise ValueError("the captured verifier takes one request at a time")
         self.graph = None
         self.active = None
+        self.predict = self.prediction_factory(width) if self.prediction_factory else self._greedy
         self.static = copy.copy(source)
         self.static.layers = [copy.deepcopy(layer) if hasattr(layer, "conv_states") else copy.copy(layer)
                               for layer in source.layers]
@@ -93,6 +96,9 @@ class TargetGraph:
     def layout(self):
         return self.positions, self.columns[None, :] <= self.positions[:, None]
 
+    def _greedy(self, hidden):
+        return self.lm_head(hidden).argmax(dim=-1)
+
     def _forward(self):
         self.positions.copy_(self.local + self.offset)
         rotary_positions, allowed = self.layout()
@@ -104,7 +110,7 @@ class TargetGraph:
         if hasattr(self.body, "forward_tapped"):
             hidden, features = self.body.forward_tapped(self.inputs, self.static, self.tap_layers,
                                                        positions=rotary_positions[None], mask=mask[None, None])
-            return hidden, self.lm_head(hidden).argmax(dim=-1), features
+            return hidden, self.predict(hidden), features
         taps = {}
         handles = []
         for idx in self.tap_layers:
@@ -117,7 +123,7 @@ class TargetGraph:
         finally:
             for handle in handles:
                 handle.remove()
-        return hidden, self.lm_head(hidden).argmax(dim=-1), tuple(taps[idx] for idx in self.tap_layers)
+        return hidden, self.predict(hidden), tuple(taps[idx] for idx in self.tap_layers)
 
     def verify(self, cache, ids, capacity):
         cursor = cache.get_seq_length()
@@ -149,8 +155,13 @@ class TargetGraph:
         # capture to use preallocated storage. Keep all graph-local temporaries
         # inside this call so CUDA can capture both allocation and release.
         hidden, predictions, taps = self._forward()
-        sources = [hidden, predictions, *taps]
-        destinations = [self.result[0], self.result[1], *self.result[2]]
+        sources = [hidden]
+        destinations = [self.result[0]]
+        if predictions is not self.result[1]:
+            sources.append(predictions)
+            destinations.append(self.result[1])
+        sources.extend(taps)
+        destinations.extend(self.result[2])
         for idx, (_, transaction, _) in (self.static._axon_verification or {}).items():
             for src, dest in zip(transaction, self.pending[idx][1]):
                 if src.data_ptr() != dest.data_ptr():

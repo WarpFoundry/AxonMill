@@ -7,8 +7,8 @@ from .speculative_graph import TargetGraph
 
 
 class TreeGraph(TargetGraph):
-    def __init__(self, parents, *args, compact_columns=False):
-        super().__init__(*args, mirror_attention=False)
+    def __init__(self, parents, *args, compact_columns=False, prediction_factory=None):
+        super().__init__(*args, mirror_attention=False, prediction_factory=prediction_factory)
         if not parents or parents[0] != -1 or any(not 0 <= p < i for i, p in enumerate(parents[1:], 1)):
             raise ValueError("expected one root followed by children in topological order")
         self.parents = tuple(parents)
@@ -40,13 +40,14 @@ class TreeGraph(TargetGraph):
 
 
 class DenseTreeVerifier(DenseVerifier):
-    def __init__(self, target, tap_layers, capacity, parents, *, compact_columns=False):
+    def __init__(self, target, tap_layers, capacity, parents, *, compact_columns=False, prediction_factory=None):
         self.parents = tuple(parents)
         self.compact_columns = compact_columns
-        super().__init__(target, tap_layers, capacity)
+        super().__init__(target, tap_layers, capacity, prediction_factory=prediction_factory)
 
     def new_graph(self):
-        return TreeGraph(self.parents, *self.graph_args, compact_columns=self.compact_columns)
+        return TreeGraph(self.parents, *self.graph_args, compact_columns=self.compact_columns,
+                         prediction_factory=self.prediction_factory)
 
     def open(self):
         return TreeTransaction(self)

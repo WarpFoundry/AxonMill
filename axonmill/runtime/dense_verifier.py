@@ -19,7 +19,8 @@ class CursorCache(DynamicCache):
 
 
 class DenseVerifier:
-    def __init__(self, target, tap_layers, capacity, *, variable_width=False):
+    def __init__(self, target, tap_layers, capacity, *, variable_width=False, prediction_factory=None):
+        self.prediction_factory = prediction_factory
         self.config = target.config.get_text_config()
         template = DynamicCache(config=self.config)
         if not template.layers or any(type(layer) is not DynamicLayer for layer in template.layers):
@@ -32,7 +33,8 @@ class DenseVerifier:
         self.owner = None
 
     def new_graph(self):
-        return TargetGraph(*self.graph_args, mirror_attention=False, shared_attention=self.shared_attention)
+        return TargetGraph(*self.graph_args, mirror_attention=False, shared_attention=self.shared_attention,
+                           prediction_factory=self.prediction_factory)
 
     def select_width(self, width):
         if self.shared_attention is not None:

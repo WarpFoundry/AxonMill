@@ -5,7 +5,7 @@ from .dense_verifier import DenseVerifier
 from .eagle3_residual import ResidualTarget
 
 
-def fused_verifier(model, capacity, *, grouped_query_rows=False):
+def fused_verifier(model, capacity, *, grouped_query_rows=False, prediction_factory=None):
     if grouped_query_rows:
         from .masked_query_groups import bind
         bind(model)
@@ -21,9 +21,9 @@ def fused_verifier(model, capacity, *, grouped_query_rows=False):
         if graph is None:
             if parents:
                 from .dense_tree_verifier import DenseTreeVerifier
-                graph = DenseTreeVerifier(target, tuple(taps), capacity, parents)
+                graph = DenseTreeVerifier(target, tuple(taps), capacity, parents, prediction_factory=prediction_factory)
             else:
-                graph = DenseVerifier(target, tuple(taps), capacity)
+                graph = DenseVerifier(target, tuple(taps), capacity, prediction_factory=prediction_factory)
         slot = graph.open()
 
         cache = slot.cache
@@ -38,6 +38,6 @@ def fused_verifier(model, capacity, *, grouped_query_rows=False):
     return open_request
 
 
-def grouped_residual_verifier(model, capacity):
+def grouped_residual_verifier(model, capacity, *, prediction_factory=None):
     """Bind shared masked query rows to the dense residual verifier."""
-    return fused_verifier(model, capacity, grouped_query_rows=True)
+    return fused_verifier(model, capacity, grouped_query_rows=True, prediction_factory=prediction_factory)

@@ -134,8 +134,8 @@ def load(context):
             generate.open_dflash_verifier = open_hybrid_verifier(model, capacity)
         elif config.model_type == 'qwen3':
             if spec.get('fused_residual'):
-                def install_verifier(factory):
-                    verifier = factory(model, capacity)
+                def install_verifier(factory, **options):
+                    verifier = factory(model, capacity, **options)
                     if spec.get("sibling_count") or spec.get("continuation_length"):
                         generate.open_dflash_tree_verifier = lambda taps, parents, length: verifier(
                             taps, len(parents), length, parents)
@@ -145,8 +145,13 @@ def load(context):
                 stages = context.get("stage_providers", {})
                 if "target" in stages.get("verify", {}):
                     def bind_stages(selected):
-                        install_verifier(stages["verify"]["target"])
-                        return {"verify": {"target": selected["verify"]["target"]}}
+                        options = {}
+                        confirmed = {"target": selected["verify"]["target"]}
+                        if "prediction" in stages["verify"]:
+                            options["prediction_factory"] = stages["verify"]["prediction"](model.get_output_embeddings())
+                            confirmed["prediction"] = selected["verify"]["prediction"]
+                        install_verifier(stages["verify"]["target"], **options)
+                        return {"verify": confirmed}
                     generate.bind_stages = bind_stages
                 else:
                     from axonmill.runtime.dflash_dense import fused_verifier
