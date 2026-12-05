@@ -119,7 +119,13 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     # The first window ends at the first proposed input. Drop the previous window's first tap.
     mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
                      groups=history.shape[1])
-    packed = F.silu(mixed).transpose(1, 2).contiguous()
+    if buffers is None:
+        packed = F.silu(mixed).transpose(1, 2).contiguous()
+    else:
+        if "packed" not in buffers:
+            buffers["packed"] = raw.new_empty(raw.shape)
+        packed = buffers["packed"]
+        torch.ops.aten.silu.out(mixed.transpose(1, 2), out=packed)
     decay = getattr(module, "_axon_decay", None)
     if decay is None:
         decay = -module.A_log.float().exp()
@@ -147,7 +153,6 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     if buffers is None:
         output = raw.new_empty((batch, width, heads, v))
     else:
-        packed = _stage(buffers, "packed", packed)
         if not direct_history:
             history = _stage(buffers, "history", history)
         if "output" not in buffers:
