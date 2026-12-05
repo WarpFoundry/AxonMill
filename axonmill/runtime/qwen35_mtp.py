@@ -312,3 +312,16 @@ class Decoder:
 
 def bind(target, context, options):
     return Decoder(target, context, options)
+
+
+def bind_recurrent_stage(target, context, options):
+    """Install the package's selected recurrent provider before the MTP warmup."""
+    decoder = bind(target, context, options)
+    prepare = context["stage_providers"]["verify"]["recurrent"]
+
+    def bind_stages(selected):
+        prepare(decoder.body)
+        return {"verify": {"recurrent": selected["verify"]["recurrent"]}}
+
+    decoder.bind_stages = bind_stages
+    return decoder

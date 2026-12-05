@@ -87,6 +87,15 @@ def _norm(module, output, gate, buffers):
     return buffers["gated"]
 
 
+def prepare_decay(body):
+    """Bind immutable decay factors to the recurrent layers of a loaded snapshot verifier."""
+    layers = [layer for layer in body.modules() if hasattr(layer, "_axon_block_verifier")]
+    if not layers or any(layer._axon_block_verifier[0] is not _snapshot_verify for layer in layers):
+        raise ValueError("prepared decay requires a target with recurrent snapshot verification")
+    for layer in layers:
+        layer.register_buffer("_axon_decay", -layer.A_log.detach().float().exp(), persistent=False)
+
+
 def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     batch, width, _ = raw.shape
     history_inputs = (conv, raw.transpose(1, 2))
@@ -101,7 +110,10 @@ def _snapshot_verify(module, cache, raw, conv, initial, a, b, buffers):
     mixed = F.conv1d(history[:, :, 1:], module.conv1d.weight, module.conv1d.bias,
                      groups=history.shape[1])
     packed = F.silu(mixed).transpose(1, 2).contiguous()
-    g = (-module.A_log.float().exp() * F.softplus(a.float() + module.dt_bias)).contiguous()
+    decay = getattr(module, "_axon_decay", None)
+    if decay is None:
+        decay = -module.A_log.float().exp()
+    g = (decay * F.softplus(a.float() + module.dt_bias)).contiguous()
     beta = b.sigmoid().contiguous()
     v, k, heads = module.head_v_dim, module.head_k_dim, module.num_v_heads
     scratch = cache._axon_prefix_states.get(module.layer_idx)
