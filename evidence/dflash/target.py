@@ -30,7 +30,10 @@ def load(context):
             from axonmill.runtime import fp8_graph
             fp8_graph.bind(model, spec["fp8_graph_width"], column_tile=spec.get("fp8_verify_tile", 0))
     elif spec['group_projections']:
-        from axonmill.runtime import projections
+        if (root / "packed_ops/projections.py").is_file():
+            from .packed_ops import projections
+        else:
+            from axonmill.runtime import projections
         if config.model_type == 'qwen3':
             projections.bind_qwen3(model)
         else:
@@ -150,6 +153,10 @@ def load(context):
                         if "prediction" in stages["verify"]:
                             options["prediction_factory"] = stages["verify"]["prediction"](model.get_output_embeddings())
                             confirmed["prediction"] = selected["verify"]["prediction"]
+                        if "mlp_gate" in stages["verify"]:
+                            width = context["plan"]["options"]["speculative_decoding"]["options"]["block_size"]
+                            stages["verify"]["mlp_gate"](model, width)
+                            confirmed["mlp_gate"] = selected["verify"]["mlp_gate"]
                         install_verifier(stages["verify"]["target"], **options)
                         return {"verify": confirmed}
                     generate.bind_stages = bind_stages

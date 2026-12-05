@@ -8,12 +8,13 @@ from torch import nn
 from .mlp_contract import plain_call, standard_mlp
 
 
+def grouped_gate_forward(layer, x):
+    gate, up = layer.gate_up(x).chunk(2, -1)
+    return layer.down_proj(layer.act_fn(gate) * up)
+
+
 def bind(model, root, stage):
     count = 0
-
-    def forward(self, x):
-        g, u = self.gate_up(x).chunk(2, -1)
-        return self.down_proj(self.act_fn(g) * u)
 
     # Holding every child module here would keep all superseded GPU weights alive
     # until the last layer is packed. Only the parent modules need to survive.
@@ -40,7 +41,7 @@ def bind(model, root, stage):
         )
         del layer.gate_proj, layer.up_proj
         layer.gate_up = linear
-        layer.forward = MethodType(forward, layer)
+        layer.forward = MethodType(grouped_gate_forward, layer)
         count += 1
     if not count:
         raise ValueError("no gated projections matched")
