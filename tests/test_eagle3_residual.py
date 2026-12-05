@@ -40,3 +40,28 @@ class ResidualTest(unittest.TestCase):
             for full, suffix in zip((logits, *taps), (last, *resumed)):
                 torch.testing.assert_close(full[:, -1:], suffix, rtol=.02, atol=.02)
             self.assertNotEqual(taps[0].data_ptr(), taps[1].data_ptr())
+
+            # A fused verifier calls each layer directly, bypassing body forward hooks.
+            from axonmill.runtime.masked_query_groups import bind
+            bind(model)
+            mask = torch.triu(torch.full((1, 1, 3, 3), -float("inf"), dtype=torch.bfloat16), diagonal=1)
+            ids, positions = torch.tensor([[3, 7, 11]]), torch.arange(3)[None]
+            reference, _ = body.forward_tapped(ids, DynamicCache(config=cfg), (), positions=positions, mask=mask)
+            shared = ResidualTarget(model.model, 16, grouped_query_rows=True)
+            seen = []
+            def collect(module, args, kwargs):
+                seen.append(kwargs["axonmill_mask_rows"])
+            hooks = [layer.self_attn.register_forward_pre_hook(collect, with_kwargs=True) for layer in body.layers]
+            try:
+                for _ in range(2):
+                    actual, _ = shared.forward_tapped(ids, DynamicCache(config=cfg), (), positions=positions, mask=mask)
+                    torch.testing.assert_close(actual, reference, rtol=0, atol=0)
+            finally:
+                for hook in hooks:
+                    hook.remove()
+            first, second = seen[:len(body.layers)], seen[len(body.layers):]
+            self.assertEqual(len(second), len(body.layers))
+            self.assertTrue(all(row is first[0] for row in first))
+            self.assertTrue(all(row is second[0] for row in second))
+            self.assertIsNot(first[0], second[0])
+            self.assertEqual(set(first[0]), {2})

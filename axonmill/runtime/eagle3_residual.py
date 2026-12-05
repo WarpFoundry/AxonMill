@@ -6,7 +6,7 @@ import torch
 
 
 class ResidualTarget:
-    def __init__(self, body, capacity, *, native_ops=False):
+    def __init__(self, body, capacity, *, native_ops=False, grouped_query_rows=False):
         from flashinfer.norm import fused_add_rmsnorm, rmsnorm
 
         if body.config.model_type != "qwen3" or any(kind != "full_attention" for kind in body.config.layer_types):
@@ -16,6 +16,7 @@ class ResidualTarget:
         self.layers = body.layers
         self.embed_tokens = body.embed_tokens
         self.native_ops = native_ops
+        self.grouped_query_rows = grouped_query_rows
         if native_ops:
             rotary = body.rotary_emb
             head_dim = body.layers[0].self_attn.head_dim
@@ -85,12 +86,13 @@ class ResidualTarget:
         first_norm = self.layers[0].input_layernorm
         x = self.norm(flat, first_norm.weight, first_norm.variance_epsilon).view_as(residual)
         features = {}
+        attention_kwargs = {"axonmill_mask_rows": {}} if self.grouped_query_rows and mask is not None else {}
         for idx, layer in enumerate(self.layers):
             if self.native_ops:
                 attn = self.attention(layer, x, positions, mask, cache)
             else:
                 attn, _ = layer.self_attn(x, position_embeddings=rotation, past_key_values=cache,
-                                          position_ids=positions, attention_mask=mask)
+                                          position_ids=positions, attention_mask=mask, **attention_kwargs)
             post = layer.post_attention_layernorm
             self.add_norm(attn.view(-1, width), flat, post.weight, post.variance_epsilon)
             x = layer.mlp(attn)

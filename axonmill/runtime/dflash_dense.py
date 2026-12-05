@@ -9,7 +9,7 @@ def fused_verifier(model, capacity, *, grouped_query_rows=False):
     if grouped_query_rows:
         from .masked_query_groups import bind
         bind(model)
-    body = ResidualTarget(model.model, capacity)
+    body = ResidualTarget(model.model, capacity, grouped_query_rows=grouped_query_rows)
     head = model.get_output_embeddings()
     target = SimpleNamespace(config=model.config, model=body, get_output_embeddings=lambda: head)
     graph = None
@@ -36,3 +36,8 @@ def fused_verifier(model, capacity, *, grouped_query_rows=False):
         return slot
 
     return open_request
+
+
+def grouped_residual_verifier(model, capacity):
+    """Bind shared masked query rows to the dense residual verifier."""
+    return fused_verifier(model, capacity, grouped_query_rows=True)
