@@ -51,9 +51,10 @@ def stage(a, package=None, model_name='dflash-comparison'):
                        rounds_per_step=a.rounds_per_step)),
                    plugin_warmups={'speculative_decoding': dict(input_ids=[17, 19, 23], max_new_tokens=a.width + 1)})
     if a.xpress:
-        source = Path(__file__).resolve().parents[2] / "axonmill/runtime/xpress_refiner.py"
-        shutil.copy(source, package / source.name)
-        files.append(source.name)
+        runtime = Path(__file__).resolve().parents[2] / "axonmill/runtime"
+        for name in ("xpress_refiner.py", "xpress_choices.py"):
+            shutil.copy(runtime / name, package / name)
+            files.append(name)
         profile["speculative_decoding"]["options"].update(proposal_refiner="xpress", draft_architecture="Qwen3XPressModel",
                                                          refine_passes=a.refine_passes,
                                                          refine_candidates=a.refine_candidates, capture_refiner=a.capture_refiner)

@@ -15,7 +15,7 @@ class XPressRefiner:
         self.continuation_length = continuation_length
         self.mix = weights["mix.L"].tril()
 
-    def propose(self, hidden, logits, anchor, previous, forks):
+    def propose(self, hidden, logits, anchor, previous, forks, *, workspace=None):
         w = self.weights
         span = hidden.shape[1]
         if logits.shape[1] != span - 1 or span > self.mix.shape[1]:
@@ -24,24 +24,32 @@ class XPressRefiner:
         context = torch.cat((F.linear(hidden, w["down_h.weight"]),
                              F.linear(mean, w["down_g.weight"]).expand(-1, span, -1)), -1)
         if self.candidates:
-            scores, ids = logits.topk(self.candidates, dim=-1)
+            scores, ids = logits.topk(self.candidates, dim=-1) if workspace is None else workspace.top(logits)
             readout = F.embedding(ids, w["w2.weight"])
         else:
             scores, ids, readout = logits, None, None
         choice = logits.argmax(-1)
-        def advance(tokens, ctx, base, matrix):
+        def project_state(tokens, ctx):
             length = ctx.shape[1]
             preceding = torch.cat((previous, anchor, tokens[:, :-1]), dim=1)
             state = F.linear(torch.cat((ctx, F.embedding(preceding, w["w1.weight"])), -1), w["in_proj.weight"])
             mixed = torch.bmm(self.mix[:, :length, :length], state.permute(2, 1, 0)).permute(2, 1, 0)
             state = state + mixed
             feed = F.silu(F.linear(state, w["mlp.gate_proj.weight"])) * F.linear(state, w["mlp.up_proj.weight"])
-            latent = (state + F.linear(feed, w["mlp.down_proj.weight"]))[:, 1:]
+            return (state + F.linear(feed, w["mlp.down_proj.weight"]))[:, 1:]
+
+        def advance(tokens, ctx, base, matrix):
+            latent = project_state(tokens, ctx)
             bias = F.linear(latent, w["w2.weight"]) if matrix is None else torch.matmul(matrix, latent.unsqueeze(-1)).squeeze(-1)
             return base + bias
 
         def select(indices, candidates):
             return indices.squeeze(-1) if candidates is None else candidates.gather(-1, indices).squeeze(-1)
+
+        if workspace is not None:
+            for _ in range(self.passes):
+                choice = workspace.step(readout, project_state(choice, context))
+            return choice, None
 
         for _ in range(self.passes):
             refined = advance(choice, context, scores, readout)
@@ -77,8 +85,10 @@ class ProjectedRefiner:
         self.block_size, self.capture = block_size, capture
         self.graph = None
 
-    def _run(self, hidden, anchor, previous, forks):
+    def _run(self, hidden, anchor, previous, forks, workspace=None):
         logits = self.project(hidden[:, 1:])
+        if workspace is not None and logits.dtype == workspace.base.dtype:
+            return self.refiner.propose(hidden, logits, anchor, previous, forks, workspace=workspace)
         return self.refiner.propose(hidden, logits, anchor, previous, forks)
 
     def __call__(self, hidden, anchor, previous, forks):
@@ -88,14 +98,20 @@ class ProjectedRefiner:
         if self.graph is None:
             self.forks = forks
             self.inputs = tuple(x.contiguous().clone() for x in args)
+            workspace = None
+            if (not forks and type(self.refiner) is XPressRefiner and hidden.dtype == torch.bfloat16
+                    and 1 < self.refiner.candidates <= 2048):
+                from .xpress_choices import GatheredChoice
+                workspace = GatheredChoice(hidden, self.refiner.candidates)
             stream = torch.cuda.Stream(device=hidden.device)
             stream.wait_stream(torch.cuda.current_stream(hidden.device))
             with torch.cuda.stream(stream):
-                self._run(*self.inputs, forks)
+                self._run(*self.inputs, forks, workspace)
             torch.cuda.current_stream(hidden.device).wait_stream(stream)
             graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(graph, stream=stream):
-                self.outputs = self._run(*self.inputs, forks)
+                self.outputs = self._run(*self.inputs, forks, workspace)
+            self.workspace = workspace
             self.graph = graph
         if forks != self.forks:
             return self._run(*args, forks)

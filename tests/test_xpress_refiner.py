@@ -48,6 +48,21 @@ class Refiner(unittest.TestCase):
             torch.testing.assert_close(primary, tokens)
             torch.testing.assert_close(continuation, expected[:, :4])
 
+    def test_partial_tile_preserves_first_tie_and_nan(self):
+        import torch
+        if not torch.cuda.is_available():
+            self.skipTest("requires CUDA")
+        from axonmill.runtime.xpress_choices import GatheredChoice
+
+        hidden = torch.zeros((1, 4, 1), device="cuda", dtype=torch.bfloat16)
+        workspace = GatheredChoice(hidden, 5)
+        workspace.base.copy_(hidden.new_tensor([[[-3, 1, 1, -1, 0], [2, float("nan"), 4, float("nan"), 1],
+                                                 [float("-inf")] * 5]]))
+        workspace.ids.copy_(torch.arange(5, device="cuda").flip(0))
+        readout = hidden.new_zeros((*workspace.base.shape, 1))
+        expected = workspace.ids.gather(-1, workspace.base.argmax(-1, keepdim=True)).squeeze(-1)
+        torch.testing.assert_close(workspace.step(readout, hidden[:, 1:]), expected)
+
     def test_cuda_projection_replays_new_inputs_and_matches_eager_tail(self):
         import torch
         from axonmill.runtime.xpress_refiner import ProjectedRefiner, XPressRefiner
@@ -75,4 +90,12 @@ class Refiner(unittest.TestCase):
                 eager = refiner.propose(hidden, project(hidden[:, 1:]), anchor, prev, forks)
                 out = graph(hidden, anchor, prev, forks)
                 torch.testing.assert_close(out, eager)
+            single = ProjectedRefiner(refiner, project, span, True)
+            for width, forks in [(span, 0), (4, 0), (span, 2), (span, 0)]:
+                hidden = weight(1, width, dim)
+                anchor, prev = torch.randint(vocab, (2, 1, 1), device="cuda")
+                expected = refiner.propose(hidden, project(hidden[:, 1:]), anchor, prev, forks)
+                actual = single(hidden, anchor, prev, forks)
+                torch.testing.assert_close(actual, expected)
+            self.assertIsNotNone(single.workspace)
         self.assertIsNotNone(graph.graph)
