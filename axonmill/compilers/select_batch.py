@@ -45,13 +45,20 @@ def screen(report, budget, *, require_shared=()):
     covered = {0}
     if require_shared or "operator_widths" in report:
         coverage = report.get("operator_widths")
-        if not diffusion or not isinstance(coverage, list) or len(coverage) != n:
-            raise ValueError("expected denoiser operator coverage per width")
+        if not isinstance(coverage, list) or len(coverage) != n:
+            raise ValueError("expected operator coverage per width")
         for i, ops in enumerate(coverage):
-            if (not isinstance(ops, dict) or not ops or ops.keys() != coverage[0].keys()
-                    or any(type(x) is not int or not (x == 0 or 2 <= x <= report["shared_requests"][i]["denoise"])
-                           for x in ops.values())):
+            if not isinstance(ops, dict) or not ops or ops.keys() != coverage[0].keys():
                 raise ValueError("inconsistent operator coverage")
+            for key, value in ops.items():
+                if not isinstance(key, str) or not key:
+                    raise ValueError("invalid operator name")
+                phase, _, kind = key.partition(".")
+                if not diffusion and (phase not in phases or not kind):
+                    raise ValueError("expected phase-qualified operator")
+                limit = report["shared_requests"][i]["denoise"] if diffusion else widths[i]
+                if type(value) is not int or not (value == 0 or 2 <= value <= limit):
+                    raise ValueError("invalid observed operator width")
             if not set(require_shared).issubset(ops):
                 raise ValueError("requested operator missing from replay")
             if all(ops[k] == widths[i] for k in require_shared):
@@ -99,9 +106,9 @@ def screen(report, budget, *, require_shared=()):
                 worker_sha256=report["worker_sha256"], host_sha256=report["host_sha256"])
     if diffusion:
         policy.update(schema="denoiser-batch-v1", max_sessions=sessions, total_session_mib=sessions*memory)
-        if require_shared:
-            policy["required_shared"] = sorted(set(require_shared))
-            policy["operator_widths"] = report["operator_widths"][best]
+    if require_shared:
+        policy["required_shared"] = sorted(set(require_shared))
+        policy["operator_widths"] = report["operator_widths"][best]
     return policy
 
 
@@ -110,6 +117,6 @@ if __name__ == "__main__":
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--require-shared", nargs="+", default=[],
-                        help="denoiser operators that must reach the proposed width at every node")
+                        help="operators (e.g. decode.rms or group_norm) that must reach the proposed width at every node")
     args = parser.parse_args()
     print(json.dumps(screen(json.loads(args.report.read_bytes()), args.max_session_mib, require_shared=args.require_shared), indent=2))

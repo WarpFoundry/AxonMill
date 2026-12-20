@@ -37,6 +37,17 @@ class Selection(unittest.TestCase):
             with self.assertRaises(ValueError):
                 screen(r, 16)
 
+    def test_phase_specific_coverage(self):
+        r = report()
+        r["operator_widths"] = [{"prefill.rms": n, "decode.rms": min(3, n)} for n in (0, 2, 4)]
+        self.assertEqual(screen(r, 16, require_shared=["prefill.rms"])["batch_size"], 4)
+        p = screen(r, 16, require_shared=["prefill.rms", "decode.rms"])
+        self.assertEqual(p["batch_size"], 2)
+        self.assertEqual(p["operator_widths"], r["operator_widths"][1])
+        r["operator_widths"] = [{"rms": n} for n in (0, 2, 4)]
+        with self.assertRaises(ValueError):
+            screen(r, 16)
+
     def test_fixed_admission(self):
         r = report()
         r.update(task="diffuse", max_sessions=4, shared_requests=[dict(denoise=w) for w in (0, 2, 4)])

@@ -693,3 +693,26 @@ trigger it. Interior nodes of a fusion have no independent capture and are
 recomputed as a group. Counts cover observed elements, including only the
 last row at the output. A change in winner under one control establishes
 sensitivity for that input and does not prove uniqueness of the cause.
+
+## Checking observed batch widths by phase
+
+Use a single-worker graph_batch report for forward inference. Its
+operator_widths keys combine the phase with the physical operation.
+For each key the report takes the minimum peak across individual nodes
+in the phase. A value of zero indicates that at least one node never
+shared a launch in the diagnostic burst.
+
+```sh
+python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 4 \
+  --require-shared prefill.rms prefill.rotary prefill.add decode.rms decode.rotary decode.add
+```
+
+Select the names in the actual lowered plan. A fused node can appear as
+decode.rms_rotary. A requested operation must be present in every variant.
+An eligible width above one must have reached that width for every
+requested key. Without --require-shared the policy uses the paired burst
+times and memory budget. The optional constraint is a coverage check,
+not a guarantee of occupancy for future traffic. A mixed-length SmolLM2
+diagnostic reached four requests in prefill and three in decode, so a
+strict requirement on both phases selected width two. Prefill alone
+selected four. Compare-worker reports are excluded from selection.
