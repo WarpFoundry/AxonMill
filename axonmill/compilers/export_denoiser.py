@@ -5,7 +5,11 @@ from pathlib import Path
 import torch
 from torch import nn, Tensor
 from torch.nn import functional as F
-from torch.onnx import symbolic_helper as sym
+
+if __package__:
+    from .standard_onnx import Writer
+else:
+    from standard_onnx import Writer
 
 
 @torch.library.custom_op("denoise::attention", mutates_args=())
@@ -80,34 +84,7 @@ def export(checkpoint, output):
         print("max error", (actual-expected).abs().max().item())
         torch.testing.assert_close(actual, expected, rtol=1e-4, atol=1e-4)
 
-    def group_norm(g, x, groups, scale, bias, eps, cudnn):
-        return g.op("muxrt.denoise::GroupNorm", x, scale, bias,
-                    groups_i=sym._parse_arg(groups, "i"), eps_f=sym._parse_arg(eps, "f")).setType(x.type())
-
-    def pad(g, x, padding, mode, value):
-        if (sym._parse_arg(padding, "is") != [0, 1, 0, 1] or sym._parse_arg(mode, "s") != "constant"
-                or sym._parse_arg(value, "f") != 0):
-            raise ValueError("expected right/bottom zero padding")
-        pads = g.op("Constant", value_t=torch.tensor([0, 0, 0, 0, 0, 0, 1, 1]))
-        return g.op("Pad", x, pads)
-
-    symbolics = [
-        ("aten::pad", pad),
-        ("aten::group_norm", group_norm),
-        ("aten::silu", lambda g, x: g.op("muxrt.denoise::SiLU", x).setType(x.type())),
-        ("denoise::attention", lambda g, q, k, v: g.op("muxrt.denoise::Attention", q, k, v).setType(q.type())),
-    ]
-    import onnx
-    try:
-        for name, fn in symbolics:
-            torch.onnx.register_custom_op_symbolic(name, fn, 17)
-        torch.onnx.export(adapter, inputs, output/"denoiser.onnx", opset_version=17, dynamo=False,
-                          input_names=["sample", "code"], output_names=["noise"],
-                          custom_opsets={"muxrt.denoise": 1}, do_constant_folding=False)
-        onnx.checker.check_model(str(output/"denoiser.onnx"))
-    finally:
-        for name, _ in symbolics:
-            torch.onnx.unregister_custom_op_symbolic(name, 17)
+    Writer(p).save(output/"denoiser.onnx")
 
 
 if __name__ == "__main__":

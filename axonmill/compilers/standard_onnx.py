@@ -1,0 +1,161 @@
+"""Serialize the static decoder and denoising step dialects as standard ONNX."""
+from pathlib import Path
+
+import numpy as np
+import onnx
+from onnx import TensorProto as T, helper as h
+import torch
+
+
+DTYPES = {torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
+
+
+def shape(node):
+    return list(node.meta["val"].shape)
+
+
+def info(name, node):
+    return h.make_tensor_value_info(name, DTYPES[node.meta["val"].dtype], shape(node))
+
+
+class Writer:
+    def __init__(self, program):
+        self.program = program
+        self.specs = {s.arg.name: s for s in program.graph_signature.input_specs}
+        self.inputs, self.params, self.nodes = [], [], []
+        self.aliases, self.refs = {}, {}
+
+    def parameter(self, node, half_table=False):
+        key = self.specs[node.name].target
+        tensor = self.program.state_dict[key].detach().cpu()
+        alias = (tensor.data_ptr(), tuple(tensor.shape), tensor.stride(), tensor.dtype, half_table)
+        if alias not in self.aliases:
+            if half_table:
+                first, second = tensor.chunk(2, dim=-1)
+                if tensor.ndim != 2 or not torch.equal(first, second):
+                    raise ValueError("expected duplicated split-half rotary tables")
+                tensor = first.unsqueeze(0)
+                key += ".half"
+            data = tensor.contiguous().view(torch.uint8).numpy().tobytes()
+            self.params.append(h.make_tensor(key, DTYPES[tensor.dtype], tensor.shape, data, raw=True))
+            self.aliases[alias] = key
+        return self.aliases[alias]
+
+    def emit(self, op, *args, **attrs):
+        name = "value_"+str(len(self.nodes))
+        self.nodes.append(h.make_node(op, list(args), [name], name=name, **attrs))
+        return name
+
+    def constant(self, values, dtype=np.int64):
+        return self.emit("Constant", value=onnx.numpy_helper.from_array(np.asarray(values, dtype=dtype)))
+
+    def ref(self, node):
+        if node not in self.refs:
+            if node.op != "placeholder" or self.specs[node.name].kind.name not in ("BUFFER", "PARAMETER"):
+                raise ValueError(f"unknown value {node}")
+            self.refs[node] = self.parameter(node)
+        return self.refs[node]
+
+    def batch(self, x):
+        return self.emit("Unsqueeze", self.ref(x), self.constant([0]))
+
+    def sequence(self, x):
+        flat = self.emit("Reshape", self.ref(x), self.constant([1, shape(x)[1], -1]))
+        return self.emit("Transpose", flat, perm=[0, 2, 1])
+
+    def lower(self, node):
+        op, args = str(node.target), node.args
+        emit, ref = self.emit, self.ref
+        if node.kwargs and op not in ("aten.ones.default", "aten._assert_tensor_metadata.default"):
+            raise ValueError(f"unexpected options for {node}")
+        match op, args:
+            case "aten.embedding.default", (table, ids, *_):
+                return emit("Gather", ref(table), ref(ids), axis=0)
+            case "aten.linear.default", (x, weight, *bias) if len(bias) <= 1:
+                return emit("Gemm", ref(x), ref(weight), *map(ref, bias), transB=1)
+            case "aten.silu.default", (x,):
+                # SiLU rounds once at its output, never on the sigmoid edge.
+                data = ref(x)
+                bf16 = x.meta["val"].dtype == torch.bfloat16
+                if bf16:
+                    data = emit("Cast", data, to=T.FLOAT)
+                    denom = emit("Add", emit("Exp", emit("Neg", data)), self.constant(1., np.float32))
+                    return emit("Cast", emit("Div", data, denom), to=T.BFLOAT16)
+                return emit("Mul", data, emit("Sigmoid", data))
+            case "aten.add.Tensor", (x, y):
+                return emit("Add", ref(x), ref(y))
+            case "aten.mul.Tensor", (x, y):
+                return emit("Mul", ref(x), ref(y))
+            case "muxrt.rms.default", (x, w, eps):
+                return emit("RMSNormalization", ref(x), ref(w), epsilon=eps)
+            case "muxrt.rotary.default", (x, cos, sin):
+                heads = shape(x)[1]//shape(cos)[1]
+                y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
+                         self.parameter(sin, True), num_heads=heads)
+                return emit("Squeeze", y, self.constant([0]))
+            case "muxrt.causal_gqa.default", (q, k, v, width):
+                # For widths 4**n, scale Q by an exact power of two. Letting
+                # Attention split sqrt(scale) across Q and K rounds both inputs.
+                query = self.batch(q)
+                options = {}
+                if width > 0 and width & (width-1) == 0 and width.bit_length() % 2:
+                    factor = h.make_tensor("scale", T.BFLOAT16, [], [width**-0.5])
+                    query = emit("Mul", query, emit("Constant", value=factor))
+                    options["scale"] = 1.0
+                y = emit("Attention", query, self.batch(k), self.batch(v), **options,
+                         q_num_heads=shape(q)[1]//width, kv_num_heads=shape(k)[1]//width,
+                         is_causal=1, softmax_precision=T.FLOAT)
+                return emit("Squeeze", y, self.constant([0]))
+            case "aten.ones.default", ([1],) if node.kwargs.get("dtype") == torch.float32:
+                return self.constant([1.], np.float32)
+            case "aten._assert_tensor_metadata.default", (x,) if node.kwargs.get("dtype") == torch.float32:
+                if x.meta["val"].dtype != torch.float32:
+                    raise ValueError("invalid timestep dtype")
+                return None
+            case "aten.to.dtype", (x, torch.float32):
+                return emit("Cast", ref(x), to=T.FLOAT)
+            case "aten.conv2d.default", (x, w, b, *extra) if len(extra) <= 2:
+                stride, pad = extra + [[1, 1], [0, 0]][len(extra):]
+                return emit("Conv", ref(x), ref(w), ref(b), kernel_shape=shape(w)[2:],
+                            dilations=[1, 1], group=1, strides=list(stride), pads=list(pad)*2)
+            case "aten.group_norm.default", (x, groups, w, b, eps, _):
+                return emit("GroupNormalization", ref(x), ref(w), ref(b), num_groups=groups, epsilon=eps)
+            case "aten.unsqueeze.default", (x, axis):
+                return emit("Unsqueeze", ref(x), self.constant([axis]))
+            case ("aten.dropout.default", (x, _, False)) | ("aten.div.Tensor", (x, 1.)):
+                return ref(x)
+            case "aten.pad.default", (x, [0, 1, 0, 1], "constant", 0.):
+                return emit("Pad", ref(x), self.constant([0]*6+[1, 1]))
+            case "denoise.attention.default", (q, k, v):
+                y = emit("Attention", self.sequence(q), self.sequence(k), self.sequence(v),
+                         q_num_heads=1, kv_num_heads=1)
+                return emit("Reshape", emit("Transpose", y, perm=[0, 2, 1]), emit("Shape", ref(q)))
+            case "aten.cat.default", ([x, y], 1):
+                return emit("Concat", ref(x), ref(y), axis=1)
+            case "aten.upsample_nearest2d.vec", (x, None, [2., 2.]):
+                return emit("Resize", ref(x), "", self.constant([1, 1, 2, 2], np.float32),
+                            mode="nearest", nearest_mode="floor", coordinate_transformation_mode="asymmetric")
+            case _:
+                raise ValueError(f"unsupported operation {node.format_node()}")
+
+    def save(self, path: Path):
+        if [s.kind.name for s in self.program.graph_signature.output_specs] != ["USER_OUTPUT"]:
+            raise ValueError("expected a single immutable output")
+        for node in self.program.graph.nodes:
+            if node.op == "placeholder":
+                if self.specs[node.name].kind.name == "USER_INPUT":
+                    self.inputs.append(info(node.name, node))
+                    self.refs[node] = node.name
+            elif node.op == "call_function":
+                self.refs[node] = self.lower(node)
+            elif node.op == "output":
+                result, = torch.utils._pytree.tree_leaves(node.args)
+                graph = h.make_graph(self.nodes, path.stem, self.inputs,
+                                     [info(self.ref(result), result)], self.params)
+                model = h.make_model(graph, ir_version=11, opset_imports=[h.make_opsetid("", 23)])
+                onnx.checker.check_model(model, full_check=True)
+                onnx.save(model, path)
+                return
+            else:
+                raise ValueError(f"unsupported export node {node}")
+        raise ValueError("missing output")

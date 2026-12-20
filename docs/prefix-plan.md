@@ -57,7 +57,7 @@ The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging F
 python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 32
 ```
 
-This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The legacy TorchScript ONNX exporter is used for its explicit symbolic registrations. The output uses ONNX opset 17 plus muxrt.graph v1 for RMS, Rotary, SiLU and CausalGQA. An arbitrary ONNX runtime needs implementations of those extensions. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
+This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The [standard ONNX writer](../axonmill/compilers/standard_onnx.py) serializes the same captured Torch program as opset 23 with no custom domains. It writes RMSNormalization, RotaryEmbedding, Attention, and a float32 SiLU expression with one final BF16 conversion. Full-width split-half tables must repeat the same values in each half. When the head width is a power of four, the writer scales Q by an exact power of two and sets the Attention scale to one to avoid rounding both Q and K. Regenerate earlier custom-domain ONNX artifacts from their checkpoints. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
 
 The independent prefix compiler derives state from activation dependencies. Each causal grouped-query attention node retains its key and value producers. The decoder adapter does not author state lists. The shared compiler also accepts ordinary dense inputs independent of this adapter.
 

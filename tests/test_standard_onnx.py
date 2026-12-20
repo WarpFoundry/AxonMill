@@ -1,0 +1,62 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import onnx
+import torch
+from onnx.reference import ReferenceEvaluator
+
+from axonmill.compilers.export_decoder import causal_gqa, rms, rotary
+from axonmill.compilers.export_denoiser import attention
+from axonmill.compilers.standard_onnx import Writer
+
+
+class Matrix(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.register_buffer("scale", torch.ones(16, dtype=torch.bfloat16))
+        angles = torch.arange(16).view(4, 4).float()/13
+        self.register_buffer("cos", angles.cos().repeat(1, 2).bfloat16())
+        self.register_buffer("sin", angles.sin().repeat(1, 2).bfloat16())
+
+    def forward(self, x):
+        y = rotary(rms(x, self.scale, 1e-5), self.cos, self.sin)
+        return torch.nn.functional.silu(causal_gqa(y, y, y, 8))
+
+
+class Spatial(torch.nn.Module):
+    def forward(self, x):
+        return attention(x, x, x)
+
+
+class TestStandardOnnx(unittest.TestCase):
+    def save(self, model, x):
+        program = torch.export.export(model, (x,))
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)/"test.onnx"
+            Writer(program).save(dest)
+            graph = onnx.load(dest)
+        self.assertEqual([(v.domain, v.version) for v in graph.opset_import], [("", 23)])
+        self.assertFalse(graph.functions)
+        self.assertTrue(all(not n.domain for n in graph.graph.node))
+        return graph
+
+    def test_spatial(self):
+        sample = torch.randn(1, 256, 4, 4, generator=torch.Generator().manual_seed(5))
+        model = Spatial()
+        graph = self.save(model, sample)
+        result, = ReferenceEvaluator(graph).run(None, {"x": sample.numpy()})
+        torch.testing.assert_close(torch.from_numpy(result), model(sample), rtol=1e-4, atol=1e-4)
+
+    def test_rotary(self):
+        x = torch.arange(64).view(4, 16).bfloat16()
+        model = Matrix()
+        graph = self.save(model, x)
+        self.assertEqual([list(w.dims) for w in graph.graph.initializer], [[16], [1, 4, 4], [1, 4, 4]])
+        model.cos[0, 4] = 3
+        with self.assertRaisesRegex(ValueError, "split-half"):
+            self.save(model, x)
+
+    def test_unsupported(self):
+        with self.assertRaisesRegex(ValueError, "unsupported operation"):
+            self.save(torch.nn.ReLU(), torch.ones(4, 4))

@@ -5,7 +5,11 @@ from pathlib import Path
 
 import torch
 from torch import Tensor, nn
-from torch.onnx import symbolic_helper as sym
+
+if __package__:
+    from .standard_onnx import Writer
+else:
+    from standard_onnx import Writer
 
 
 @torch.library.custom_op("muxrt::rms", mutates_args=())
@@ -99,25 +103,6 @@ class Decoder(nn.Module):
         return self.head(self.norm(x))
 
 
-def register_onnx():
-    def register(op, fn):
-        torch.onnx.register_custom_op_symbolic(op, fn, 17)
-
-    def linear(g, x, w, bias):
-        if not sym._is_none(bias):
-            raise ValueError("unexpected projection bias")
-        return g.op("Gemm", x, w, transB_i=1)
-
-    register("aten::linear", linear)
-    register("aten::silu", lambda g, x: g.op("muxrt.graph::SiLU", x).setType(x.type()))
-    register("muxrt::rms", lambda g, x, w, eps: g.op(
-        "muxrt.graph::RMS", x, w, eps_f=sym._parse_arg(eps, "f")).setType(x.type()))
-    register("muxrt::rotary", lambda g, x, c, s: g.op(
-        "muxrt.graph::Rotary", x, c, s).setType(x.type()))
-    register("muxrt::causal_gqa", lambda g, q, k, v, d: g.op(
-        "muxrt.graph::CausalGQA", q, k, v, width_i=sym._parse_arg(d, "i")).setType(q.type()))
-
-
 @torch.no_grad()
 def export(source, dest, capacity):
     from transformers import AutoModelForCausalLM
@@ -132,9 +117,7 @@ def export(source, dest, capacity):
     program = torch.export.export(adapter, (ids,))
     torch.testing.assert_close(program.module()(ids), reference, rtol=0, atol=0)
     torch.export.save(program, dest/"decoder.pt2")
-    register_onnx()
-    torch.onnx.export(adapter, (ids,), dest/"decoder.onnx", dynamo=False, opset_version=17,
-                      custom_opsets={"muxrt.graph": 1}, do_constant_folding=False)
+    Writer(program).save(dest/"decoder.onnx")
 
 
 if __name__ == "__main__":
