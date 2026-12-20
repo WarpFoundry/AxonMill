@@ -50,3 +50,23 @@ class Selection(unittest.TestCase):
                 r["samples"][0][change] = [3, 4] if change == "ids" else float("nan")
             with self.assertRaises(ValueError):
                 screen([a, altered], 512, 1, 630)
+
+    def test_strict_reference_screen(self):
+        data = report(128, 2, 500)
+        def select():
+            return screen([data], 512, 200, 630, True)["trial_prefill_rows"]
+        for run in data["runs"][1:3]:
+            run["samples"][0].update(first_ms=3, remaining_ms=6)
+        self.assertIsNone(select())
+        for run in data["runs"][1:3]:
+            run["samples"][0]["ids"] = [1, 1]
+        self.assertEqual(select(), 128)
+        for field, value in (("first_ms", 2), ("remaining_ms", 4)):
+            changed = deepcopy(data)
+            for run in changed["runs"][1:3]:
+                run["samples"][0][field] = value
+            self.assertIsNone(screen([changed], 512, 200, 630, True)["trial_prefill_rows"])
+        for run in data["runs"]:
+            run["samples"].append(dict(run["samples"][0], case=2, length=16,
+                                       ids=[1, int(run["engine"] == "muxrt")]))
+        self.assertIsNone(select())

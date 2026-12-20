@@ -40,16 +40,22 @@ def measure(report, length):
     samples = [s for r in (runs[0], runs[3]) for s in r["samples"] if s["length"] == length]
     if not samples:
         raise ValueError("unmeasured prompt length")
+    reference = [s for r in runs[1:3] for s in r["samples"] if s["length"] == length]
+    first = median(positive(s["first_ms"]) for s in samples)
+    remaining = median(positive(s["remaining_ms"]) for s in samples)
+    differences = [case for (case, n), a, b in zip(cases[0], *tokens[:2], strict=True)
+                   if n == length and a != b]
     return key, dict(prefill_rows=rows,
-                     first_ms=median(positive(s["first_ms"]) for s in samples),
-                     decode_ids_per_s=(report["generated"]-1)*1000 /
-                     median(positive(s["remaining_ms"]) for s in samples),
+                     first_ms=first, different_cases_at_length=differences,
+                     first_speedup=median(positive(s["first_ms"]) for s in reference)/first,
+                     decode_speedup=median(positive(s["remaining_ms"]) for s in reference)/remaining,
+                     decode_ids_per_s=(report["generated"]-1)*1000 / remaining,
                      peak_mib=max(positive(r["peak_mib"]) for r in (runs[0], runs[3])),
                      reference_peak_mib=max(positive(r["peak_mib"]) for r in runs[1:3]),
                      reference_differences=sum(a != b for a, b in zip(*tokens[:2], strict=True)))
 
 
-def screen(reports, length, min_decode, max_mib):
+def screen(reports, length, min_decode, max_mib, require_reference_gains=False):
     positive(min_decode)
     positive(max_mib)
     anchor = None
@@ -65,11 +71,17 @@ def screen(reports, length, min_decode, max_mib):
         choices[rows] = item
     feasible = [c for c in choices.values() if c["decode_ids_per_s"] >= min_decode and
                 c["peak_mib"] <= min(max_mib, c["reference_peak_mib"])]
+    if require_reference_gains:
+        feasible = [c for c in feasible if c["first_speedup"] > 1 and c["decode_speedup"] > 1
+                    and not c["reference_differences"]]
+        if not feasible:
+            return dict(prompt_tokens=length, min_decode=min_decode, max_mib=max_mib,
+                        require_reference_gains=True, trial_prefill_rows=None, candidates=list(choices.values()))
     if not feasible:
         raise ValueError("no candidate meets decode and memory limits")
     best = min(feasible, key=lambda c: (c["first_ms"], c["peak_mib"], c["prefill_rows"]))
     return dict(prompt_tokens=length, min_decode=min_decode, max_mib=max_mib,
-                trial_prefill_rows=best["prefill_rows"], candidates=list(choices.values()))
+                require_reference_gains=require_reference_gains, trial_prefill_rows=best["prefill_rows"], candidates=list(choices.values()))
 
 
 def main():
@@ -78,9 +90,14 @@ def main():
     parser.add_argument("--length", required=True, type=int)
     parser.add_argument("--min-decode", required=True, type=float)
     parser.add_argument("--max-mib", required=True, type=float)
+    parser.add_argument("--require-reference-gains", action="store_true",
+                        help="require faster first and remaining tokens at this length and exact IDs on all cases")
     args = parser.parse_args()
     reports = (json.loads(p.read_text()) for p in args.reports)
-    print(json.dumps(screen(reports, args.length, args.min_decode, args.max_mib), indent=2))
+    result = screen(reports, args.length, args.min_decode, args.max_mib, args.require_reference_gains)
+    print(json.dumps(result, indent=2))
+    if result["trial_prefill_rows"] is None:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

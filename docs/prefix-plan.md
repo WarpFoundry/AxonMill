@@ -373,3 +373,20 @@ with an updated builder to enable pairing. A stale or malformed offer is
 an error when pairing is requested. Full replay and ineligible branches keep the existing schedule.
 
 Run both plans with the same compatible native worker. Compare logits, memory reservation and phase timings before choosing a plan for deployment. Pairing is opt-in because register and bandwidth costs vary by device and shape.
+
+### Screening against an external engine
+
+Use `--require-reference-gains` on matched graph_baseline reports to
+require strictly lower median first-ID and remaining-ID latency at the
+requested length. Both medians are recomputed from the paired samples.
+Every generated sequence must match the reference across the whole panel.
+The selector reports differing case IDs for this length separately from
+the total. No feasible trial produces JSON with null trial_prefill_rows
+and exit status 1. Run separately for every target length.
+
+This assumes the producer verified the BF16 settings and checkpoint.
+It screens candidates for further testing. It cannot establish task
+accuracy or a release margin. For example, on the RTX 5060 Ti Qwen3
+0.6B block reduction report, 16-token first-ID speedup was 1.565x but
+decode was 0.786x and seven of 24 sequences differed across the panel.
+The strict screen returned no trial at 16, 128 or 512 tokens.
