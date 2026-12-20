@@ -67,7 +67,50 @@ def binding_schedule(trace, phases, blocks, decode):
     return schedule
 
 
-def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
+class DecodeAttention:
+    """Validate one kernel per causal node and decode turn, including warmup."""
+    def __init__(self, graph, prompt_tokens):
+        self.widths = [node["width"] for node in graph["nodes"] if node["op"] == "causal_gqa"]
+        self.prompt = prompt_tokens
+        self.cursor = 0
+        self.schedule = {}
+        self.time = Counter()
+
+    def observe(self, step, measured, name, params, ns):
+        if name == "argmax_token":
+            if self.cursor != len(self.widths):
+                raise ValueError("missing decode attention launch")
+            self.cursor = 0
+            return
+        if name != "causal_attention":
+            return
+        if self.cursor >= len(self.widths):
+            raise ValueError("unexpected decode attention launch")
+        width = self.widths[self.cursor]
+        # Earlier workers used a boolean for the 64-column specialization.
+        variant = params.replace(" ", "")
+        if variant in ("<1>", "<1,false>", "<1,0>"):
+            staged = 0
+        elif (variant == "<1,true>" and width == 64) or (width in (64, 128) and variant == f"<1,{width}>"):
+            staged = width
+        else:
+            raise ValueError("incompatible decode attention specialization")
+        key = (step, self.cursor)
+        if self.schedule.setdefault(key, staged) != staged:
+            raise ValueError("unstable decode attention binding")
+        if measured:
+            self.time[step, width, staged] += ns
+        self.cursor += 1
+
+    def report(self, repeats):
+        counts = Counter((step, self.widths[index], staged)
+                         for (step, index), staged in self.schedule.items())
+        return [dict(context=self.prompt+step+1, head_width=width, staged_width=staged,
+                     launches=count, kernel_us=self.time[step, width, staged]/repeats/1000)
+                for (step, width, staged), count in sorted(counts.items())]
+
+
+def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -127,6 +170,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
             pending -= 1
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
+        if attention is not None and phase == "decode":
+            attention.observe(turns % steps - prefill, turns >= steps, name, params, end-begin)
         if bindings is not None and name in PROJECTIONS:
             schedule = bindings[turns % steps]
             symbol = name + params.replace(" ", "")
@@ -172,6 +217,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
                              mean_sampling_us=(ns["argmax"]+ns["argmax_token"])/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
+    if attention is not None:
+        result["decode_attention"] = attention.report(repeats)
     if bindings is not None:
         # Attribute by shape and specialization only after checking every launch.
         groups = {}
@@ -456,7 +503,8 @@ def profile(args, parser, cache, *, expected=None):
             phases = target["execution_plan"]["tasks"]["forward"]["phases"]
             bindings = binding_schedule(row["trace"], phases, blocks, decode)
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
-                           [(n+15)//16 for n in blocks], bindings)
+                           [(n+15)//16 for n in blocks], bindings,
+                           DecodeAttention(graph, args.prompt_tokens))
     if cache:
         report["projection_choices"] = projection_choices(row["trace"], records=args.filter_regressions)
         if args.gates_only:

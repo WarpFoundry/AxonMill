@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
+    DecodeAttention, binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
 )
 
 
@@ -50,6 +50,22 @@ class ActivityTest(unittest.TestCase):
                     scan.replace("23500 23900", "21100 21400")):
             with self.assertRaises(ValueError):
                 summarize([*self.lines, bad], 1, 1)
+
+    def test_decode_attention_by_context_and_width(self):
+        def measure(first, second, width=128):
+            graph = dict(nodes=[dict(op="input"), dict(op="causal_gqa", width=width)])
+            events = self.lines.copy()
+            for index, variant in ((4, first), (10, second)):
+                if variant:
+                    events[index] = events[index].split("void")[0]+f"void graph::causal_attention{variant}(int)"
+            return summarize(events, 1, 1, attention=DecodeAttention(graph, 127))["decode_attention"]
+        for params, width, staged in (("<1,128>", 128, 128), ("<1,true>", 64, 64),
+                                      ("<1,64>", 64, 64), ("<1,false>", 128, 0), ("<1,0>", 64, 0)):
+            self.assertEqual(measure(params, params, width), [
+                dict(context=128, head_width=width, staged_width=staged, launches=1, kernel_us=2)])
+        for params in ("<1,64>", "<1,true>", "<8,0>", "", "<1,0>"):
+            with self.assertRaises(ValueError):
+                measure("<1,128>", params)
 
     def test_reject_incomplete_or_overlapping_runs(self):
         for lines in (self.lines[:-1], self.lines+["incomplete"], self.lines[1:],

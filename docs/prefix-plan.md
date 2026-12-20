@@ -430,3 +430,22 @@ launch closes a turn. The profile reports both kernels separately and
 sums their per-step times as `mean_sampling_us`. This also covers older
 workers with one launch. Inter-kernel gaps remain in the span. A scan
 without its matching reduction or a dense FP32 launch fails validation.
+
+### Decode attention by context length
+
+The activity reader checks one causal attention launch per exported
+causal_gqa node at each decode position, including warmup. Each entry in
+`decode_attention` gives the visible context including the current row,
+head width, staged head width (zero for direct reads), launches per step
+and mean kernel time in microseconds summed over matching nodes.
+A 128-wide staged kernel processes two 64-column value slices within one
+launch. The reader accepts the earlier boolean specialization for 64-wide
+heads and checks current numeric specializations against the graph.
+A missing launch, unexpected width or unstable binding at a repeated
+position invalidates the profile. Prefill is accounted separately because
+its grouped rows and tail can use different launches within one layer.
+
+With Qwen3-0.6B on RTX 5060 Ti, a 120-token prompt and 15 decode steps
+exposed direct reads at contexts 121 through 127 and staged reads at 128
+through 135. The engine decides based on device capacity. The profiler
+does not assume a fixed crossover when interpreting other hardware.
