@@ -41,6 +41,8 @@ def compare_graphs(first, reverse, peer, peer_reverse):
     """Require the same worker change and output on two distinct decoder graphs."""
     primary = compare_decoder(first, reverse)
     other = compare_decoder(peer, peer_reverse)
+    if ("switch_probe" in primary) != ("switch_probe" in other):
+        raise ValueError("different switch probe coverage")
     for k in ("hardware", "host_sha256", "sdk_sha256", "weights_sha256", "workers_sha256",
               "diagnostic", "token_start", "token_period", "capacity"):
         if primary.get(k) != other.get(k):
@@ -98,6 +100,74 @@ def order_effects(report, reverse):
     return result
 
 
+def switch_effects(samples, reverse=False):
+    """Compare immediate repeats after same-session and cross-session turns."""
+    if not isinstance(samples, list) or len(samples) != 48:
+        raise ValueError("incomplete switch probe")
+    # The final warmup is BA, so the first measured A follows another A.
+    previous = "baseline"
+    for i, sample in enumerate(samples):
+        expected = "baseline" if i % 4 in (0, 3) else "candidate"
+        if (not isinstance(sample, dict) or type(sample.get("pair")) is not int
+                or sample["pair"] != i//2 or sample.get("mode") != expected
+                or sample.get("previous") != previous or not isinstance(sample.get("repeat"), dict)):
+            raise ValueError("inconsistent switch probe order")
+        for turn in (sample, sample["repeat"]):
+            for field in ("first_ms", "next16_ms"):
+                value = turn.get(field)
+                if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                    raise ValueError("invalid switch probe timing")
+        previous = sample["mode"]
+
+    result = {}
+    for phase, field in (("prefill", "first_ms"), ("decode", "next16_ms")):
+        # A same-session slot is a negative control for the cost of the second
+        # request itself. Both slot types contain 12 turns per worker.
+        def delta(switched):
+            return median(s[field] - s["repeat"][field] for s in samples
+                          if (s["previous"] != s["mode"]) == switched)
+
+        same, switched = delta(False), delta(True)
+        values = [s["repeat"][field] for s in samples]
+        control = "candidate" if reverse else "baseline"
+        before = [v for v, s in zip(values, samples) if s["mode"] == control]
+        after = [v for v, s in zip(values, samples) if s["mode"] != control]
+        result[phase] = dict(same_delta_ms=same, switched_delta_ms=switched,
+                             excess_ms=switched-same,
+                             repeat_second_over_first=median(values[1::2])/median(values[::2]),
+                             repeat_speedup=median(before)/median(after),
+                             repeat_wins=sum(b < a for a, b in zip(before, after, strict=True)),
+                             pairs=len(before))
+    return result
+
+
+def bind_switch_control(comparison, report):
+    """Verify one unchanged decoder package in both control conditions."""
+    if (comparison["task"] != "decoder-worker-comparison" or "token_period" in comparison
+            or not all("switch_probe" in p for p in comparison["reports"].values())
+            or report.get("task") != "decoder-switch-control"
+            or any(type(report[k]) is not int for k in ("session_mib", "token_start"))
+            or report["reports"].keys() != comparison["reports"].keys()
+            or any(report[k] != comparison[k] for k in (
+                "hardware", "host_sha256", "sdk_sha256", "graph_sha256", "weights_sha256",
+                "session_mib", "token_start"))
+            or report["worker_sha256"] not in comparison["workers_sha256"].values()
+            or report["manifest_sha256"] != comparison["files_sha256"]["muxrt_model.json"]):
+        raise ValueError("unmatched switch control")
+    result = {}
+    for length, panel in report["reports"].items():
+        tokens(panel["ids"], 17, comparison["diagnostic"]["width"])
+        if panel["ids"] != comparison["reports"][length]["ids"]:
+            raise ValueError("different switch control output")
+        sides = {name: switch_effects(panel.get(name)) for name in ("single", "dual")}
+        result[length] = {phase: dict(
+            single_ms=sides["single"][phase]["excess_ms"],
+            dual_ms=sides["dual"][phase]["excess_ms"],
+            difference_ms=sides["dual"][phase]["excess_ms"]-sides["single"][phase]["excess_ms"])
+            for phase in ("prefill", "decode")}
+    return dict(worker_sha256=report["worker_sha256"], lengths=result)
+
+
 def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
     forward = metrics(first, check_medians=True)
     backward = metrics(reverse, reverse=True, check_medians=True)
@@ -113,9 +183,15 @@ def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
     repeated = {phase: all(r[phase]["speedup"] > 1 and r[phase]["wins"]*2 > r[phase]["pairs"]
                            for trial in (forward, backward) for r in trial.values())
                 for phase in ("prefill", "decode")}
+    diagnostics = {}
+    if any("switch_probe" in p for r in (first, reverse) for p in r["reports"].values()):
+        diagnostics["switch_probe"] = {
+            order: {k: switch_effects(panel.get("switch_probe"), order == "reverse") for k, panel in r["reports"].items()}
+            for order, r in (("forward", first), ("reverse", reverse))}
     return dict(**{k: first[k] for k in keys}, workers_sha256=first["workers_sha256"],
                 repeated_improvement=repeated, forward=forward, reverse=backward,
-                order_effects=dict(forward=order_effects(first, False), reverse=order_effects(reverse, True)))
+                order_effects=dict(forward=order_effects(first, False), reverse=order_effects(reverse, True)),
+                **diagnostics)
 
 
 def phase_cost(report, phase):
@@ -317,10 +393,16 @@ if __name__ == "__main__":
                       help="require the same decoder worker change across distinct graph packages")
     mode.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
                         help="bind two independent activity reports to verified decoder plans or workers")
+    parser.add_argument("--switch-control", type=Path,
+                        help="match one- and two-process control timings to the first worker pair")
     args = parser.parse_args()
+    if args.switch_control and args.routed:
+        parser.error("--switch-control requires a decoder worker comparison")
     reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or []))]
     evaluate = compare_executors if args.routed else compare_graphs if args.peer_graph else compare
     result = evaluate(*reports)
+    if args.switch_control:
+        result["switch_control"] = bind_switch_control(reports[0], json.loads(args.switch_control.read_bytes()))
     if args.activity:
         result["activity"] = bind_activity(result, *(json.loads(path.read_bytes()) for path in args.activity))
     print(json.dumps(result, indent=2, allow_nan=False))

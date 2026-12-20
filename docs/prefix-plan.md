@@ -629,6 +629,31 @@ check in replays/evidence/graph-checkpoint/plan-binding.json. On the
 528-position BF16 export both inputs produced identical plans, native
 deployments and 16 generated IDs for a 512-token prompt.
 
+### Separating SDK session switches from a worker change
+
+MuxRT graph_layouts with `--isolate-switches` completes the normal ABBA
+panel first. An additional pass sends each request twice on the same SDK
+session. The second request uses a fresh generation with the same input.
+Both turns must match all 17 IDs from the normal panel. Both directions
+and every prompt length must include the extra pass when enabled.
+
+For each phase, compare_workers computes the first duration minus its
+immediate repeat. It takes the median after a logical slot change and
+subtracts the median after staying in the same slot. A separate MuxRT
+graph_switches run uses the same package in both slots. In one condition
+both slots refer to one process. In the other each has its own process.
+Both processes stay loaded. Supply the resulting JSON via
+`--switch-control` alongside the original and reversed worker reports.
+The optimizer checks hardware, host, SDK, graph, package, worker, input
+range and output IDs before comparing those two conditions.
+
+On RTX 5060 Ti the same binary and same SmolLM2 BF16 deployment showed
+104 to 128 µs of additional first-ID time when switching SDK processes.
+This includes host scheduling and device state effects. It does not
+identify the CUDA context switch cost alone. The repeat ratios are
+diagnostic only. No correction is subtracted from the original samples
+and no optimization plan is admitted on this evidence alone.
+
 ### Paired prefill warps
 
 Treat paired_prompt as an eight-output packed layout when matching

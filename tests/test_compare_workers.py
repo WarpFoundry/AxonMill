@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import bind_activity, compare, compare_executors, compare_graphs
+from axonmill.compilers.compare_workers import bind_activity, bind_switch_control, compare, compare_executors, compare_graphs
 
 
 def panels():
@@ -92,6 +92,49 @@ def decoder_pair():
 
 
 class DecoderWorkerTest(unittest.TestCase):
+    def test_switch_probe_keeps_raw_gate_and_normalizes_worker_order(self):
+        first, reverse = decoder_pair()
+        original = compare(first, reverse)
+        for report in (first, reverse):
+            for panel in report["reports"].values():
+                previous = "baseline"
+                panel["switch_probe"] = deepcopy(panel["samples"])
+                for sample in panel["switch_probe"]:
+                    sample["previous"] = previous
+                    sample["repeat"] = dict(first_ms=5, next16_ms=sample["next16_ms"])
+                    sample["first_ms"] += 3 if previous != sample["mode"] else 1
+                    previous = sample["mode"]
+        actual = compare(first, reverse)
+        probes = actual.pop("switch_probe")
+        self.assertEqual(actual, original)
+        for order in ("forward", "reverse"):
+            row = probes[order]["16"]
+            self.assertEqual(row["prefill"]["excess_ms"], 2)
+            self.assertEqual(row["decode"]["repeat_speedup"], 1.25)
+            self.assertEqual(row["decode"]["repeat_wins"], 24)
+
+        control = dict(first, task="decoder-switch-control", worker_sha256="e"*64,
+                       manifest_sha256="1"*64, reports={})
+        for length, panel in first["reports"].items():
+            same = deepcopy(panel["switch_probe"])
+            for sample in same:
+                sample["first_ms"] = 5
+            control["reports"][length] = dict(ids=panel["ids"], single=same, dual=panel["switch_probe"])
+        result = bind_switch_control(first, control)
+        self.assertEqual(result["lengths"]["16"]["prefill"]["difference_ms"], 2)
+        for field in ("worker_sha256", "manifest_sha256", "hardware"):
+            with self.assertRaisesRegex(ValueError, "unmatched switch control"):
+                bind_switch_control(first, dict(control, **{field: "0"*64}))
+        for bad in (dict(previous="candidate"), dict(pair=True), dict(mode="candidate"),
+                    dict(repeat={}), dict(first_ms=float("nan")), dict(next16_ms=-1)):
+            changed = deepcopy(reverse)
+            changed["reports"]["4"]["switch_probe"][0].update(bad)
+            with self.assertRaisesRegex(ValueError, "switch probe"):
+                compare(first, changed)
+        del reverse["reports"]["4"]["switch_probe"]
+        with self.assertRaisesRegex(ValueError, "incomplete switch probe"):
+            compare(first, reverse)
+
     def test_slot_bias_cannot_promote_a_worker(self):
         first, reverse = decoder_pair()
         for report in (first, reverse):
