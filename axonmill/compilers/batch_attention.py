@@ -15,6 +15,7 @@ def audit(graph, replies, lines):
     if not nodes or not replies:
         raise ValueError("no attention workload")
     counts = Counter()
+    direct_limit = 0
     ids = {}
     turns = skipped = 0
     for row in replies:
@@ -62,6 +63,8 @@ def audit(graph, replies, lines):
                         raise ValueError("invalid attention participation")
                     if size:
                         counts[phase, idx, shared, q, size] += 1
+                        if not shared and q == 1 and width == 64 and end <= 128:
+                            direct_limit += 1
     predicted, actual, phases = Counter(), Counter(), Counter()
     for (phase, idx, shared, q, size), count in counts.items():
         if count % size:
@@ -70,6 +73,11 @@ def audit(graph, replies, lines):
         phases[phase] += count//size
     samples = clears = 0
     for _, _, name, params in parse_activity(lines):
+        if name == "direct_attention":
+            if params != "<64>" or not direct_limit:
+                raise ValueError("incompatible short direct attention")
+            direct_limit -= 1
+            actual[False, 1] += 1
         if name in ("batch_attention", "causal_attention"):
             q = int(params.strip("<>").split(",")[0])
             actual[name == "batch_attention", q] += 1

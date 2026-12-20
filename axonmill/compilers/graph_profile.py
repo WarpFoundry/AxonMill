@@ -124,6 +124,14 @@ def attention_variant(params, queries, width, rows, end):
     raise ValueError("incompatible attention specialization")
 
 
+def attention_binding(name, params, queries, width, rows, end):
+    if name == "direct_attention":
+        if params != "<64>" or width != 64 or queries != 1 or not 1 <= end <= 128:
+            raise ValueError("incompatible short direct attention")
+        return 0, 0, width
+    return (*attention_variant(params, queries, width, rows, end), 0)
+
+
 def grouped_queries(first, rows, width):
     return rows//8*8 if width%16 == 0 and first%8 == 0 and first+rows <= 1024 else 0
 
@@ -158,14 +166,14 @@ class PrefillAttention:
                 raise ValueError("missing prefill attention launch")
             self.cursor = 0
             return
-        if name != "causal_attention":
+        if name not in ("causal_attention", "direct_attention"):
             return
         if self.cursor >= len(launches):
             raise ValueError("unexpected prefill attention launch")
         first, rows, width, queries = launches[self.cursor]
-        fixed, workers = attention_variant(params, queries, width, rows, first+rows)
+        fixed, workers, direct = attention_binding(name, params, queries, width, rows, first+rows)
         key = (step, self.cursor)
-        binding = (first, rows, width, queries, fixed, workers)
+        binding = (first, rows, width, queries, fixed or direct, workers, direct)
         if self.schedule.setdefault(key, binding) != binding:
             raise ValueError("unstable prefill attention binding")
         if measured:
@@ -175,7 +183,8 @@ class PrefillAttention:
     def report(self, repeats):
         return [dict(first=k[0], rows=k[1], head_width=k[2], queries=k[3], fixed_width=k[4],
                      launches=count, kernel_us=self.time[k]/repeats/1000,
-                     **({"softmax_threads": k[5]} if k[5] else {}))
+                     **({"softmax_threads": k[5]} if k[5] else {}),
+                     **({"direct_width": k[6]} if k[6] else {}))
                 for k, count in sorted(Counter(self.schedule.values()).items())]
 
 
@@ -194,12 +203,12 @@ class DecodeAttention:
                 raise ValueError("missing decode attention launch")
             self.cursor = 0
             return
-        if name != "causal_attention":
+        if name not in ("causal_attention", "direct_attention"):
             return
         if self.cursor >= len(self.widths):
             raise ValueError("unexpected decode attention launch")
         width = self.widths[self.cursor]
-        staged = attention_variant(params, 1, width, 1, self.prompt+step+1)
+        staged = attention_binding(name, params, 1, width, 1, self.prompt+step+1)
         key = (step, self.cursor)
         if self.schedule.setdefault(key, staged) != staged:
             raise ValueError("unstable decode attention binding")
@@ -212,6 +221,7 @@ class DecodeAttention:
                          for (step, index), staged in self.schedule.items())
         return [dict(context=self.prompt+step+1, head_width=width, staged_width=staged[0],
                      **({"softmax_threads": staged[1]} if staged[1] else {}),
+                     **({"direct_width": staged[2]} if staged[2] else {}),
                      launches=count, kernel_us=self.time[step, width, staged]/repeats/1000)
                 for (step, width, staged), count in sorted(counts.items())]
 
@@ -333,8 +343,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             cursor += 1
         # Exclude one complete warmup request.
         if turns >= steps:
-            totals[phase][name] += end-begin
-            launches[phase][name] += 1
+            category = "causal_attention" if name == "direct_attention" else name
+            totals[phase][category] += end-begin
+            launches[phase][category] += 1
             if params:
                 variant = name + params.replace(" ", "")
                 variants[phase][variant] += 1

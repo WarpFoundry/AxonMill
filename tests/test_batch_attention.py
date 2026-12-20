@@ -13,6 +13,16 @@ class BatchAttentionTest(unittest.TestCase):
         self.lines = ["0 1 void graph::batch_attention<8>(int)", "1 2 void graph::batch_attention<1>(int)",
                       "2 3 graph::argmax_token()", "3 4 graph::argmax_token()"]
 
+    def test_short_direct_tail(self):
+        op = dict(node=0, rows=7, rhs_pages=1)
+        step = dict(phase="prefill", resources=dict(operators=[op]), batch_width=1)
+        rows = [dict(id="0", ok=dict(token_ids=[1]), trace=[step])]
+        lines = ["0 1 graph::direct_attention<64>()", "1 2 graph::argmax_token()"]
+        self.assertEqual(audit(self.graph, rows, lines)["launches"], 1)
+        self.graph["nodes"][0]["width"] = 128
+        with self.assertRaisesRegex(ValueError, "short direct"):
+            audit(self.graph, rows, lines)
+
     def test_partial_tile(self):
         result = audit(self.graph, self.replies, self.lines)
         self.assertEqual((result["launches"], result["unbatched_launches"]), (2, 3))

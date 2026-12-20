@@ -137,6 +137,30 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 measure("<1,128>", params)
 
+    def test_direct_attention_has_no_value_stage(self):
+        graph = dict(nodes=[dict(op="causal_gqa", width=64)])
+        lines = self.lines.copy()
+        for i in (4, 10):
+            lines[i] = lines[i].split("void")[0]+"void graph::direct_attention<64>(int)"
+        result = summarize(lines, 1, 1, attention=DecodeAttention(graph, 127))
+        self.assertEqual(result["decode_attention"], [dict(context=128, head_width=64, staged_width=0,
+                                                          direct_width=64, launches=1, kernel_us=2)])
+        request = result["decode"]["mean_request"]
+        self.assertEqual(request["kernel_us"]["causal_attention"], 2)
+        self.assertEqual(request["specializations"]["direct_attention<64>"]["launches"], 1)
+        for width, prompt in ((64, 128), (128, 32)):
+            bad = dict(nodes=[dict(op="causal_gqa", width=width)])
+            with self.assertRaisesRegex(ValueError, "short direct"):
+                summarize(lines, 1, 1, attention=DecodeAttention(bad, prompt))
+        audit = PrefillAttention(graph, [7])
+        audit.observe(0, True, "direct_attention", "<64>", 1000)
+        audit.observe(0, True, "argmax_token", "", 1000)
+        self.assertEqual(audit.report(1)[0]["direct_width"], 64)
+        with self.assertRaisesRegex(ValueError, "unstable"):
+            audit.observe(0, True, "causal_attention", "<1,0,0>", 1000)
+        with self.assertRaisesRegex(ValueError, "short direct"):
+            PrefillAttention(graph, [8]).observe(0, True, "direct_attention", "<64>", 1000)
+
     def test_parallel_prompt_tail_binding(self):
         graph = dict(nodes=[dict(op="causal_gqa", width=64)])
         def record(block, tail):

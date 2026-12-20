@@ -566,6 +566,18 @@ without its matching reduction or a dense FP32 launch fails validation.
 
 ### Decode attention by context length
 
+The direct_attention<64> kernel reads values directly and holds up to four
+scores per lane in registers. The activity reader checks the head width,
+one query per block and the 128-token upper bound. It records direct_width
+separately from staged_width and includes the kernel in causal_attention
+totals. The original symbol remains in specializations. The batch auditor
+allows this launch only within the count of eligible unbatched tails.
+
+When matching a worker comparison with a profile, use the comparison's
+graph_sha256 against the profile's plan_sha256. The former is the historical
+SDK name for the physical plan digest. The profile also has graph_sha256
+for the graph object alone. Compare this field between profiles separately.
+
 The activity reader checks one causal attention launch per exported
 causal_gqa node at each decode position, including warmup. Each entry in
 `decode_attention` gives the visible context including the current row,
