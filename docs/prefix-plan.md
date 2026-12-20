@@ -698,6 +698,26 @@ answers. With --require-parity it exits 1 if fusion changes any answer
 or if the fused score falls below the reference total. A pass applies
 only to this panel. Keep the independent decode and throughput checks.
 
+### Joint BF16 decoder screen
+
+From the AxonMill root, use MuxRT graph_quality and graph_baseline on the
+same fused deployment with capacity 640 and capture lengths enabled.
+
+```sh
+python3 -S -m axonmill.compilers.qualify_decoder labels.json.gz answers.json abba.json --require-pass
+```
+
+The tool checks both reports against the same deployment, host, SDK,
+tokenizer, device description and reference configuration. Only the
+generation length changes. It recomputes scores and medians from predictions
+and ABBA samples. Each of 16, 128 and 512 input tokens must reach 1.10x
+first-token speed and 1.15x decode speed with no peak memory increase.
+The fused and plain answers must match and the fused total must meet or
+exceed vLLM. Random prompt ID differences remain visible separately.
+With --require-pass, exit 1 rejects a measured candidate and exit 2 signals
+invalid inputs. This single-stream screen uses first-token latency as a
+prefill proxy. Release still requires direct throughput and wider task tests.
+
 ### Prefill attention bindings
 
 graph_profile.py now reports prefill_attention alongside decode_attention.

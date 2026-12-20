@@ -1,0 +1,66 @@
+from copy import deepcopy
+import unittest
+
+from axonmill.compilers.qualify_decoder import qualify
+
+
+class QualificationTest(unittest.TestCase):
+    def setUp(self):
+        h = "a"*64
+        self.labels = dict(prefix=h, tokenizer=h, letters=dict(A=1, B=2),
+                           rows=[dict(id=0, answer="A", choices=2, subject="math")])
+        shared = dict(capacity=640, tokenizer_sha256=h, host_sha256=h, sdk_sha256=h, hardware="GPU")
+        fused = dict(verified_parameters=3, graph_sha256=h, config_sha256=h, worker_sha256=h,
+                     weights_sha256=h, checkpoint_sha256=h, manifest_sha256=h,
+                     graph_without_prefill_rows_sha256=h, prefill_rows=512)
+        plain = dict(fused, graph_sha256="b"*64, manifest_sha256="c"*64)
+        runtime = dict(dtype="torch.bfloat16", kv_dtype="torch.bfloat16", head_dtype="torch.bfloat16",
+                       max_len=640, max_tokens=1, temperature=0, ignore_eos=True, prefix=False,
+                       sequences=1, tp=1, pp=1, dp=1, speculative=False, quantization=None, eager=False,
+                       reduction=dict(bf16_reduced=False), capture_sizes=[1, 16, 128, 512], blocks=41, block_size=16)
+        self.quality = dict(**shared, panel_sha256=h, orders=["forward", "reverse"],
+                            reference=dict(version="v1", runtime=runtime), identities=dict(plain=plain, fused=fused),
+                            answers=dict(plain=[1], fused=[1], vllm=[1]))
+        runs = []
+        for engine in ("muxrt", "vllm", "vllm", "muxrt"):
+            native = engine == "muxrt"
+            samples = [dict(case=i, length=(16, 128, 512)[i % 3], ids=[1 if native else 2]*16,
+                            first_ms=10 if native else 11, remaining_ms=20 if native else 23)
+                       for i in range(6, 30)]
+            runs.append(dict(engine=engine, samples=samples, peak_mib=10,
+                             runtime=None if native else dict(version="v1", runtime=dict(runtime, max_tokens=16))))
+        self.perf = dict(**shared, runs=runs, identity=deepcopy(fused), generated=16, nvml_poll_ms=10,
+                         seed=2901, prompts_sha256=h)
+
+    def test_thresholds_and_recomputation(self):
+        self.assertTrue(qualify(self.labels, self.quality, self.perf)["passed"])
+        self.perf["medians"] = {"first_speedup": 99}
+        self.perf["runs"][0]["peak_mib"] = 11
+        for run in self.perf["runs"][1:3]:
+            for row in run["samples"]:
+                if row["length"] == 512:
+                    row.update(first_ms=10, remaining_ms=22)
+        self.quality["answers"]["fused"] = [2]
+        result = qualify(self.labels, self.quality, self.perf)
+        self.assertFalse(result["passed"])
+        self.assertCountEqual(result["failures"], ["fusion_ids_equal", "no_score_drop_vs_vllm",
+                                                   "peak_mib", "first_speedup@512", "decode_speedup@512"])
+
+    def test_unmatched_reports(self):
+        for path, value in [(("identity", "manifest_sha256"), "e"*64), (("sdk_sha256",), "f"*64),
+                            (("capacity",), 528), (("runs", 1, "runtime", "runtime", "speculative"), True),
+                            (("runs", 2, "runtime", "version"), "v2"), (("prompts_sha256",), ""),
+                            (("runs", 0, "samples", 0, "remaining_ms"), float("nan"))]:
+            perf = deepcopy(self.perf)
+            obj = perf
+            for part in path[:-1]:
+                obj = obj[part]
+            obj[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                qualify(self.labels, self.quality, perf)
+
+    def test_missing_cases(self):
+        for run in self.perf["runs"]:
+            run["samples"].pop()
+        with self.assertRaises(ValueError):
+            qualify(self.labels, self.quality, self.perf)
