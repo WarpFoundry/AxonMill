@@ -1,0 +1,65 @@
+from unittest import TestCase
+
+from axonmill.compilers.select_decoder import select
+
+
+def report(lengths):
+    samples = [dict(pair=i, mode=m, first_ms=t, next16_ms=16*t)
+               for i in range(24) for m, t in
+               ([("baseline", 10), ("candidate", 8)][::1 if i % 2 == 0 else -1])]
+    return dict(task="decoder-plan-comparison", hardware="gpu", host_sha256="0"*64,
+                sdk_sha256="1"*64, logical_sha256="2"*64, plans_sha256=["3"*64, "4"*64],
+                session_mib=[2, 3], physical_nodes=[dict(prefill=4, decode=4), dict(prefill=3, decode=3)],
+                files_sha256={"worker": "5"*64, "weights.bin": "6"*64},
+                workers_sha256=dict(baseline="5"*64, candidate="5"*64),
+                diagnostic=dict(width=32, positions=max(lengths)+1, ids=[1, 2], logits_sha256="7"*64),
+                reports={str(n): dict(ids=list(range(17)), top8_sha256="8"*64,
+                                      samples=[s.copy() for s in samples]) for n in lengths})
+
+
+class DecoderSelection(TestCase):
+    def test_multiple_lengths_and_budget(self):
+        a, b = report([4, 8]), report([6, 10])
+        chosen = select(a, b, 3)
+        self.assertEqual(chosen["graph_sha256"], "4"*64)
+        self.assertEqual(chosen["candidate_metrics"]["10"]["decode"],
+                         dict(speedup=1.25, wins=24, pairs=24))
+        self.assertEqual(select(a, b, 2)["selected"], "control")
+        with self.assertRaises(ValueError):
+            select(a, b, 1)
+
+    def test_additional_panel_can_veto(self):
+        a, b, c = report([4, 8]), report([6, 10]), report([5, 7])
+        for row in c["reports"]["5"]["samples"]:
+            if row["mode"] == "candidate":
+                row["first_ms"] = 11
+        self.assertEqual(select(a, b, 3, additional=[c])["selected"], "control")
+        with self.assertRaises(ValueError):
+            select(a, b, 3, additional=[c, b])
+
+    def test_one_failed_phase_disqualifies(self):
+        for field in ("first_ms", "next16_ms"):
+            for bad in (12, 24):
+                a, b = report([4, 8]), report([6, 10])
+                for row in b["reports"]["10"]["samples"]:
+                    if row["mode"] == "candidate" and row["pair"] < bad:
+                        row[field] = 11 if field == "first_ms" else 170
+                self.assertEqual(select(a, b, 3)["selected"], "control")
+
+    def test_invalid_proof_or_timing(self):
+        for mutate in (
+                lambda r: r.update(hardware="different"),
+                lambda r: r["plans_sha256"].reverse(),
+                lambda r: r["workers_sha256"].update(candidate="a"*64),
+                lambda r: r["diagnostic"].update(positions=1),
+                lambda r: r["reports"]["6"].update(top8_sha256=""),
+                lambda r: r["reports"]["6"]["ids"].pop(),
+                lambda r: r["reports"]["6"]["samples"].pop(),
+                lambda r: r["reports"]["6"]["samples"][0].update(mode="candidate"),
+                lambda r: r["reports"]["6"]["samples"][1].update(first_ms=float("nan"))):
+            a, b = report([4, 8]), report([6, 10])
+            mutate(b)
+            with self.assertRaises(ValueError):
+                select(a, b, 3)
+        with self.assertRaises(ValueError):
+            select(report([4, 6]), report([6, 10]), 3)

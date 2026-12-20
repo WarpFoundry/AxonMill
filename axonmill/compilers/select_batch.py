@@ -36,6 +36,20 @@ def verify_bindings(report):
         raise ValueError("operator widths disagree with workload bindings")
 
 
+def paired_metrics(samples, orders, n):
+    """Recompute speed ratios and strict paired wins from the measured order."""
+    if (len(samples) != n or len(orders) < 3
+            or any(any(type(x) is not int for x in order)
+                   or sorted(order) != list(range(n)) for order in orders)
+            or set(order[0] for order in orders) != set(range(n))
+            or any(len(row) != len(orders) or any(type(x) not in (int, float)
+                   or not math.isfinite(x) or x <= 0 for x in row) for row in samples)):
+        raise ValueError("incomplete paired replay")
+    reference = median(samples[0])
+    return [(reference/median(row), sum(x < y for x, y in zip(row, samples[0], strict=True)))
+            for row in samples]
+
+
 def paired_scores(trials, n, diffusion):
     """Use the worst median ratio and require a paired majority on each burst."""
     scores = [math.inf]*n
@@ -53,16 +67,7 @@ def paired_scores(trials, n, diffusion):
                 raise ValueError("invalid workload")
             workloads.add((tuple(lengths), count))
         samples, orders = trial["burst_ms"], trial["orders"]
-        if (len(samples) != n or len(orders) < 3
-                or any(any(type(x) is not int for x in order)
-                       or sorted(order) != list(range(n)) for order in orders)
-                or set(order[0] for order in orders) != set(range(n))
-                or any(len(row) != len(orders) or any(type(x) not in (int, float)
-                       or not math.isfinite(x) or x <= 0 for x in row) for row in samples)):
-            raise ValueError("incomplete paired replay")
-        for i, row in enumerate(samples):
-            wins = sum(x < y for x, y in zip(row, samples[0], strict=True))
-            gain = median(samples[0])/median(row)
+        for i, (gain, wins) in enumerate(paired_metrics(samples, orders, n)):
             if i and wins <= len(orders)/2:
                 gain = 0
             scores[i] = min(scores[i], gain)

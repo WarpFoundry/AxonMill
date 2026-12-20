@@ -793,3 +793,27 @@ times the fixed admission limit. If the candidate fails, keep the
 control if it fits. Otherwise fail without a policy. The denoiser-plan-v1
 result identifies the selected physical graph, worker and weights for
 local validation by builders.graph.batch. Width selection stays separate.
+
+## Single-session decoder plan selection
+
+Use MuxRT graph_layouts --compare-plans with the same control and candidate
+at two or more prompt lengths per panel. Supply at least two panels with
+disjoint lengths. Include all additional validation panels for the target
+workload. The decision is limited to those lengths, prompts and hardware.
+
+```sh
+python -m axonmill.compilers.select_decoder screen.json holdout.json extra.json --max-session-mib 4 > policy.json
+```
+
+The replay producer compares full-vocabulary logits on a short independent
+diagnostic and the top eight scores at each generated position on production
+shapes. Use trusted reports. The selector checks the diagnostic structure,
+plan identities, paired order and token counts. It recomputes ratios from
+24 alternating pairs per length. A candidate must reduce median first-ID
+time and median time for the next 16 IDs, with a strict majority of wins
+for each measurement at every length. Both timings include SDK overhead.
+A faster decode cannot compensate for slower prompt processing.
+An over-budget candidate or missed performance condition retains the control
+when affordable. Otherwise selection fails. The graph-plan-v1 policy records
+the selected physical digest and candidate results at each length. Pass it
+to builders.graph.batch for local deployment validation.
