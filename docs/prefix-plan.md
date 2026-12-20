@@ -138,3 +138,18 @@ requiring a model-specific operator list in the profiler.
 Screening also compares the ordered case IDs and lengths across reports,
 including lengths outside the selected slice. Matching prompt hashes alone
 cannot detect shifted sample labels.
+
+### Separate weight setup from generation
+
+The profiler accepts projection packing only before the first warmup
+gather. It records setup.pack_projection.launches and kernel_us once per
+process, outside both generation phases. An additional packing operation
+during warmup or inference fails validation. This time covers the kernels
+alone and excludes disk, transfer and other startup work.
+
+Integer and Boolean template arguments are retained. For example, the
+packed and row-major variants of tiled_projection are measured separately.
+For the paired 512-ID test, the worker packs 210 independent weights at
+startup and keeps the shared embedding and output projection in row-major
+order. Across 15 feedback steps, expect 3150 packed projections and 15
+row-major projections. The two variants are included in the family total.

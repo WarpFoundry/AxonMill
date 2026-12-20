@@ -33,7 +33,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
     pending = 0
     events = []
     for line in lines:
-        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+)(<[-0-9, ]+>)?.*", line.strip())
+        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+)(<(?:-?\d+|true|false)(?:, *(?:-?\d+|true|false))*>)?.*", line.strip())
         if not match or int(match[2]) <= int(match[1]):
             raise ValueError("invalid, dropped or unrelated kernel activity")
         events.append((int(match[1]), int(match[2]), match[3], match[4] or ""))
@@ -44,12 +44,19 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
     variant_ns = {phase: Counter() for phase in totals}
     elapsed = Counter()
     phase_start = None
+    setup_ns = setup_calls = 0
     previous = turns = 0
     start = None
     for begin, end, name, params in sorted(events):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
         previous = end
+        if name == "pack_projection":
+            if turns or start is not None:
+                raise ValueError("weight packing during inference")
+            setup_ns += end-begin
+            setup_calls += 1
+            continue
         phase = "decode" if turns % steps >= prefill else "prefill"
         if start is None:
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
@@ -81,7 +88,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
             start = None
     if start is not None or turns != (repeats+1)*steps:
         raise ValueError("incomplete activity capture")
-    result = {}
+    result = dict(setup=dict(pack_projection=dict(launches=setup_calls, kernel_us=setup_ns/1000)))
     for phase, ns in totals.items():
         count = repeats*prefill if phase == "prefill" else repeats*decode
         span = ns.pop("span")

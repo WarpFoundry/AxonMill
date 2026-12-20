@@ -42,6 +42,18 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(report["decode"]["mean_request"]["specializations"],
                          {"causal_attention<1>": dict(launches=1, kernel_us=2)})
 
+    def test_weight_setup_and_layouts(self):
+        rows = self.lines.copy()
+        rows[0] = "500 1000 graph::gather_prompt()"
+        rows[7] = "21500 23500 void graph::tiled_projection<4, true>(int)"
+        rows[10] = "31500 33500 void graph::tiled_projection<8, false>(int)"
+        report = summarize(["0 250 graph::pack_projection()", *rows], 1, 1)
+        self.assertEqual(report["setup"]["pack_projection"], dict(launches=1, kernel_us=0.25))
+        self.assertIn("tiled_projection<4,true>", report["prefill"]["mean_request"]["specializations"])
+        self.assertIn("tiled_projection<8,false>", report["decode"]["mean_request"]["specializations"])
+        with self.assertRaisesRegex(ValueError, "packing during inference"):
+            summarize([*rows, "23600 23700 graph::pack_projection()"], 1, 1)
+
     def test_multiple_prompt_blocks(self):
         lines = []
         for turn in range(6):
