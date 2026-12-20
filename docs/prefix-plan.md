@@ -1240,3 +1240,21 @@ participated in batching. It reports verified_mixed_launches separately
 from the timed bursts. Shared execution alone cannot qualify a route. The
 same output, coverage, memory and paired latency gates still apply. Rebuild
 the screening reports whenever the native worker changes.
+
+## Optional shared attention
+
+Use `--shared-attention` with `--route-lengths --shared-worker` on matched
+multi-session panels to propose decoder-attention-v1. The default policy
+keeps each profile's attention launches separate. The option is mutually
+exclusive with `--unanimous`. A proposal needs a matching graph worker and
+a new mixed-burst replay before it can be qualified.
+
+Run the same command with `--qualify trials.json` for the decision. Each
+round must show joint attention launches for at least two distinct prompt
+distributions. Tile and tail counts are separate because one request may
+use both grids. A tile record is only valid during prefill. The width of
+each recorded grid must fit the measured admission width and the number
+of available requests in each profile. These counts supplement the existing
+projection, output, timing and memory checks. They cannot substitute for
+projection coverage. A trace with joint attention under a different route
+schema is rejected.

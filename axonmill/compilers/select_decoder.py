@@ -112,7 +112,7 @@ def decision(evidence, budget, index, *, shared=None, **details):
 
 
 def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False,
-          fallback_control=False):
+          fallback_control=False, shared_attention=False):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
@@ -131,6 +131,8 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
         rounds.append(metrics)
     lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
     width = screen.get("batch_size", 1)
+    if shared_attention and (not shared_worker or width == 1 or unanimous):
+        raise ValueError("shared attention requires per-request multi-session routing")
     if unanimous and (width == 1 or not shared_worker):
         raise ValueError("unanimous routing needs multiple sessions")
     if width > 1 and not shared_worker:
@@ -146,6 +148,8 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
     extra = {}
     if width > 1:
         schema = "decoder-unanimous-v1" if unanimous else "decoder-shared-batch-v1"
+        if shared_attention:
+            schema = "decoder-attention-v1"
         extra["batch_size"] = width
     return dict(schema=schema, **extra, lengths=lengths, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
@@ -172,25 +176,27 @@ def profiles_for_batches(lengths, selected, width, batches):
     return profiles
 
 
-def mixed_projections(trial, width):
+def mixed_launches(trial, width, kind):
     """Validate joint launch counts separately from single-profile peaks."""
-    if "mixed_projections" not in trial:
+    field = "mixed_"+kind+"s"
+    if field not in trial:
         return 0
-    entries = trial["mixed_projections"]
+    entries = trial[field]
     if not isinstance(entries, list) or not entries:
-        raise ValueError("missing mixed projection counts")
+        raise ValueError(f"missing mixed {kind} counts")
     seen = set()
     total = 0
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {"phase", "control", "candidate", "launches"}:
-            raise ValueError("invalid mixed projection record")
+            raise ValueError(f"invalid mixed {kind} record")
         a, b, count = entry["control"], entry["candidate"], entry["launches"]
         key = entry["phase"], a, b
         if (entry["phase"] not in ("prefill", "decode")
+                or (kind == "attention_tile" and entry["phase"] != "prefill")
                 or any(type(n) is not int or n < 1 for n in (a, b, count))
                 or a+b > width or a > trial["profiles"].count("control")
                 or b > trial["profiles"].count("candidate") or key in seen):
-            raise ValueError("invalid mixed projection coverage")
+            raise ValueError(f"invalid mixed {kind} coverage")
         seen.add(key)
         total += count
     return total
@@ -198,7 +204,9 @@ def mixed_projections(trial, width):
 
 def qualify(policy, report):
     """Turn a shared route proposal into one locally verifiable deployment."""
-    if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1", "decoder-unanimous-v1")
+    attention = policy["schema"] == "decoder-attention-v1"
+    if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1",
+                                 "decoder-unanimous-v1", "decoder-attention-v1")
             or report["task"] != "decoder-shared-bursts-v1"
             or json.dumps(report["policy"], sort_keys=True) != json.dumps(policy, sort_keys=True)):
         raise ValueError("burst replay does not match the screened route")
@@ -211,7 +219,7 @@ def qualify(policy, report):
             or (width > 1) != (policy["schema"] != "decoder-shared-lengths-v1")):
         raise ValueError("invalid shared admission width")
     mixes, metrics, grouped = set(), [], set()
-    exercised = set()
+    exercised, joint_attention = set(), set()
     for trial in report["trials"]:
         lengths = trial["prompt_lengths"]
         if (not isinstance(lengths, list) or any(type(n) is not int or n < 1 for n in lengths)
@@ -225,7 +233,11 @@ def qualify(policy, report):
             expected = ["candidate" if n in selected else "control" for n in lengths]
         if trial["profiles"] != expected:
             raise ValueError("wrong mixed decoder profiles")
-        joint = mixed_projections(trial, width)
+        joint = mixed_launches(trial, width, "projection")
+        tiles = mixed_launches(trial, width, "attention_tile")
+        tails = mixed_launches(trial, width, "attention_tail")
+        if (tiles or tails) and not attention:
+            raise ValueError("unexpected cross-plan attention")
         if joint:
             grouped.update(("control", "candidate"))
         if width > 1:
@@ -241,6 +253,8 @@ def qualify(policy, report):
                     grouped.add(name)
         mix = tuple(sorted(lengths))
         mixes.add(mix)
+        if tiles or tails:
+            joint_attention.add(mix)
         # A mixed opening batch may all fall back despite eligible lengths.
         hits = expected.count("candidate")
         if hits:
@@ -253,9 +267,13 @@ def qualify(policy, report):
                             speedup=gain, wins=wins, pairs=len(orders)))
         if joint:
             metrics[-1]["verified_mixed_launches"] = joint
+        if attention:
+            metrics[-1].update(verified_attention_tiles=tiles, verified_attention_tails=tails)
     if len(mixes) < 2:
         raise ValueError("need two distinct prompt mixes")
     passed = all(m["speedup"] > 1 and 2*m["wins"] > m["pairs"] for m in metrics)
+    if attention and len(joint_attention) < 2:
+        passed = False
     if len(exercised) < 2 or (width > 1 and grouped != {"control", "candidate"}):
         passed = False
     return decision(policy, policy["max_session_mib"], 0, shared=shared if passed else None,
@@ -317,7 +335,10 @@ if __name__ == "__main__":
                         help="match repeated lengths measured with disjoint prompt IDs")
     parser.add_argument("--shared-worker", action="store_true",
                         help="route within one worker with shared device weights")
-    parser.add_argument("--unanimous", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--shared-attention", action="store_true",
+                       help="test compatible paged attention launches across per-request plans")
+    modes.add_argument("--unanimous", action="store_true",
                         help="keep an opening batch on control unless every length qualifies")
     parser.add_argument("--fallback-control", action="store_true",
                         help="emit a bound control decision if no length passes or the route exceeds budget")
@@ -326,6 +347,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.fallback_control and (not args.route_lengths or args.qualify):
         parser.error("--fallback-control requires --route-lengths without --qualify")
+    if args.shared_attention and not args.shared_worker:
+        parser.error("--shared-attention requires --shared-worker")
     if args.unanimous and not args.shared_worker:
         parser.error("--unanimous requires --shared-worker")
     if args.qualify and not args.shared_worker:
@@ -333,8 +356,10 @@ if __name__ == "__main__":
     if args.shared_worker and not args.route_lengths:
         parser.error("--shared-worker requires --route-lengths")
     try:
-        options = dict(shared_worker=args.shared_worker, unanimous=args.unanimous,
-                       fallback_control=args.fallback_control) if args.route_lengths else {}
+        options = {}
+        if args.route_lengths:
+            options.update(shared_worker=args.shared_worker, unanimous=args.unanimous,
+                           fallback_control=args.fallback_control, shared_attention=args.shared_attention)
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
                         args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional], **options)

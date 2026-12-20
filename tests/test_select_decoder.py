@@ -122,6 +122,23 @@ class DecoderSelection(TestCase):
         chosen = qualify(policy, replay)
         self.assertEqual(chosen["schema"], "graph-routed-plan-v1")
         self.assertEqual(chosen["selected"], "shared")
+        rule = route(a, b, 12, shared_worker=True, shared_attention=True)
+        self.assertEqual(rule["schema"], "decoder-attention-v1")
+        with self.assertRaisesRegex(ValueError, "per-request"):
+            route(a, b, 12, shared_worker=True, shared_attention=True, unanimous=True)
+        evidence = dict(replay, policy=rule)
+        self.assertEqual(qualify(rule, evidence)["selected"], "control")
+        tail = dict(phase="decode", control=2, candidate=2, launches=480)
+        trials[0]["mixed_attention_tails"] = [tail]
+        self.assertEqual(qualify(rule, evidence)["selected"], "control")
+        with self.assertRaisesRegex(ValueError, "unexpected cross-plan"):
+            qualify(policy, replay)
+        trials[1]["mixed_attention_tiles"] = [tail]
+        with self.assertRaisesRegex(ValueError, "attention_tile"):
+            qualify(rule, evidence)
+        trials[1]["mixed_attention_tiles"] = [dict(tail, phase="prefill")]
+        self.assertEqual(qualify(rule, evidence)["selected"], "shared")
+        del trials[0]["mixed_attention_tails"], trials[1]["mixed_attention_tiles"]
         for t in trials:
             t["projection_peaks"]["candidate"] = 0
         self.assertEqual(qualify(policy, replay)["total_session_mib"], 8)
