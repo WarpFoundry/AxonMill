@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -181,7 +182,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
     return result
 
 
-def projection_choices(trace):
+def projection_choices(trace, *, records=False):
     """Audit the worker's decisions without reading any private cache format."""
     choices = {}
     for step in trace:
@@ -201,6 +202,11 @@ def projection_choices(trace):
                         or any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in times)):
                     raise ValueError("invalid projection timing")
                 item.update(medians_ms=times, candidate=index)
+                if records:
+                    name = op.get("timing_record")
+                    if not isinstance(name, str) or not re.fullmatch(r"[0-9]{1,20}\.bin", name):
+                        raise ValueError("expected a worker with timing record identifiers")
+                    item["record"] = name
             elif item["status"] != "miss":
                 raise ValueError("expected a cache-only projection trace")
             if choices.setdefault(key, item) != item:
@@ -237,8 +243,10 @@ def calibrate(command, env, job):
     raise ValueError("projection calibration incomplete after two trials")
 
 
-def qualify(control, trial):
+def qualify(control, trial, minimum_gain=5):
     """Require independent GPU evidence for every dispatch changed by event timing."""
+    if type(minimum_gain) is not int or not 5 <= minimum_gain < 100:
+        raise ValueError("minimum gain must be 5..99 percent")
     for key in ("hardware", "host_sha256", "worker_sha256", "weights_sha256", "graph_sha256",
                 "prompt_tokens", "decode_steps", "generated", "measured_requests"):
         if control[key] != trial[key]:
@@ -265,8 +273,56 @@ def qualify(control, trial):
         changes.append(dict(phase=row["phase"], rows=row["rows"], inputs=row["inputs"],
                             outputs=row["outputs"], baseline=old["kernel"], candidate=row["kernel"],
                             before_us=old["kernel_us_per_request"], after_us=row["kernel_us_per_request"]))
-    accepted = bool(changes) and all(c["after_us"] < .95*c["before_us"] for c in changes)
-    return dict(accepted=accepted, changes=changes)
+    for c in changes:
+        c["passed"] = c["after_us"] < (100-minimum_gain)/100*c["before_us"]
+    accepted = bool(changes) and all(c["passed"] for c in changes)
+    return dict(accepted=accepted, minimum_gain_percent=minimum_gain, changes=changes)
+
+
+def shape_key(row, kernel="kernel"):
+    return (row["rows"], row["inputs"], row["outputs"],
+            row[kernel].startswith(("gated_projection<", "split_gate<")))
+
+
+def shortlist(report, source, destination):
+    """Drop an entire shape if its dispatch regresses in any phase."""
+    changes = report["qualification"]["changes"]
+    changed = {shape_key(c, "candidate"): c["candidate"] for c in changes}
+    failed = {shape_key(c, "candidate") for c in changes if not c["passed"]}
+    choices = report["projection_choices"]
+    names = {row["record"] for row in choices}
+    if len(names) != len(choices) or len({shape_key(row) for row in choices}) != len(choices):
+        raise ValueError("duplicate projection record")
+    if changed != {shape_key(row): row["kernel"] for row in choices if row["candidate"]}:
+        raise ValueError("changed dispatch does not match timing choices")
+    if not changed.keys() - failed:
+        return None
+    target = destination/"kernel-timings"
+    target.mkdir(parents=True)
+    expected = {}
+    for row in choices:
+        key = shape_key(row)
+        if key in failed:
+            expected[key] = None
+            continue
+        file = source/"kernel-timings"/row["record"]
+        if file.is_symlink() or not file.is_file():
+            raise ValueError("missing projection record")
+        shutil.copyfile(file, target/file.name)
+        expected[key] = row
+    return expected
+
+
+def check_shortlist(choices, expected):
+    actual = {shape_key(row): row for row in choices}
+    if len(actual) != len(choices) or actual.keys() != expected.keys():
+        raise ValueError("projection coverage changed")
+    for key, original in expected.items():
+        if original is None:
+            if actual[key]["status"] != "miss":
+                raise ValueError("excluded record restored")
+        elif actual[key] != original:
+            raise ValueError("retained record changed")
 
 
 def main():
@@ -279,6 +335,10 @@ def main():
                         help="check every GPU projection against a separate production-shape trace")
     parser.add_argument("--gates-only", action="store_true",
                         help="isolate paired gate tuning from ordinary linear projections")
+    parser.add_argument("--minimum-gain", type=int, default=5, metavar="PERCENT",
+                        help="require each changed kernel to reduce elapsed time by more than this percentage")
+    parser.add_argument("--filter-regressions", action="store_true",
+                        help="retest a clean cache containing only independently qualified choices")
     tuning = parser.add_mutually_exclusive_group()
     tuning.add_argument("--calibrate-projections", type=Path, metavar="CACHE",
                         help="measure eligible choices, restart, then profile the restored bindings")
@@ -286,6 +346,10 @@ def main():
                         help="profile cached choices without measuring missing entries")
     args = parser.parse_args()
     cache = args.calibrate_projections or args.reuse_projections
+    if not 5 <= args.minimum_gain < 100 or (args.minimum_gain != 5 and not args.calibrate_projections):
+        parser.error("--minimum-gain requires calibration and a percentage from 5 through 99")
+    if args.filter_regressions and not args.calibrate_projections:
+        parser.error("--filter-regressions requires --calibrate-projections")
     if args.gates_only and not cache:
         parser.error("--gates-only requires a calibration or reuse cache")
     if cache:
@@ -298,7 +362,18 @@ def main():
             staged = Path(tmp)/"trial"
             control = profile(args, parser, None)
             report = profile(args, parser, staged)
-            report["qualification"] = qualify(control, report)
+            report["qualification"] = qualify(control, report, args.minimum_gain)
+            if args.filter_regressions:
+                filtered = Path(tmp)/"filtered"
+                expected = shortlist(report, staged, filtered)
+                if expected is not None:
+                    initial = report["qualification"]
+                    staged = filtered
+                    report = profile(args, parser, staged, expected=expected)
+                    report["screen"] = initial
+                    report["qualification"] = qualify(control, report, args.minimum_gain)
+                for row in report["projection_choices"]:
+                    row.pop("record", None)
             if report["qualification"]["accepted"]:
                 # Publish only timing records, excluding staged models and worker files.
                 release = Path(tmp)/"release"
@@ -310,7 +385,7 @@ def main():
     print(json.dumps(report, indent=2))
 
 
-def profile(args, parser, cache):
+def profile(args, parser, cache, *, expected=None):
     repeats, decode = 4, args.decode_steps
     target = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]
     graph = target["worker_options"]["graph"]
@@ -331,7 +406,7 @@ def profile(args, parser, cache):
         if args.gates_only:
             env["MUXRT_GRAPH_TUNING_SCOPE"] = "gates"
         reference = None
-        if cache and args.calibrate_projections:
+        if cache and args.calibrate_projections and expected is None:
             reference = calibrate([args.host, "run", deploy], env, jobs[0])
         if cache:
             env["MUXRT_GRAPH_TUNING"] = "reuse"
@@ -357,13 +432,15 @@ def profile(args, parser, cache):
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings)
     if cache:
-        report["projection_choices"] = projection_choices(row["trace"])
+        report["projection_choices"] = projection_choices(row["trace"], records=args.filter_regressions)
         if args.gates_only:
             if any(not c["kernel"].startswith(("split_gate<", "gated_projection<"))
                    for c in report["projection_choices"]):
                 raise ValueError("worker did not isolate gate tuning")
             report["tuning_scope"] = "gates"
-        if args.calibrate_projections and any(c["status"] != "restored" for c in report["projection_choices"]):
+        if expected is not None:
+            check_shortlist(report["projection_choices"], expected)
+        elif args.calibrate_projections and any(c["status"] != "restored" for c in report["projection_choices"]):
             raise ValueError("lost timing records after calibration")
     if args.verify_projections:
         devices = subprocess.check_output(["nvidia-smi", "--query-gpu=name,driver_version,compute_cap",

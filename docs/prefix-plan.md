@@ -164,6 +164,26 @@ Only timing files are published. Do not deploy calibration work directories.
 The checks compare greedy outputs on the supplied workload and kernel costs.
 Run task quality tests and paired end-to-end timing separately.
 
+For a joint prefill and decode run, use a worker that reports timing record
+identifiers and add `--filter-regressions` to the calibration command.
+The first independent measurement screens each dispatch. A failure in
+either phase disqualifies the entire shape and operator family. The
+optimizer copies the remaining opaque timing records to an empty staging
+directory, then starts fresh processes with tuning in reuse mode. It checks
+every retained decision, verifies that excluded shapes missed the cache,
+and repeats the comparison against the control. It publishes only if at
+least one dispatch changes and every changed dispatch still passes.
+The report contains the initial `screen` and final `qualification` when
+a subset is retested. Timing filenames stay local. Ordinary calibration
+without filtering retains its all-or-nothing behavior.
+
+The default threshold is strictly more than 5% lower elapsed kernel time.
+Use `--minimum-gain 10` to require more than 10% in both rounds. The
+threshold accepts integer percentages from 5 through 99. Higher thresholds
+can deliberately leave useful candidates out of the final deployment.
+Keep the report with the cache to distinguish an intentional miss from a
+lost file in the SDK replay.
+
 For independent follow-up measurements use `--reuse-projections "$NEW_CACHE"`
 in place of `--calibrate-projections`. The report lists misses and restored
 choices. To serve with those choices, set `MUXRT_GRAPH_TUNING=reuse` and

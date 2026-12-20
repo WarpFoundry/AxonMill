@@ -1,6 +1,10 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from axonmill.compilers.graph_profile import binding_schedule, projection_choices, projection_symbol, qualify, summarize
+from axonmill.compilers.graph_profile import (
+    binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize,
+)
 
 
 class ActivityTest(unittest.TestCase):
@@ -136,11 +140,58 @@ class ActivityTest(unittest.TestCase):
         self.assertFalse(qualify(base, base)["accepted"])
         self.assertTrue(qualify(base, trial(kernel_us_per_request=94))["accepted"])
         self.assertFalse(qualify(base, trial(kernel_us_per_request=95))["accepted"])
+        self.assertFalse(qualify(base, trial(kernel_us_per_request=90), 10)["accepted"])
+        for bad in (4, 100, True):
+            with self.assertRaises(ValueError):
+                qualify(base, trial(kernel_us_per_request=90), bad)
         self.assertFalse(qualify(base, trial(kernel_us_per_request=106))["accepted"])
         with self.assertRaisesRegex(ValueError, "changed generated"):
             qualify(base, dict(base, generated=[0, 2]))
         with self.assertRaisesRegex(ValueError, "sites changed"):
             qualify(base, trial(nodes=[3]))
+
+    def test_record_binding(self):
+        op = dict(selection="restored", rows=1, input_columns=128, columns=512,
+                  medians_ms=[0.1, 0.05], candidate=1, packed=True,
+                  projection_kernel="tiled_projection", tiles=4)
+        def read(name, records=True):
+            trace = [dict(resources=dict(operators=[dict(op, timing_record=name)]))]
+            return projection_choices(trace, records=records)[0]
+        self.assertEqual(read("123.bin")["record"], "123.bin")
+        self.assertNotIn("record", read("123.bin", False))
+        for name in ("../2.bin", "/tmp/x", None, "3.bin.tmp", "3.bin\n"):
+            with self.assertRaises(ValueError):
+                read(name)
+
+    def test_prune_and_verify_restart(self):
+        dims = dict(rows=1, inputs=128, outputs=512)
+        linear = dict(**dims, record="1.bin", candidate=1, status="restored", kernel="tiled_projection<4>")
+        gate = dict(linear, record="2.bin", kernel="split_gate<4>")
+        changes = [dict(**dims, candidate=r["kernel"], passed=True) for r in (linear, gate)]
+        # Any failure excludes the linear shape even if it won in another phase.
+        changes.append(dict(changes[0], passed=False))
+        report = dict(qualification=dict(changes=changes), projection_choices=[linear, gate])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            records = root/"kernel-timings"
+            records.mkdir()
+            for name in ("1.bin", "2.bin", "3.bin"):
+                (records/name).write_bytes(b"private")
+            expected = shortlist(report, root, root/"filtered")
+            files = root/"filtered/kernel-timings"
+            self.assertEqual([p.name for p in files.iterdir()], ["2.bin"])
+            self.assertEqual((files/"2.bin").read_bytes(), b"private")
+            missed = dict(**dims, status="miss", kernel="tiled_projection<12>")
+            check_shortlist([missed, gate], expected)
+            for bad in ([linear, gate], [missed], [missed, dict(gate, candidate=0)]):
+                with self.assertRaises(ValueError):
+                    check_shortlist(bad, expected)
+            changes[1]["passed"] = False
+            self.assertIsNone(shortlist(report, root, root/"none"))
+            self.assertFalse((root/"none").exists())
+            gate["record"] = "1.bin"
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                shortlist(report, root, root/"dup")
 
     def test_multiple_prompt_blocks(self):
         lines = []
