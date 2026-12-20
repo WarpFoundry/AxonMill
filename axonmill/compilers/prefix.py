@@ -168,6 +168,20 @@ def paired_gates(graph, proof, gates, allowed):
     return selected
 
 
+def terminal_rows(graph, proof):
+    """Propagate terminal demand through a contiguous row-local suffix."""
+    selected = []
+    for i in reversed(range(len(graph.nodes)-1)):
+        node = graph.nodes[i]
+        name = f"n{i}"
+        if (node["op"] not in ("add", "rms") or proof.axes[i] != "rows"
+                or name in proof.history or name not in graph.nodes[i+1]["args"]
+                or (node["op"] == "add" and any(a in graph.constants for a in node["args"]))):
+            break
+        selected.append(name)
+    return selected[::-1]
+
+
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
@@ -251,6 +265,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             # narrowing only for a terminal, row-independent projection.
             if not all_logits and last["op"] == "linear" and plan["prefill_rows"] > 1:
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
+                if suffix := terminal_rows(graph, proof):
+                    plan["last_rows"] = suffix
     if diagnostic_logits_bytes is not None:
         if "last_logits" not in plan:
             raise ValueError("diagnostic logits budget requires terminal narrowing")

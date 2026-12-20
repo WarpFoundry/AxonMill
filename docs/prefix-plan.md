@@ -947,3 +947,20 @@ root for each case in a fresh Linux process. PACKAGE contains mapping.json
 and the package directory. The [baseline](../evidence/checkpoint-memory/before.jsonl)
 and [bounded comparison](../evidence/checkpoint-memory/after.jsonl) record
 both measurements and the audit report. Compare the report fields first.
+
+## Terminal row demand
+
+For greedy append with a multi-row prefill block, the final vocabulary
+projection only needs the block's last row. Starting from that projection,
+the planner walks backwards through consecutive residual additions and RMS
+normalizations. It emits their IDs in execution order as optional
+`last_rows` alongside `last_logits`. Each selected node feeds its successor.
+The walk stops at a disconnection, a history write, an addition involving a
+constant, or any other operation. In topological order all consumers of the
+selected suffix are therefore inside the suffix or its final projection.
+
+The consumer must acknowledge the suffix. Ordinary execution selects each
+input's own final row, including when the other input is already one row.
+Full diagnostic execution still produces every row. Existing plans with only
+`last_logits` keep their projection-only behavior. Forced replay and
+`--all-logits` omit both fields.

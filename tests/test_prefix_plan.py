@@ -284,6 +284,20 @@ class PrefixPlanTest(unittest.TestCase):
         nodes.append(dict(op="add", args=["n4", "n1"], shape=[2, 16]))
         self.assertNotIn("paired_gates", paired())
 
+    def test_terminal_rows(self):
+        self.ir["constants"]["w1"] = dict(shape=[1, 2], offset=8)
+        self.weights.write_bytes(self.weights.read_bytes()+bytes(4))
+        nodes = [("embedding", ["w0"]), ("add", ["n0", "w0"]), ("add", ["n0", "n1"]),
+                 ("rms", ["n2", "w1"]), ("linear", ["n3", "w0"])]
+        self.ir["nodes"] = [dict(op=op, args=args, shape=[2, 2]) for op, args in nodes]
+        self.assertEqual(self.plan(greedy=True)["last_rows"], ["n2", "n3"])
+        self.assertNotIn("last_rows", compile_plan(self.root, greedy=True, all_logits=True))
+        self.assertNotIn("last_rows", compile_plan(self.root, greedy=True, prefill_rows=1))
+        self.assertNotIn("last_rows", self.plan(True, True))
+        self.assertNotIn("last_rows", self.plan())
+        self.ir["nodes"][3]["args"][0] = "n1"
+        self.assertEqual(self.plan(greedy=True)["last_rows"], ["n3"])
+
     def test_prompt_block_ceiling_and_terminal_projection(self):
         self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
                             dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
