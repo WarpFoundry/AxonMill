@@ -78,3 +78,13 @@ python -m axonmill.compilers.graph_profile "$HOST" "$PACKAGE" "$TMPDIR/activity.
 ```
 
 The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
+
+## Checkpoint audit before a cross-engine benchmark
+
+For a local, unquantized, tied BF16 decoder exported above, run the following for each MuxRT package directory.
+
+```sh
+python -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE" > "$AUDIT"
+```
+
+The checker reads the graph and actual bytes of weights.bin, validates their reported digests, verifies that the embedding and output projection reference the same tensor, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. This requires the adapter's source mapping, a single model.safetensors file and config.json. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.

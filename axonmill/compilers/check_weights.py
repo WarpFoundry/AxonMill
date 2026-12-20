@@ -1,0 +1,72 @@
+"""Audit BF16 decoder package parameters against a local safetensors checkpoint."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def verify(source, package):
+    from safetensors import safe_open
+    import torch
+
+    weights = package/"package"/"weights.bin"
+    manifest = json.loads((package/"package"/"muxrt_model.json").read_text())
+    graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    mapping = json.loads((package/"mapping.json").read_text())
+    checksums = dict(graph_sha256=hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest(),
+                     weights_sha256=digest(weights))
+    if graph["dtype"] != "bf16" or any(mapping[key] != val for key, val in checksums.items()):
+        raise ValueError("package identity mismatch")
+    checkpoint = source/"model.safetensors"
+    config = json.loads((source/"config.json").read_text())
+    if not config.get("tie_word_embeddings") or config.get("quantization_config"):
+        raise ValueError("expected an unquantized decoder with tied embeddings")
+    nodes = graph["nodes"]
+    if (nodes[0]["op"] != "embedding" or nodes[-1]["op"] != "linear" or
+            nodes[0]["args"][0] != nodes[-1]["args"][1]):
+        raise ValueError("output projection does not share the embedding table")
+    extra = set()
+    with safe_open(checkpoint, framework="pt", device="cpu") as original, weights.open("rb") as f:
+        remaining = set(original.keys())
+        total = len(remaining)
+        for i in range(len(graph["constants"])):
+            key = f"w{i}"
+            entry = graph["constants"][key]
+            name = mapping["sources"][key]
+            rows, cols = entry["shape"]
+            if f.tell() != entry["offset"] or min(rows, cols) < 1:
+                raise ValueError(f"invalid extent for {key}")
+            raw = f.read(2*rows*cols)
+            if len(raw) != 2*rows*cols:
+                raise ValueError(f"truncated {key}")
+            if name in ("cos", "sin"):
+                if name in extra:
+                    raise ValueError("duplicate rotary table")
+                extra.add(name)
+                continue
+            name = "model." + name.replace("embed.weight", "embed_tokens.weight").replace(".attn.", ".")
+            if name not in remaining:
+                raise ValueError(f"unexpected or duplicated parameter {name}")
+            remaining.remove(name)
+            tensor = original.get_tensor(name)
+            if (tensor.dtype != torch.bfloat16 or
+                    list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)
+                    or tensor.view(-1).view(torch.uint8).numpy().tobytes() != raw):
+                raise ValueError(f"parameter mismatch for {name}")
+        if remaining or f.read(1) or extra != {"cos", "sin"}:
+            raise ValueError("incomplete decoder weight coverage")
+    return dict(**checksums, checkpoint_sha256=digest(checkpoint), config_sha256=digest(source/"config.json"),
+                verified_parameters=total, derived_tables=sorted(extra))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("package", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(verify(args.source, args.package), indent=2))

@@ -1,0 +1,45 @@
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from axonmill.compilers.check_weights import verify
+
+try:
+    import torch
+    from safetensors.torch import save_file
+except ImportError:
+    torch = None
+
+
+@unittest.skipIf(torch is None, "requires Torch and safetensors")
+class WeightAuditTest(unittest.TestCase):
+    def test_parameter_changes_fail_even_with_updated_package_digest(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root/"package"
+            package.mkdir()
+            (root/"config.json").write_text(json.dumps(dict(tie_word_embeddings=True)))
+            table = torch.arange(8).reshape(4, 2).bfloat16()
+            save_file({"model.embed_tokens.weight": table}, root/"model.safetensors")
+            graph = dict(dtype="bf16", constants={
+                "w0": dict(offset=0, shape=[4, 2]), "w1": dict(offset=16, shape=[1, 2]),
+                "w2": dict(offset=20, shape=[1, 2])},
+                nodes=[dict(op="embedding", args=["w0"]), dict(op="linear", args=["n0", "w0"])])
+            manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (package/"muxrt_model.json").write_text(json.dumps(manifest))
+            mapping = dict(sources=dict(w0="embed.weight", w1="cos", w2="sin"),
+                           graph_sha256=hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest())
+
+            def package_table(value):
+                data = value.view(torch.uint8).numpy().tobytes()+bytes(8)
+                (package/"weights.bin").write_bytes(data)
+                mapping["weights_sha256"] = hashlib.sha256(data).hexdigest()
+                (root/"mapping.json").write_text(json.dumps(mapping))
+
+            package_table(table)
+            self.assertEqual(verify(root, root)["verified_parameters"], 1)
+            package_table(table+1)
+            with self.assertRaisesRegex(ValueError, "parameter mismatch"):
+                verify(root, root)
