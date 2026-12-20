@@ -86,7 +86,14 @@ Disable the switch when collecting quality measurements for slow candidates.
 MuxRT produces a matched replay with `replays/benchmarks/graph_batch.py` using one fixed worker, graph and weight file. The runner checks generated IDs, per-position diagnostic scores and request isolation before emitting a report. Use a trusted replay from the deployment GPU. AxonMill reads only the report.
 
 ```sh
-python -m axonmill.compilers.select_batch replay.json --max-session-mib 16
+python -m axonmill.compilers.select_batch replay.json --max-session-mib 16 > policy.json
 ```
 
-The budget covers the sum of per-session reservations. Account for weights, resident runtime, transient work and other applications separately. Pass the selected `batch_size` to the graph package builder's `--batch-size` option with the same assets. For each measured burst a candidate must beat serial in a majority of pairs and improve median elapsed time. Maximize the smallest median speedup across bursts, breaking ties toward less memory. Width one remains eligible. Rerun on traffic representative of the target deployment before promotion. This screen does not establish isolated request latency or equivalence to a third-party engine.
+The budget covers the sum of per-session reservations. Account for weights, resident runtime, transient work and other applications separately. The `graph-batch-v1` output includes the selected width, the screening budget, the total session reservation and the measured identities. Supply this trusted JSON file to MuxRT's offline verifier from the MuxRT source tree. The verifier prints the existing deployment path after checking the local budget and package. No optimizer installation is required there.
+
+```sh
+python -m builders.graph.batch policy.json target/release/muxrt \
+    "$runs/pt2-1" "$runs/pt2-2" "$runs/pt2-4" "$runs/pt2-8" --max-session-mib 16
+```
+
+Each variant must run first at least once per workload. For each measured burst a candidate must beat serial in a majority of pairs and improve median elapsed time. Maximize the smallest median speedup across bursts, breaking ties toward less memory. Width one remains eligible. Rerun on traffic representative of the target deployment before promotion. This screen does not establish isolated request latency or equivalence to a third-party engine.

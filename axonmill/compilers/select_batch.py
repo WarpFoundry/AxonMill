@@ -20,7 +20,7 @@ def screen(report, budget):
             or n < 2 or widths[0] != 1 or len(set(widths)) != n
             or any(type(w) is not int or not 1 <= w <= 8 for w in widths)):
         raise ValueError("invalid session widths or insufficient session budget")
-    if not report["hardware"]:
+    if not isinstance(report["hardware"], str) or not report["hardware"].strip():
         raise ValueError("missing hardware")
     for name in ("graph_sha256", "host_sha256", "worker_sha256", "weights_sha256", "diagnostic_sha256"):
         digest(report[name])
@@ -39,7 +39,9 @@ def screen(report, budget):
         workloads.add((tuple(lengths), count))
         samples, orders = trial["burst_ms"], trial["orders"]
         if (len(samples) != n or len(orders) < 3
-                or any(sorted(order) != list(range(n)) for order in orders)
+                or any(any(type(x) is not int for x in order)
+                       or sorted(order) != list(range(n)) for order in orders)
+                or set(order[0] for order in orders) != set(range(n))
                 or any(len(row) != len(orders) or any(type(x) not in (int, float)
                        or not math.isfinite(x) or x <= 0 for x in row) for row in samples)):
             raise ValueError("incomplete paired replay")
@@ -53,7 +55,8 @@ def screen(report, budget):
         raise ValueError("need at least two distinct bursts")
     eligible = [i for i, w in enumerate(widths) if w*memory <= budget]
     best = max(eligible, key=lambda i: (scores[i], -widths[i]))
-    return dict(batch_size=widths[best], total_session_mib=memory*widths[best],
+    return dict(schema="graph-batch-v1", batch_size=widths[best],
+                max_session_mib=budget, total_session_mib=memory*widths[best],
                 worst_median_speedup=scores[best], hardware=report["hardware"],
                 graph_sha256=report["graph_sha256"], weights_sha256=report["weights_sha256"],
                 worker_sha256=report["worker_sha256"], host_sha256=report["host_sha256"])

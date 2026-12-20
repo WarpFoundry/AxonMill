@@ -16,7 +16,11 @@ def report():
 class Selection(unittest.TestCase):
     def test_budget(self):
         for budget, width in [(4, 1), (15, 2), (16, 4)]:
-            self.assertEqual(screen(report(), budget)["batch_size"], width)
+            policy = screen(report(), budget)
+            self.assertEqual(policy["schema"], "graph-batch-v1")
+            self.assertEqual(policy["batch_size"], width)
+            self.assertEqual(policy["max_session_mib"], budget)
+            self.assertEqual(policy["total_session_mib"], width*4)
         with self.assertRaises(ValueError):
             screen(report(), 3)
 
@@ -33,6 +37,8 @@ class Selection(unittest.TestCase):
                        lambda x: x["trials"][1]["burst_ms"][2].append(1),
                        lambda x: x["shared_requests"][2].update(decode=0),
                        lambda x: x.update(diagnostic_sha256=""),
+                       lambda x: x["trials"][1].update(orders=[[0, 1, 2]]*3),
+                       lambda x: x["trials"][0]["orders"][0].__setitem__(0, False),
                        lambda x: x.update(session_mib=True)):
             r = report()
             change(r)
