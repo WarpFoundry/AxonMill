@@ -723,3 +723,28 @@ test with one-row diagnostic blocks, decode peaked at three while both
 workloads reached four with normal blocks. The strict two-phase policy
 therefore selected four under a 4 MiB session budget. Observed peaks
 cannot predict sustained occupancy under other traffic.
+
+## Temporary slot placement cost
+
+Each slot stores disjoint inclusive lifetimes ordered by producer index.
+For each candidate, binary search finds its insertion point. Only the
+previous and next lifetimes can overlap it. The final reader still needs
+the old value while writing its own output. Inserting into a Python list
+can still move later entries. The four candidate orders, tie breaking,
+256-byte rounding and dense slot numbering are unchanged.
+
+[Local CPU samples](../evidence/phase-memory-packing.json) compare
+pack_bounds at a8ca87c and the ordered implementation on Python 3.12.
+Use the inspected prefill nodes and scratch_bounds for the two decoders.
+For DDPM use the joint trace with the transient sizes extracted by
+scratch_slots. Exclude file reads, alternate call order for two warmup
+pairs and twenty measured pairs with perf_counter_ns, and compare the
+returned byte count and every slot ID after each call.
+
+| Input | Nodes | Before (ms, median) | Ordered (ms, median) |
+|---|---:|---:|---:|
+| SmolLM2-135M-Instruct (pt2-default) | 394 | 3.593 | 0.651 |
+| Qwen3-0.6B (qwen-default) | 368 | 2.858 | 0.624 |
+| DDPM CIFAR-10 (joint) | 214 | 1.750 | 0.515 |
+
+All three layouts matched. These timings cover only the offline placement step.

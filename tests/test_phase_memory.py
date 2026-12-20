@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.phase_memory import analyze, scratch_slots
+from axonmill.compilers.phase_memory import analyze, pack_bounds, scratch_slots
 
 
 class MemoryTest(unittest.TestCase):
@@ -46,6 +46,20 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(scratch_slots(trace), [0, 1, 2, 0])
         self.nodes[1]["write"] = "state"
         self.assertEqual(scratch_slots(trace), [0, 1, 0])
+
+    def test_unsorted_lifetimes_and_inclusive_boundaries(self):
+        # The large endpoints enter the first bin before smaller inner
+        # intervals. Keep the final readers alive when inserting in the gap.
+        nodes = [dict(id=k, inputs=list(args)) for k, args in
+                 zip("abcdefg", ("", "aa", "", "c", "", "e", ""), strict=True)]
+        sizes = dict(a=2048, b=256, c=512, d=256, e=512, f=256, g=2048)
+        self.assertEqual(pack_bounds(nodes, sizes), (2304, [0, 1, 0, 1, 0, 1, 0]))
+        nodes[-1]["inputs"] = ["d"]
+        total, slots = pack_bounds(nodes, sizes)
+        self.assertNotEqual(slots[3], slots[-1])
+        self.assertNotEqual(slots[3], slots[4])
+        self.assertNotEqual(slots[3], slots[5])
+        self.assertEqual(total, 2560)
 
     def test_reject_bad_trace(self):
         for key, value in (("id", "c"), ("bytes", 0), ("bytes", True)):

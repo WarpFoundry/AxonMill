@@ -1,5 +1,6 @@
 """Estimate transient pressure and single-use materializations from a phase trace."""
 import argparse
+from bisect import bisect_left
 from collections import Counter
 import json
 from pathlib import Path
@@ -98,13 +99,19 @@ def pack_bounds(nodes, sizes):
         assignments = {}
         for start, end, size in order:
             for slot, intervals in enumerate(bins):
-                if all(end < a or start > b for a, b in intervals):
+                # Intervals in one slot are ordered and disjoint. Only the
+                # immediate neighbours can intersect this inclusive lifetime.
+                at = bisect_left(intervals, (start,))
+                if at and intervals[at-1][1] >= start:
+                    continue
+                if at == len(intervals) or end < intervals[at][0]:
                     break
             else:
                 slot = len(bins)
                 bins.append([])
                 capacities.append(0)
-            bins[slot].append((start, end))
+                at = 0
+            bins[slot].insert(at, (start, end))
             capacities[slot] = max(capacities[slot], size)
             assignments[start] = slot
         dense = {}
