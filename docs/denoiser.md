@@ -107,3 +107,26 @@ On the FP32 CIFAR-10 graph, MuxRT reported 31 to 20 MiB per session for 240
 physical nodes and 9 to 8 MiB for 214 nodes with channel views and selected
 implicit convolutions. Both exports reproduced all five baseline RGB results.
 These numbers describe reservations only.
+
+## Selecting a width with measured operator coverage
+
+Use the MuxRT denoise_batch report from a single binary at multiple widths.
+For each physical node the diagnostic records the largest number of requests
+seen in a shared launch. operator_widths takes the minimum of those peaks
+within each operator kind. Zero denotes individual execution.
+
+```sh
+python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 32 \
+    --require-shared gemm conv3x3 group_norm attention unfold nearest
+```
+
+With --require-shared, each named kind must exist in the report. A candidate
+above width one is eligible only if every node of those kinds reached the
+candidate width. Serial execution remains available if the coverage or
+latency criteria fail. Omit the option to evaluate a legacy report without
+operator observations. Reports comparing different binaries at the same
+width cannot be used to select a deployment.
+
+On a single RTX 5060 Ti with four admitted DDPM sessions of 8 MiB each, the
+joint convolution, channel view and scratch plan selected width four for the
+tested bursts. The session budget excludes weights and resident overhead.

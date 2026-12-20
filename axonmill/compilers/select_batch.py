@@ -12,7 +12,7 @@ def digest(value):
     return value
 
 
-def screen(report, budget):
+def screen(report, budget, *, require_shared=()):
     task = report.get("task", "forward")
     if task not in ("forward", "diffuse"):
         raise ValueError("unknown batch task")
@@ -40,6 +40,24 @@ def screen(report, budget):
             seen = trace[phase]
             if type(seen) is not int or not (seen == 0 if width == 1 else 2 <= seen <= width):
                 raise ValueError("missing or impossible shared projection")
+    # Each entry is the minimum peak over all physical nodes of that kind.
+    # A single shared GEMM cannot prove coverage of an entire denoising phase.
+    covered = {0}
+    if require_shared or "operator_widths" in report:
+        coverage = report.get("operator_widths")
+        if not diffusion or not isinstance(coverage, list) or len(coverage) != n:
+            raise ValueError("expected denoiser operator coverage per width")
+        for i, ops in enumerate(coverage):
+            if (not isinstance(ops, dict) or not ops or ops.keys() != coverage[0].keys()
+                    or any(type(x) is not int or not (x == 0 or 2 <= x <= report["shared_requests"][i]["denoise"])
+                           for x in ops.values())):
+                raise ValueError("inconsistent operator coverage")
+            if not set(require_shared).issubset(ops):
+                raise ValueError("requested operator missing from replay")
+            if all(ops[k] == widths[i] for k in require_shared):
+                covered.add(i)
+    else:
+        covered.update(range(n))
     scores = [math.inf]*n
     workloads = set()
     for trial in report["trials"]:
@@ -70,7 +88,7 @@ def screen(report, budget):
             scores[i] = min(scores[i], gain)
     if len(workloads) < 2:
         raise ValueError("need at least two distinct bursts")
-    eligible = [i for i, w in enumerate(widths) if w*memory <= budget]
+    eligible = [i for i, w in enumerate(widths) if i in covered and w*memory <= budget]
     best = max(eligible, key=lambda i: (scores[i], -widths[i]))
     if diffusion and scores[best] < 1.03:
         best = 0
@@ -81,6 +99,9 @@ def screen(report, budget):
                 worker_sha256=report["worker_sha256"], host_sha256=report["host_sha256"])
     if diffusion:
         policy.update(schema="denoiser-batch-v1", max_sessions=sessions, total_session_mib=sessions*memory)
+        if require_shared:
+            policy["required_shared"] = sorted(set(require_shared))
+            policy["operator_widths"] = report["operator_widths"][best]
     return policy
 
 
@@ -88,5 +109,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
+    parser.add_argument("--require-shared", nargs="+", default=[],
+                        help="denoiser operators that must reach the proposed width at every node")
     args = parser.parse_args()
-    print(json.dumps(screen(json.loads(args.report.read_bytes()), args.max_session_mib), indent=2))
+    print(json.dumps(screen(json.loads(args.report.read_bytes()), args.max_session_mib, require_shared=args.require_shared), indent=2))

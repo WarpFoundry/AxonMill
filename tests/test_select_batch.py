@@ -14,6 +14,29 @@ def report():
 
 
 class Selection(unittest.TestCase):
+    def test_operator_coverage(self):
+        r = report()
+        r.update(task="diffuse", max_sessions=4, shared_requests=[dict(denoise=w) for w in (0, 2, 4)])
+        for trial in r["trials"]:
+            trial["steps"] = trial.pop("prompt_lengths")
+            del trial["generated"]
+        required = ("gemm", "attention")
+        with self.assertRaises(ValueError):
+            screen(r, 16, require_shared=required)
+        r["operator_widths"] = [dict(gemm=w, attention=min(w, 2)) for w in (0, 2, 4)]
+        self.assertEqual(screen(r, 16)["batch_size"], 4)
+        self.assertEqual(screen(r, 16, require_shared=required)["batch_size"], 2)
+        with self.assertRaises(ValueError):
+            screen(r, 16, require_shared=["unknown"])
+        with self.assertRaises(ValueError):
+            screen(dict(r, task="diffuse-worker-comparison"), 16)
+        r["operator_widths"][1]["attention"] = 0
+        self.assertEqual(screen(r, 16, require_shared=required)["batch_size"], 1)
+        for invalid in (True, 1, 5, -1):
+            r["operator_widths"][2]["attention"] = invalid
+            with self.assertRaises(ValueError):
+                screen(r, 16)
+
     def test_fixed_admission(self):
         r = report()
         r.update(task="diffuse", max_sessions=4, shared_requests=[dict(denoise=w) for w in (0, 2, 4)])
