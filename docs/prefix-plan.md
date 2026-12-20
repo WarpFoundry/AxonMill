@@ -153,3 +153,28 @@ For the paired 512-ID test, the worker packs 210 independent weights at
 startup and keeps the shared embedding and output projection in row-major
 order. Across 15 feedback steps, expect 3150 packed projections and 15
 row-major projections. The two variants are included in the family total.
+
+## Inspect iterative phase memory
+
+The offline phase analyzer also works on a single observed execution phase
+with no token axis. Run MuxRT's denoise_plan.py with --observations and
+pass the result as data. No CUDA library or framework is imported.
+
+```sh
+python3 -I axonmill/compilers/phase_memory.py "$OBSERVATIONS" > phase.json
+python3 -m unittest discover -s tests -p test_phase_memory.py
+```
+
+Each ordered node has an id, op and inputs, with optional reads, write and
+reuse fields. Each output measurement carries the same id and a positive
+byte count. The analyzer measures payload live through each last consumer,
+including repeated inputs and skip edges. It excludes state writers,
+cached values and the final result. This estimate omits allocator alignment,
+workspace, persistent state and device overhead. It cannot replace a device
+memory measurement or determine the worker's admission budget.
+
+The single-use list ranks intermediate tensors by output size. Edges from
+state readers and source nodes are excluded. A large edge is a candidate
+for further fusion analysis, not authorization to rewrite it. On the
+240-node CIFAR-10 denoise phase the largest edge feeds 14,155,776 bytes from
+unfold.n211 to gemm.n212, coinciding with the 18,364,416-byte peak.
