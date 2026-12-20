@@ -88,6 +88,29 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history if reason is None else set(), reason)
 
 
+def find_residual_rms(graph, proof, plan):
+    """An adjacent sum may also feed later additions through a second output."""
+    if proof.fallback is not None:
+        return {}
+    excluded = set(proof.history).union(plan.get("last_rows", ()), plan.get("rms_rotary", {}).values())
+    uses = Counter(arg for node in graph.nodes for arg in node["args"])
+    adds = Counter(arg for node in graph.nodes if node["op"] == "add" for arg in node["args"])
+    pairs = {}
+    for i in range(1, len(graph.nodes)-1):
+        add, norm = graph.nodes[i-1:i+1]
+        src, dst = f"n{i-1}", f"n{i}"
+        if (add["op"] == "add" and norm["op"] == "rms" and "width" not in norm
+                and norm["args"][0] == src and norm["args"][1] in graph.constants
+                and all(arg not in graph.constants for arg in add["args"])
+                and adds[src] and uses[src] == adds[src]+1
+                and src not in excluded and dst not in excluded
+                and proof.axes[i-1] == proof.axes[i] == "rows"
+                and add["shape"] == norm["shape"] and norm["shape"][1] <= 1024
+                and norm["shape"][1] % 4 == 0):
+            pairs[dst] = src
+    return pairs
+
+
 def find_rms_rotary(graph, proof):
     """Only fold a private normalization over exactly one rotary head."""
     if proof.fallback is not None:
@@ -191,7 +214,7 @@ def terminal_rows(graph, proof, projections=False):
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
-                 terminal_projections=False, skip_prompt_logits=False):
+                 terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -275,6 +298,11 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
                 if suffix := terminal_rows(graph, proof, terminal_projections):
                     plan["last_rows"] = suffix
+    if fuse_residual_rms:
+        if not greedy or not fuse or force_replay:
+            raise ValueError("residual RMS requires greedy fusion without forced replay")
+        if residuals := find_residual_rms(graph, proof, plan):
+            plan["residual_rms"] = residuals
     if skip_prompt_logits:
         if "last_logits" not in plan:
             raise ValueError("skipping prompt logits requires terminal narrowing")
@@ -374,6 +402,8 @@ def main():
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
                         help="offer a candidate with shared-input gated linear projections")
+    parser.add_argument("--fuse-residual-rms", action="store_true",
+                        help="offer dual-output residual addition and RMS normalization")
     parser.add_argument("--fuse-rms-rotary", action="store_true",
                         help="offer private, equal-width RMS and split-half rotary pairs")
     parser.add_argument("--replay", action="store_true")
@@ -390,7 +420,10 @@ def main():
     args = parser.parse_args()
     if args.fuse_rms_rotary and args.no_fusion:
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
-    options = dict(fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
+    if args.fuse_residual_rms and (args.batch_size or 1) != 1:
+        parser.error("residual RMS requires batch size one")
+    options = dict(fuse_residual_rms=args.fuse_residual_rms,
+                   fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)

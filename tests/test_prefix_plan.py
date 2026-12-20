@@ -124,6 +124,25 @@ class PrefixPlanTest(unittest.TestCase):
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
         return compile_plan(self.root, forced, greedy=greedy)
 
+    def test_residual_rms(self):
+        self.weights.write_bytes(bytes(40))
+        self.ir["constants"] = dict(w0=dict(shape=[4, 4], offset=0), w1=dict(shape=[1, 4], offset=32))
+        nodes = self.ir["nodes"] = [dict(op=op, args=args, shape=[2, 4]) for op, args in [
+            ("embedding", ["w0"]), ("relu", ["n0"]), ("add", ["n0", "n1"]),
+            ("rms", ["n2", "w1"]), ("add", ["n3", "n2"])]]
+        self.assertNotIn("residual_rms", self.plan(greedy=True))
+        def pairs():
+            return compile_plan(self.root, greedy=True, fuse_residual_rms=True).get("residual_rms")
+        self.assertEqual(pairs(), {"n3": "n2"})
+        with self.assertRaisesRegex(ValueError, "greedy fusion"):
+            compile_plan(self.root, fuse_residual_rms=True)
+        for index, field, value in ((3, "width", 4), (4, "op", "mul"), (4, "args", ["n3", "n0"])):
+            original = nodes[index].copy()
+            nodes[index][field] = value
+            self.plan(greedy=True)
+            self.assertIsNone(pairs())
+            nodes[index] = original
+
     def test_private_rms_rotary(self):
         for width in (32, 64, 128):
             self.weights.write_bytes(bytes(10*width))

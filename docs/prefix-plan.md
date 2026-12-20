@@ -515,6 +515,24 @@ that case. Selection still needs a separate comparison against the default.
 For Qwen3-0.6B BF16 at 512 prompt tokens on RTX 5060 Ti the new default
 was retained on every measured shape. The profiler published no cache.
 
+### Optional residual addition and RMSNorm fusion
+
+Use `--greedy --fuse-residual-rms` with one session. The `residual_rms`
+map binds an RMS node to the immediately preceding addition of two row
+tensors. The sum must also feed later additions. No other readers are
+supported. Both outputs must be transient and outside the terminal
+suffix. The ungrouped feature width must be divisible by four and at
+most 1024. Grouped RMS, persistent state and rotary folds are excluded.
+The logical graph and weights stay intact. The worker owns both output
+buffers and must reproduce BF16 addition before normalization.
+
+Keep the control plan identical except for this option. Compare both
+orders using `graph_layouts --compare-plans 16 128 512 --token-start 1024`.
+Run `python3 -m axonmill.compilers.compare_workers forward.json reverse.json`
+to validate the same worker, logical graph, weights and outputs with
+reversed plan IDs, node counts and session reservations. The result is a
+repeatability check. Use independent prompts for deployment selection.
+
 ### Optional RMSNorm and rotary fusion
 
 Use `--fuse-rms-rotary` on an append plan with a compatible MuxRT worker.
