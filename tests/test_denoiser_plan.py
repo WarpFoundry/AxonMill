@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import shutil
+from unittest.mock import patch
 
-from axonmill.compilers.denoiser_plan import compile_plan
+from axonmill.compilers.denoiser_plan import build_deployment, compile_plan
 
 
 class DenoiserPlanTest(unittest.TestCase):
@@ -19,6 +21,47 @@ class DenoiserPlanTest(unittest.TestCase):
         self.plugin.write_text(json.dumps(dict(denoiser=self.graph, tasks=["diffuse"])))
         (package/"diffusion_pytorch_model.safetensors").write_bytes(b"data")
         (package/"worker").write_bytes(b"never execute this")
+
+    def test_checked_publication(self):
+        folder = self.plugin.parent
+        for name in ("config.json", "scheduler_config.json"):
+            (folder/name).write_bytes(b"{}")
+        output = self.root/"out"
+
+        def run(command, **kwargs):
+            _, action, checkpoint, final, _, graph, _, proposal = command
+            self.assertEqual((action, checkpoint, graph), ("import", self.root, self.plugin))
+            dest = final/"package"
+            shutil.copytree(folder, dest)
+            profile = json.loads(self.plugin.read_bytes())
+            if fault != "choice":
+                profile["denoiser"]["nodes"][0]["implementation"] = "channel_view"
+            (dest/"plugin.json").write_text(json.dumps(profile))
+            nodes = [dict(write="latent")] if fault != "phase" else []
+            task = dict(entry="denoise", phases=dict(denoise=dict(nodes=nodes)))
+            target = dict(native_worker="worker", execution_plan=dict(tasks=dict(diffuse=task)))
+            manifest = dict(files=sorted(p.name for p in dest.iterdir()), targets=dict(cuda=target), tasks=["diffuse"])
+            (dest/"muxrt_model.json").write_text(json.dumps(manifest))
+            deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
+            (final/"deploy.json").write_text(json.dumps(deploy))
+            if fault == "plan":
+                proposal.write_text("{}")
+            elif fault in manifest["files"]:
+                (dest/fault).write_bytes(b"changed")
+
+        def build():
+            build_deployment(self.plugin, self.root, self.root, self.plugin, output, views=True)
+
+        with patch("axonmill.compilers.denoiser_plan.subprocess.run", side_effect=run):
+            for fault in ("choice", "worker", "scheduler_config.json", "diffusion_pytorch_model.safetensors", "plan", "phase"):
+                with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, "importer changed|missing denoising phase"):
+                    build()
+                self.assertFalse(output.exists())
+            fault = None
+            build()
+            self.assertEqual(json.loads((output/"denoiser-plan.json").read_bytes()), compile_plan(self.root, views=True))
+            with self.assertRaises(FileExistsError):
+                build()
 
     def test_bound_choices_only(self):
         plan = compile_plan(self.root, views=True)
@@ -52,7 +95,8 @@ class DenoiserPlanTest(unittest.TestCase):
         self.graph["nodes"].append(dict(op="project", inputs=[3], kernel=3, channels=64))
         source = json.dumps(dict(denoiser=self.graph)).encode()
         self.plugin.write_bytes(source)
-        trace = dict(worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
+        trace = dict(weights_sha256=hashlib.sha256(b"data").hexdigest(),
+                     worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
                      descriptor_sha256=hashlib.sha256(source).hexdigest(),
                      nodes=[dict(id="a", op="norm.a", inputs=[]),
                             dict(id="b", op="unfold.b", inputs=["a"]),
@@ -69,7 +113,8 @@ class DenoiserPlanTest(unittest.TestCase):
         base = compile_plan(self.root, views=True)
         self.graph["nodes"][0]["implementation"] = "channel_view"
         self.plugin.write_text(json.dumps(dict(denoiser=self.graph)))
-        trace = dict(worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
+        trace = dict(weights_sha256=hashlib.sha256(b"data").hexdigest(),
+                     worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
                      descriptor_sha256=hashlib.sha256(self.plugin.read_bytes()).hexdigest(),
                      nodes=[dict(id=k, op=k, inputs=list(args)) for k, args in
                             zip("abcd", ("", "aa", "b", "c"), strict=True)],
@@ -78,6 +123,14 @@ class DenoiserPlanTest(unittest.TestCase):
         self.assertEqual(result, dict(base, schema="denoiser-scratch-v1", scratch_slots=[0, 1, 0]))
         with self.assertRaisesRegex(ValueError, "matching"):
             compile_plan(self.root, observation=trace, scratch=True, views=True)
+
+    def test_trace_requires_measured_weights(self):
+        trace = dict(worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
+                     descriptor_sha256=hashlib.sha256(self.plugin.read_bytes()).hexdigest())
+        for scratch in (False, True):
+            for report in (trace, dict(trace, weights_sha256=hashlib.sha256(b"other").hexdigest())):
+                with self.assertRaisesRegex(ValueError, "recapture"):
+                    compile_plan(self.root, observation=report, scratch=scratch)
 
     def test_incompatible_sources(self):
         with self.assertRaisesRegex(ValueError, "worker"):

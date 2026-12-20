@@ -44,6 +44,35 @@ sample and timestep code. No plugin descriptor or executable is supplied
 by the optimizer. The worker rechecks physical compatibility at import.
 The threshold above is a test case. Measure runtime before deployment.
 
+## Verify a staged deployment
+
+Observations must match the plugin descriptor, worker and full safetensors
+file. Recapture older reports without weights_sha256. Views alone can
+still be planned without observations. To publish a checked directory,
+supply all three import arguments. Use a fresh output path.
+
+```sh
+python3 -m axonmill.compilers.denoiser_plan base candidate \
+  --channel-views --nearest-views --observations trace.json \
+  --muxrt "$HOST" --checkpoint "$CHECKPOINT" --graph "$EXPORTS/denoiser.pt2"
+python3 "$MUXRT/replays/benchmarks/native_stock/denoise_installed.py" "$HOST" candidate base --observations rewritten.json
+python3 -m axonmill.compilers.denoiser_plan candidate packed \
+  --scratch --observations rewritten.json \
+  --muxrt "$HOST" --checkpoint "$CHECKPOINT" --graph "$EXPORTS/denoiser.onnx"
+```
+
+The installed host selects and inspects its plugin. Before renaming the
+temporary directory, AxonMill checks the imported descriptor against the
+proposed choices and slots, compares worker, model configuration, scheduler
+and weight digests, and checks the denoising entry and latent update.
+Scratch imports must also preserve the measured physical nodes. The root
+denoiser-plan.json is an offline record. Run the installed replay again
+to verify RGB separately.
+
+MuxRT's verified DDPM replay covered six deployments across both formats.
+The 67 selected implementations reduced reserved session memory from 31
+to 6 MiB. Scratch placement retained the 6 MiB reservation.
+
 ## Remove single-use convolution columns
 
 The native worker can gather tiles for a 3×3 projection directly from CHW input. AxonMill decides which projections should use this implementation. A phase trace records the logical result index on every physical operation and binds the source descriptor by SHA-256. Generate one candidate per threshold from the same unmodified trace. Only single-reader unfold outputs feeding the first operand of their own projection qualify.
