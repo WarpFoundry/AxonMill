@@ -44,3 +44,49 @@ class WorkerTest(unittest.TestCase):
             changed["trials"][0][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 compare(a, changed)
+
+
+def decoder_pair():
+    left = dict(task="decoder-worker-comparison", graph_sha256="a"*64, weights_sha256="b"*64,
+                hardware="gpu", host_sha256="c"*64, sdk_sha256="d"*64, session_mib=4, token_start=0,
+                files_sha256={"muxrt_model.json": "1"*64, "weights.bin": "b"*64},
+                diagnostic=dict(ids=[0, 1], positions=17, width=48, logits_sha256="2"*64),
+                workers_sha256=dict(baseline="e"*64, candidate="f"*64), reports={})
+    right = deepcopy(left)
+    right["workers_sha256"] = dict(baseline="f"*64, candidate="e"*64)
+    for report in left, right:
+        times = {"baseline": 10, "candidate": 8} if report is left else {"baseline": 8, "candidate": 10}
+        for length in ("4", "16"):
+            medians = {mode: dict(first_ms=5, next16_ms=t) for mode, t in times.items()}
+            samples = [dict(pair=i, mode=mode, **medians[mode]) for i in range(24)
+                       for mode in list(times)[::1 if i%2 == 0 else -1]]
+            report["reports"][length] = dict(ids=list(range(17)), top8_sha256="3"*64,
+                                             samples=samples, medians=medians)
+    return left, right
+
+
+class DecoderWorkerTest(unittest.TestCase):
+    def test_reversed_metrics_and_ties(self):
+        result = compare(*decoder_pair())
+        self.assertEqual(result["repeated_improvement"], dict(prefill=False, decode=True))
+        for order in ("forward", "reverse"):
+            self.assertEqual(result[order]["16"]["decode"], dict(speedup=1.25, wins=24, pairs=24))
+            self.assertEqual(result[order]["16"]["prefill"]["wins"], 0)
+
+    def test_reject_changed_evidence(self):
+        for key in ("sdk_sha256", "session_mib", "token_start", "files_sha256", "workers_sha256",
+                    "top8_sha256", "ids", "medians", "samples"):
+            left, right = decoder_pair()
+            panel = right["reports"]["4"]
+            if key == "medians":
+                panel[key]["baseline"]["first_ms"] = 4
+            elif key == "samples":
+                panel[key].reverse()
+            elif key == "ids":
+                panel[key][0] = 7
+            elif key == "top8_sha256":
+                panel[key] = "4"*64
+            else:
+                right[key] = left["workers_sha256"] if key == "workers_sha256" else None
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                compare(left, right)

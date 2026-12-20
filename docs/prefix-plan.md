@@ -616,6 +616,29 @@ panels and paired gates of identical dimensions, including when filtering
 regressions. Compare candidates on the same device and retain the exact
 output and quality checks when replacing a worker.
 
+The profiler accepts eight-output layouts for input widths of at least 512
+divisible by 192 or 256. It checks the selected load depth against the
+actual channel count. The four-tile single-row kernel and the deeper
+12- or 16-tile alternatives share the same weight bytes. Older 8-tile
+traces remain valid only for the original widths.
+
+For a worker change, keep the package and SDK fixed. Use MuxRT
+`graph_layouts --compare-workers 16 128 512 --token-start 1024` with
+control first, then repeat with candidate first. From the AxonMill root run
+
+```sh
+python3 -m axonmill.compilers.compare_workers forward.json reverse.json
+```
+
+The two inputs must report opposite worker identities and matching
+hardware, SDK, host, manifest, weights, memory, prompts, diagnostic logits,
+generated IDs and top-eight score digests. AxonMill checks all 24 alternating
+pairs per length and recomputes each reported median. It evaluates time to
+first ID and subsequent 16-ID throughput separately. A phase passes the
+repeatability check only if every length in both orders has a speed ratio
+above one and a strict majority of faster pairs. This check does not
+establish accuracy or performance against an external engine.
+
 ## Plan temporary storage after lowering
 
 Using a matching MuxRT graph importer and worker, create a greedy prefix

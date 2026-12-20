@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from statistics import median
 
 from .select_batch import digest, paired_metrics
 
@@ -31,6 +32,11 @@ def measure(report):
     if (len(plans) != 2 or plans[0] == plans[1] or len(memory) != 2
             or any(type(m) is not int or m < 1 for m in memory)):
         raise ValueError("invalid plan identities or reservations")
+    return decoder_metrics(report)
+
+
+def decoder_metrics(report, *, reverse=False, check_medians=False):
+    """Validate the diagnostic and recompute both phases in control-first order."""
     diag = report["diagnostic"]
     vocab = diag["width"]
     if type(vocab) is not int or vocab < 8:
@@ -59,7 +65,14 @@ def measure(report):
         metrics[key] = {}
         for phase, field in (("prefill", "first_ms"), ("decode", "next16_ms")):
             values = [[row[field] for row in group] for group in rows]
-            gain, wins = paired_metrics(values, orders, 2)[1]
+            measured = values[::-1] if reverse else values
+            sequence = [[1-i for i in order] for order in orders] if reverse else orders
+            gain, wins = paired_metrics(measured, sequence, 2)[1]
+            if check_medians:
+                for mode, times in zip(("baseline", "candidate"), values, strict=True):
+                    value = panel["medians"][mode][field]
+                    if type(value) not in (int, float) or value != median(times):
+                        raise ValueError("reported median differs from decoder samples")
             metrics[key][phase] = dict(speedup=gain, wins=wins, pairs=len(orders))
     if (len(metrics) < 2 or type(diag["positions"]) is not int
             or diag["positions"] != 1+min(16, max(map(int, metrics)))):

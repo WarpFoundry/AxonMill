@@ -26,7 +26,7 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-EIGHT_OUTPUTS = {"narrow_projection": (8, 16), "narrow_prompt": (16,), "narrow_block": (4, 8)}
+EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16), "narrow_block": (4, 8)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
 
@@ -44,9 +44,19 @@ def projection_symbol(op):
         count = op["groups" if name == "narrow_block" else "tiles"]
         if (not packed or type(count) is not int or count not in EIGHT_OUTPUTS[name]
                 or any(type(op[k]) is not int or op[k] <= 0 for k in ("rows", "columns", "input_columns"))
-                or (op["rows"] == 1) != single or op["columns"] % 32 or
-                op["input_columns"] < 1024 or op["input_columns"] % 256):
+                or (op["rows"] == 1) != single or op["columns"] % 32):
             raise ValueError("invalid eight-output projection")
+        k = op["input_columns"]
+        if k < 512 or (k % 256 and k % 192):
+            raise ValueError("invalid eight-output projection width")
+        # Older workers use eight tiles as the alternate decode kernel.
+        if name != "narrow_block" and count != 4:
+            if count == 8:
+                valid = k >= 1024 and k % 256 == 0
+            else:
+                valid = count == (16 if k % 256 == 0 else 12)
+            if not valid:
+                raise ValueError("invalid eight-output projection depth")
         return f"{name}<{count}>"
     if name == "block_projection":
         if "groups" not in op:

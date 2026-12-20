@@ -3,10 +3,51 @@ import argparse
 import json
 from pathlib import Path
 
+from .select_decoder import decoder_metrics
 from .select_batch import digest, paired_metrics, verify_bindings
 
 
+def compare_decoder(first, reverse):
+    """Compare two SDK replays on identical prompts with reversed worker slots."""
+    keys = ("hardware", "host_sha256", "sdk_sha256", "graph_sha256", "weights_sha256",
+            "files_sha256", "diagnostic", "session_mib", "token_start")
+    if (any(first[key] != reverse[key] for key in keys) or
+            first["reports"].keys() != reverse["reports"].keys()):
+        raise ValueError("decoder deployment or workload changed")
+    for key in ("host_sha256", "sdk_sha256", "graph_sha256", "weights_sha256"):
+        digest(first[key])
+    files = first["files_sha256"]
+    digest(files["muxrt_model.json"])
+    if files["weights.bin"] != first["weights_sha256"]:
+        raise ValueError("inconsistent decoder weight digest")
+    workers = first["workers_sha256"]
+    old, new = digest(workers["baseline"]), digest(workers["candidate"])
+    if (old == new or len(workers) != 2 or
+            reverse["workers_sha256"] != dict(baseline=new, candidate=old)):
+        raise ValueError("expected reversed decoder workers")
+    for report in (first, reverse):
+        if (report["task"] != "decoder-worker-comparison" or
+                not isinstance(report["hardware"], str) or not report["hardware"].strip() or
+                type(report["session_mib"]) is not int or report["session_mib"] < 1 or
+                type(report["token_start"]) is not int or report["token_start"] < 0):
+            raise ValueError("invalid decoder environment")
+    forward = decoder_metrics(first, check_medians=True)
+    backward = decoder_metrics(reverse, reverse=True, check_medians=True)
+    for length, panel in first["reports"].items():
+        if first["token_start"] + int(length) > first["diagnostic"]["width"]:
+            raise ValueError("prompt outside decoder vocabulary")
+        if any(panel[key] != reverse["reports"][length][key] for key in ("ids", "top8_sha256")):
+            raise ValueError("changed decoder output")
+    repeated = {phase: all(r[phase]["speedup"] > 1 and r[phase]["wins"]*2 > r[phase]["pairs"]
+                           for trial in (forward, backward) for r in trial.values())
+                for phase in ("prefill", "decode")}
+    return dict(**{k: first[k] for k in keys}, workers_sha256=workers,
+                repeated_improvement=repeated, forward=forward, reverse=backward)
+
+
 def compare(first, reverse):
+    if first["task"] == "decoder-worker-comparison":
+        return compare_decoder(first, reverse)
     fields = ("graph_sha256", "weights_sha256", "host_sha256", "diagnostic_sha256")
     for key in fields:
         if digest(first[key]) != reverse[key]:

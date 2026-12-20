@@ -224,7 +224,16 @@ class ActivityTest(unittest.TestCase):
         block = dict(op, rows=512, projection_kernel="narrow_block", groups=4)
         self.assertEqual(projection_symbol(prompt), "narrow_prompt<16>")
         self.assertEqual(projection_symbol(block), "narrow_block<4>")
-        for bad in (dict(op, packed=False), dict(op, input_columns=768), dict(op, rows=2),
+        for k in (512, 576, 768, 960, 1536, 1728):
+            depth = 16 if k % 256 == 0 else 12
+            for template, tile in ((op, 4), (op, depth), (prompt, depth)):
+                self.assertEqual(projection_symbol(dict(template, input_columns=k, tiles=tile)),
+                                 f"{template['projection_kernel']}<{tile}>")
+            self.assertEqual(projection_symbol(dict(block, input_columns=k)), "narrow_block<4>")
+        self.assertEqual(projection_symbol(dict(op, tiles=8)), "narrow_projection<8>")
+        for bad in (dict(op, packed=False), dict(op, input_columns=704), dict(op, rows=2),
+                    dict(op, input_columns=576), dict(op, input_columns=384, tiles=4),
+                    dict(op, input_columns=512, tiles=8), dict(prompt, input_columns=768, tiles=12),
                     dict(op, columns=1008), dict(prompt, tiles=4), dict(block, groups=2)):
             with self.assertRaisesRegex(ValueError, "eight-output"):
                 projection_symbol(bad)
