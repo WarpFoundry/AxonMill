@@ -111,7 +111,7 @@ def paired_gates(graph, proof, gates):
     nodes = {f"n{i}": n for i, n in enumerate(graph.nodes)}
     uses = Counter(arg for node in graph.nodes for arg in node["args"])
     canonical = {arg for node in graph.nodes for i, arg in enumerate(node["args"])
-                 if arg in graph.constants and (node["op"] != "linear" or i != 1)}
+                 if arg in graph.constants and (node["op"], i) not in {("linear", 1), ("embedding", 0)}}
 
     def eligible(value):
         linear = nodes[value]

@@ -178,10 +178,11 @@ alone and excludes disk, transfer and other startup work.
 
 Integer and Boolean template arguments are retained. For example, the
 packed and row-major variants of tiled_projection are measured separately.
-For the paired 512-ID test, the worker packs 210 independent weights at
-startup and keeps the shared embedding and output projection in row-major
-order. Across 15 feedback steps, expect 3150 packed projections and 15
-row-major projections. The two variants are included in the family total.
+For the 512-ID test with paired gates, a worker supporting packed embedding
+lookups packs 211 weights at startup, including the shared output projection.
+With 15 feedback steps expect 2265 packed tiled projections and 450 paired
+gate launches. Earlier workers kept the shared table in row-major order,
+giving 2250 packed and 15 row-major tiled projections.
 
 ## Inspect iterative phase memory
 
@@ -258,6 +259,6 @@ python -m axonmill.compilers.prefix "$BASE" control.json --greedy --prefill-rows
 python -m axonmill.compilers.prefix "$BASE" paired.json --greedy --prefill-rows 512 --pair-projections
 ```
 
-The candidate adds a list of product IDs under `paired_gates`. Each ID also occurs in `silu_mul`, which identifies the activated branch independently of operand order. The two linear operators must consume the same activation, yield equal shapes, and have one reader each. The intermediate values cannot be persistent. Only 16-aligned channel counts and weights eligible for packed storage are considered. Weights shared with an embedding or another non-linear use keep their canonical layout. Full replay and ineligible branches keep the existing schedule.
+The candidate adds a list of product IDs under `paired_gates`. Each ID also occurs in `silu_mul`, which identifies the activated branch independently of operand order. The two linear operators must consume the same activation, yield equal shapes, and have one reader each. The intermediate values cannot be persistent. Only 16-aligned channel counts and weights eligible for packed storage are considered. Embedding lookups may share the packed allocation with a projection. Other uses require canonical rows. Use a worker supporting packed embedding lookups for tied gate candidates. Full replay and ineligible branches keep the existing schedule.
 
 Run both plans with the same compatible native worker. Compare logits, memory reservation and phase timings before choosing a plan for deployment. Pairing is opt-in because register and bandwidth costs vary by device and shape.

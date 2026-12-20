@@ -204,7 +204,10 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertNotIn("paired_gates", paired(fuse=False))
         nodes = self.ir["nodes"]
         nodes[0].update(op="embedding", args=["w0"])
+        self.assertEqual(paired()["paired_gates"], ["n4"])
+        nodes.append(dict(op="matmul", args=["n4", "w0"], shape=[2, 16]))
         self.assertNotIn("paired_gates", paired())
+        nodes.pop()
         nodes[0].update(op="input", args=[])
         nodes[-1]["args"].reverse()
         self.assertEqual(paired()["paired_gates"], ["n4"])
