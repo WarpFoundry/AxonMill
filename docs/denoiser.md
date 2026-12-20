@@ -79,3 +79,31 @@ python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 36 > "$POL
 ```
 
 For task `diffuse`, the selector checks actual denoise grouping, at least two distinct step sequences and paired measurements with rotated order. Each candidate must win a majority of pairs in every workload. It maximizes the minimum median speedup and keeps width one below 1.03×. This conservative threshold is a tuning choice. Admission stays fixed, so four sessions of 9 MiB still cost 36 MiB when only two requests share a launch. The `denoiser-batch-v1` result identifies a measured deployment. MuxRT checks it locally with `builders.graph.batch` and owns live grouping, iteration state and error handling.
+
+## Pack transient outputs after implementation selection
+
+Use MuxRT's denoise_installed.py to record the first deployment with
+`--observations trace.json`. Use its matching package as BASE. Collect a
+fresh trace after any operator change. The optimizer checks the worker and
+descriptor digests and reads the observed physical nodes and output sizes.
+
+```sh
+python -m axonmill.compilers.denoiser_plan "$BASE" scratch.json --scratch --observations trace.json
+"$HOST" import "$CHECKPOINT" packed --graph "$EXPORTS/denoiser.onnx" --plan scratch.json
+```
+
+The denoiser-scratch-v1 plan preserves measured operator choices and binds
+them to the original normalized graph and checkpoint. It assigns dense slot
+numbers in first-use order. The search compares chronological packing with
+three size-first orderings, charging each slot for its largest 256-byte
+rounded output. An input stays live through its last reader's output
+allocation. State writes, reusable results and the final result are excluded.
+MuxRT rechecks lifetimes and derives byte capacities. Its default allocation
+strategy remains available without a plan. Compare session reservations and
+replay outputs before selecting a candidate. Packing is heuristic and may
+increase reservations on another graph.
+
+On the FP32 CIFAR-10 graph, MuxRT reported 31 to 20 MiB per session for 240
+physical nodes and 9 to 8 MiB for 214 nodes with channel views and selected
+implicit convolutions. Both exports reproduced all five baseline RGB results.
+These numbers describe reservations only.

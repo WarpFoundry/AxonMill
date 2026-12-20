@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.phase_memory import analyze
+from axonmill.compilers.phase_memory import analyze, scratch_slots
 
 
 class MemoryTest(unittest.TestCase):
@@ -40,6 +40,12 @@ class MemoryTest(unittest.TestCase):
         for alignment in (True, 0, -1, 3):
             with self.assertRaises(ValueError):
                 analyze(trace, alignment)
+
+    def test_slots_respect_final_reads_and_skip_persistent_outputs(self):
+        trace = dict(nodes=self.nodes, outputs=self.outputs)
+        self.assertEqual(scratch_slots(trace), [0, 1, 2, 0])
+        self.nodes[1]["write"] = "state"
+        self.assertEqual(scratch_slots(trace), [0, 1, 0])
 
     def test_reject_bad_trace(self):
         for key, value in (("id", "c"), ("bytes", 0), ("bytes", True)):

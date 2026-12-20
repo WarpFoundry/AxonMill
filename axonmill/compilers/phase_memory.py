@@ -65,6 +65,41 @@ def analyze(report, alignment=256):
                 single_use_edges=sorted(edges, key=lambda edge: -edge["bytes"]))
 
 
+def scratch_slots(report):
+    """Pack large tensors first, retaining inclusive producer/consumer intervals."""
+    analyze(report)
+    nodes = report["nodes"]
+    last = {node["id"]: i for i, node in enumerate(nodes)}
+    for i, node in enumerate(nodes):
+        for arg in node["inputs"]:
+            last[arg] = i
+    spans = [(i, last[node["id"]], (output["bytes"] + 255) // 256)
+             for i, (node, output) in enumerate(zip(nodes, report["outputs"], strict=True))
+             if i < len(nodes)-1 and not node.get("write") and not node.get("reuse")]
+
+    def pack(order):
+        bins = []
+        capacities = []
+        assignments = {}
+        for start, end, size in order:
+            for slot, intervals in enumerate(bins):
+                if all(end < a or start > b for a, b in intervals):
+                    break
+            else:
+                slot = len(bins)
+                bins.append([])
+                capacities.append(0)
+            bins[slot].append((start, end))
+            capacities[slot] = max(capacities[slot], size)
+            assignments[start] = slot
+        dense = {}
+        return sum(capacities), [dense.setdefault(assignments[i], len(dense)) for i, _, _ in spans]
+
+    return min(pack(sorted(spans, key=key)) for key in (
+        lambda x: (-x[2], x[0]), lambda x: (-x[2], -x[0]),
+        lambda x: (-x[2], x[0]-x[1]), lambda x: (x[0],)))[1]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)

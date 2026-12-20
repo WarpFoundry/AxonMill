@@ -46,6 +46,20 @@ class DenoiserPlanTest(unittest.TestCase):
                                            dict(node=4, implementation="implicit_3x3")])
         self.assertEqual(self.plugin.read_bytes(), source)
 
+    def test_scratch_preserves_measured_choices_and_original_identity(self):
+        base = compile_plan(self.root, views=True)
+        self.graph["nodes"][0]["implementation"] = "channel_view"
+        self.plugin.write_text(json.dumps(dict(denoiser=self.graph)))
+        trace = dict(worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
+                     descriptor_sha256=hashlib.sha256(self.plugin.read_bytes()).hexdigest(),
+                     nodes=[dict(id=k, op=k, inputs=list(args)) for k, args in
+                            zip("abcd", ("", "aa", "b", "c"), strict=True)],
+                     outputs=[dict(id=k, bytes=256) for k in "abcd"])
+        result = compile_plan(self.root, observation=trace, scratch=True)
+        self.assertEqual(result, dict(base, schema="denoiser-scratch-v1", scratch_slots=[0, 1, 0]))
+        with self.assertRaisesRegex(ValueError, "matching"):
+            compile_plan(self.root, observation=trace, scratch=True, views=True)
+
     def test_incompatible_sources(self):
         with self.assertRaisesRegex(ValueError, "worker"):
             compile_plan(self.root, observation=dict(worker_sha256="old"))
