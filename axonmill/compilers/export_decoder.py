@@ -122,7 +122,7 @@ class Decoder(nn.Module):
 
 
 @torch.no_grad()
-def export(source, dest, capacity, *, external=None):
+def export(source, dest, capacity, *, external=None, onnx_only=False):
     from transformers import AutoModelForCausalLM
     torch.set_num_threads(4)
     model = AutoModelForCausalLM.from_pretrained(source, local_files_only=True, dtype=torch.bfloat16,
@@ -134,7 +134,8 @@ def export(source, dest, capacity, *, external=None):
     dest.mkdir(parents=True, exist_ok=True)
     program = torch.export.export(adapter, (ids,))
     torch.testing.assert_close(program.module()(ids), reference, rtol=0, atol=0)
-    torch.export.save(program, dest/"decoder.pt2")
+    if not onnx_only:
+        torch.export.save(program, dest/"decoder.pt2")
     Writer(program).save(dest/"decoder.onnx", external=external)
 
 
@@ -145,5 +146,7 @@ if __name__ == "__main__":
     parser.add_argument("--capacity", type=int, default=32)
     parser.add_argument("--external-data", action=argparse.BooleanOptionalAction, default=None,
                         help="store ONNX weights separately (default: automatic from 1 GiB)")
+    parser.add_argument("--onnx-only", action="store_true",
+                        help="validate the captured program in memory and omit the .pt2 copy")
     args = parser.parse_args()
-    export(args.source, args.dest, args.capacity, external=args.external_data)
+    export(args.source, args.dest, args.capacity, external=args.external_data, onnx_only=args.onnx_only)

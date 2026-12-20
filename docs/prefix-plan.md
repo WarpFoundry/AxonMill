@@ -647,3 +647,21 @@ the graph digest and external file digests separately. Exporting updated
 weights leaves older weight files in place for other graphs that use them.
 This change addresses serialization size. Torch capture, independent replay
 and runtime memory limits still apply.
+
+### Export without an intermediate Torch archive
+
+Use --onnx-only with either exporter when downstream builds only need ONNX.
+It validates the captured Torch program in memory and skips writing the .pt2
+archive. It leaves existing archives untouched. The default still emits both
+formats. Use separate output directories for unrelated exports.
+
+```sh
+python3 -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 64 --onnx-only
+python3 -m axonmill.compilers.export_denoiser "$DDPM" "$EXPORTS" --onnx-only --external-data
+```
+
+SmolLM2-1.7B-Instruct produced a 387-node native graph with the same graph
+and weight digests as an independent Torch import. DDPM CIFAR-10 passed
+three comparisons against the original forward with maximum absolute
+error below 0.000002. These probes check export fidelity. Downstream CUDA
+generation still needs an independent numerical comparison.

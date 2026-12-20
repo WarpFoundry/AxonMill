@@ -60,7 +60,7 @@ class Denoiser(nn.Module):
 
 
 @torch.no_grad()
-def export(checkpoint, output, *, external=None):
+def export(checkpoint, output, *, external=None, onnx_only=False):
     from diffusers import UNet2DModel
     model = UNet2DModel.from_pretrained(checkpoint, local_files_only=True, use_safetensors=True,
                                         low_cpu_mem_usage=False).eval()
@@ -77,8 +77,11 @@ def export(checkpoint, output, *, external=None):
     inputs = probes[0][:2]
     p = torch.export.export(adapter, inputs, strict=False)
     output.mkdir(exist_ok=True, parents=True)
-    torch.export.save(p, output/"denoiser.pt2")
-    run = torch.export.load(output/"denoiser.pt2").module()
+    if onnx_only:
+        run = p.module()
+    else:
+        torch.export.save(p, output/"denoiser.pt2")
+        run = torch.export.load(output/"denoiser.pt2").module()
     for x, code, expected in probes:
         actual = run(x, code)
         print("max error", (actual-expected).abs().max().item())
@@ -93,5 +96,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--external-data", action=argparse.BooleanOptionalAction, default=None,
                         help="store ONNX weights separately (default: automatic from 1 GiB)")
+    parser.add_argument("--onnx-only", action="store_true",
+                        help="validate the captured program in memory and omit the .pt2 copy")
     args = parser.parse_args()
-    export(args.checkpoint, args.output, external=args.external_data)
+    export(args.checkpoint, args.output, external=args.external_data, onnx_only=args.onnx_only)

@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 try:
     import torch
@@ -9,6 +11,26 @@ except ImportError:
 
 @unittest.skipIf(torch is None, "requires the optional Torch and Transformers exporter")
 class DecoderTest(unittest.TestCase):
+    def test_onnx_only_keeps_existing_torch_file(self):
+        from axonmill.compilers.export_decoder import export
+        from axonmill.compilers.check_standard_onnx import audit
+
+        config = LlamaConfig(vocab_size=64, hidden_size=32, intermediate_size=64,
+                             num_hidden_layers=1, num_attention_heads=4, num_key_value_heads=2,
+                             max_position_embeddings=32, attn_implementation="eager")
+        with tempfile.TemporaryDirectory() as tmp, torch.random.fork_rng(devices=[]):
+            source, dest = Path(tmp)/"input", Path(tmp)/"export"
+            LlamaForCausalLM(config).bfloat16().save_pretrained(source)
+            dest.mkdir()
+            (dest/"decoder.pt2").write_bytes(b"other export")
+            threads = torch.get_num_threads()
+            try:
+                export(source, dest, 8, external=True, onnx_only=True)
+            finally:
+                torch.set_num_threads(threads)
+            self.assertEqual((dest/"decoder.pt2").read_bytes(), b"other export")
+            self.assertEqual(len(audit(dest/"decoder.onnx")["external_sha256"]), 1)
+
     def test_grouped_query_and_key_scales(self):
         from transformers import Qwen3Config, Qwen3ForCausalLM
         from axonmill.compilers.export_decoder import Decoder
