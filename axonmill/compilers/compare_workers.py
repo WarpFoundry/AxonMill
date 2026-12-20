@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+from statistics import median
 
 from .graph_profile import PROJECTIONS, projection_changes
 from .select_decoder import decoder_metrics, measure, mixed_launches, tokens
@@ -76,6 +77,27 @@ def compare_plans(first, reverse):
     return paired_decoder(first, reverse, keys+swapped, measure)
 
 
+def order_effects(report, reverse):
+    """Describe validated ABBA samples without changing strict paired wins."""
+    result = {}
+    for length, panel in report["reports"].items():
+        result[length] = {}
+        for phase, field in (("prefill", "first_ms"), ("decode", "next16_ms")):
+            times = [s[field] for s in panel["samples"]]
+            first, second = times[::2], times[1::2]
+            # Each four-request block gives both workers one turn in each slot.
+            outer = [a+b for a, b in zip(times[::4], times[3::4], strict=True)]
+            inner = [a+b for a, b in zip(times[1::4], times[2::4], strict=True)]
+            control, candidate = (inner, outer) if reverse else (outer, inner)
+            result[length][phase] = dict(
+                second_over_first=median(second)/median(first),
+                first_wins=sum(a < b for a, b in zip(first, second, strict=True)),
+                block_speedup=median(control)/median(candidate),
+                block_wins=sum(a < b for a, b in zip(candidate, control, strict=True)),
+                blocks=len(control))
+    return result
+
+
 def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
     forward = metrics(first, check_medians=True)
     backward = metrics(reverse, reverse=True, check_medians=True)
@@ -92,7 +114,8 @@ def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
                            for trial in (forward, backward) for r in trial.values())
                 for phase in ("prefill", "decode")}
     return dict(**{k: first[k] for k in keys}, workers_sha256=first["workers_sha256"],
-                repeated_improvement=repeated, forward=forward, reverse=backward)
+                repeated_improvement=repeated, forward=forward, reverse=backward,
+                order_effects=dict(forward=order_effects(first, False), reverse=order_effects(reverse, True)))
 
 
 def phase_cost(report, phase):

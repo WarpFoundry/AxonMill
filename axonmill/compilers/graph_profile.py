@@ -27,7 +27,7 @@ def prompt_blocks(tokens, limit, width=16):
 
 
 EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
-                 "paired_prompt": (12, 16)}
+                 "paired_prompt": (8, 12, 16)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
 
@@ -56,6 +56,8 @@ def projection_symbol(op):
         if name != "narrow_block" and count != 4:
             if count in (24, 32):
                 valid = op["rows"] < 32 and k % (16*count) == 0 and (count == 24 or k % 384 != 0)
+            elif name == "paired_prompt":
+                valid = k % (16*count) == 0 and (count != 8 or (k >= 1024 and k % 256 == 0 and k % 192 != 0))
             elif count == 8:
                 valid = k >= 1024 and k % 256 == 0
             else:
@@ -470,6 +472,25 @@ def verify_packing(setup, graph, mapping):
     return dict(weights=len(wide), staging_bytes=peak, copy_back_bytes=total)
 
 
+def check_paired_choice(op, count, index):
+    """Validate the load-depth search, including older two-choice workers."""
+    rows, k, n = op["rows"], op["input_columns"], op["columns"]
+    name = op["projection_kernel"]
+    if name == "narrow_prompt" and count == 2:
+        return  # Workers predating the two-warp implementation.
+    extra = k % 256 == 0 and (k % 192 == 0 or k >= 1024)
+    if count != 2 and not (count == 3 and extra):
+        raise ValueError("invalid paired prompt candidate count")
+    block_index = 0 if ((rows+31)//32)*(n//32) >= 256 else 1
+    expected = "narrow_block" if index == block_index else "paired_prompt"
+    if name != expected:
+        raise ValueError("inconsistent paired prompt kernel")
+    if name == "paired_prompt" and extra:
+        depth = op["tiles"]
+        if (count == 2 and depth != 16) or (k % 192 and (depth == 8) != (index == 2)):
+            raise ValueError("inconsistent paired prompt depth")
+
+
 def projection_choices(trace, *, records=False):
     """Audit the worker's decisions without reading any private cache format."""
     choices = {}
@@ -496,6 +517,9 @@ def projection_choices(trace, *, records=False):
                         kernel=projection_symbol(op))
             short = key[4] and 1 < key[0] < 32
             deep = short and op.get("tiles") in (24, 32)
+            if (op["projection_kernel"] == "paired_prompt" and op["tiles"] == 8
+                    and item["status"] != "restored"):
+                raise ValueError("uncalibrated paired prompt depth")
             if deep and item["status"] != "restored":
                 raise ValueError("uncalibrated short prompt depth")
             if item["status"] == "restored":
@@ -507,6 +531,8 @@ def projection_choices(trace, *, records=False):
                 if short and (op["projection_kernel"] != "narrow_prompt" or len(times) != 2
                               or index != int(deep)):
                     raise ValueError("inconsistent short prompt timing")
+                if key[4] and key[0] >= 96:
+                    check_paired_choice(op, len(times), index)
                 if prompt_gate and len(times) != 3:
                     raise ValueError("incomplete prompt gate timing")
                 item.update(medians_ms=times, candidate=index)

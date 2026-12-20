@@ -92,6 +92,24 @@ def decoder_pair():
 
 
 class DecoderWorkerTest(unittest.TestCase):
+    def test_slot_bias_cannot_promote_a_worker(self):
+        first, reverse = decoder_pair()
+        for report in (first, reverse):
+            for panel in report["reports"].values():
+                for i, sample in enumerate(panel["samples"]):
+                    sample["next16_ms"] += 4*(i % 2)
+                for times in panel["medians"].values():
+                    times["next16_ms"] += 2
+        result = compare(first, reverse)
+        self.assertFalse(result["repeated_improvement"]["decode"])
+        for order in ("forward", "reverse"):
+            row = result["order_effects"][order]["16"]["decode"]
+            self.assertEqual(row["first_wins"], 24)
+            self.assertEqual(row["second_over_first"], 13/9)
+            self.assertEqual(row["block_wins"], 12)
+            self.assertEqual(row["block_speedup"], 12/10)
+            self.assertEqual(result[order]["16"]["decode"]["wins"], 12)
+
     def test_two_graphs_require_matched_outputs_and_repeated_gain(self):
         first = decoder_pair()
         peer = decoder_pair()

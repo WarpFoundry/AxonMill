@@ -341,6 +341,25 @@ class ActivityTest(unittest.TestCase):
         trace = [dict(resources=dict(operators=[op, regular, block, prompt]))]
         self.assertEqual(len(projection_choices(trace)), 4)
 
+    def test_paired_load_depth_requires_matching_calibration(self):
+        op = dict(rows=128, input_columns=1536, columns=576, packed=True, selection="restored",
+                  projection_kernel="paired_prompt", tiles=12, candidate=0, medians_ms=[0.013, 0.02, 0.014])
+
+        def choices(**updates):
+            return projection_choices([dict(resources=dict(operators=[dict(op, **updates)]))])
+
+        self.assertEqual(choices()[0]["kernel"], "paired_prompt<12>")
+        self.assertEqual(choices(input_columns=1024, tiles=8, candidate=2)[0]["kernel"], "paired_prompt<8>")
+        self.assertEqual(choices(tiles=16, medians_ms=[1, 2])[0]["candidate"], 0)
+        self.assertEqual(choices(rows=512, candidate=1)[0]["candidate"], 1)
+        for bad in (dict(tiles=8), dict(input_columns=512, tiles=16), dict(medians_ms=[1, 2]),
+                    dict(candidate=1), dict(rows=512), dict(medians_ms=[1, 2, 3, 4]),
+                    dict(input_columns=1024, tiles=8, candidate=0),
+                    dict(input_columns=1024, tiles=8, selection="miss"),
+                    dict(input_columns=1024, tiles=16, candidate=2)):
+            with self.assertRaises(ValueError):
+                choices(**bad)
+
     def test_short_prompt_cache_requires_corresponding_depth(self):
         op = dict(rows=16, input_columns=1024, columns=1024, packed=True, selection="restored",
                   projection_kernel="narrow_prompt", tiles=32, candidate=1, medians_ms=[0.01, 0.009])

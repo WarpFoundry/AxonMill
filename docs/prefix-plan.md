@@ -633,9 +633,29 @@ deployments and 16 generated IDs for a 512-token prompt.
 
 Treat paired_prompt as an eight-output packed layout when matching
 calibration records. Validate at least 96 rows, a multiple of 32 output
-columns and the same 12 or 16 reduction tiles as narrow_prompt. These
-names refer to launch geometry on one weight layout. Keep their shape
+columns and complete reduction groups. Widths divisible by both 192
+and 256 can compare 12 against 16 tiles. Other widths divisible by 256
+and at least 1024 can measure 8 against 16. Only a restored third
+candidate may use 8 tiles. A third timing is invalid on all other
+shapes. Older two-choice workers remain readable. Keep these shape
 keys distinct from ordinary packed projections.
+
+The paired-depth replay on RTX 5060 Ti used a 128-row block with
+1536 inputs and 576 outputs. The restored 12-tile default won against
+the block kernel and the 16-tile alternative. No replacement timing
+records passed the independent 5 percent filter. During the 512-token
+probe the matching projection work fell from 1792.48 to 1730.11 µs.
+The four decode steps retained their original projection bindings.
+
+For decoder worker and plan comparisons, compare_workers now reports
+`order_effects` for each direction and prompt length. Each group of four
+requests runs in ABBA order. The block comparison sums the two durations
+per worker, reverses the slot labels for the second replay and reports
+the ratio of medians and the number of block wins. The first and second
+slot statistics always refer to actual arrival order. These diagnostics
+leave the strict majority of paired wins in `repeated_improvement`
+unchanged. On the paired-depth replay the first slot won all 24 prefill
+pairs per panel. Neither phase passed the repeated improvement gate.
 
 For the MuxRT paired-prompt replay on RTX 5060 Ti, compare_workers with
 --activity matched four changed projection shapes and no decode changes.
