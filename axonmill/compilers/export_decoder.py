@@ -1,5 +1,6 @@
 """Export a local BF16 Llama checkpoint with explicit, stateless operator boundaries."""
 import argparse
+import copy
 from pathlib import Path
 
 import torch
@@ -72,10 +73,16 @@ class Decoder(nn.Module):
             raise ValueError("requires a bias-free, full-context Llama with SiLU and split-half RoPE")
         core = model.model
         self.embed = core.embed_tokens
-        self.layers = core.layers
+        # Replace child modules only on private layer shells. The caller retains
+        # its original forward and the large weight tensors stay shared.
+        self.layers = nn.ModuleList(copy.deepcopy(layer, {id(m): m for m in layer.children()})
+                                    for layer in core.layers)
         self.norm = Norm(core.norm)
         self.head = model.lm_head
-        cos, sin = core.rotary_emb(self.embed.weight, torch.arange(capacity)[None])
+        if getattr(core.rotary_emb, "rope_type", "default") != "default":
+            raise ValueError("only fixed default RoPE tables are validated")
+        positions = torch.arange(capacity, device=self.embed.weight.device)
+        cos, sin = core.rotary_emb(self.embed.weight, positions[None])
         self.register_buffer("cos", cos[0].contiguous())
         self.register_buffer("sin", sin[0].contiguous())
         for layer in self.layers:
@@ -123,6 +130,7 @@ def export(source, dest, capacity):
     torch.testing.assert_close(adapter(ids), reference, rtol=0, atol=0)
     dest.mkdir(parents=True, exist_ok=True)
     program = torch.export.export(adapter, (ids,))
+    torch.testing.assert_close(program.module()(ids), reference, rtol=0, atol=0)
     torch.export.save(program, dest/"decoder.pt2")
     register_onnx()
     torch.onnx.export(adapter, (ids,), dest/"decoder.onnx", dynamo=False, opset_version=17,

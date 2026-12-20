@@ -49,7 +49,7 @@ The MuxRT command `python -m replays.benchmarks.graph_prefill HOST WORKER PATH_T
 
 ## Real checkpoint export
 
-The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama decoder layers with full causal grouped-query attention, split-half RoPE and SiLU. Only SmolLM2-135M-Instruct has been exercised. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The graph contains no runtime cache, page allocation or decode loop.
+The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama decoder layers with full causal grouped-query attention, fixed default split-half RoPE and SiLU. Only SmolLM2-135M-Instruct has been exercised. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The adapter shares parameter storage with the evaluation model and replaces submodules on private layer copies. The original forward remains callable for independent comparisons. The exported Torch program must also reproduce the CPU reference exactly on the export input before serialization. The graph contains no runtime cache, page allocation or decode loop.
 
 ```sh
 python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 32
