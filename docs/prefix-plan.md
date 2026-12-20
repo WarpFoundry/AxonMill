@@ -14,13 +14,22 @@ python3 -I axonmill/compilers/prefix.py decoder.onnx deployment \
 ```
 
 Use a new destination for each run. A supported Torch export (.pt2) works
-through the same command. The importer reads the source twice, first to
-normalize it and then to check the proposed plan against graph and weight
-digests. Allow temporary space for two packages. Only the final deployment
-and prefix-plan.json survive. The latter is for auditing and is ignored by
-the runtime. This command creates a candidate. Measure accuracy, prefill
-and decode separately before selecting it. Keep the data-only workflow
-below for searches that reuse a normalized base.
+through the same command. The source is normalized once. MuxRT then checks
+the proposed plan against the exact base graph and weight bytes. Allow
+temporary space for two packages. The temporary base is removed on exit.
+The final deployment includes prefix-plan.json for audit. The runtime
+ignores this file. Measure accuracy, prefill and decode independently.
+
+To build several candidates from one export, keep the unplanned base.
+The last two commands need only standard-library Python and the installed
+MuxRT graph builder. They never invoke the base package's worker or read
+the original framework export.
+
+```sh
+"$INSTALL/bin/muxrt" import --graph decoder.pt2 base
+python3 -I axonmill/compilers/prefix.py base fast --muxrt "$INSTALL/bin/muxrt" --greedy
+python3 -I axonmill/compilers/prefix.py base control --muxrt "$INSTALL/bin/muxrt" --greedy --replay
+```
 
 ## Reproduce
 
@@ -32,7 +41,7 @@ python3 -m axonmill.compilers.prefix "$BASE" plan.json
 python3 -m axonmill.compilers.prefix "$BASE" replay.json --replay
 ```
 
-The input files are package/muxrt_model.json and package/weights.bin. No worker code is executed. From MuxRT, rebuild the original source with `python -m builders.graph SOURCE DEST --worker WORKER --plan PLAN`. MuxRT checks the original graph and weight hashes and validates state requirements at load. Use the same source, weights, worker and inputs for the forced replay control.
+The input files are package/muxrt_model.json and package/weights.bin. No worker code is executed. From MuxRT, apply the plan with `python -m builders.graph BASE DEST --worker WORKER --plan PLAN`. MuxRT checks the original graph and weight hashes and validates state requirements at load. Use the same source, weights, worker and inputs for the forced replay control.
 
 ## Scope and milestones
 

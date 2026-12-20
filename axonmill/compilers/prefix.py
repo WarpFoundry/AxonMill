@@ -217,17 +217,21 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
 
 
 def build_deployment(muxrt, source, output, batch_size=1, **options):
-    """Use the installed importer twice so it can verify the proposed plan."""
+    """Normalize once and let the installed importer verify the plan against the same base."""
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    command = [str(muxrt.resolve(strict=True)), "import", "--graph", str(source.resolve(strict=True))]
+    command = [str(muxrt.resolve(strict=True)), "import", "--graph"]
+    source = source.resolve(strict=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         base, final, plan = (Path(tmp) / name for name in ("base", "final", "plan.json"))
-        subprocess.run([*command, str(base)], check=True)
+        if source.is_dir():
+            base = source
+        else:
+            subprocess.run([*command, str(source), str(base)], check=True)
         proposal = compile_plan(base, **options)
         plan.write_text(json.dumps(proposal, indent=2) + "\n")
-        subprocess.run([*command, str(final), "--plan", str(plan),
+        subprocess.run([*command, str(base.resolve()), str(final), "--plan", str(plan),
                         "--batch-size", str(batch_size)], check=True)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")

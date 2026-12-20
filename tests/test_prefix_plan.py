@@ -30,11 +30,13 @@ class PrefixPlanTest(unittest.TestCase):
 
         def run(argv, check):
             self.assertTrue(check)
-            self.assertEqual(argv[:4], [str(self.weights), "import", "--graph", str(self.weights)])
+            self.assertEqual(argv[:3], [str(self.weights), "import", "--graph"])
             dest = Path(argv[4])
             if len(argv) == 5:
+                self.assertEqual(argv[3], str(self.weights))
                 shutil.copytree(self.root / "package", dest / "package")
             else:
+                self.assertEqual(Path(argv[3]), dest.parent / "base")
                 self.assertEqual(argv[5::2], ["--plan", "--batch-size"])
                 self.assertEqual(argv[-1], "1")
                 self.assertEqual(json.loads(Path(argv[6]).read_text()), expected)
@@ -48,6 +50,22 @@ class PrefixPlanTest(unittest.TestCase):
             self.assertEqual(importer.call_count, 2)
         self.assertEqual(json.loads((output / "prefix-plan.json").read_text()), expected)
         self.assertEqual(set(self.root.iterdir()), {self.root / "package", output})
+
+    def test_existing_base_does_not_invoke_frontend(self):
+        expected = self.plan()
+        output = self.root / "candidate"
+
+        def run(argv, check):
+            self.assertEqual(Path(argv[3]), self.root)
+            self.assertEqual(json.loads(Path(argv[6]).read_text()), expected)
+            dest = Path(argv[4])
+            dest.mkdir()
+            (dest / "deploy.json").write_text("{}")
+
+        with patch.object(prefix.subprocess, "run", side_effect=run) as importer:
+            prefix.build_deployment(self.weights, self.root, output)
+            importer.assert_called_once()
+        self.assertEqual(compile_plan(self.root), expected)
 
     def test_failed_final_import_leaves_no_output(self):
         import shutil
