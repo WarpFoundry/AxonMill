@@ -26,7 +26,7 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16), "narrow_block": (4, 8)}
+EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
 
@@ -51,7 +51,9 @@ def projection_symbol(op):
             raise ValueError("invalid eight-output projection width")
         # Older workers use eight tiles as the alternate decode kernel.
         if name != "narrow_block" and count != 4:
-            if count == 8:
+            if count in (24, 32):
+                valid = op["rows"] < 32 and k % (16*count) == 0 and (count == 24 or k % 384 != 0)
+            elif count == 8:
                 valid = k >= 1024 and k % 256 == 0
             else:
                 valid = count == (16 if k % 256 == 0 else 12)
@@ -418,12 +420,19 @@ def projection_choices(trace, *, records=False):
                     raise ValueError("invalid prompt gate binding")
             item = dict(rows=key[0], inputs=key[1], outputs=key[2], status=op["selection"],
                         kernel=projection_symbol(op))
+            short = key[4] and 1 < key[0] < 32
+            deep = short and op.get("tiles") in (24, 32)
+            if deep and item["status"] != "restored":
+                raise ValueError("uncalibrated short prompt depth")
             if item["status"] == "restored":
                 times, index = op["medians_ms"], op["candidate"]
                 if (not isinstance(times, list) or len(times) < 2 or type(index) is not int
                         or not 0 <= index < len(times)
                         or any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in times)):
                     raise ValueError("invalid projection timing")
+                if short and (op["projection_kernel"] != "narrow_prompt" or len(times) != 2
+                              or index != int(deep)):
+                    raise ValueError("inconsistent short prompt timing")
                 if prompt_gate and len(times) != 3:
                     raise ValueError("incomplete prompt gate timing")
                 item.update(medians_ms=times, candidate=index)

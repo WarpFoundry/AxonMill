@@ -622,6 +622,18 @@ actual channel count. The four-tile single-row kernel and the deeper
 12- or 16-tile alternatives share the same weight bytes. Older 8-tile
 traces remain valid only for the original widths.
 
+For a short prompt or a final block of 2 through 31 rows, a worker may
+offer a second load depth on sparse grids. The profiler accepts 24 tiles
+for a complete group of 384 input channels or 32 tiles for multiples of
+512 that do not support 24. Each increment is 16 BF16 features. It checks
+the actual row count, symbol and restored candidate against the two event
+medians. Candidate zero retains the original 12 or 16 tiles. A missing
+cache never selects a deeper specialization. Calibration groups tails by
+their actual number of rows, so a 144-token request on a 64-row plan can
+reuse the same decision as a 16-token request. Use --filter-regressions
+to independently screen every changed shape before publishing a cache.
+The 5 percent kernel threshold does not establish a request-level gain.
+
 For a worker change, keep the package and SDK fixed. Use MuxRT
 `graph_layouts --compare-workers 16 128 512 --token-start 1024` with
 control first, then repeat with candidate first. From the AxonMill root run

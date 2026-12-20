@@ -224,6 +224,13 @@ class ActivityTest(unittest.TestCase):
         block = dict(op, rows=512, projection_kernel="narrow_block", groups=4)
         self.assertEqual(projection_symbol(prompt), "narrow_prompt<16>")
         self.assertEqual(projection_symbol(block), "narrow_block<4>")
+        for k, depth in ((512, 32), (768, 24), (1024, 32), (1536, 24), (3072, 24)):
+            self.assertEqual(projection_symbol(dict(prompt, input_columns=k, tiles=depth)),
+                             f"narrow_prompt<{depth}>")
+        for bad in (dict(op, tiles=32), dict(prompt, tiles=24), dict(prompt, tiles=32, input_columns=1536),
+                    dict(prompt, tiles=32, input_columns=576)):
+            with self.assertRaisesRegex(ValueError, "eight-output"):
+                projection_symbol(bad)
         for k in (512, 576, 768, 960, 1536, 1728):
             depth = 16 if k % 256 == 0 else 12
             for template, tile in ((op, 4), (op, depth), (prompt, depth)):
@@ -240,6 +247,18 @@ class ActivityTest(unittest.TestCase):
         regular = dict(op, projection_kernel="tiled_projection")
         trace = [dict(resources=dict(operators=[op, regular, block, prompt]))]
         self.assertEqual(len(projection_choices(trace)), 4)
+
+    def test_short_prompt_cache_requires_corresponding_depth(self):
+        op = dict(rows=16, input_columns=1024, columns=1024, packed=True, selection="restored",
+                  projection_kernel="narrow_prompt", tiles=32, candidate=1, medians_ms=[0.01, 0.009])
+        def choices(**updates):
+            return projection_choices([dict(resources=dict(operators=[dict(op, **updates)]))])
+        self.assertEqual(choices()[0]["candidate"], 1)
+        self.assertEqual(choices(tiles=16, candidate=0)[0]["candidate"], 0)
+        for bad in (dict(rows=32), dict(selection="miss"), dict(candidate=0),
+                    dict(tiles=16), dict(medians_ms=[1, 2, 3])):
+            with self.assertRaises(ValueError):
+                choices(**bad)
 
     def test_prompt_gate_choices(self):
         gate = dict(selection="restored", rows=64, input_columns=1024, columns=3072,
