@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from axonmill.compilers.select_decoder import select
+from axonmill.compilers.select_decoder import route, select
 
 
 def report(lengths):
@@ -18,6 +18,32 @@ def report(lengths):
 
 
 class DecoderSelection(TestCase):
+    def test_route_requires_disjoint_prompts_and_both_phases(self):
+        a = dict(report([4, 8]), token_start=0)
+        b = dict(report([4, 8]), token_start=8)
+        self.assertEqual(route(a, b, 5)["lengths"], [4, 8])
+        for row in b["reports"]["4"]["samples"]:
+            if row["mode"] == "candidate":
+                row["next16_ms"] = 165
+        self.assertEqual(route(a, b, 5)["lengths"], [8])
+        for row in a["reports"]["8"]["samples"]:
+            if row["mode"] == "candidate":
+                row["first_ms"] = 11
+        with self.assertRaisesRegex(ValueError, "retain control"):
+            route(a, b, 5)
+
+    def test_reject_invalid_route(self):
+        a = dict(report([4, 8]), token_start=0)
+        b = dict(report([4, 8]), token_start=8)
+        for other in (dict(b, token_start=7), dict(b, token_start=26),
+                      dict(report([4, 6]), token_start=8), dict(b, sdk_sha256="a"*64)):
+            with self.assertRaises(ValueError):
+                route(a, other, 5)
+        with self.assertRaises(ValueError):
+            route(a, b, 4)
+        with self.assertRaises(ValueError):
+            route(a, b, 5, additional=[b])
+
     def test_multiple_lengths_and_budget(self):
         a, b = report([4, 8]), report([6, 10])
         chosen = select(a, b, 3)

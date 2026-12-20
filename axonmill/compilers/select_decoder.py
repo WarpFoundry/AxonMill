@@ -64,6 +64,48 @@ def measure(report):
     return metrics
 
 
+def same_deployment(screen, panel):
+    for key in ("hardware", "host_sha256", "sdk_sha256", "logical_sha256", "files_sha256",
+                "plans_sha256", "session_mib", "physical_nodes"):
+        if screen[key] != panel[key]:
+            raise ValueError(f"changed {key} across decoder panels")
+    if screen["diagnostic"]["width"] != panel["diagnostic"]["width"]:
+        raise ValueError("different vocabularies")
+
+
+def faster(panel):
+    return all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"] for m in panel.values())
+
+
+def route(screen, holdout, budget, *, additional=()):
+    """Offer exact lengths only after independent prompts pass both phase gates."""
+    rounds = []
+    intervals = []
+    for panel in (screen, holdout, *additional):
+        metrics = measure(panel)
+        same_deployment(screen, panel)
+        if metrics.keys() != screen["reports"].keys():
+            raise ValueError("route panels must cover the same lengths")
+        start = panel.get("token_start")
+        if type(start) is not int or start < 0:
+            raise ValueError("missing prompt range")
+        end = start + max(map(int, metrics))
+        if end > panel["diagnostic"]["width"] or any(start < b and a < end for a, b in intervals):
+            raise ValueError("invalid or overlapping prompt ranges")
+        intervals.append((start, end))
+        rounds.append(metrics)
+    lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
+    if not lengths:
+        raise ValueError("no repeated phase improvements, retain control")
+    total = sum(screen["session_mib"])
+    if type(budget) is not int or budget < total:
+        raise ValueError("insufficient session budget for both profiles")
+    return dict(schema="decoder-lengths-v1", lengths=lengths, total_session_mib=total,
+                max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
+                logical_sha256=screen["logical_sha256"], files_sha256=screen["files_sha256"],
+                plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
+
+
 def select(screen, holdout, budget, *, additional=()):
     if type(budget) is not int or budget < 1:
         raise ValueError("invalid session budget")
@@ -72,15 +114,9 @@ def select(screen, holdout, budget, *, additional=()):
         extra = measure(panel)
         if metrics.keys() & extra.keys():
             raise ValueError("overlapping validation lengths")
-        for key in ("hardware", "host_sha256", "sdk_sha256", "logical_sha256", "files_sha256",
-                    "plans_sha256", "session_mib", "physical_nodes"):
-            if screen[key] != panel[key]:
-                raise ValueError(f"changed {key} across decoder panels")
-        if screen["diagnostic"]["width"] != panel["diagnostic"]["width"]:
-            raise ValueError("different vocabularies")
+        same_deployment(screen, panel)
         metrics.update(extra)
-    passed = all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"]
-                 for panel in metrics.values() for m in panel.values())
+    passed = all(faster(panel) for panel in metrics.values())
     memory = screen["session_mib"]
     best = int(passed and memory[1] <= budget)
     if memory[best] > budget:
@@ -99,10 +135,13 @@ if __name__ == "__main__":
     parser.add_argument("holdout", type=Path)
     parser.add_argument("additional", nargs="*", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
+    parser.add_argument("--route-lengths", action="store_true",
+                        help="match repeated lengths measured with disjoint prompt IDs")
     args = parser.parse_args()
     try:
-        print(json.dumps(select(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
-                                args.max_session_mib, additional=[json.loads(p.read_bytes())
-                                for p in args.additional]), indent=2, allow_nan=False))
+        decide = route if args.route_lengths else select
+        policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
+                        args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional])
+        print(json.dumps(policy, indent=2, allow_nan=False))
     except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))

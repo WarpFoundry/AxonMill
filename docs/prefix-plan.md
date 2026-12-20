@@ -817,3 +817,25 @@ An over-budget candidate or missed performance condition retains the control
 when affordable. Otherwise selection fails. The graph-plan-v1 policy records
 the selected physical digest and candidate results at each length. Pass it
 to builders.graph.batch for local deployment validation.
+
+## Exact-length decoder routing
+
+Use --route-lengths with two or more decoder panels for the **same**
+lengths. Vary --token-start on the MuxRT side so the ranges of synthetic
+prompt IDs do not overlap. Keep the plans, SDK, worker, weights and
+device fixed. The selector intersects the lengths that independently
+pass both timing gates in every panel. It never interpolates.
+
+```sh
+python -m axonmill.compilers.select_decoder panel0.json panel257.json \
+  --route-lengths --max-session-mib 5 > routes.json
+```
+
+A decoder-lengths-v1 policy names the control first, followed by the
+candidate. Only listed initial prompt lengths use the candidate.
+If the intersection is empty or the session budget cannot cover both
+profiles, the tool fails without producing a policy. Keep the original
+control deployment. The budget excludes resident workers and temporary
+workspaces. Use the paired profile package only when the host has room
+for both. Synthetic prompt results should be rechecked on application
+traffic before enabling this in a service.
