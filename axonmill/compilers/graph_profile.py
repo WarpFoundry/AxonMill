@@ -345,6 +345,16 @@ def projection_choices(trace, *, records=False):
             key = (op["rows"], op["input_columns"], op["columns"],
                    op["projection_kernel"] in ("gated_projection", "split_gate"),
                    op["projection_kernel"] in EIGHT_OUTPUTS)
+            prompt_gate = key[3] and key[0] != 1
+            if prompt_gate:
+                # Gate calibration covers complete prompt blocks. Partial
+                # prompt tails and scattered requests use untimed dispatch.
+                rows, k, n = key[:3]
+                tile = (op.get("groups"), op.get("tiles"))
+                if (any(type(x) is not int or x <= 0 for x in (rows, k, n, *tile))
+                        or rows < 32 or k % 64 or n % 32 or op["projection_kernel"] != "gated_projection"
+                        or tile not in {(1, 4), (2, 2), (4, 6 if k % 96 == 0 else 4)}):
+                    raise ValueError("invalid prompt gate binding")
             item = dict(rows=key[0], inputs=key[1], outputs=key[2], status=op["selection"],
                         kernel=projection_symbol(op))
             if item["status"] == "restored":
@@ -353,6 +363,8 @@ def projection_choices(trace, *, records=False):
                         or not 0 <= index < len(times)
                         or any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in times)):
                     raise ValueError("invalid projection timing")
+                if prompt_gate and len(times) != 3:
+                    raise ValueError("incomplete prompt gate timing")
                 item.update(medians_ms=times, candidate=index)
                 if records:
                     name = op.get("timing_record")

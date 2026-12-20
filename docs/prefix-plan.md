@@ -187,9 +187,15 @@ reuse mode, and checks for missing measurements. Calibration sends 24
 requests, followed by a separate 48-request run if any entries are missing.
 Measurements already completed survive this restart. A partial result fails.
 
-For an isolated decode experiment on a paired plan, append `--gates-only`
+For an isolated gate experiment on a paired plan, append `--gates-only`
 to calibration and reuse commands. The worker restricts timing to packed
-single-row gates, leaving ordinary linear projections at their defaults.
+gates, leaving ordinary linear projections at their defaults. A full prompt
+block of at least 32 rows can carry its own three-way record when the input
+width is divisible by 64 and the output width by 32. The profiler checks
+that each group count matches its K tile count and that all three timings
+are present on restore. One, two and four groups cover 8, 16 and 32 rows
+per warp. Partial blocks use the device preference. The single-row choice
+keeps its two independent candidates.
 The profiler requires matching gate bindings and checks the measured
 `split_gate` or `gated_projection` specialization. Both share one decision
 per shape. An ordinary linear with identical dimensions has a separate

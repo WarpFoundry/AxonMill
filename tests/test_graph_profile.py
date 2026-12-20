@@ -202,6 +202,20 @@ class ActivityTest(unittest.TestCase):
         trace = [dict(resources=dict(operators=[op, regular, block, prompt]))]
         self.assertEqual(len(projection_choices(trace)), 4)
 
+    def test_prompt_gate_choices(self):
+        gate = dict(selection="restored", rows=64, input_columns=1024, columns=3072,
+                    projection_kernel="gated_projection", packed=True, groups=2, tiles=2,
+                    medians_ms=[0.03, 0.04, 0.05], candidate=0)
+        def read(*ops):
+            return projection_choices([dict(resources=dict(operators=ops))])
+        decode = dict(gate, rows=1, groups=1, tiles=4, medians_ms=[0.01, 0.02])
+        self.assertEqual(len(read(gate, decode)), 2)
+        self.assertEqual(read(dict(gate, groups=4, input_columns=576, tiles=6))[0]["rows"], 64)
+        for patch in (dict(groups=4), dict(rows=16), dict(tiles=4), dict(input_columns=1000),
+                      dict(projection_kernel="split_gate"), dict(medians_ms=[0.03, 0.04])):
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "prompt gate"):
+                read(dict(gate, **patch))
+
     def test_cached_projection_choices(self):
         op = dict(selection="restored", rows=1, input_columns=128, columns=512,
                   medians_ms=[0.1, 0.05], candidate=1, packed=True,
