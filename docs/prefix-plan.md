@@ -564,6 +564,27 @@ sums their per-step times as `mean_sampling_us`. This also covers older
 workers with one launch. Inter-kernel gaps remain in the span. A scan
 without its matching reduction or a dense FP32 launch fails validation.
 
+### Bind each mapping to its own graph
+
+A prefix v1 proposal names the unplanned graph and the BF16 weights.
+Read the base mapping once and validate both digests before taking any
+projection offer from it. This also applies to forced replay and plans
+without paired projections. A legacy base without a mapping or with only
+source names can still be analyzed. A partial identity or an unbound
+projection offer fails validation.
+
+The inspection and final mappings must identify the graph with its
+prefix policy applied. Check that graph digest separately from the
+proposal's original graph digest. The weight digest stays fixed through
+all three stages. Re-read the published weight bytes before promoting
+the temporary deployment. Unknown fields now fail at the MuxRT v1
+import boundary. Keep page_rows under engine control.
+
+MuxRT records the paired Torch Export and external-data ONNX opset 23
+check in replays/evidence/graph-checkpoint/plan-binding.json. On the
+528-position BF16 export both inputs produced identical plans, native
+deployments and 16 generated IDs for a 512-token prompt.
+
 ### Paired prefill warps
 
 Treat paired_prompt as an eight-output packed layout when matching

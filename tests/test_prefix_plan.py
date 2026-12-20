@@ -35,6 +35,9 @@ class PrefixPlanTest(unittest.TestCase):
                       max_sessions=width, session_mib={"$device": 5})
         if mutate:
             mutate(target)
+        mapping = dict(graph_sha256=prefix.graph_digest(target["worker_options"]["graph"]),
+                       weights_sha256=expected["weights_sha256"])
+        (dest / "mapping.json").write_text(json.dumps(mapping))
         (dest / "package/muxrt_model.json").write_text(json.dumps(dict(targets=dict(cuda=target))))
 
     def test_imported_policy_and_budget(self):
@@ -60,6 +63,34 @@ class PrefixPlanTest(unittest.TestCase):
             (dest / "package/weights.bin").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "changed weights"):
                 prefix.verify_import(dest, expected, 2)
+
+    def test_mapping_identity_without_pairing(self):
+        plan = self.plan()
+        path = self.root / "mapping.json"
+        for mapping in ({}, {"sources": {}}, {k: plan[k] for k in ("graph_sha256", "weights_sha256")}):
+            path.write_text(json.dumps(mapping))
+            self.assertEqual(compile_plan(self.root), plan)
+        for mapping in ({"graph_sha256": plan["graph_sha256"]}, {"projection_layouts": {}},
+                        dict(graph_sha256=plan["graph_sha256"], weights_sha256="stale")):
+            path.write_text(json.dumps(mapping))
+            with self.assertRaisesRegex(ValueError, "do not match"):
+                compile_plan(self.root, force_replay=True)
+
+    def test_wrong_final_mapping_prevents_publication(self):
+        expected = self.plan()
+        output = self.root / "candidate"
+
+        def run(argv, check):
+            dest = Path(argv[4])
+            dest.mkdir()
+            self.imported(dest, expected)
+            # The base digest cannot stand in for the planned graph digest.
+            (dest / "mapping.json").write_text(json.dumps(expected))
+
+        with patch.object(prefix.subprocess, "run", side_effect=run):
+            with self.assertRaisesRegex(ValueError, "inspection does not match"):
+                prefix.build_deployment(self.weights, self.root, output)
+        self.assertFalse(output.exists())
 
     def test_installed_importer(self):
         import shutil
@@ -418,6 +449,7 @@ class PrefixPlanTest(unittest.TestCase):
             self.assertNotIn("paired_gates", compile_plan(self.root, pair_projections=True))
 
         def paired(available=("w0", "w1"), **kwargs):
+            mapping.unlink(missing_ok=True)
             base = self.plan()
             weights = {key: dict(paired_gate=key in available) for key in self.ir["constants"]}
             mapping.write_text(json.dumps(dict(graph_sha256=base["graph_sha256"],

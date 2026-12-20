@@ -218,10 +218,25 @@ def find_gates(nodes, proof):
     return gates
 
 
-def pairing_weights(folder, plan, constants):
-    """Read the worker's offer without importing backend policy or opening executable code."""
-    path = Path(folder) / "mapping.json"
-    mapping = json.loads(path.read_bytes()) if path.is_file() else {}
+def graph_digest(graph):
+    return hashlib.sha256(json.dumps(graph, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def verify_mapping(mapping, graph_sha256, weights_sha256, *, base=False):
+    if not isinstance(mapping, dict):
+        raise ValueError("invalid graph mapping")
+    # Legacy base graphs can lack digests. Never infer capabilities from
+    # an unbound offer or treat a partial identity as a legacy package.
+    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts"}:
+        return
+    if mapping.get("graph_sha256") != graph_sha256 or mapping.get("weights_sha256") != weights_sha256:
+        if base:
+            raise ValueError("mapping digests do not match the base")
+        raise ValueError("inspection does not match prefix deployment")
+
+
+def pairing_weights(mapping, constants):
+    """Use the checked capability snapshot without reopening the package."""
     offer = mapping.get("projection_layouts")
     if offer is None:
         warnings.warn("base lacks projection capabilities, skipping paired gates. Rebuild it to enable pairing.")
@@ -229,8 +244,6 @@ def pairing_weights(folder, plan, constants):
     if (not isinstance(offer, dict) or type(offer.get("version")) is not int or offer["version"] != 1
             or not isinstance(offer.get("weights"), dict)):
         raise ValueError("expected projection_layouts v1")
-    if any(mapping.get(key) != plan[key] for key in ("graph_sha256", "weights_sha256")):
-        raise ValueError("projection capabilities do not match the base")
     allowed = set()
     for key, item in offer["weights"].items():
         if key not in constants or not isinstance(item, dict) or type(item.get("paired_gate")) is not bool:
@@ -359,15 +372,18 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 views[key] = source
                 proof.history.remove(key)
                 proof.history.add(source)
-    plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
+    plan = dict(version=1, graph_sha256=graph_digest(ir),
                 weights_sha256=digest.hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
+    path = Path(folder) / "mapping.json"
+    mapping = json.loads(path.read_bytes()) if path.is_file() else {}
+    verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     if fuse and fuse_rms_rotary and (rotations := find_rms_rotary(graph, proof)):
         plan["rms_rotary"] = rotations
     if fuse and (gates := find_gates(graph.nodes, proof)):
         plan["silu_mul"] = gates
         if pair_projections and proof.fallback is None:
-            allowed = pairing_weights(folder, plan, constants)
+            allowed = pairing_weights(mapping, constants)
             if paired := paired_gates(graph, proof, gates, allowed):
                 plan["paired_gates"] = paired
     if views:
@@ -418,8 +434,10 @@ def verify_import(folder, proposal, batch_size, max_session_mib=None):
     """Check what the installed consumer actually retained before publishing."""
     manifest = json.loads((folder / "package/muxrt_model.json").read_text())
     target = manifest["targets"]["cuda"]
-    verify_weights(folder, proposal)
     verify_target(target, proposal, batch_size, max_session_mib)
+    mapping = json.loads((folder / "mapping.json").read_bytes())
+    verify_mapping(mapping, graph_digest(target["worker_options"]["graph"]), proposal["weights_sha256"])
+    verify_weights(folder, proposal)
 
 
 def verify_weights(folder, proposal):
@@ -439,7 +457,7 @@ def verify_target(target, proposal, batch_size, max_session_mib=None):
         expected["page_rows"] = 16
     if (generation != proposal.get("generation") or json.dumps(proof, sort_keys=True) !=
             json.dumps(expected, sort_keys=True) or
-            hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest() != proposal["graph_sha256"]):
+            graph_digest(graph) != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
     states = target["execution_plan"]["states"]
     groups = target.get("state_spec", {}).get("groups", [])

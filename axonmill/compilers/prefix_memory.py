@@ -1,11 +1,10 @@
 """Place temporary BF16 outputs using a matching MuxRT prefix inspection."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
 from .phase_memory import pack_bounds
-from .prefix import verify_target, verify_weights
+from .prefix import graph_digest, verify_mapping, verify_target, verify_weights
 
 
 def layout(nodes, bounds, plan, row_bytes=None):
@@ -46,9 +45,7 @@ def _compile(target, mapping, plan, batch_size, compact):
     graph = target["worker_options"]["graph"]
     if "scratch_slots" in plan or plan.get("generation") != "greedy" or plan["fallback"] is not None:
         raise ValueError("expected an unpacked incremental generation plan")
-    digest = hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest()
-    if mapping["graph_sha256"] != digest or mapping["weights_sha256"] != plan["weights_sha256"]:
-        raise ValueError("inspection does not match prefix deployment")
+    verify_mapping(mapping, graph_digest(graph), plan["weights_sha256"])
     verify_target(target, plan, batch_size)
     phases = target["execution_plan"]["tasks"]["forward"]["phases"]
     nodes = phases["prefill"]["nodes"]
