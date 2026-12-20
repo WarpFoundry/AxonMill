@@ -29,6 +29,25 @@ class DenoiserPlanTest(unittest.TestCase):
         self.assertEqual(set(plan), {"schema", "graph_sha256", "weights_sha256", "choices"})
         self.assertEqual(json.loads(self.plugin.read_text())["denoiser"], self.graph)
 
+    def test_nearest_view_requires_compatible_readers(self):
+        self.graph["nodes"].extend([
+            dict(op="nearest", inputs=[3]),
+            dict(op="project", inputs=[4], kernel=3, stride=1),
+            dict(op="project", inputs=[4, 5], kernel=3, stride=1)])
+        self.plugin.write_text(json.dumps(dict(denoiser=self.graph)))
+        plan = compile_plan(self.root, views=True, nearest=True)
+        self.assertEqual(plan["choices"], [dict(node=2, implementation="channel_view"),
+                                           dict(node=4, implementation="nearest_view")])
+        for patch in (dict(stride=2), dict(stride=True), dict(kernel=1), dict(inputs=[5, 4]),
+                      dict(op="norm"), dict(inputs=[4, 4])):
+            nodes = self.graph["nodes"]
+            graph = dict(self.graph, nodes=[*nodes[:-1], dict(nodes[-1], **patch)])
+            self.plugin.write_text(json.dumps(dict(denoiser=graph)))
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "no eligible nearest"):
+                compile_plan(self.root, nearest=True)
+        with self.assertRaisesRegex(ValueError, "matching"):
+            compile_plan(self.root, scratch=True, nearest=True, observation={})
+
     def test_combined_plan_preserves_node_order(self):
         self.graph["nodes"].append(dict(op="project", inputs=[3], kernel=3, channels=64))
         source = json.dumps(dict(denoiser=self.graph)).encode()

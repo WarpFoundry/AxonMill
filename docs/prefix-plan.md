@@ -748,3 +748,20 @@ returned byte count and every slot ID after each call.
 | DDPM CIFAR-10 (joint) | 214 | 1.750 | 0.515 |
 
 All three layouts matched. These timings cover only the offline placement step.
+
+## Virtual nearest upsampling for denoisers
+
+The optional --nearest-views flag on axonmill.compilers.denoiser_plan
+offers nearest_view for a 2x nearest output only when every read is the
+first operand of a stride-one 3x3 projection. The plugin can sample the
+original CHW input inside unfold or implicit convolution. Residual reads,
+other kernels, unused outputs and unsupported readers are excluded.
+Plan generation fails when this flag is requested without any match.
+
+Use a clean deployment for the first pass. Combine --nearest-views with
+--channel-views and observed --minimum-bytes choices as needed. Import
+the resulting plan, record a new phase trace, then run --scratch on the
+new deployment alone. Dropping a physical output changes slot numbering
+and keeps its input alive until the convolution. Compare matched warm
+requests on the target device before selecting this candidate. Removing
+an intermediate does not guarantee lower latency or lower peak memory.
