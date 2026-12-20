@@ -564,6 +564,33 @@ sums their per-step times as `mean_sampling_us`. This also covers older
 workers with one launch. Inter-kernel gaps remain in the span. A scan
 without its matching reduction or a dense FP32 launch fails validation.
 
+### Decode handoffs and CPU placement
+
+MuxRT owns CPU affinity and execution. AxonMill reads measurements offline.
+Use graph_profile.py with --worker-turns and a diagnostic worker built by
+MuxRT graph_turns. Align worker markers to CUPTI timestamps. For each
+adjacent decode pair, split the gap from argmax completion to feedback
+start into sample transfer, reply preparation, round trip, preparation
+and launch. The round trip includes IPC, wakeups, scheduling and parsing.
+Exclude warmup and the initial prefill handoff. Never rank production
+workers using instrumented timings.
+
+Run `python -m axonmill.compilers.select_placement /absolute/screen.json`
+on each uninstrumented MuxRT --screen-placement report. Compare each
+candidate to inherit in both orders at every length. Require matching
+tokens and masks consistent with the policy, faster decode, no increase
+in median first-token latency, worst remaining generation time or sampled
+peak memory. Rank survivors by minimum decode speedup. Keep inherit if
+none survive. Use the same launcher affinity and native placement for
+quality and baseline qualification.
+
+On RTX 5060 Ti with SmolLM2-135M-Instruct BF16 the ONNX package selected
+compact (minimum 1.1048x decode). The Torch package retained inherit after
+one short prompt group regressed in first-token latency. These are local
+single-stream recommendations. Recheck after changing the package,
+host, CPU availability or concurrency. See MuxRT
+`replays/evidence/graph-checkpoint/worker-turns` for both panels.
+
 ### Decode attention by context length
 
 The direct_attention<64> kernel reads values directly and holds up to four

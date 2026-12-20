@@ -33,6 +33,13 @@ def check_binding(labels, quality, perf):
     if (not ref["version"] or cfg["block_size"] != 16 or cfg["blocks"]*16 < perf["capacity"]
             or cfg["eager"] is not False or not {1, *LENGTHS}.issubset(cfg["capture_sizes"])):
         raise ValueError("unexpected reference policy")
+    placements = quality.get("placements", {})
+    native = [placements.get(name) for name in ("plain", "fused")]
+    native.extend(run.get("runtime") for run in perf["runs"] if run["engine"] == "muxrt")
+    if any(x is not None for x in native):
+        if (not all(native) or len({x["cpu_placement"] for x in native}) != 1
+                or any(x["launcher"] != native[0]["launcher"] for x in native)):
+            raise ValueError("different SDK placement policies")
     expected = dict(ref, runtime=dict(cfg, max_tokens=16))
     if len(perf["runs"]) != 4 or perf["runs"][1]["runtime"] != expected:
         raise ValueError("different reference settings")

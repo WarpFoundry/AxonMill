@@ -236,6 +236,43 @@ def _gap_stats(samples):
                 max_us=ordered[-1]/1000)
 
 
+def decode_gaps(markers, events, repeats, prefill, decode):
+    """Split same-request decode gaps on the CUPTI clock, excluding warmup and first-token handoff."""
+    steps = prefill+decode
+    starts = [begin for begin, _, name, _ in events if name == "feedback"]
+    ends = [end for _, end, name, _ in events if name in ("argmax_token", "clear_feedback")]
+    if len(starts) != (repeats+1)*decode or len(ends) != (repeats+1)*steps:
+        raise ValueError("incomplete GPU turn boundaries")
+    records = iter(markers)
+    samples = {name: [] for name in ("sample_to_ready", "worker_reply", "round_trip", "prepare", "launch")}
+    previous = 0
+    for index, end in enumerate(ends):
+        request, step = divmod(index, steps)
+        names = ["parsed", "copy", "ready", "reply"]
+        if step >= prefill:
+            names.insert(1, "submit")
+        row = {}
+        for name in names:
+            fields = next(records, "").split()
+            if len(fields) != 2 or fields[1] != name or int(fields[0]) < previous:
+                raise ValueError("missing or unordered worker marker")
+            previous = row[name] = int(fields[0])
+        if not row["parsed"] <= end <= row["ready"]:
+            raise ValueError("sampling outside worker turn")
+        if step >= prefill:
+            begin = starts[request*decode+step-prefill]
+            if not row["submit"] <= begin <= end:
+                raise ValueError("feedback outside worker turn")
+            if request and step > prefill:
+                points = (ends[index-1], last["ready"], last["reply"], row["parsed"], row["submit"], begin)
+                for group, a, b in zip(samples.values(), points[:-1], points[1:], strict=True):
+                    group.append(b-a)
+        last = row
+    if next(records, None) is not None:
+        raise ValueError("extra worker marker")
+    return {k: _gap_stats(v) for k, v in samples.items()}
+
+
 def parse_activity(lines):
     events = []
     for line in lines:
@@ -607,6 +644,8 @@ def main():
     parser.add_argument("--decode-steps", type=int, default=16)
     parser.add_argument("--verify-page-maps", choices=("eager", "deferred"),
                         help="check every page directory launch against actual prompt blocks and decode positions")
+    parser.add_argument("--worker-turns", action="store_true",
+                        help="correlate CUPTI-clock markers from a private graph_turns worker")
     parser.add_argument("--verify-projections", action="store_true",
                         help="check every GPU projection against a separate production-shape trace")
     parser.add_argument("--gates-only", action="store_true",
@@ -739,6 +778,9 @@ def profile(args, parser, cache, *, expected=None):
             reference = calibrate([args.host, "run", deploy], env, jobs[0])
         if cache:
             env["MUXRT_GRAPH_TUNING"] = "reuse"
+        env.pop("MUXRT_TURN_TRACE", None)
+        if args.worker_turns:
+            env["MUXRT_TURN_TRACE"] = str(Path(folder)/"turns")
         env.update(CUDA_INJECTION64_PATH=str(args.collector.resolve()), AXONMILL_ACTIVITY=str(trace))
         replies = subprocess.check_output([args.host, "run", deploy], text=True, env=env,
                                           input="".join(json.dumps(job)+"\n" for job in jobs), timeout=120)
@@ -750,6 +792,7 @@ def profile(args, parser, cache, *, expected=None):
         bindings = None
         if args.verify_projections:
             isolated = dict(env, MUXRT_MEASURE_WORKER_STEPS="bindings")
+            isolated.pop("MUXRT_TURN_TRACE", None)
             del isolated["CUDA_INJECTION64_PATH"], isolated["AXONMILL_ACTIVITY"]
             output = subprocess.check_output([args.host, "run", deploy], text=True, env=isolated,
                 input=json.dumps(dict(jobs[0], trace=True))+"\n", timeout=120)
@@ -762,6 +805,14 @@ def profile(args, parser, cache, *, expected=None):
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
                            DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps)
+        if args.worker_turns:
+            report["requested_cpu_placement"] = env.get("MUXRT_CPU_PLACEMENT", "inherit")
+            markers = (Path(folder)/"turns").read_text().splitlines()
+            events = sorted(parse_activity(trace.read_text().splitlines()))
+            report["decode_gaps"] = decode_gaps(markers, events, repeats, len(blocks), decode)
+            total = sum(row["total_us"] for row in report["decode_gaps"].values())
+            if not math.isclose(total/repeats, report["decode"]["mean_request"]["inter_step_gap_us"]):
+                raise ValueError("worker markers do not partition GPU gaps")
         if maps is not None:
             report["verified_page_maps"] = dict(mode=args.verify_page_maps, prefill=maps[:len(blocks)],
                                                 decode=maps[len(blocks):])

@@ -59,6 +59,18 @@ class QualificationTest(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 qualify(self.labels, self.quality, perf)
 
+    def test_placement_must_match_across_probes(self):
+        config = dict(cpu_placement="compact", launcher=[0, 1], active=[0])
+        self.quality["placements"] = dict(plain=config, fused=config)
+        with self.assertRaisesRegex(ValueError, "placement"):
+            qualify(self.labels, self.quality, self.perf)
+        for run in self.perf["runs"][::3]:
+            run["runtime"] = dict(config)
+        self.assertTrue(qualify(self.labels, self.quality, self.perf)["passed"])
+        self.perf["runs"][0]["runtime"]["cpu_placement"] = "pair"
+        with self.assertRaisesRegex(ValueError, "placement"):
+            qualify(self.labels, self.quality, self.perf)
+
     def test_missing_cases(self):
         for run in self.perf["runs"]:
             run["samples"].pop()
