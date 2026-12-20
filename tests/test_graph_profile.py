@@ -186,6 +186,22 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid projection groups"):
                 projection_symbol(dict(op, **bad))
 
+    def test_eight_output_projection(self):
+        op = dict(rows=1, input_columns=1024, columns=1024, packed=True, selection="miss",
+                  projection_kernel="narrow_projection", tiles=16)
+        self.assertEqual(projection_symbol(op), "narrow_projection<16>")
+        prompt = dict(op, rows=16, projection_kernel="narrow_prompt")
+        block = dict(op, rows=512, projection_kernel="narrow_block", groups=4)
+        self.assertEqual(projection_symbol(prompt), "narrow_prompt<16>")
+        self.assertEqual(projection_symbol(block), "narrow_block<4>")
+        for bad in (dict(op, packed=False), dict(op, input_columns=768), dict(op, rows=2),
+                    dict(op, columns=1008), dict(prompt, tiles=4), dict(block, groups=2)):
+            with self.assertRaisesRegex(ValueError, "eight-output"):
+                projection_symbol(bad)
+        regular = dict(op, projection_kernel="tiled_projection")
+        trace = [dict(resources=dict(operators=[op, regular, block, prompt]))]
+        self.assertEqual(len(projection_choices(trace)), 4)
+
     def test_cached_projection_choices(self):
         op = dict(selection="restored", rows=1, input_columns=128, columns=512,
                   medians_ms=[0.1, 0.05], candidate=1, packed=True,

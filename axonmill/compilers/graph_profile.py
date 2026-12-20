@@ -25,7 +25,9 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-PROJECTIONS = {"projection", "block_projection", "tiled_projection", "gated_projection", "split_gate"}
+EIGHT_OUTPUTS = {"narrow_projection": (8, 16), "narrow_prompt": (16,), "narrow_block": (4, 8)}
+PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
+                                   "gated_projection", "split_gate"}
 
 
 def projection_symbol(op):
@@ -36,6 +38,15 @@ def projection_symbol(op):
         raise ValueError("expected a single-stream projection binding")
     layout = str(packed).lower()
     rows = "muxrt::cuda::projection::ContiguousRows"
+    if name in EIGHT_OUTPUTS:
+        single = name == "narrow_projection"
+        count = op["groups" if name == "narrow_block" else "tiles"]
+        if (not packed or type(count) is not int or count not in EIGHT_OUTPUTS[name]
+                or any(type(op[k]) is not int or op[k] <= 0 for k in ("rows", "columns", "input_columns"))
+                or (op["rows"] == 1) != single or op["columns"] % 32 or
+                op["input_columns"] < 1024 or op["input_columns"] % 256):
+            raise ValueError("invalid eight-output projection")
+        return f"{name}<{count}>"
     if name == "block_projection":
         if "groups" not in op:
             return f"{name}<{layout}>"  # pre-grid worker
@@ -332,7 +343,8 @@ def projection_choices(trace, *, records=False):
             # A fused gate consumes two panels even when its matrix dimensions
             # match a plain linear. Block and tiled remain one linear family.
             key = (op["rows"], op["input_columns"], op["columns"],
-                   op["projection_kernel"] in ("gated_projection", "split_gate"))
+                   op["projection_kernel"] in ("gated_projection", "split_gate"),
+                   op["projection_kernel"] in EIGHT_OUTPUTS)
             item = dict(rows=key[0], inputs=key[1], outputs=key[2], status=op["selection"],
                         kernel=projection_symbol(op))
             if item["status"] == "restored":
@@ -421,7 +433,7 @@ def qualify(control, trial, minimum_gain=5):
 
 def shape_key(row, kernel="kernel"):
     return (row["rows"], row["inputs"], row["outputs"],
-            row[kernel].startswith(("gated_projection<", "split_gate<")))
+            row[kernel].startswith(("gated_projection<", "split_gate<")), row[kernel].startswith("narrow_"))
 
 
 def shortlist(report, source, destination):

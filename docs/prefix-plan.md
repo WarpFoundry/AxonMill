@@ -556,3 +556,16 @@ To distinguish a specialization gain from a tail scheduling change, replay
 prefill limit and 128-channel attention the first 128 rows should be grouped
 and the final row should have a separate launch. Keep elapsed SDK and external
 baseline measurements independent from this instrumented replay.
+
+### Eight-output CUDA projections
+
+For single-stream append graphs the device may pack an eligible weight into
+eight-output panels at load time. The package still contains standard BF16
+weights. Use graph_profile.py with --verify-projections to correlate the
+native dispatch and the CUPTI symbol. A narrow_projection launches one warp
+per eight outputs during single-row generation. A narrow_prompt or
+narrow_block reassembles two adjacent panels for multiple rows.
+The profiler keeps timing records for this layout separate from standard
+panels and paired gates of identical dimensions, including when filtering
+regressions. Compare candidates on the same device and retain the exact
+output and quality checks when replacing a worker.
