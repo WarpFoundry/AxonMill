@@ -330,8 +330,12 @@ Each ordered node has an id, op and inputs, with optional reads, write and
 reuse fields. Each output measurement carries the same id and a positive
 byte count. The analyzer measures payload live through each last consumer,
 including repeated inputs and skip edges. It excludes state writers,
-cached values and the final result. This estimate omits allocator alignment,
-workspace, persistent state and device overhead. It cannot replace a device
+cached values and the final result. The separate peak_aligned_bytes
+estimate rounds each live transient to the MuxRT allocation unit of 256
+bytes before summing. Its peak_aligned_at node can differ from peak_at.
+Use --alignment 1 for raw sizes or another power of two for a different
+target. Both estimates assume distinct outputs and omit fragmentation,
+fixed slot padding, workspace, persistent state and device overhead. It cannot replace a device
 memory measurement or determine the worker's admission budget.
 
 The single-use list ranks intermediate tensors by output size. Edges from

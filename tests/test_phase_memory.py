@@ -28,6 +28,19 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(result["peak_payload_bytes"], 20)
         self.assertEqual(result["single_use_edges"], [])
 
+    def test_peak_can_shift_after_rounding(self):
+        self.nodes[2]["inputs"] = ["a", "b"]
+        self.nodes[3]["inputs"] = []
+        self.outputs[3]["bytes"] = 300
+        trace = dict(nodes=self.nodes, outputs=self.outputs)
+        report = analyze(trace)
+        self.assertEqual((report["peak_at"], report["peak_payload_bytes"]), ("d", 300))
+        self.assertEqual((report["peak_aligned_at"], report["peak_aligned_bytes"]), ("c", 768))
+        self.assertEqual(analyze(trace, 1)["peak_aligned_bytes"], 300)
+        for alignment in (True, 0, -1, 3):
+            with self.assertRaises(ValueError):
+                analyze(trace, alignment)
+
     def test_reject_bad_trace(self):
         for key, value in (("id", "c"), ("bytes", 0), ("bytes", True)):
             with self.subTest(key=key), self.assertRaises(ValueError):
