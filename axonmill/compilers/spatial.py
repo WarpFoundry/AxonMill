@@ -4,15 +4,23 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 
-@torch.library.custom_op("denoise::attention", mutates_args=())
+def capture(model, inputs, destination=None):
+    """Keep spatial exports runnable with stock Torch, including after reload."""
+    program = torch.export.export(model, inputs, strict=False)
+    for node in program.graph.nodes:
+        if node.op == "call_function" and not str(node.target).startswith("aten."):
+            raise ValueError(f"expected ATen spatial operations, got {node.target}")
+    if destination is None:
+        return program, program.module()
+    torch.export.save(program, destination)
+    return program, torch.export.load(destination).module()
+
+
 def attention(q: Tensor, k: Tensor, v: Tensor) -> Tensor:
     def heads(x):
         return x.flatten(2).transpose(1, 2).unsqueeze(1)
     out = F.scaled_dot_product_attention(heads(q), heads(k), heads(v))
     return out.squeeze(1).transpose(1, 2).reshape_as(q).contiguous()
-
-
-attention.register_fake(lambda q, k, v: torch.empty_like(q))
 
 
 class SpatialAttention(nn.Module):

@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from .spatial import SpatialAttention
+from .spatial import SpatialAttention, capture
 from .standard_onnx import Writer
 
 
@@ -31,10 +31,9 @@ def export(checkpoint, output):
     if len(layers) != 1:
         raise ValueError("expected a single VAE attention layer")
     layers[0] = SpatialAttention(layers[0], 512).eval()
-    program = torch.export.export(model.cpu(), (sample,), strict=False)
     output.mkdir(parents=True, exist_ok=True)
-    torch.export.save(program, output/"vae.pt2")
-    actual = torch.export.load(output/"vae.pt2").module().cuda()(sample.cuda())
+    program, run = capture(model.cpu(), (sample,), output/"vae.pt2")
+    actual = run.cuda()(sample.cuda())
     error = (actual.float()-ref.float()).abs()
     print("FP16 adapter MAE", error.mean().item(), "max", error.max().item(), flush=True)
     torch.testing.assert_close(actual, ref, rtol=0, atol=0.01)

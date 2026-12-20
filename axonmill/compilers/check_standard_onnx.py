@@ -49,14 +49,19 @@ def audit(path):
                 operations=Counter(n.op_type for n in model.graph.node))
 
 
-@torch.no_grad()
-def denoiser(path, checkpoint):
+def cpu_session(path):
     import onnxruntime as ort
-    from diffusers import UNet2DModel
     result = audit(path)
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 2
     session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+    return dict(result, onnxruntime=ort.__version__), session
+
+
+@torch.no_grad()
+def denoiser(path, checkpoint):
+    from diffusers import UNet2DModel
+    result, session = cpu_session(path)
     model = UNet2DModel.from_pretrained(checkpoint, local_files_only=True, use_safetensors=True,
                                         low_cpu_mem_usage=False).eval()
     errors = {}
@@ -69,7 +74,22 @@ def denoiser(path, checkpoint):
         actual = torch.from_numpy(noise)
         torch.testing.assert_close(actual, expected, rtol=1e-4, atol=1e-4)
         errors[str(step)] = (actual-expected).abs().max().item()
-    return dict(result, onnxruntime=ort.__version__, max_absolute_errors=errors)
+    return dict(result, max_absolute_errors=errors)
+
+
+@torch.no_grad()
+def vae(exports):
+    """Compare independent CPU ONNX and CUDA Torch executions on the export probe."""
+    result, session = cpu_session(exports/"vae.onnx")
+    sample = torch.randn((1, 4, 64, 64), generator=torch.Generator().manual_seed(193), dtype=torch.float16)
+    expected = torch.export.load(exports/"vae.pt2").module().cuda()(sample.cuda()).cpu()
+    output, = session.run(None, {"latent": sample.numpy()})
+    actual = torch.from_numpy(output)
+    if actual.shape != (1, 3, 512, 512) or actual.dtype != torch.float16 or not actual.isfinite().all():
+        raise ValueError("invalid VAE decoder output")
+    torch.testing.assert_close(actual, expected, rtol=0, atol=0.01)
+    error = (actual.float()-expected.float()).abs()
+    return dict(result, seed=193, mean_absolute_error=error.mean().item(), max_absolute_error=error.max().item())
 
 
 @torch.no_grad()
@@ -98,16 +118,19 @@ def main():
     parser.add_argument("exports", type=Path)
     parser.add_argument("--decoder", type=Path)
     parser.add_argument("--denoiser", type=Path)
+    parser.add_argument("--vae", action="store_true", help="check vae.onnx against the sibling vae.pt2 on CUDA")
     parser.add_argument("--require-reference-match", action="store_true")
     args = parser.parse_args()
-    if not (args.decoder or args.denoiser):
-        parser.error("provide at least one reference checkpoint")
+    if not (args.decoder or args.denoiser or args.vae):
+        parser.error("select --decoder, --denoiser or --vae")
     torch.set_num_threads(4)
     report = dict(onnx=onnx.__version__, torch=torch.__version__, opset=23)
     if args.decoder:
         report["decoder"] = decoder(args.exports/"decoder.onnx", args.decoder)
     if args.denoiser:
         report["denoiser"] = denoiser(args.exports/"denoiser.onnx", args.denoiser)
+    if args.vae:
+        report["vae"] = vae(args.exports)
     print(json.dumps(report, indent=2))
     if args.require_reference_match and args.decoder and report["decoder"]["top1_mismatches"]:
         raise SystemExit("independent ONNX decoder differs from reference")

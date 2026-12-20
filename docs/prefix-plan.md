@@ -1414,15 +1414,18 @@ python3 -m axonmill.compilers.export_vae "$SD15" "$EXPORTS"
 python3 -m unittest discover -s tests -p 'test_*onnx*.py'
 ```
 
-Keep vae.onnx with its external .data file. The alternative vae.pt2 uses the
-denoise attention schema. Both represent the same capture from a scaled
+Keep vae.onnx with its external .data file. The alternative vae.pt2 uses only
+ATen calls and loads in stock PyTorch. Both represent the same capture from a scaled
 1×4×64×64 latent through post-quantization convolution to 1×3×512×512 RGB
 before clipping. The exporter checks the reloaded Torch program against the
 original Diffusers decoder with seed 193. The FP16 pointwise projection
 adapter measured mean absolute error 0.0001793 and maximum 0.008301 on this
 input, with a maximum allowed error of 0.01. The small ONNX spatial unit
-test uses ReferenceEvaluator. Full-size ONNX execution was checked through
-MuxRT. The encoder, denoising loop and text processing are outside this export.
+test uses ReferenceEvaluator. For a full-size independent check, run
+`python -m axonmill.compilers.check_standard_onnx "$EXPORTS" --vae`.
+ONNX Runtime 1.32 on CPU compared with the Torch export on CUDA gave
+mean absolute error 0.0001761 and maximum 0.0078125 at seed 193.
+MuxRT imported both formats into the same VAE block sequence. The encoder, denoising loop and text processing are outside this export.
 
 ## Bounded external ONNX writes
 

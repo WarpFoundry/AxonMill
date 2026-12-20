@@ -6,10 +6,10 @@ import torch
 from torch import nn
 
 if __package__:
-    from .spatial import SpatialAttention
+    from .spatial import SpatialAttention, capture
     from .standard_onnx import Writer
 else:
-    from spatial import SpatialAttention
+    from spatial import SpatialAttention, capture
     from standard_onnx import Writer
 
 
@@ -43,13 +43,8 @@ def export(checkpoint, output, *, external=None, onnx_only=False):
         probes.append((x, model.time_proj(t), model(x, t).sample))
     adapter = Denoiser(model).eval()
     inputs = probes[0][:2]
-    p = torch.export.export(adapter, inputs, strict=False)
     output.mkdir(exist_ok=True, parents=True)
-    if onnx_only:
-        run = p.module()
-    else:
-        torch.export.save(p, output/"denoiser.pt2")
-        run = torch.export.load(output/"denoiser.pt2").module()
+    p, run = capture(adapter, inputs, None if onnx_only else output/"denoiser.pt2")
     for x, code, expected in probes:
         actual = run(x, code)
         print("max error", (actual-expected).abs().max().item())

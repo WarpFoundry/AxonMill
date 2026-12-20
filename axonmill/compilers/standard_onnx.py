@@ -118,10 +118,6 @@ class Writer:
     def batch(self, x):
         return self.emit("Unsqueeze", self.ref(x), self.constant([0]))
 
-    def sequence(self, x):
-        flat = self.emit("Reshape", self.ref(x), self.constant([1, shape(x)[1], -1]))
-        return self.emit("Transpose", flat, perm=[0, 2, 1])
-
     def lower(self, node):
         op, args = str(node.target), node.args
         emit, ref = self.emit, self.ref
@@ -199,10 +195,19 @@ class Writer:
                 return ref(x)
             case "aten.pad.default", (x, [0, 1, 0, 1], "constant", 0.):
                 return emit("Pad", ref(x), self.constant([0]*6+[1, 1]))
-            case "denoise.attention.default", (q, k, v):
-                y = emit("Attention", self.sequence(q), self.sequence(k), self.sequence(v),
-                         q_num_heads=1, kv_num_heads=1)
-                return emit("Reshape", emit("Transpose", y, perm=[0, 2, 1]), emit("Shape", ref(q)))
+            case "aten.flatten.using_ints", (x, 2) if len(shape(x)) == 4:
+                return emit("Reshape", ref(x), self.constant([*shape(x)[:2], -1]))
+            case "aten.transpose.int", (x, 1, 2) if len(shape(x)) == 3:
+                return emit("Transpose", ref(x), perm=[0, 2, 1])
+            case "aten.scaled_dot_product_attention.default", (q, k, v) if (
+                    len(shape(q)) == 4 and shape(q)[1] == 1 and shape(q) == shape(k) == shape(v)):
+                return emit("Attention", ref(q), ref(k), ref(v))
+            case "aten.squeeze.dim", (x, 1) if len(shape(x)) == 4 and shape(x)[1] == 1:
+                return emit("Squeeze", ref(x), self.constant([1]))
+            case "aten.reshape_as.default", (x, target):
+                return emit("Reshape", ref(x), emit("Shape", ref(target)))
+            case "aten.contiguous.default", (x,):
+                return ref(x)
             case "aten.cat.default", ([x, y], 1):
                 return emit("Concat", ref(x), ref(y), axis=1)
             case "aten.upsample_nearest2d.vec", (x, None, [2., 2.]):

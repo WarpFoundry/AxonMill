@@ -7,7 +7,7 @@ import torch
 from onnx.reference import ReferenceEvaluator
 
 from axonmill.compilers.export_decoder import causal_gqa, rms, rotary
-from axonmill.compilers.spatial import attention
+from axonmill.compilers.spatial import attention, capture
 from axonmill.compilers.standard_onnx import Writer, external_chunks
 
 
@@ -88,6 +88,30 @@ class TestStandardOnnx(unittest.TestCase):
             path.write_bytes(model.SerializeToString())
             with self.assertRaisesRegex(ValueError, "weight range"):
                 audit(path)
+
+    def test_spatial_uses_only_aten(self):
+        x = torch.randn(1, 16, 3, 5)
+        with tempfile.TemporaryDirectory() as tmp:
+            program, run = capture(Spatial(), (x,), Path(tmp)/"spatial.pt2")
+            torch.testing.assert_close(run(x), Spatial()(x))
+        with self.assertRaisesRegex(ValueError, "expected ATen"):
+            capture(Matrix(), (torch.randn(4, 16).bfloat16(),))
+        calls = [str(n.target) for n in program.graph.nodes if n.op == "call_function"]
+        self.assertTrue(all(name.startswith("aten.") for name in calls))
+        self.assertEqual(calls.count("aten.scaled_dot_product_attention.default"), 1)
+        graph = self.save(Spatial(), x)
+        head, = [node for node in graph.graph.node if node.op_type == "Attention"]
+        self.assertFalse(head.attribute)
+        result, = ReferenceEvaluator(graph).run(None, {"x": x.numpy()})
+        torch.testing.assert_close(torch.from_numpy(result), Spatial()(x), rtol=1e-4, atol=1e-4)
+
+    def test_unsupported_attention_options(self):
+        class Causal(torch.nn.Module):
+            def forward(self, x):
+                return torch.nn.functional.scaled_dot_product_attention(x, x, x, is_causal=True)
+
+        with self.assertRaisesRegex(ValueError, "unsupported operation|unexpected options"):
+            self.save(Causal(), torch.randn(1, 1, 8, 8))
 
     def test_spatial(self):
         sample = torch.randn(1, 256, 4, 4, generator=torch.Generator().manual_seed(5))
