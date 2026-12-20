@@ -502,3 +502,24 @@ from the retained candidates. The optional CUDA control recomputes the shared
 prefix with the audited local BF16 Transformers checkpoint without caching.
 These observations diagnose numerical drift on selected cases. They do not
 estimate accuracy or relax reference qualification.
+
+### Fused append activation audit
+
+Run MuxRT graph_prefix_capture on the exact plan and a matching Torch export.
+From the AxonMill root run the following command with the private capture.
+
+```sh
+python3 -m axonmill.compilers.append_error decoder.pt2 "$CAPTURE"
+```
+
+Version 2 records include absolute row offsets and physical node indices.
+The reader verifies the program and value digests, validates row order and
+reassembles cached history through the divergent step. Only the final logit
+row is compared. Interior expressions of fused operators are replayed in
+Torch and checked at their materialized output. Local errors use captured
+operands. The three independent control graphs start from tokens and weights
+alone. They split ordinary RMSNorm into eight-row chunks, pad masked future
+attention rows to a power of two, or apply both changes. Each control counts
+differences across physical outputs. These diagnostic shapes test sensitivity
+to arithmetic order and do not change the reference engine or release gates.
+Keep input tokens and activation files private.
