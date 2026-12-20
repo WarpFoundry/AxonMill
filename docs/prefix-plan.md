@@ -712,7 +712,15 @@ shape constants inline. Each initializer references an offset and length
 in the adjacent SHA-256-named .data file.
 
 Copy the graph and its referenced file together. check_standard_onnx reports
-the graph digest and external file digests separately. Exporting updated
+the graph digest and external file digests separately. Its audit checks
+AxonMill's own export layout before reference execution. For each adjacent
+content-addressed file the initializer ranges must cover the entire file in
+order, with exactly the size implied by each shape and dtype. A name whose
+digest differs from the file contents fails even for a same-size replacement.
+A third-party ONNX file can use other legal layouts outside this export check.
+The digest checks consistency and does not authenticate the producer.
+
+Exporting updated
 weights leaves older weight files in place for other graphs that use them.
 This change addresses serialization size. Torch capture, independent replay
 and runtime memory limits still apply.

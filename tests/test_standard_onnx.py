@@ -67,6 +67,28 @@ class TestStandardOnnx(unittest.TestCase):
             self.assertEqual([w.raw_data for w in inline.graph.initializer],
                              [w.raw_data for w in actual.graph.initializer])
 
+    def test_audit_rejects_changed_external_bytes_and_ranges(self):
+        from axonmill.compilers.check_standard_onnx import audit
+        program = torch.export.export(Matrix(), (torch.arange(64).view(4, 16).bfloat16(),))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"test.onnx"
+            Writer(program).save(path, external=True)
+            sidecar, = path.parent.glob("*.data")
+            original = sidecar.read_bytes()
+            sidecar.write_bytes(bytes(len(original)))
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                audit(path)
+            sidecar.write_bytes(original + b"x")
+            with self.assertRaisesRegex(ValueError, "size mismatch"):
+                audit(path)
+            sidecar.write_bytes(original)
+            model = onnx.load(path, load_external_data=False)
+            second = model.graph.initializer[1]
+            next(e for e in second.external_data if e.key == "offset").value = "0"
+            path.write_bytes(model.SerializeToString())
+            with self.assertRaisesRegex(ValueError, "weight range"):
+                audit(path)
+
     def test_spatial(self):
         sample = torch.randn(1, 256, 4, 4, generator=torch.Generator().manual_seed(5))
         model = Spatial()

@@ -3,6 +3,8 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -12,19 +14,38 @@ import torch
 
 def audit(path):
     model = onnx.load(path, load_external_data=False)
-    onnx.checker.check_model(str(path), full_check=True)
     if ([(v.domain, v.version) for v in model.opset_import] != [("", 23)]
             or model.functions or any(n.domain for n in model.graph.node)):
         raise ValueError("expected a self-contained standard ONNX graph")
-    locations = {entry.value for w in model.graph.initializer
-                 for entry in w.external_data if entry.key == "location"}
+    # Writer appends each distinct initializer once in graph order. Check
+    # that every sidecar byte is accounted for before invoking a reference runtime.
+    ends = {}
+    for weight in model.graph.initializer:
+        if weight.data_location != onnx.TensorProto.EXTERNAL:
+            continue
+        fields = {e.key: e.value for e in weight.external_data}
+        name = fields.get("location", "")
+        if (len(fields) != len(weight.external_data) or not re.fullmatch(r"[a-f0-9]{64}\.data", name)
+                or (path.parent/name).is_symlink()):
+            raise ValueError("expected adjacent content-addressed weight file")
+        size = math.prod(weight.dims) * onnx.helper.tensor_dtype_to_np_dtype(weight.data_type).itemsize
+        offset = ends.get(name, 0)
+        if fields.get("offset") != str(offset) or fields.get("length") != str(size):
+            raise ValueError(f"{weight.name}: inconsistent external weight range")
+        ends[name] = offset + size
     files = {}
-    for name in sorted(locations):
-        if Path(name).name != name or (path.parent/name).is_symlink():
-            raise ValueError("expected adjacent weight file")
-        with (path.parent/name).open("rb") as stream:
+    for name, size in sorted(ends.items()):
+        file = path.parent/name
+        if file.stat().st_size != size:
+            raise ValueError("external weight size mismatch")
+        with file.open("rb") as stream:
             files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-    return dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), external_sha256=files,
+        if files[name]+".data" != name:
+            raise ValueError("external weight digest mismatch")
+    onnx.checker.check_model(str(path), full_check=True)
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    return dict(sha256=digest, external_sha256=files,
                 operations=Counter(n.op_type for n in model.graph.node))
 
 
