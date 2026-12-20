@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -178,6 +179,91 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
     return result
 
 
+def projection_choices(trace):
+    """Audit the worker's decisions without reading any private cache format."""
+    choices = {}
+    for step in trace:
+        for op in step["resources"]["operators"]:
+            if "selection" not in op:
+                continue
+            key = (op["rows"], op["input_columns"], op["columns"])
+            item = dict(rows=key[0], inputs=key[1], outputs=key[2], status=op["selection"],
+                        kernel=projection_symbol(op))
+            if item["status"] == "restored":
+                times, index = op["medians_ms"], op["candidate"]
+                if (not isinstance(times, list) or len(times) < 2 or type(index) is not int
+                        or not 0 <= index < len(times)
+                        or any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in times)):
+                    raise ValueError("invalid projection timing")
+                item.update(medians_ms=times, candidate=index)
+            elif item["status"] != "miss":
+                raise ValueError("expected a cache-only projection trace")
+            if choices.setdefault(key, item) != item:
+                raise ValueError("inconsistent cache decision for projection shape")
+    if not choices:
+        raise ValueError("no eligible projection shapes or no tuning support")
+    return list(choices.values())
+
+
+def calibrate(command, env, job):
+    """Run isolated trials, then restart in read-only mode to check coverage."""
+    def run(mode, count, trace=False):
+        child = dict(env, MUXRT_GRAPH_TUNING=mode)
+        if trace:
+            child["MUXRT_MEASURE_WORKER_STEPS"] = "bindings"
+        data = "".join(json.dumps(dict(job, id=str(i), trace=trace))+"\n" for i in range(count))
+        raw = subprocess.check_output(command, input=data, env=child, text=True, timeout=300)
+        replies = list(map(json.loads, raw.splitlines()))
+        if len(replies) != count or any("ok" not in row for row in replies):
+            raise ValueError("incomplete calibration run")
+        return replies
+
+    reference = run("off", 1)[0]["ok"]["token_ids"]
+    for requests in (0, 24, 48):
+        if requests:
+            if any(r["ok"]["token_ids"] != reference for r in run("calibrate", requests)):
+                raise ValueError("calibration changed generation")
+        probe = run("reuse", 1, True)[0]
+        if probe["ok"]["token_ids"] != reference:
+            raise ValueError("restoring projection timings changed generation")
+        choices = projection_choices(probe["trace"])
+        if all(item["status"] == "restored" for item in choices):
+            return reference
+    raise ValueError("projection calibration incomplete after two trials")
+
+
+def qualify(control, trial):
+    """Require independent GPU evidence for every dispatch changed by event timing."""
+    for key in ("hardware", "host_sha256", "worker_sha256", "weights_sha256", "graph_sha256",
+                "prompt_tokens", "decode_steps", "generated", "measured_requests"):
+        if control[key] != trial[key]:
+            raise ValueError(f"projection comparison changed {key}")
+
+    def index(report):
+        items = {}
+        for row in report["verified_projections"]:
+            key = tuple(row[k] for k in ("phase", "rows", "inputs", "outputs", "launches_per_request"))
+            key += (tuple(row["nodes"]),)
+            if key in items or not math.isfinite(row["kernel_us_per_request"]) or row["kernel_us_per_request"] <= 0:
+                raise ValueError("invalid projection profile")
+            items[key] = row
+        return items
+
+    before, after = index(control), index(trial)
+    if before.keys() != after.keys():
+        raise ValueError("projection sites changed")
+    changes = []
+    for key, row in after.items():
+        old = before[key]
+        if old["kernel"] == row["kernel"]:
+            continue
+        changes.append(dict(phase=row["phase"], rows=row["rows"], inputs=row["inputs"],
+                            outputs=row["outputs"], baseline=old["kernel"], candidate=row["kernel"],
+                            before_us=old["kernel_us_per_request"], after_us=row["kernel_us_per_request"]))
+    accepted = bool(changes) and all(c["after_us"] < .95*c["before_us"] for c in changes)
+    return dict(accepted=accepted, changes=changes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("host", "package", "collector"):
@@ -186,7 +272,36 @@ def main():
     parser.add_argument("--decode-steps", type=int, default=16)
     parser.add_argument("--verify-projections", action="store_true",
                         help="check every GPU projection against a separate production-shape trace")
+    tuning = parser.add_mutually_exclusive_group()
+    tuning.add_argument("--calibrate-projections", type=Path, metavar="CACHE",
+                        help="measure eligible choices, restart, then profile the restored bindings")
+    tuning.add_argument("--reuse-projections", type=Path, metavar="CACHE",
+                        help="profile cached choices without measuring missing entries")
     args = parser.parse_args()
+    cache = args.calibrate_projections or args.reuse_projections
+    if cache:
+        args.verify_projections = True
+    if args.calibrate_projections:
+        if cache.exists() or cache.is_symlink():
+            parser.error("calibration needs a new cache directory")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache.parent) as tmp:
+            staged = Path(tmp)/"trial"
+            control = profile(args, parser, None)
+            report = profile(args, parser, staged)
+            report["qualification"] = qualify(control, report)
+            if report["qualification"]["accepted"]:
+                # Publish only timing records, excluding staged models and worker files.
+                release = Path(tmp)/"release"
+                release.mkdir()
+                (staged/"kernel-timings").rename(release/"kernel-timings")
+                release.rename(cache)
+    else:
+        report = profile(args, parser, cache)
+    print(json.dumps(report, indent=2))
+
+
+def profile(args, parser, cache):
     repeats, decode = 4, args.decode_steps
     target = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]
     graph = target["worker_options"]["graph"]
@@ -200,15 +315,23 @@ def main():
             for i in range(repeats+1)]
     with tempfile.TemporaryDirectory() as folder:
         trace = Path(folder)/"events"
-        env = dict(os.environ, MUXRT_CACHE=folder, CUDA_INJECTION64_PATH=str(args.collector.resolve()),
-                   AXONMILL_ACTIVITY=str(trace))
-        env.pop("PYTHONPATH", None)
-        env.pop("MUXRT_MEASURE_WORKER_STEPS", None)
+        env = dict(os.environ, MUXRT_CACHE=str(cache.resolve()) if cache else folder)
+        for key in ("PYTHONPATH", "MUXRT_MEASURE_WORKER_STEPS", "CUDA_INJECTION64_PATH",
+                    "AXONMILL_ACTIVITY", "MUXRT_GRAPH_TUNING"):
+            env.pop(key, None)
+        reference = None
+        if cache and args.calibrate_projections:
+            reference = calibrate([args.host, "run", deploy], env, jobs[0])
+        if cache:
+            env["MUXRT_GRAPH_TUNING"] = "reuse"
+        env.update(CUDA_INJECTION64_PATH=str(args.collector.resolve()), AXONMILL_ACTIVITY=str(trace))
         replies = subprocess.check_output([args.host, "run", deploy], text=True, env=env,
                                           input="".join(json.dumps(job)+"\n" for job in jobs), timeout=120)
         ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
         if len(ids) != len(jobs) or len(ids[0]) != decode+1 or any(row != ids[0] for row in ids):
             raise ValueError("inconsistent generation during profiling")
+        if reference is not None and ids[0] != reference:
+            raise ValueError("profiling changed calibration output")
         bindings = None
         if args.verify_projections:
             isolated = dict(env, MUXRT_MEASURE_WORKER_STEPS="bindings")
@@ -222,6 +345,10 @@ def main():
             bindings = binding_schedule(row["trace"], phases, blocks, decode)
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings)
+    if cache:
+        report["projection_choices"] = projection_choices(row["trace"])
+        if args.calibrate_projections and any(c["status"] != "restored" for c in report["projection_choices"]):
+            raise ValueError("lost timing records after calibration")
     if args.verify_projections:
         devices = subprocess.check_output(["nvidia-smi", "--query-gpu=name,driver_version,compute_cap",
                                            "--format=csv,noheader"], text=True).splitlines()
@@ -234,7 +361,7 @@ def main():
                   graph_sha256=mapping["graph_sha256"],
                   weights_sha256=mapping["weights_sha256"],
                   worker_sha256=hashlib.sha256((args.package/"package/worker").read_bytes()).hexdigest())
-    print(json.dumps(report, indent=2))
+    return report
 
 
 if __name__ == "__main__":

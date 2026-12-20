@@ -129,6 +129,38 @@ the same specialization cannot be distinguished independently by symbol.
 The report excludes inter-kernel gaps from per-shape costs. It does not
 estimate concurrent request latency.
 
+### Qualify a cache of measured projections
+
+The single-stream profiler can orchestrate MuxRT calibration on the target
+GPU. Select a deployment with a packed linear projection and use its full
+prompt block for the trial. Provide a new output directory for each run.
+
+```sh
+python -I axonmill/compilers/graph_profile.py "$HOST" "$PACKAGE" "$COLLECTOR" \
+    --prompt-tokens 448 --decode-steps 15 --calibrate-projections "$NEW_CACHE" > trial.json
+```
+
+The control runs with tuning off. The trial uses an isolated temporary cache.
+The worker tests eligible implementations on real requests with CUDA events.
+The planner checks generated IDs against the control, restarts the worker in
+reuse mode, and checks for missing measurements. Calibration sends 24
+requests, followed by a separate 48-request run if any entries are missing.
+Measurements already completed survive this restart. A partial result fails.
+
+A separate CUPTI run checks actual kernel specializations after restart.
+Every changed shape must lower total GPU kernel time per request by more
+than 5% against the control. Unchanged dispatch or a failed comparison
+leaves the destination absent. Inspect `qualification.accepted` in the JSON.
+Only timing files are published. Do not deploy calibration work directories.
+The checks compare greedy outputs on the supplied workload and kernel costs.
+Run task quality tests and paired end-to-end timing separately.
+
+For independent follow-up measurements use `--reuse-projections "$NEW_CACHE"`
+in place of `--calibrate-projections`. The report lists misses and restored
+choices. To serve with those choices, set `MUXRT_GRAPH_TUNING=reuse` and
+`MUXRT_CACHE` to the selected directory in MuxRT. No optimizer runs during
+serving. A different GPU, package, driver or runtime needs fresh measurements.
+
 ## Checkpoint audit before a cross-engine benchmark
 
 For a local, unquantized, tied BF16 decoder exported above, run the following for each MuxRT package directory.

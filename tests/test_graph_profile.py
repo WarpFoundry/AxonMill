@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.graph_profile import binding_schedule, projection_symbol, summarize
+from axonmill.compilers.graph_profile import binding_schedule, projection_choices, projection_symbol, qualify, summarize
 
 
 class ActivityTest(unittest.TestCase):
@@ -100,6 +100,37 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(projection_symbol(dict(projection_kernel="projection", packed=False)), "projection")
         self.assertEqual(projection_symbol(dict(projection_kernel="block_projection", packed=False)),
                          "block_projection<false>")
+
+    def test_cached_projection_choices(self):
+        op = dict(selection="restored", rows=1, input_columns=128, columns=512,
+                  medians_ms=[0.1, 0.05], candidate=1, packed=True,
+                  projection_kernel="tiled_projection", tiles=4)
+        def read(*ops):
+            return projection_choices([dict(resources=dict(operators=ops))])
+        self.assertEqual(len(read(op, op)), 1)
+        self.assertEqual(read(dict(op, selection="miss"))[0]["status"], "miss")
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            read(op, dict(op, candidate=0))
+        for times in ([0, 1], [1, float("nan")], [1]):
+            with self.assertRaisesRegex(ValueError, "invalid projection timing"):
+                read(dict(op, medians_ms=times))
+
+    def test_independent_projection_qualification(self):
+        row = dict(phase="decode", rows=1, inputs=576, outputs=192, launches_per_request=15,
+                   kernel="default", nodes=[2], kernel_us_per_request=100)
+        base = dict(hardware="device", host_sha256="host", worker_sha256="worker", weights_sha256="weights",
+                    graph_sha256="graph", prompt_tokens=16, decode_steps=15, generated=[1, 2],
+                    measured_requests=4, verified_projections=[row])
+        def trial(**changes):
+            return dict(base, verified_projections=[dict(row, kernel="alternate", **changes)])
+        self.assertFalse(qualify(base, base)["accepted"])
+        self.assertTrue(qualify(base, trial(kernel_us_per_request=94))["accepted"])
+        self.assertFalse(qualify(base, trial(kernel_us_per_request=95))["accepted"])
+        self.assertFalse(qualify(base, trial(kernel_us_per_request=106))["accepted"])
+        with self.assertRaisesRegex(ValueError, "changed generated"):
+            qualify(base, dict(base, generated=[0, 2]))
+        with self.assertRaisesRegex(ValueError, "sites changed"):
+            qualify(base, trial(nodes=[3]))
 
     def test_multiple_prompt_blocks(self):
         lines = []
