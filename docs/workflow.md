@@ -110,3 +110,22 @@ python -m axonmill.compilers.denoiser_plan base views.json --channel-views
 The pass indexes all readers by logical value and operand position. It marks a concat only when two distinct sources feed a nonempty set of compatible users. Every user must read the join as its main input to group normalization or a 1×1 projection. Any other use keeps the copy. Other operators and all logical edges stay unchanged. The native inspector checks shapes, operators, source bindings and the resulting physical plan independently.
 
 Keep both deployments. A view extends both input lifetimes, so the sum of removed payloads need not equal the reservation change. Compare the actual session reservations, stepwise latents and RGB bytes. Use `axonmill.compilers.select_variant` on paired screening and independent holdout replays before deploying a candidate.
+
+### Compare runtime builds without changing the offline plan
+
+Run MuxRT graph_batch with --compare-workers at a fixed batch width twice.
+Supply the baseline worker first in the first report and second in the
+other. Keep the hardware, host, graph, weights, reservation and workload
+order fixed. The two reports may come from different import formats when
+the normalized artifacts and diagnostic outputs match.
+
+```sh
+python -m axonmill.compilers.compare_workers first.json reverse.json
+```
+
+This audit checks the binding summaries, reorders the measured pairs by
+worker identity and reports the median time ratio and strict paired wins
+per workload. Repeated improvement requires a ratio above one and more
+than half of the paired wins in both orders on every burst. It does not
+issue a deployment plan. Continue using select_batch for width selection
+with one fixed worker.
