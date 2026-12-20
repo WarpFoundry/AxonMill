@@ -484,3 +484,21 @@ Compare both packages on the same worker with the MuxRT graph_layouts
 before using paired latency measurements. On an RTX 5060 Ti the 512-token
 Qwen3-0.6B BF16 prompt benefited more than the 16-token prompt. This option
 stays opt-in pending workload-specific qualification and reference checks.
+
+### First differing greedy decision
+
+Run MuxRT graph_scores on a captured-length ABBA report to collect raw
+scores at the first divergent ID for each differing prompt. Analyze offline:
+
+```sh
+python3 -I axonmill/compilers/score_differences.py baseline.json scores.json --source "$CHECKPOINT"
+```
+
+Without --source the analyzer uses only the Python standard library. It
+checks both repeated trajectories, prefix identity and the top candidate
+order, including first-ID ties. The lead is the best score minus the second.
+The rival gap uses the ID chosen by the other engine and is null when absent
+from the retained candidates. The optional CUDA control recomputes the shared
+prefix with the audited local BF16 Transformers checkpoint without caching.
+These observations diagnose numerical drift on selected cases. They do not
+estimate accuracy or relax reference qualification.
