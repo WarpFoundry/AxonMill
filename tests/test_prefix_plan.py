@@ -80,3 +80,15 @@ class PrefixPlanTest(unittest.TestCase):
         result = self.plan()
         self.assertEqual(result["key_views"], {"n2": "n1"})
         self.assertEqual(result["history"], ["n0", "n1", "n6"])
+
+    def test_causal_grouped_query_tracks_both_producers(self):
+        self.ir["nodes"] = [
+            dict(op="input", args=[], shape=[2, 4]),
+            dict(op="linear", args=["n0", "w0"], shape=[2, 2]),
+            dict(op="silu", args=["n1"], shape=[2, 2]),
+            dict(op="causal_gqa", args=["n0", "n1", "n2"], width=2, shape=[2, 4]),
+        ]
+        self.ir["constants"]["w0"]["shape"] = [2, 4]
+        self.weights.write_bytes(bytes(16))
+        self.assertEqual(self.plan()["history"], ["n1", "n2", "n3"])
+        self.assertEqual(self.plan(True)["history"], [])

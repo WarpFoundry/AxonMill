@@ -46,3 +46,17 @@ Use the two `builders.graph.check_prefix` commands in MuxRT to compare the fixed
 For stable greedy graphs the planner emits `prefill_rows` bounded by capacity and a configurable ceiling of 1 to 16. The default is 16. Use `--prefill-rows 1` for a serial control. The number is an upper bound for contiguous prompt work. The consumer chooses the actual extent and must stop at the end of available input. New tokens depend on previous sampled IDs and advance individually. Forced replay and graphs without a causal proof omit this field.
 
 The MuxRT command `python -m replays.benchmarks.graph_prefill HOST WORKER PATH_TO_PREFIX_PY` measures paired request limits on the same loaded package. The phase timing includes SDK and local pipe overhead. This comparison cannot establish throughput relative to a different engine.
+
+## Real checkpoint export
+
+The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama decoder layers with full causal grouped-query attention, split-half RoPE and SiLU. Only SmolLM2-135M-Instruct has been exercised. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The graph contains no runtime cache, page allocation or decode loop.
+
+```sh
+python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 32
+```
+
+This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The legacy TorchScript ONNX exporter is used for its explicit symbolic registrations. The output uses ONNX opset 17 plus muxrt.graph v1 for RMS, Rotary, SiLU and CausalGQA. An arbitrary ONNX runtime needs implementations of those extensions. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
+
+The independent prefix compiler derives state from activation dependencies. Each causal grouped-query attention node retains its key and value producers. The decoder adapter does not author state lists. The shared compiler also accepts ordinary dense inputs independent of this adapter.
+
+From the MuxRT root, run `python -m replays.benchmarks.graph_checkpoint HOST WORKER PATH_TO_PREFIX_PY CHECKPOINT EXPORTS`. Inspect the reference match field, aligned top-1 differences and distribution errors separately from native replay parity. Passing the export check alone does not establish deployment quality.

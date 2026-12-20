@@ -42,6 +42,11 @@ def analyze(graph, force_replay=False):
         match signature:
             case ("embedding", "weight") | ("input",) | ("relu", "rows") | ("softmax", "rows"):
                 kind = "rows"
+            case ("linear" | "rms", "rows", "weight") | ("rotary", "rows", "weight", "weight") | ("silu", "rows"):
+                kind = "rows"
+            case ("causal_gqa", "rows", "rows", "rows"):
+                kind = "rows"
+                history.update(args[1:])
             case ("matmul", "rows", "weight"):
                 kind = "rows"
             case ("add" | "mul", "rows", "rows" | "weight") | ("add" | "mul", "weight", "rows"):
@@ -93,7 +98,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16):
         value = constants[name]
         rows, cols = value["shape"]
         if (value["offset"] != offset or
-                any(type(n) is not int or not 0 < n <= 16384 for n in (rows, cols))):
+                any(type(n) is not int or not 0 < n <= 262144 for n in (rows, cols))):
             raise ValueError(f"invalid weight {name}")
         offset += rows*cols*2
         shapes[name] = [rows, cols]
