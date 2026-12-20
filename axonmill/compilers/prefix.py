@@ -18,14 +18,16 @@ class Prefix:
     axes: list[str]
     history: set[str]
     fallback: str | None
+    windows: dict[str, int]
 
 
 def causal_bias(graph, weight):
-    """Prove prefix stability and at least one visible key per query."""
+    """Return the required span including the current query, or zero if unsafe."""
     rows, cols = graph.shapes[weight]
     if rows != cols:
-        return False
+        return 0
     graph.weights.seek(graph.constants[weight]["offset"])
+    span = 0
     blocked = memoryview(b"\x80\xff"*cols)
     for i in range(rows):
         row = graph.weights.read(cols*2)
@@ -33,17 +35,19 @@ def causal_bias(graph, weight):
             raise ValueError("short mask row")
         stop = 2*(i+1)
         if not row.endswith(blocked[stop:]):
-            return False
+            return 0
         visible = False
-        for bits, in iter_unpack("<H", memoryview(row)[:stop]):
+        for j, (bits,) in enumerate(iter_unpack("<H", memoryview(row)[:stop])):
             if bits == 0xff80:
                 continue
             if bits & 0x7f80 == 0x7f80:
-                return False
+                return 0
+            if not visible:
+                span = max(span, i+1-j)
             visible = True
         if not visible:
-            return False
-    return True
+            return 0
+    return span
 
 
 def analyze(graph, force_replay=False):
@@ -51,7 +55,13 @@ def analyze(graph, force_replay=False):
     # rows: [L,D], keys: [D,L], scores/bias/probability: [L,L].
     kinds = {w: "weight" for w in graph.constants}
     axes, history = [], set()
-    masks = {}
+    masks, spans, windows = {}, {}, {}
+    producers = {}
+    unrestricted = set()
+
+    def retain(producer, span):
+        windows[producer] = max(windows.get(producer, 0), span)
+
     reason = "forced replay" if force_replay else None
     for i, node in enumerate(graph.nodes):
         name = f"n{i}"
@@ -65,29 +75,37 @@ def analyze(graph, force_replay=False):
             case ("causal_gqa", "rows", "rows", "rows"):
                 kind = "rows"
                 history.update(args[1:])
+                unrestricted.update(args[1:])
             case ("matmul", "rows", "weight"):
                 kind = "rows"
             case ("add" | "mul", "rows", "rows" | "weight") | ("add" | "mul", "weight", "rows"):
                 kind = "rows"
             case ("transpose", "rows"):
                 kind = "keys"
+                producers[name] = args[0]
                 history.add(name)
             case ("matmul", "rows", "keys"):
                 kind = "scores"
+                producers[name] = producers[args[1]]
             case ("add", "scores", "weight") | ("add", "weight", "scores"):
                 kind = "bias"
                 mask = next(arg for arg in args if arg in graph.constants)
                 if mask not in masks:
                     masks[mask] = causal_bias(graph, mask)
+                spans[name] = masks[mask]
+                score = next(arg for arg in args if arg not in graph.constants)
+                retain(producers[score], spans[name])
                 if not masks[mask]:
                     reason = reason or f"{name}: expected a nonempty finite causal support in each mask row"
             case ("softmax", "scores" | "bias"):
                 kind = "probability"
+                spans[name] = spans.get(args[0], 0)
                 if kinds[args[0]] == "scores":
                     reason = reason or f"{name}: unmasked cross-row reduction"
             case ("matmul", "probability", "rows"):
                 kind = "rows"
                 history.add(args[1])
+                retain(args[1], spans[args[0]])
             case _:
                 raise ValueError(f"{name}: no prefix rule for {signature}, use full forward")
         axes.append(kind)
@@ -98,7 +116,8 @@ def analyze(graph, force_replay=False):
     # Every query-local temporary is disposable. Only materialize state at
     # history consumers and the final output which returns the entire prefix.
     history.add(name)
-    return Prefix(axes, history if reason is None else set(), reason)
+    bounded = {k: v for k, v in windows.items() if k not in unrestricted and 0 < v < graph.nodes[0]["shape"][0]}
+    return Prefix(axes, history if reason is None else set(), reason, bounded if reason is None else {})
 
 
 def find_residual_rms(graph, proof, plan):
@@ -227,7 +246,7 @@ def terminal_rows(graph, proof, projections=False):
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
-                 terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False):
+                 terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False, window_history=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -299,6 +318,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["paired_gates"] = paired
     if views:
         plan["key_views"] = views
+    if window_history and proof.windows:
+        plan["history_windows"] = proof.windows
     if greedy:
         plan["generation"] = "greedy"
         # Only proven stable prompt rows are independent of future inputs.
@@ -419,6 +440,8 @@ def main():
                         help="offer dual-output residual addition and RMS normalization")
     parser.add_argument("--fuse-rms-rotary", action="store_true",
                         help="offer private, equal-width RMS and split-half rotary pairs")
+    parser.add_argument("--window-history", action="store_true",
+                        help="bound paged key/value history across proven static mask consumers")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--terminal-projections", action="store_true",
@@ -435,7 +458,7 @@ def main():
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
         parser.error("residual RMS requires batch size one")
-    options = dict(fuse_residual_rms=args.fuse_residual_rms,
+    options = dict(window_history=args.window_history, fuse_residual_rms=args.fuse_residual_rms,
                    fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,

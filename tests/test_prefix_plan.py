@@ -256,6 +256,28 @@ class PrefixPlanTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "vocabulary"):
             self.plan(greedy=True)
 
+    def test_retention_joins_key_value_and_unrestricted_consumers(self):
+        self.weights.write_bytes(bytes.fromhex("0000 80ff 80ff 0000"))
+        self.assertNotIn("history_windows", self.plan())
+        self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n0": 1})
+        self.assertNotIn("history_windows", compile_plan(self.root, True, window_history=True))
+        # Both query branches use the same keys but different values. Only
+        # the first branch masks out the oldest token.
+        self.ir["constants"]["w1"] = dict(shape=[2, 2], offset=8)
+        self.weights.write_bytes(self.weights.read_bytes()+bytes.fromhex("0000 80ff 0000 0000"))
+        nodes = self.ir["nodes"]
+        nodes.extend(dict(op=op, args=args, shape=[2, 2]) for op, args in [
+            ("add", ["n2", "w1"]), ("softmax", ["n6"]), ("relu", ["n0"]),
+            ("matmul", ["n7", "n8"]), ("add", ["n5", "n9"])])
+        self.plan()
+        self.assertNotIn("history_windows", compile_plan(self.root, window_history=True))
+        nodes[6]["args"][1] = "w0"
+        self.plan()
+        self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n0": 1, "n8": 1})
+        nodes.append(dict(op="causal_gqa", args=["n10", "n0", "n0"], width=2, shape=[2, 2]))
+        self.plan()
+        self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n8": 1})
+
     def test_unrelated_equal_sized_values_keep_distinct_pages(self):
         self.ir["nodes"].insert(1, dict(op="relu", args=["n0"], shape=[2, 2]))
         for i, args in enumerate([["n1"], ["n0", "n2"], ["w0", "n3"], ["n4"], ["n5", "n0"]], 2):

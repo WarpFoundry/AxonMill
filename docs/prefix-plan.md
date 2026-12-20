@@ -99,6 +99,24 @@ graph worker before deploying window plans. Older workers require
 existing history layout. A local mask alone cannot justify dropping a
 page needed by another consumer or a restored session.
 
+### Optional page retention
+
+Pass `--window-history` to the prefix compiler to propose
+`history_windows` in a v1 append plan. For a visible key j of query i,
+the required span is i − j + 1. Take the maximum across the entire mask
+and then across all key and value uses of the physical producer. A key
+view refers to its original row producer. An unrestricted GQA use forces
+full retention. The compiler omits unbounded states and emits no windows
+for replay. The option is off by default.
+
+A compatible MuxRT worker rechecks the actual masks and all readers.
+Run `replays.benchmarks.graph_window` in MuxRT to compare full replay,
+append and bounded append on the same graph. Check both page counts
+and arena bytes. A multi-page lease can stay allocated even after some
+pages become unreadable. The initial session reservation is unchanged.
+Measurements on the synthetic 17-token window showed lower live bytes
+but variable latency, so this is not a deployment recommendation.
+
 ## Greedy token feedback
 
 For a graph whose input is an integer vector embedded through an immutable table and whose output is one logit row per position, run:
