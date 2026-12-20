@@ -23,6 +23,46 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir = dict(version=1, dtype="bf16", constants={"w0": dict(shape=[2, 2], offset=0)},
                        nodes=[dict(op=op, args=args, shape=[2, 2]) for op, args in nodes])
 
+    def test_installed_importer(self):
+        import shutil
+        expected = self.plan()
+        output = self.root / "deployment"
+
+        def run(argv, check):
+            self.assertTrue(check)
+            self.assertEqual(argv[:4], [str(self.weights), "import", "--graph", str(self.weights)])
+            dest = Path(argv[4])
+            if len(argv) == 5:
+                shutil.copytree(self.root / "package", dest / "package")
+            else:
+                self.assertEqual(argv[5::2], ["--plan", "--batch-size"])
+                self.assertEqual(argv[-1], "1")
+                self.assertEqual(json.loads(Path(argv[6]).read_text()), expected)
+                dest.mkdir()
+                (dest / "deploy.json").write_text("{}")
+
+        with patch.object(prefix.subprocess, "run", side_effect=run) as importer:
+            prefix.build_deployment(self.weights, self.weights, output)
+            with self.assertRaises(FileExistsError):
+                prefix.build_deployment(self.weights, self.weights, output)
+            self.assertEqual(importer.call_count, 2)
+        self.assertEqual(json.loads((output / "prefix-plan.json").read_text()), expected)
+        self.assertEqual(set(self.root.iterdir()), {self.root / "package", output})
+
+    def test_failed_final_import_leaves_no_output(self):
+        import shutil
+        self.plan()
+
+        def run(argv, check):
+            if "--plan" in argv:
+                raise prefix.subprocess.CalledProcessError(1, argv)
+            shutil.copytree(self.root / "package", Path(argv[4]) / "package")
+
+        with patch.object(prefix.subprocess, "run", side_effect=run):
+            with self.assertRaises(prefix.subprocess.CalledProcessError):
+                prefix.build_deployment(self.weights, self.weights, self.root / "out")
+        self.assertEqual(list(self.root.iterdir()), [self.root / "package"])
+
     def plan(self, forced=False, greedy=False):
         manifest = dict(abi=1, targets=dict(cuda=dict(worker_options=dict(graph=self.ir))))
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))

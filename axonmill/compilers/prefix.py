@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 from collections import Counter
 from types import SimpleNamespace
@@ -214,9 +216,30 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     return plan
 
 
+def build_deployment(muxrt, source, output, batch_size=1, **options):
+    """Use the installed importer twice so it can verify the proposed plan."""
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    command = [str(muxrt.resolve(strict=True)), "import", "--graph", str(source.resolve(strict=True))]
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        base, final, plan = (Path(tmp) / name for name in ("base", "final", "plan.json"))
+        subprocess.run([*command, str(base)], check=True)
+        proposal = compile_plan(base, **options)
+        plan.write_text(json.dumps(proposal, indent=2) + "\n")
+        subprocess.run([*command, str(final), "--plan", str(plan),
+                        "--batch-size", str(batch_size)], check=True)
+        if not (final / "deploy.json").is_file():
+            raise ValueError("importer did not produce deploy.json")
+        plan.rename(final / "prefix-plan.json")
+        final.rename(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base", type=Path)
+    parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
+    parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
+    parser.add_argument("--batch-size", type=int, choices=range(1, 9))
     parser.add_argument("output", type=Path)
     fusion = parser.add_mutually_exclusive_group()
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
@@ -228,8 +251,14 @@ def main():
     parser.add_argument("--prefill-rows", type=int, default=128,
                         help="maximum prompt block for stable greedy plans (1..512)")
     args = parser.parse_args()
-    plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows,
-                        fuse=not args.no_fusion, all_logits=args.all_logits, pair_projections=args.pair_projections)
+    options = dict(greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
+                   all_logits=args.all_logits, pair_projections=args.pair_projections)
+    if args.muxrt:
+        return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
+                                force_replay=args.replay, **options)
+    if args.batch_size is not None:
+        parser.error("--batch-size requires --muxrt")
+    plan = compile_plan(args.base, args.replay, **options)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")

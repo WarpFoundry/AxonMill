@@ -2,6 +2,26 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Build with an installed MuxRT
+
+Unpack the matching MuxRT host and graph builder archives together. Activate a
+Python environment containing the source framework. Pass the trusted binary
+path explicitly. The child importer uses python3 from PATH in isolated mode.
+
+```sh
+python3 -I axonmill/compilers/prefix.py decoder.onnx deployment \
+  --muxrt "$INSTALL/bin/muxrt" --greedy --prefill-rows 512 --pair-projections
+```
+
+Use a new destination for each run. A supported Torch export (.pt2) works
+through the same command. The importer reads the source twice, first to
+normalize it and then to check the proposed plan against graph and weight
+digests. Allow temporary space for two packages. Only the final deployment
+and prefix-plan.json survive. The latter is for auditing and is ignored by
+the runtime. This command creates a candidate. Measure accuracy, prefill
+and decode separately before selecting it. Keep the data-only workflow
+below for searches that reuse a normalized base.
+
 ## Reproduce
 
 From AxonMill, set BASE to a trusted MuxRT graph export directory created without a plan. Both Torch export and ONNX use the same normalized graph. The planner requires Python 3.10 or newer and its standard library.
