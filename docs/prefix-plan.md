@@ -564,6 +564,22 @@ sums their per-step times as `mean_sampling_us`. This also covers older
 workers with one launch. Inter-kernel gaps remain in the span. A scan
 without its matching reduction or a dense FP32 launch fails validation.
 
+### Paired prefill warps
+
+Treat paired_prompt as an eight-output packed layout when matching
+calibration records. Validate at least 96 rows, a multiple of 32 output
+columns and the same 12 or 16 reduction tiles as narrow_prompt. These
+names refer to launch geometry on one weight layout. Keep their shape
+keys distinct from ordinary packed projections.
+
+For the MuxRT paired-prompt replay on RTX 5060 Ti, compare_workers with
+--activity matched four changed projection shapes and no decode changes.
+At 512 prompt tokens their combined duration fell from 8375 to 7696
+microseconds. The two graph packages improved first-token latency at
+96, 128 and 512 tokens in both orders. The full panel including 16
+tokens did not pass repeated improvement. Keep that result separate
+from the kernel timings.
+
 ### Decode handoffs and CPU placement
 
 MuxRT owns CPU affinity and execution. AxonMill reads measurements offline.

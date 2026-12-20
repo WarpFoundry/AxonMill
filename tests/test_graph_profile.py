@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
+    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shape_key, shortlist, summarize, verify_packing,
 )
 
 
@@ -308,6 +308,14 @@ class ActivityTest(unittest.TestCase):
         prompt = dict(op, rows=16, projection_kernel="narrow_prompt")
         block = dict(op, rows=512, projection_kernel="narrow_block", groups=4)
         self.assertEqual(projection_symbol(prompt), "narrow_prompt<16>")
+        pair = dict(prompt, rows=96, projection_kernel="paired_prompt")
+        self.assertEqual(projection_symbol(pair), "paired_prompt<16>")
+        self.assertEqual(shape_key(dict(rows=96, inputs=1024, outputs=1024, kernel=projection_symbol(pair))),
+                         (96, 1024, 1024, False, True))
+        self.assertEqual(projection_symbol(dict(pair, input_columns=576, tiles=12)), "paired_prompt<12>")
+        for bad in (dict(rows=95), dict(rows=True), dict(columns=48), dict(tiles=12), dict(tiles=32)):
+            with self.assertRaises(ValueError):
+                projection_symbol(dict(pair, **bad))
         self.assertEqual(projection_symbol(block), "narrow_block<4>")
         for k, depth in ((512, 32), (768, 24), (1024, 32), (1536, 24), (3072, 24)):
             self.assertEqual(projection_symbol(dict(prompt, input_columns=k, tiles=depth)),

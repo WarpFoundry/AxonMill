@@ -26,7 +26,8 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8)}
+EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
+                 "paired_prompt": (12, 16)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
 
@@ -41,6 +42,8 @@ def projection_symbol(op):
     rows = "muxrt::cuda::projection::ContiguousRows"
     if name in EIGHT_OUTPUTS:
         single = name == "narrow_projection"
+        if name == "paired_prompt" and (type(op["rows"]) is not int or op["rows"] < 96):
+            raise ValueError("invalid paired prompt rows")
         count = op["groups" if name == "narrow_block" else "tiles"]
         if (not packed or type(count) is not int or count not in EIGHT_OUTPUTS[name]
                 or any(type(op[k]) is not int or op[k] <= 0 for k in ("rows", "columns", "input_columns"))
@@ -592,7 +595,7 @@ def projection_changes(control, trial):
 
 def shape_key(row, kernel="kernel"):
     return (row["rows"], row["inputs"], row["outputs"],
-            row[kernel].startswith(("gated_projection<", "split_gate<")), row[kernel].startswith("narrow_"))
+            row[kernel].startswith(("gated_projection<", "split_gate<")), row[kernel].partition("<")[0] in EIGHT_OUTPUTS)
 
 
 def shortlist(report, source, destination):
