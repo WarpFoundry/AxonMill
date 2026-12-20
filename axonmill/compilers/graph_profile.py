@@ -83,6 +83,24 @@ def binding_schedule(trace, phases, blocks, decode):
     return schedule
 
 
+def attention_variant(params, queries, width, rows, end):
+    """Decode old two-parameter kernels and the block softmax specialization."""
+    variant = params.replace(" ", "")
+    workers = 0
+    if variant.count(",") == 2:
+        if variant == f"<1,{width},512>" and rows == queries == 1 and width in (64, 128) and 192 <= end <= 1024:
+            return width, 512
+        if not variant.endswith(",0>"):
+            raise ValueError("incompatible attention worker count")
+        variant = variant[:-3] + ">"
+    if variant in (f"<{queries}>", f"<{queries},false>", f"<{queries},0>"):
+        return 0, workers
+    if ((queries == 8 or rows == 1) and width in (64, 128) and
+            (variant == f"<{queries},{width}>" or (queries == 1 and variant == "<1,true>" and width == 64))):
+        return width, workers
+    raise ValueError("incompatible attention specialization")
+
+
 class PrefillAttention:
     """Correlate grouped and single-query kernels with prompt blocks and head widths."""
     def __init__(self, graph, blocks):
@@ -118,16 +136,9 @@ class PrefillAttention:
         if self.cursor >= len(launches):
             raise ValueError("unexpected prefill attention launch")
         first, rows, width, queries = launches[self.cursor]
-        variant = params.replace(" ", "")
-        if variant in (f"<{queries}>", f"<{queries},false>", f"<{queries},0>"):
-            fixed = 0
-        elif ((queries == 8 or rows == 1) and width in (64, 128) and
-              (variant == f"<{queries},{width}>" or (queries == 1 and variant == "<1,true>" and width == 64))):
-            fixed = width
-        else:
-            raise ValueError("incompatible prefill attention specialization")
+        fixed, workers = attention_variant(params, queries, width, rows, first+rows)
         key = (step, self.cursor)
-        binding = (first, rows, width, queries, fixed)
+        binding = (first, rows, width, queries, fixed, workers)
         if self.schedule.setdefault(key, binding) != binding:
             raise ValueError("unstable prefill attention binding")
         if measured:
@@ -136,7 +147,8 @@ class PrefillAttention:
 
     def report(self, repeats):
         return [dict(first=k[0], rows=k[1], head_width=k[2], queries=k[3], fixed_width=k[4],
-                     launches=count, kernel_us=self.time[k]/repeats/1000)
+                     launches=count, kernel_us=self.time[k]/repeats/1000,
+                     **({"softmax_threads": k[5]} if k[5] else {}))
                 for k, count in sorted(Counter(self.schedule.values()).items())]
 
 
@@ -160,14 +172,7 @@ class DecodeAttention:
         if self.cursor >= len(self.widths):
             raise ValueError("unexpected decode attention launch")
         width = self.widths[self.cursor]
-        # Earlier workers used a boolean for the 64-column specialization.
-        variant = params.replace(" ", "")
-        if variant in ("<1>", "<1,false>", "<1,0>"):
-            staged = 0
-        elif (variant == "<1,true>" and width == 64) or (width in (64, 128) and variant == f"<1,{width}>"):
-            staged = width
-        else:
-            raise ValueError("incompatible decode attention specialization")
+        staged = attention_variant(params, 1, width, 1, self.prompt+step+1)
         key = (step, self.cursor)
         if self.schedule.setdefault(key, staged) != staged:
             raise ValueError("unstable decode attention binding")
@@ -178,7 +183,8 @@ class DecodeAttention:
     def report(self, repeats):
         counts = Counter((step, self.widths[index], staged)
                          for (step, index), staged in self.schedule.items())
-        return [dict(context=self.prompt+step+1, head_width=width, staged_width=staged,
+        return [dict(context=self.prompt+step+1, head_width=width, staged_width=staged[0],
+                     **({"softmax_threads": staged[1]} if staged[1] else {}),
                      launches=count, kernel_us=self.time[step, width, staged]/repeats/1000)
                 for (step, width, staged), count in sorted(counts.items())]
 

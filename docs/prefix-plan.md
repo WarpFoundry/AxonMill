@@ -451,6 +451,12 @@ and mean kernel time in microseconds summed over matching nodes.
 A 128-wide staged kernel processes two 64-column value slices within one
 launch. The reader accepts the earlier boolean specialization for 64-wide
 heads and checks current numeric specializations against the graph.
+A third kernel argument of 512 reports `softmax_threads=512` for a single
+query with staged width 64 or 128 and a visible context of 192 to 1024
+rows. This is the block size. The two reductions still use one warp.
+Zero selects the previous normalization path. Hardware with insufficient
+shared memory can still choose direct reads. The reader checks the
+visible length and the number of tail queries during prefill as well.
 A missing launch, unexpected width or unstable binding at a repeated
 position invalidates the profile. Prefill is accounted separately because
 its grouped rows and tail can use different launches within one layer.

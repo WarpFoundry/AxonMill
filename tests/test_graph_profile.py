@@ -52,20 +52,43 @@ class ActivityTest(unittest.TestCase):
                 summarize([*self.lines, bad], 1, 1)
 
     def test_decode_attention_by_context_and_width(self):
-        def measure(first, second, width=128):
+        def measure(first, second, width=128, prompt=127):
             graph = dict(nodes=[dict(op="input"), dict(op="causal_gqa", width=width)])
             events = self.lines.copy()
             for index, variant in ((4, first), (10, second)):
                 if variant:
                     events[index] = events[index].split("void")[0]+f"void graph::causal_attention{variant}(int)"
-            return summarize(events, 1, 1, attention=DecodeAttention(graph, 127))["decode_attention"]
+            return summarize(events, 1, 1, attention=DecodeAttention(graph, prompt))["decode_attention"]
         for params, width, staged in (("<1,128>", 128, 128), ("<1,true>", 64, 64),
                                       ("<1,64>", 64, 64), ("<1,false>", 128, 0), ("<1,0>", 64, 0)):
             self.assertEqual(measure(params, params, width), [
                 dict(context=128, head_width=width, staged_width=staged, launches=1, kernel_us=2)])
+        self.assertEqual(measure("<1,128,0>", "<1,128,0>"), measure("<1,128>", "<1,128>"))
+        for width in (64, 128):
+            fast = f"<1,{width},512>"
+            self.assertEqual(measure(fast, fast, width, 191)[0]["softmax_threads"], 512)
+            for prompt in (190, 1024):
+                with self.assertRaises(ValueError):
+                    measure(fast, fast, width, prompt)
+            with self.assertRaises(ValueError):
+                measure(fast, f"<1,{width},0>", width, 511)
         for params in ("<1,64>", "<1,true>", "<8,0>", "", "<1,0>"):
             with self.assertRaises(ValueError):
                 measure("<1,128>", params)
+
+    def test_parallel_prompt_tail_binding(self):
+        graph = dict(nodes=[dict(op="causal_gqa", width=64)])
+        def record(block, tail):
+            audit = PrefillAttention(graph, [block])
+            audit.observe(0, True, "causal_attention", "<8,64,0>", 1000)
+            audit.observe(0, True, "causal_attention", tail, 500)
+            audit.observe(0, True, "argmax_token", "", 0)
+            return audit.report(1)
+        self.assertEqual(record(193, "<1,64,512>")[1]["softmax_threads"], 512)
+        for length, tail in [(185, "<1,64,512>"), (194, "<1,64,512>"), (193, "<1,128,512>"),
+                             (193, "<1,64,256>")]:
+            with self.subTest(length=length, tail=tail), self.assertRaises(ValueError):
+                record(length, tail)
 
     def test_grouped_prefill_and_tail(self):
         graph = dict(nodes=[dict(op="causal_gqa", width=128)])
