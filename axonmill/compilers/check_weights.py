@@ -30,6 +30,13 @@ def verify(source, package):
     if (nodes[0]["op"] != "embedding" or nodes[-1]["op"] != "linear" or
             nodes[0]["args"][0] != nodes[-1]["args"][1]):
         raise ValueError("output projection does not share the embedding table")
+    # Standard ONNX may keep the last alias of a tied initializer and
+    # name the source rotary tables before their expansion to full width.
+    tied = nodes[0]["args"][0]
+    rotary = {tuple(n["args"][1:]) for n in nodes if n["op"] == "rotary"}
+    if len(rotary) != 1:
+        raise ValueError("expected one shared rotary table pair")
+    cosine, sine = rotary.pop()
     extra = set()
     with safe_open(checkpoint, framework="pt", device="cpu") as original, weights.open("rb") as f:
         remaining = set(original.keys())
@@ -44,12 +51,19 @@ def verify(source, package):
             raw = f.read(2*rows*cols)
             if len(raw) != 2*rows*cols:
                 raise ValueError(f"truncated {key}")
-            if name in ("cos", "sin"):
+            if name in ("cos", "sin", "cos.half", "sin.half"):
+                name = name.removesuffix(".half")
+                if key != (cosine if name == "cos" else sine):
+                    raise ValueError("rotary source does not match graph operand")
                 if name in extra:
                     raise ValueError("duplicate rotary table")
                 extra.add(name)
                 continue
-            name = "model." + name.replace("embed.weight", "embed_tokens.weight").replace(".attn.", ".")
+            if name in ("embed.weight", "head.weight"):
+                if key != tied:
+                    raise ValueError("embedding alias does not match tied operand")
+                name = "embed_tokens.weight"
+            name = "model." + name.replace(".attn.", ".")
             if name not in remaining:
                 raise ValueError(f"unexpected or duplicated parameter {name}")
             remaining.remove(name)

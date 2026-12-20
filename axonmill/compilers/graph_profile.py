@@ -33,7 +33,10 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
     pending = 0
     events = []
     for line in lines:
-        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+)(<(?:-?\d+|true|false)(?:, *(?:-?\d+|true|false))*>)?.*", line.strip())
+        # Parse the kernel itself. Parameter types can also mention graph::.
+        match = re.fullmatch(
+            r"(\d+) (\d+) (?:void )?(?:graph|muxrt::cuda::(?:projection|bf16_detail))::"
+            r"(\w+)(<[\w:, -]+>)?\(.*\)", line.strip())
         if not match or int(match[2]) <= int(match[1]):
             raise ValueError("invalid, dropped or unrelated kernel activity")
         events.append((int(match[1]), int(match[2]), match[3], match[4] or ""))

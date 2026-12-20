@@ -22,6 +22,18 @@ class ActivityTest(unittest.TestCase):
             self.assertEqual(row["mean_gap_us"], 1)
             self.assertEqual(row["mean_span_us"], 5)
 
+    def test_shared_kernels_and_argument_namespaces(self):
+        rows = self.lines.copy()
+        op = "tiled_projection<12, true, muxrt::cuda::projection::ContiguousRows>"
+        rows[7] = f"21500 23500 void muxrt::cuda::projection::{op}(graph::History)"
+        rows[10] = "31500 33500 void muxrt::cuda::bf16_detail::rms_rows<true>(int)"
+        report = summarize(rows, 1, 1)
+        self.assertIn(op.replace(" ", ""), report["prefill"]["mean_request"]["specializations"])
+        self.assertEqual(report["decode"]["mean_kernel_us"]["rms_rows"], 2)
+        rows[7] = "21500 23500 void other::compute(graph::History)"
+        with self.assertRaises(ValueError):
+            summarize(rows, 1, 1)
+
     def test_reject_incomplete_or_overlapping_runs(self):
         for lines in (self.lines[:-1], self.lines+["incomplete"], self.lines[1:],
                       self.lines+["10 900 graph::compute()"], self.lines[3:]):

@@ -26,7 +26,9 @@ class WeightAuditTest(unittest.TestCase):
             graph = dict(dtype="bf16", constants={
                 "w0": dict(offset=0, shape=[4, 2]), "w1": dict(offset=16, shape=[1, 2]),
                 "w2": dict(offset=20, shape=[1, 2])},
-                nodes=[dict(op="embedding", args=["w0"]), dict(op="linear", args=["n0", "w0"])])
+                nodes=[dict(op="embedding", args=["w0"]),
+                       dict(op="rotary", args=["n0", "w1", "w2"]),
+                       dict(op="linear", args=["n1", "w0"])])
             manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
             (package/"muxrt_model.json").write_text(json.dumps(manifest))
             mapping = dict(sources=dict(w0="embed.weight", w1="cos", w2="sin"),
@@ -40,6 +42,14 @@ class WeightAuditTest(unittest.TestCase):
 
             package_table(table)
             self.assertEqual(verify(root, root)["verified_parameters"], 1)
+            mapping["sources"].update(w0="head.weight", w1="cos.half", w2="sin.half")
+            package_table(table)
+            self.assertEqual(verify(root, root)["derived_tables"], ["cos", "sin"])
+            mapping["sources"].update(w1="sin.half", w2="cos.half")
+            package_table(table)
+            with self.assertRaisesRegex(ValueError, "rotary source"):
+                verify(root, root)
+            mapping["sources"].update(w1="cos.half", w2="sin.half")
             package_table(table+1)
             with self.assertRaisesRegex(ValueError, "parameter mismatch"):
                 verify(root, root)

@@ -208,3 +208,14 @@ python -I -c 'import resource,runpy,sys; sys.argv=sys.argv[1:]; runpy.run_path(s
   axonmill/compilers/prefix.py "$BASE" "$OUTPUT" --greedy
 python -m unittest discover -s tests -p test_prefix_plan.py
 ```
+
+## Auditing standard ONNX aliases and shared CUDA kernels
+
+A tied table may be exported under the output head name. The decoder audit accepts either alias only for the shared embedding and output operand, then compares BF16 bytes and shape against the original embedding. It recognizes the two half-width rotary source names after import and verifies their operand positions. The derived tables are counted separately from checkpoint parameters.
+
+The activity reader accepts the original graph namespace and the shared CUDA projection and BF16 detail namespaces. It keeps template arguments such as the row binding type or staged attention flag. A graph type appearing only in the argument list cannot identify a kernel. Collection still rejects dropped records, overlapping intervals and incomplete generation turns.
+
+```sh
+python -m unittest discover -s tests -p test_check_weights.py
+python -m unittest discover -s tests -p test_graph_profile.py
+```
