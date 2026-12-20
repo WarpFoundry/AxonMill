@@ -636,8 +636,12 @@ omit percentiles. P95 uses nearest rank. Check counts before comparing tails.
 
 Both export_decoder and export_denoiser accept --external-data and
 --no-external-data. The default switches to separate storage when the sum
-of exported state tensor sizes reaches 1 GiB. This estimate can count shared
-weights twice. The writer still stores each distinct parameter view once.
+of exported state and lifted tensor sizes reaches 1 GiB. Parameters and
+persistent buffers come from the exported state dictionary. The writer
+resolves nonpersistent buffers and lifted tensor constants from the
+exported constants table. Each save starts with fresh initializer and
+node tables, so a single writer can emit inline and external variants.
+This estimate can count shared weights twice. The writer still stores each distinct parameter view once.
 It streams parameter bytes before creating the model protobuf, keeping
 shape constants inline. Each initializer references an offset and length
 in the adjacent SHA-256-named .data file.

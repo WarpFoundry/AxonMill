@@ -24,14 +24,21 @@ class Writer:
     def __init__(self, program):
         self.program = program
         self.specs = {s.arg.name: s for s in program.graph_signature.input_specs}
-        self.inputs, self.params, self.nodes = [], [], []
-        self.aliases, self.refs = {}, {}
 
     def parameter(self, node, half_table=False):
-        key = self.specs[node.name].target
-        tensor = self.program.state_dict[key].detach().cpu()
-        alias = (tensor.data_ptr(), tuple(tensor.shape), tensor.stride(), tensor.dtype, half_table)
+        spec = self.specs[node.name]
+        key = spec.target
+        lifted = spec.kind.name == "CONSTANT_TENSOR" or (
+            spec.kind.name == "BUFFER" and spec.persistent is False)
+        source = self.program.constants if lifted else self.program.state_dict
+        tensor = source.get(key)
+        if not isinstance(tensor, torch.Tensor):
+            raise ValueError(f"missing tensor binding for {node.name}")
+        # Only the source tensor outlives this call. Temporary host copies can
+        # reuse addresses while exporting a program loaded on an accelerator.
+        alias = (tensor.device, tensor.data_ptr(), tuple(tensor.shape), tensor.stride(), tensor.dtype, half_table)
         if alias not in self.aliases:
+            tensor = tensor.detach().cpu()
             if half_table:
                 first, second = tensor.chunk(2, dim=-1)
                 if tensor.ndim != 2 or not torch.equal(first, second):
@@ -62,7 +69,7 @@ class Writer:
 
     def ref(self, node):
         if node not in self.refs:
-            if node.op != "placeholder" or self.specs[node.name].kind.name not in ("BUFFER", "PARAMETER"):
+            if node.op != "placeholder" or self.specs[node.name].kind.name not in ("BUFFER", "PARAMETER", "CONSTANT_TENSOR"):
                 raise ValueError(f"unknown value {node}")
             self.refs[node] = self.parameter(node)
         return self.refs[node]
@@ -156,8 +163,11 @@ class Writer:
     def save(self, path: Path, *, external=None):
         # Decide before encoding parameters. Building a giant ModelProto first
         # can exceed the protobuf limit even when saving as external data.
+        self.inputs, self.params, self.nodes = [], [], []
+        self.aliases, self.refs = {}, {}
         if external is None:
-            external = sum(t.nbytes for t in self.program.state_dict.values()) >= 1 << 30
+            external = sum(t.nbytes for source in (self.program.state_dict, self.program.constants)
+                           for t in source.values() if isinstance(t, torch.Tensor)) >= 1 << 30
         with TemporaryDirectory(dir=path.parent) as tmp:
             staged = Path(tmp)/path.name
             self.stream = None

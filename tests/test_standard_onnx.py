@@ -83,6 +83,29 @@ class TestStandardOnnx(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "split-half"):
             self.save(model, x)
 
+    def test_lifted_weights_and_repeated_save(self):
+        class Frozen(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.register_buffer("gain", torch.full((4, 8), 2.), persistent=False)
+                self.bias = torch.full((4, 8), 3.)
+
+            def forward(self, x):
+                return x*self.gain + self.bias
+
+        x = torch.arange(32).float().reshape(4, 8)
+        program = torch.export.export(Frozen(), (x,))
+        self.assertFalse(program.state_dict)
+        writer = Writer(program)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"lifted.onnx"
+            for external in (False, True, False):
+                writer.save(path, external=external)
+                graph = onnx.load(path)
+                self.assertEqual([t.name for t in graph.graph.initializer], ["gain", "bias"])
+                out, = ReferenceEvaluator(graph).run(None, {"x": x.numpy()})
+                torch.testing.assert_close(torch.from_numpy(out), x*2 + 3, atol=0, rtol=0)
+
     def test_unsupported(self):
         with self.assertRaisesRegex(ValueError, "unsupported operation"):
             self.save(torch.nn.ReLU(), torch.ones(4, 4))
