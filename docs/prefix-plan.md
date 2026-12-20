@@ -122,3 +122,19 @@ rows and 630 MiB selects 512 rows. Rebuild with the selected --prefill-rows
 value for independent validation. The compiler default stays at 128. No
 candidate is promoted by screening. Both still trail the reference in
 decode and differ on seven generated trajectories.
+
+### Verify hardware dispatch
+
+The activity profiler also reports `mean_request.specializations` for CUDA
+kernel symbols with integer template arguments. These measurements are a
+breakdown of the kernel family totals. Adding the two would double count
+the work. With a 512-row plan, profile 511 prompt IDs to exercise the last
+partial group. The 30-layer BF16 test graph dispatches 30 grouped attention
+kernels and 30 single-query kernels in prefill. A 512-ID prompt uses just
+the 30 grouped kernels. Both use single-query kernels throughout decode.
+This evidence records actual dispatch without importing the CUDA worker or
+requiring a model-specific operator list in the profiler.
+
+Screening also compares the ordered case IDs and lengths across reports,
+including lengths outside the selected slice. Matching prompt hashes alone
+cannot detect shifted sample labels.

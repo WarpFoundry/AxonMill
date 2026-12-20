@@ -28,6 +28,20 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize(lines, 1, 1)
 
+    def test_specializations_preserve_totals(self):
+        self.lines[7] = "21500 23500 void graph::causal_attention<8>(int)"
+        self.lines[10] = "31500 33500 void graph::causal_attention<1>(int)"
+        self.lines.append("23700 23900 void graph::causal_attention<1>(int)")
+        report = summarize(self.lines, 1, 1)
+        prefill = report["prefill"]["mean_request"]
+        self.assertEqual(prefill["launches"]["causal_attention"], 2)
+        self.assertEqual(prefill["kernel_us"]["causal_attention"], 2.2)
+        self.assertEqual(prefill["specializations"], {
+            "causal_attention<8>": dict(launches=1, kernel_us=2),
+            "causal_attention<1>": dict(launches=1, kernel_us=0.2)})
+        self.assertEqual(report["decode"]["mean_request"]["specializations"],
+                         {"causal_attention<1>": dict(launches=1, kernel_us=2)})
+
     def test_multiple_prompt_blocks(self):
         lines = []
         for turn in range(6):

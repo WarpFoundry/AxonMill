@@ -33,18 +33,20 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
     pending = 0
     events = []
     for line in lines:
-        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+).*", line.strip())
+        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+)(<[-0-9, ]+>)?.*", line.strip())
         if not match or int(match[2]) <= int(match[1]):
             raise ValueError("invalid, dropped or unrelated kernel activity")
-        events.append((int(match[1]), int(match[2]), match[3]))
+        events.append((int(match[1]), int(match[2]), match[3], match[4] or ""))
 
     totals = {"prefill": Counter(), "decode": Counter()}
     launches = {phase: Counter() for phase in totals}
+    variants = {phase: Counter() for phase in totals}
+    variant_ns = {phase: Counter() for phase in totals}
     elapsed = Counter()
     phase_start = None
     previous = turns = 0
     start = None
-    for begin, end, name in sorted(events):
+    for begin, end, name, params in sorted(events):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
         previous = end
@@ -66,6 +68,10 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
         if turns >= steps:
             totals[phase][name] += end-begin
             launches[phase][name] += 1
+            if params:
+                variant = name + params.replace(" ", "")
+                variants[phase][variant] += 1
+                variant_ns[phase][variant] += end-begin
         if name == "argmax_token":
             if turns >= steps:
                 totals[phase]["span"] += end-start
@@ -84,7 +90,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
         request = dict(span_us=elapsed[phase]/repeats/1000,
                        inter_step_gap_us=(elapsed[phase]-span)/repeats/1000,
                        kernel_us={k: v/repeats/1000 for k, v in ns.most_common()},
-                       launches={k: launches[phase][k]/repeats for k in ns})
+                       launches={k: launches[phase][k]/repeats for k in ns},
+                       specializations={k: dict(launches=n/repeats, kernel_us=variant_ns[phase][k]/repeats/1000)
+                                        for k, n in variants[phase].items()})
         result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})

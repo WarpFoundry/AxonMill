@@ -39,6 +39,11 @@ class Selection(unittest.TestCase):
             (altered if key in b else altered["identity"])[key] = "changed"
             with self.assertRaises(ValueError):
                 screen([a, altered], 512, 1, 630)
+        relabeled = deepcopy(b)
+        for run in relabeled["runs"]:
+            run["samples"][0]["case"] = 2
+        with self.assertRaises(ValueError):
+            screen([a, relabeled], 512, 1, 630)
         for change in ("ids", "first_ms"):
             altered = deepcopy(b)
             for r in altered["runs"][::3]:

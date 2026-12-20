@@ -35,6 +35,7 @@ def measure(report, length):
     if (tokens != tokens[::-1] or report["generated"] < 2 or
             any(len(ids) != report["generated"] for batch in tokens for ids in batch)):
         raise ValueError("unstable or incomplete generation")
+    key["cases"] = cases[0]
     key["trajectories"] = tokens[:2]
     samples = [s for r in (runs[0], runs[3]) for s in r["samples"] if s["length"] == length]
     if not samples:
