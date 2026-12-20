@@ -72,6 +72,63 @@ def binding_schedule(trace, phases, blocks, decode):
     return schedule
 
 
+class PrefillAttention:
+    """Correlate grouped and single-query kernels with prompt blocks and head widths."""
+    def __init__(self, graph, blocks):
+        self.expected = []
+        self.cursor = 0
+        self.schedule = {}
+        self.time = Counter()
+        first = 0
+        for rows in blocks:
+            end = first+rows
+            launches = []
+            for node in graph["nodes"]:
+                if node["op"] != "causal_gqa":
+                    continue
+                width = node["width"]
+                grouped = rows//8*8 if width%16 == 0 and first%8 == 0 and end <= 1024 else 0
+                if grouped:
+                    launches.append((first, grouped, width, 8))
+                if grouped < rows:
+                    launches.append((first+grouped, rows-grouped, width, 1))
+            self.expected.append(launches)
+            first = end
+
+    def observe(self, step, measured, name, params, ns):
+        launches = self.expected[step]
+        if name == "argmax_token":
+            if self.cursor != len(launches):
+                raise ValueError("missing prefill attention launch")
+            self.cursor = 0
+            return
+        if name != "causal_attention":
+            return
+        if self.cursor >= len(launches):
+            raise ValueError("unexpected prefill attention launch")
+        first, rows, width, queries = launches[self.cursor]
+        variant = params.replace(" ", "")
+        if variant in (f"<{queries}>", f"<{queries},false>", f"<{queries},0>"):
+            fixed = 0
+        elif ((queries == 8 or rows == 1) and width in (64, 128) and
+              (variant == f"<{queries},{width}>" or (queries == 1 and variant == "<1,true>" and width == 64))):
+            fixed = width
+        else:
+            raise ValueError("incompatible prefill attention specialization")
+        key = (step, self.cursor)
+        binding = (first, rows, width, queries, fixed)
+        if self.schedule.setdefault(key, binding) != binding:
+            raise ValueError("unstable prefill attention binding")
+        if measured:
+            self.time[binding] += ns
+        self.cursor += 1
+
+    def report(self, repeats):
+        return [dict(first=k[0], rows=k[1], head_width=k[2], queries=k[3], fixed_width=k[4],
+                     launches=count, kernel_us=self.time[k]/repeats/1000)
+                for k, count in sorted(Counter(self.schedule.values()).items())]
+
+
 class DecodeAttention:
     """Validate one kernel per causal node and decode turn, including warmup."""
     def __init__(self, graph, prompt_tokens):
@@ -115,7 +172,8 @@ class DecodeAttention:
                 for (step, width, staged), count in sorted(counts.items())]
 
 
-def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None):
+def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
+              prefill_attention=None):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -175,6 +233,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             pending -= 1
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
+        if prefill_attention is not None and phase == "prefill":
+            prefill_attention.observe(turns % steps, turns >= steps, name, params, end-begin)
         if attention is not None and phase == "decode":
             attention.observe(turns % steps - prefill, turns >= steps, name, params, end-begin)
         if bindings is not None and name in PROJECTIONS:
@@ -224,6 +284,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
     if attention is not None:
         result["decode_attention"] = attention.report(repeats)
+    if prefill_attention is not None:
+        result["prefill_attention"] = prefill_attention.report(repeats)
     if bindings is not None:
         # Attribute by shape and specialization only after checking every launch.
         groups = {}
@@ -509,7 +571,7 @@ def profile(args, parser, cache, *, expected=None):
             bindings = binding_schedule(row["trace"], phases, blocks, decode)
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
-                           DecodeAttention(graph, args.prompt_tokens))
+                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks))
     if cache:
         report["projection_choices"] = projection_choices(row["trace"], records=args.filter_regressions)
         if args.gates_only:

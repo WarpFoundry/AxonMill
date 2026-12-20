@@ -540,3 +540,19 @@ It reports lost and gained questions separately from different wrong
 answers. With --require-parity it exits 1 if fusion changes any answer
 or if the fused score falls below the reference total. A pass applies
 only to this panel. Keep the independent decode and throughput checks.
+
+### Prefill attention bindings
+
+graph_profile.py now reports prefill_attention alongside decode_attention.
+Each record identifies the starting token, row count, head width, queries
+per work group, compile-time width (zero for a generic kernel), launch count
+and total kernel microseconds per request. The profiler checks the CUDA
+specialization against each causal node, including prompt offsets, residual
+rows and the 1024-token grouped-kernel limit. It rejects missing, extra,
+wrong-width or unstable launches. Legacy grouped kernels retain width zero.
+
+To distinguish a specialization gain from a tail scheduling change, replay
+129 input tokens with three decode steps on both workers. For a 512-row
+prefill limit and 128-channel attention the first 128 rows should be grouped
+and the final row should have a separate launch. Keep elapsed SDK and external
+baseline measurements independent from this instrumented replay.

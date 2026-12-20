@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecodeAttention, binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
+    DecodeAttention, PrefillAttention, binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
 )
 
 
@@ -66,6 +66,26 @@ class ActivityTest(unittest.TestCase):
         for params in ("<1,64>", "<1,true>", "<8,0>", "", "<1,0>"):
             with self.assertRaises(ValueError):
                 measure("<1,128>", params)
+
+    def test_grouped_prefill_and_tail(self):
+        graph = dict(nodes=[dict(op="causal_gqa", width=128)])
+        def run(first, second, tail="<1,128>"):
+            events = self.lines.copy()
+            for i, variant in ((1, first), (7, second)):
+                events[i] = events[i].split("void")[0]+f"void graph::causal_attention{variant}(int)"
+                if tail:
+                    t = 3600 if i == 1 else 23600
+                    events.append(f"{t} {t+100} void graph::causal_attention{tail}(int)")
+            return summarize(events, 1, 1, prefill_attention=PrefillAttention(graph, [17]))["prefill_attention"]
+        groups, tail = run("<8,128>", "<8,128>")
+        self.assertEqual(groups, dict(first=0, rows=16, head_width=128, queries=8, fixed_width=128,
+                                      launches=1, kernel_us=2))
+        self.assertEqual(tail["first"], 16)
+        self.assertEqual(tail["rows"], 1)
+        self.assertEqual(run("<8,0>", "<8,0>")[0]["fixed_width"], 0)
+        for args in (("<8,64>", "<8,64>"), ("<8,0>", "<8,128>"), ("<8,0>", "<8,0>", "")):
+            with self.assertRaises(ValueError):
+                run(*args)
 
     def test_reject_incomplete_or_overlapping_runs(self):
         for lines in (self.lines[:-1], self.lines+["incomplete"], self.lines[1:],
