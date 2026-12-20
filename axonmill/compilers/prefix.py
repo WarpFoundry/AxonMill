@@ -76,7 +76,7 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history if reason is None else set(), reason)
 
 
-def compile_plan(folder, force_replay=False, *, greedy=False):
+def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -101,6 +101,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False):
         raise ValueError("wrong BF16 weight extent")
     graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
     proof = analyze(graph, force_replay)
+    if type(prefill_rows) is not int or not 1 <= prefill_rows <= 16:
+        raise ValueError("prefill_rows must be in 1..16")
     if greedy:
         first, last = graph.nodes[0], graph.nodes[-1]
         if first["op"] != "embedding" or first["shape"][0] != last["shape"][0]:
@@ -130,6 +132,10 @@ def compile_plan(folder, force_replay=False, *, greedy=False):
         plan["key_views"] = views
     if greedy:
         plan["generation"] = "greedy"
+        # Only proven stable prompt rows are independent of future inputs.
+        # Decode depends on a sampled ID and always advances one position.
+        if proof.fallback is None:
+            plan["prefill_rows"] = min(prefill_rows, first["shape"][0])
     return plan
 
 
@@ -139,8 +145,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
+    parser.add_argument("--prefill-rows", type=int, default=16,
+                        help="maximum prompt block for stable greedy plans (1..16)")
     args = parser.parse_args()
-    plan = compile_plan(args.base, args.replay, greedy=args.greedy)
+    plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")

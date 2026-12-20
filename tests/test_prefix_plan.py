@@ -62,6 +62,11 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"][0].update(op="embedding", args=["w0"])
         result = self.plan(greedy=True)
         self.assertEqual(result["generation"], "greedy")
+        self.assertEqual(result["prefill_rows"], 2)
+        self.assertNotIn("prefill_rows", self.plan(True, True))
+        self.assertEqual(compile_plan(self.root, greedy=True, prefill_rows=1)["prefill_rows"], 1)
+        with self.assertRaisesRegex(ValueError, "prefill_rows"):
+            compile_plan(self.root, greedy=True, prefill_rows=17)
         self.assertEqual(result["history"], ["n0"])
         self.assertEqual(self.plan(True, True)["history"], [])
         self.ir["nodes"][-1]["shape"] = [2, 3]
