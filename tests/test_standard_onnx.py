@@ -7,7 +7,7 @@ import torch
 from onnx.reference import ReferenceEvaluator
 
 from axonmill.compilers.export_decoder import causal_gqa, rms, rotary
-from axonmill.compilers.export_denoiser import attention
+from axonmill.compilers.spatial import attention
 from axonmill.compilers.standard_onnx import Writer
 
 
@@ -95,6 +95,14 @@ class TestStandardOnnx(unittest.TestCase):
         graph = self.save(model, sample)
         result, = ReferenceEvaluator(graph).run(None, {"x": sample.numpy()})
         torch.testing.assert_close(torch.from_numpy(result), model(sample), rtol=1e-4, atol=1e-4)
+
+    def test_fp16_spatial(self):
+        x = torch.arange(128).view(1, 8, 4, 4).half()/128
+        graph = self.save(Spatial(), x)
+        for item in (*graph.graph.input, *graph.graph.output):
+            self.assertEqual(item.type.tensor_type.elem_type, onnx.TensorProto.FLOAT16)
+        out, = ReferenceEvaluator(graph).run(None, {"x": x.numpy()})
+        torch.testing.assert_close(torch.from_numpy(out), Spatial()(x), atol=0.001, rtol=0)
 
     def test_rotary(self):
         x = torch.arange(64).view(4, 16).bfloat16()

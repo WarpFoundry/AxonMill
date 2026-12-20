@@ -9,7 +9,7 @@ from onnx import TensorProto as T, helper as h
 import torch
 
 
-DTYPES = {torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
+DTYPES = {torch.float16: T.FLOAT16, torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
 
 
 def shape(node):

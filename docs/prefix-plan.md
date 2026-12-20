@@ -1142,3 +1142,31 @@ weights, hardware and plan identities across tools. It checks workloads
 and generated IDs between activity probes. Probe prompts are independent
 of SDK timing prompts. GPU measurements are reported separately and do
 not count toward the SDK speedup or paired wins.
+
+## SD 1.5 decoder capture
+
+The offline project captures the tensor graph and checks the spatial attention
+adapter. The engine binds the artifact to checkpoint weights, assigns workspace
+and chooses when to yield. Both projects can be tested independently. The shared
+[spatial adapter](../axonmill/compilers/spatial.py) keeps the original DDPM and VAE
+projection names. This milestone establishes a baseline for later rewrites.
+A candidate must preserve accuracy and improve end-to-end performance against
+a matching SGLang Diffusion configuration before a speed claim.
+
+With local Diffusers SD 1.5 FP16 safetensors, PyTorch, ONNX and a CUDA device,
+run from the AxonMill root.
+
+```sh
+python3 -m axonmill.compilers.export_vae "$SD15" "$EXPORTS"
+python3 -m unittest discover -s tests -p 'test_*onnx*.py'
+```
+
+Keep vae.onnx with its external .data file. The alternative vae.pt2 uses the
+denoise attention schema. Both represent the same capture from a scaled
+1×4×64×64 latent through post-quantization convolution to 1×3×512×512 RGB
+before clipping. The exporter checks the reloaded Torch program against the
+original Diffusers decoder with seed 193. The FP16 pointwise projection
+adapter measured mean absolute error 0.0001793 and maximum 0.008301 on this
+input, with a maximum allowed error of 0.01. The small ONNX spatial unit
+test uses ReferenceEvaluator. Full-size ONNX execution was checked through
+MuxRT. The encoder, denoising loop and text processing are outside this export.

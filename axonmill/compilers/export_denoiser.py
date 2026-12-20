@@ -3,46 +3,14 @@ import argparse
 from pathlib import Path
 
 import torch
-from torch import nn, Tensor
-from torch.nn import functional as F
+from torch import nn
 
 if __package__:
+    from .spatial import SpatialAttention
     from .standard_onnx import Writer
 else:
+    from spatial import SpatialAttention
     from standard_onnx import Writer
-
-
-@torch.library.custom_op("denoise::attention", mutates_args=())
-def attention(q: Tensor, k: Tensor, v: Tensor) -> Tensor:
-    def heads(x):
-        return x.flatten(2).transpose(1, 2).unsqueeze(1)
-    out = F.scaled_dot_product_attention(heads(q), heads(k), heads(v))
-    return out.squeeze(1).transpose(1, 2).reshape_as(q).contiguous()
-
-
-attention.register_fake(lambda q, k, v: torch.empty_like(q))
-
-
-class SpatialAttention(nn.Module):
-    def __init__(self, layer):
-        super().__init__()
-        if (layer.heads != 1 or layer.scale != 1/16 or not layer.residual_connection
-                or layer.rescale_output_factor != 1 or layer.is_cross_attention
-                or layer.spatial_norm is not None or layer.norm_q is not None or layer.norm_k is not None):
-            raise ValueError("expected single-head residual spatial attention")
-        self.group_norm = layer.group_norm
-        for key, linear in zip(("query", "key", "value", "proj_attn"),
-                               (layer.to_q, layer.to_k, layer.to_v, layer.to_out[0]), strict=True):
-            if linear.weight.shape != (256, 256) or linear.bias is None:
-                raise ValueError("expected square spatial projections")
-            setattr(self, key, linear)
-
-    def forward(self, x, temb=None):
-        def project(layer, data):
-            return F.conv2d(data, layer.weight.unsqueeze(2).unsqueeze(3), layer.bias)
-        y = self.group_norm(x)
-        y = attention(project(self.query, y), project(self.key, y), project(self.value, y))
-        return x + project(self.proj_attn, y)
 
 
 class Denoiser(nn.Module):
@@ -51,7 +19,7 @@ class Denoiser(nn.Module):
         from diffusers.models.attention_processor import Attention
         for name, layer in list(model.named_modules()):
             if isinstance(layer, Attention):
-                model.set_submodule(name, SpatialAttention(layer))
+                model.set_submodule(name, SpatialAttention(layer, 256, legacy_names=True))
         model.time_proj = nn.Identity()
         self.model = model
 
