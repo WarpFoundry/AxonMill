@@ -194,3 +194,17 @@ Each run replays the source graph twice. One execution propagates Torch outputs 
 The first run uses the arithmetic declared by the capture and checks the recorded predictions. Optional controls keep the native tensors, original prefix and weights fixed while changing the preferred Torch CUDA BLAS backend, reduced precision reduction and split-K permission. These are backend permissions, not a trace of each individual kernel choice. PyTorch 2.14 was tested on a single RTX 5060 Ti. Its cuBLASLt preference is experimental. Run this in a separate process from other Torch work because the preferences are process-wide. The context manager restores them on exit.
 
 Keep captures outside Git. The test data includes prompt IDs and unredacted intermediate activations. The reader checks source and data digests, record order, shapes and the exact number of records. Only use trusted inputs. Scope is a single-block, unfused BF16 decoder with one token vector and dense outputs, not arbitrary Torch programs.
+
+## Bounded weight reads
+
+The prefix compiler only reads data. With a frozen input package it hashes the full BF16 file in 1 MiB chunks and seeks to causal mask rows on the same open file. It checks the declared file extent and rejects changes to size, modification time or change time during analysis. Use an immutable package for the entire workflow. Metadata checks alone cannot guarantee a consistent snapshot of a concurrently modified file.
+
+The native MuxRT builder runs its trusted worker separately to derive the physical schedule and session reservation. Prefix plans still describe logical histories and optimizations. They do not assign temporary slots.
+
+On Linux x86-64, three isolated Python 3.12 processes per revision compiled the same 269,038,208-byte SmolLM2-135M-Instruct graph package with `--greedy`. Peak RSS in KiB was 280320, 280192, 280196 at b3a8def and 19616, 19664, 19736 with bounded reads. All six output files were byte identical. This measures the offline compiler process only. To repeat with a fresh output path per run, from the AxonMill root run
+
+```sh
+python -I -c 'import resource,runpy,sys; sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name="__main__"); print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)' \
+  axonmill/compilers/prefix.py "$BASE" "$OUTPUT" --greedy
+python -m unittest discover -s tests -p test_prefix_plan.py
+```

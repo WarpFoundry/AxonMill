@@ -1,4 +1,7 @@
+import hashlib
 import json
+from unittest.mock import patch
+from axonmill.compilers import prefix
 from pathlib import Path
 import tempfile
 import unittest
@@ -24,6 +27,27 @@ class PrefixPlanTest(unittest.TestCase):
         manifest = dict(abi=1, targets=dict(cuda=dict(worker_options=dict(graph=self.ir))))
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
         return compile_plan(self.root, forced, greedy=greedy)
+
+    def test_streamed_weights_with_mask_after_chunk_boundary(self):
+        data = bytes((1 << 20)+2)+self.weights.read_bytes()
+        self.weights.write_bytes(data)
+        self.ir["constants"] = {"w0": dict(shape=[174763, 3], offset=0),
+                                "w1": dict(shape=[2, 2], offset=len(data)-8)}
+        self.ir["nodes"][3]["args"][0] = "w1"
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("whole-file read")):
+            result = self.plan()
+        self.assertIsNone(result["fallback"])
+        self.assertEqual(result["weights_sha256"], hashlib.sha256(data).hexdigest())
+
+    def test_weights_cannot_grow_between_hash_and_analysis(self):
+        analyze = prefix.analyze
+        def change(graph, forced):
+            with self.weights.open("ab") as stream:
+                stream.write(b"xx")
+            return analyze(graph, forced)
+        with patch.object(prefix, "analyze", side_effect=change):
+            with self.assertRaisesRegex(ValueError, "changed during"):
+                self.plan()
 
     def test_causal_and_forced_replay(self):
         plan = self.plan()

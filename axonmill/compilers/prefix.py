@@ -2,11 +2,12 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 from collections import Counter
 from types import SimpleNamespace
 from dataclasses import dataclass
-from struct import unpack_from
+from struct import iter_unpack
 
 
 @dataclass(frozen=True)
@@ -21,10 +22,12 @@ def causal_bias(graph, weight):
     rows, cols = graph.shapes[weight]
     if rows != cols:
         return False
-    start = graph.constants[weight]["offset"]
+    graph.weights.seek(graph.constants[weight]["offset"])
     for i in range(rows):
-        for j in range(cols):
-            bits, = unpack_from("<H", graph.weights, start + 2*(i*cols+j))
+        row = graph.weights.read(cols*2)
+        if len(row) != cols*2:
+            raise ValueError("short mask row")
+        for j, (bits,) in enumerate(iter_unpack("<H", row)):
             if not (bits == 0xff80 if j > i else bits & 0x7f80 != 0x7f80):
                 return False
     return True
@@ -108,7 +111,6 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             or "prefix" in ir or not ir["nodes"]):
         raise ValueError("expected an unoptimized BF16 graph v1")
     constants = ir["constants"]
-    weights = (package / "weights.bin").read_bytes()
     shapes = {}
     offset = 0
     for i in range(len(constants)):
@@ -120,10 +122,21 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             raise ValueError(f"invalid weight {name}")
         offset += rows*cols*2
         shapes[name] = [rows, cols]
-    if offset != len(weights):
-        raise ValueError("wrong BF16 weight extent")
-    graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
-    proof = analyze(graph, force_replay)
+    # Only causal masks need value inspection. Hash the complete artifact in
+    # bounded chunks using the same open file as the row-wise proof.
+    with (package / "weights.bin").open("rb") as weights:
+        before = os.fstat(weights.fileno())
+        if offset != before.st_size:
+            raise ValueError("wrong BF16 weight extent")
+        digest = hashlib.sha256()
+        while chunk := weights.read(1 << 20):
+            digest.update(chunk)
+        graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
+        proof = analyze(graph, force_replay)
+        after = os.fstat(weights.fileno())
+        if (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (
+                offset, before.st_mtime_ns, before.st_ctime_ns):
+            raise ValueError("weights changed during prefix analysis")
     if type(prefill_rows) is not int or not 1 <= prefill_rows <= 512:
         raise ValueError("prefill_rows must be in 1..512")
     if greedy:
@@ -149,7 +162,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 proof.history.remove(key)
                 proof.history.add(source)
     plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
-                weights_sha256=hashlib.sha256(weights).hexdigest(), axes=proof.axes,
+                weights_sha256=digest.hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
     if fuse and (gates := find_gates(graph.nodes, proof)):
         plan["silu_mul"] = gates
