@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .phase_memory import scratch_slots
-from .channel_view import candidates as channel_views, nearest_views
+from .channel_view import spatial_views
 from .implicit_conv import candidates as implicit_conv
 
 
@@ -43,10 +43,8 @@ def compile_plan(base, views=False, observation=None, minimum_bytes=0, scratch=F
                     selected[index] = node.pop("implementation")
         else:
             selected.update(dict.fromkeys(implicit_conv(graph, observation, minimum_bytes), "implicit_3x3"))
-    if views:
-        selected.update(dict.fromkeys(channel_views(graph), "channel_view"))
-    if nearest:
-        selected.update(dict.fromkeys(nearest_views(graph), "nearest_view"))
+    if views or nearest:
+        selected.update(spatial_views(graph, channels=views, nearest=nearest))
     choices = [dict(node=index, implementation=selected[index]) for index in sorted(selected)]
     canonical = json.dumps(graph, sort_keys=True, separators=(",", ":")).encode()
     selection = (dict(schema="denoiser-scratch-v1", choices=choices, scratch_slots=scratch_slots(observation))

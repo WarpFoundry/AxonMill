@@ -878,6 +878,13 @@ original CHW input inside unfold or implicit convolution. Residual reads,
 other kernels, unused outputs and unsupported readers are excluded.
 Plan generation fails when this flag is requested without any match.
 
+The planner checks channel joins and nearest upsampling in one topological
+pass. It tracks only possible views and whether they have a reader.
+An incompatible use permanently disqualifies that candidate, even when a
+later operator could read it. Each requested view kind must have a match.
+On the DDPM CIFAR-10 graph the joint pass preserves all twelve channel
+joins and three upsampling choices in the original plan order.
+
 Use a clean deployment for the first pass. Combine --nearest-views with
 --channel-views and observed --minimum-bytes choices as needed. Import
 the resulting plan, record a new phase trace, then run --scratch on the
