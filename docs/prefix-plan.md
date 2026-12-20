@@ -853,3 +853,22 @@ both plans against the shared state and weight layout before packaging.
 Check the intended traffic mix against a fixed control before promotion.
 Reducing resident memory relative to two workers can still cost throughput
 when a single cursor serializes requests.
+
+### Qualify a shared route on mixed traffic
+
+The shared policy is a proposal. Run MuxRT's
+`replays.benchmarks.graph_route_trials` with the control, candidate and
+packaged shared worker. Pass the resulting JSON to the same
+`select_decoder` command with `--qualify trials.json`. The original
+phase measurements are rechecked before matching the proposal to the
+replay. Use trusted local reports.
+
+Each mix must exercise every selected length and at least one fallback.
+Supply at least two distinct length distributions. Each burst generates
+17 tokens per request. Use at least ten balanced alternating pairs per
+mix. Selection requires lower median elapsed time and a strict majority
+of paired wins on every mix. A tie or regression selects the original
+control. Inconsistent outputs, routing, policy or measurements fail
+validation. The returned `graph-plan-v1` selects one single-session
+package through MuxRT's existing batch selector. This test does not
+certify peak memory, external baseline gains or task accuracy.

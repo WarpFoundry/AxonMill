@@ -109,6 +109,43 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
 
 
+def qualify(policy, report):
+    """Turn a shared route proposal into one locally verifiable deployment."""
+    if (policy["schema"] != "decoder-shared-lengths-v1"
+            or report["task"] != "decoder-shared-bursts-v1"
+            or json.dumps(report["policy"], sort_keys=True) != json.dumps(policy, sort_keys=True)):
+        raise ValueError("burst replay does not match the screened route")
+    shared = digest(report["shared_sha256"])
+    if shared in policy["plans_sha256"]:
+        raise ValueError("expected a distinct shared plan")
+    selected = set(policy["lengths"])
+    mixes, metrics = set(), []
+    for trial in report["trials"]:
+        lengths = trial["prompt_lengths"]
+        if (not isinstance(lengths, list) or any(type(n) is not int or n < 1 for n in lengths)
+                or not selected.issubset(lengths) or not set(lengths)-selected
+                or type(trial["generated"]) is not int or trial["generated"] != 17
+                or digest(trial["output_sha256"]) != trial["verified_sha256"]
+                or trial["profiles"] != ["candidate" if n in selected else "control" for n in lengths]):
+            raise ValueError("invalid mixed decoder workload")
+        mixes.add(tuple(sorted(lengths)))
+        orders = trial["orders"]
+        if len(orders) < 10 or orders != [[i % 2, 1-i % 2] for i in range(len(orders))] or len(orders) % 2:
+            raise ValueError("expected balanced alternating pairs")
+        gain, wins = paired_metrics(trial["burst_ms"], orders, 2)[1]
+        metrics.append(dict(prompt_lengths=lengths, speedup=gain, wins=wins, pairs=len(orders)))
+    if len(mixes) < 2:
+        raise ValueError("need two distinct prompt mixes")
+    passed = all(m["speedup"] > 1 and 2*m["wins"] > m["pairs"] for m in metrics)
+    return dict(schema="graph-plan-v1", batch_size=1, max_session_mib=policy["max_session_mib"],
+                total_session_mib=policy["total_session_mib"] if passed else policy["session_mib"][0],
+                graph_sha256=shared if passed else policy["plans_sha256"][0],
+                hardware=policy["hardware"], host_sha256=policy["host_sha256"],
+                worker_sha256=policy["files_sha256"]["worker"],
+                weights_sha256=policy["files_sha256"]["weights.bin"],
+                selected="shared" if passed else "control", burst_metrics=metrics)
+
+
 def select(screen, holdout, budget, *, additional=()):
     if type(budget) is not int or budget < 1:
         raise ValueError("invalid session budget")
@@ -142,7 +179,11 @@ if __name__ == "__main__":
                         help="match repeated lengths measured with disjoint prompt IDs")
     parser.add_argument("--shared-worker", action="store_true",
                         help="route within a single-session worker with shared device weights")
+    parser.add_argument("--qualify", type=Path,
+                        help="select the shared package or control using paired mixed bursts")
     args = parser.parse_args()
+    if args.qualify and not args.shared_worker:
+        parser.error("--qualify requires --shared-worker")
     if args.shared_worker and not args.route_lengths:
         parser.error("--shared-worker requires --route-lengths")
     try:
@@ -150,6 +191,8 @@ if __name__ == "__main__":
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
                         args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional], **options)
+        if args.qualify:
+            policy = qualify(policy, json.loads(args.qualify.read_bytes()))
         print(json.dumps(policy, indent=2, allow_nan=False))
     except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))

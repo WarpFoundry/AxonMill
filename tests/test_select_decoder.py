@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from axonmill.compilers.select_decoder import route, select
+from axonmill.compilers.select_decoder import qualify, route, select
 
 
 def report(lengths):
@@ -41,6 +41,33 @@ class DecoderSelection(TestCase):
         self.assertEqual(policy["lengths"], route(a, b, 5)["lengths"])
         with self.assertRaises(ValueError):
             route(a, b, 2, shared_worker=True)
+
+    def test_qualify_bursts(self):
+        a, b = (dict(report([4, 8]), token_start=n) for n in (0, 8))
+        policy = route(a, b, 3, shared_worker=True)
+
+        def trial(n):
+            return dict(prompt_lengths=[4, 8, n], profiles=["candidate", "candidate", "control"], generated=17,
+                        orders=[[0, 1], [1, 0]]*5, burst_ms=[[10]*10, [8]*10],
+                        verified_sha256="a"*64, output_sha256="a"*64)
+
+        replay = dict(task="decoder-shared-bursts-v1", shared_sha256="b"*64,
+                      policy=policy, trials=[trial(1), trial(2)])
+        chosen = qualify(policy, replay)
+        self.assertEqual(chosen["graph_sha256"], "b"*64)
+        self.assertEqual(chosen["total_session_mib"], 3)
+        for samples in ([12]*10, [7]*5+[11]*5):
+            replay["trials"][1]["burst_ms"][1] = samples
+            chosen = qualify(policy, replay)
+            self.assertEqual(chosen["graph_sha256"], "3"*64)
+            self.assertEqual(chosen["total_session_mib"], 2)
+        for change in (dict(verified_sha256="c"*64), dict(profiles=["control"]*2),
+                       dict(prompt_lengths=[4, 8, 1]), dict(orders=[[0, 1]]*10),
+                       dict(burst_ms=[[1]*10, [float("nan")]*10]), dict(generated=1)):
+            with self.assertRaises(ValueError):
+                qualify(policy, dict(replay, trials=[trial(1), dict(trial(2), **change)]))
+        with self.assertRaises(ValueError):
+            qualify(policy, dict(replay, policy=dict(policy, hardware="other")))
 
     def test_reject_invalid_route(self):
         a = dict(report([4, 8]), token_start=0)
