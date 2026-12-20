@@ -219,3 +219,16 @@ The activity reader accepts the original graph namespace and the shared CUDA pro
 python -m unittest discover -s tests -p test_check_weights.py
 python -m unittest discover -s tests -p test_graph_profile.py
 ```
+
+## Optional paired gate projection
+
+For an append-safe BF16 graph, generate a control and a paired candidate using a fresh destination for each command.
+
+```sh
+python -m axonmill.compilers.prefix "$BASE" control.json --greedy --prefill-rows 512
+python -m axonmill.compilers.prefix "$BASE" paired.json --greedy --prefill-rows 512 --pair-projections
+```
+
+The candidate adds a list of product IDs under `paired_gates`. Each ID also occurs in `silu_mul`, which identifies the activated branch independently of operand order. The two linear operators must consume the same activation, yield equal shapes, and have one reader each. The intermediate values cannot be persistent. Only 16-aligned channel counts and weights eligible for packed storage are considered. Weights shared with an embedding or another non-linear use keep their canonical layout. Full replay and ineligible branches keep the existing schedule.
+
+Run both plans with the same compatible native worker. Compare logits, memory reservation and phase timings before choosing a plan for deployment. Pairing is opt-in because register and bandwidth costs vary by device and shape.

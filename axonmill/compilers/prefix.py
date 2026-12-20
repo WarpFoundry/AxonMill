@@ -102,7 +102,38 @@ def find_gates(nodes, proof):
     return gates
 
 
-def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True, all_logits=False):
+def paired_gates(graph, proof, gates):
+    """Keep both linear results private and preserve each weight's packed layout."""
+    if proof.fallback is not None:
+        return []
+    nodes = {f"n{i}": n for i, n in enumerate(graph.nodes)}
+    uses = Counter(arg for node in graph.nodes for arg in node["args"])
+    canonical = {arg for node in graph.nodes for i, arg in enumerate(node["args"])
+                 if arg in graph.constants and (node["op"] != "linear" or i != 1)}
+
+    def eligible(value):
+        linear = nodes[value]
+        if linear["op"] != "linear" or uses[value] != 1 or value in proof.history:
+            return False
+        weight = linear["args"][1]
+        entry = graph.constants[weight]
+        n, k = entry["shape"]
+        return (weight not in canonical and entry["offset"] % 16 == 0 and n % 16 == k % 16 == 0
+                and k*16*2 <= 48*1024)
+
+    selected = []
+    for product, gate in gates.items():
+        left, = nodes[gate]["args"]
+        a, b = nodes[product]["args"]
+        right = b if a == gate else a
+        if (eligible(left) and eligible(right) and nodes[left]["args"][0] == nodes[right]["args"][0]
+                and nodes[left]["shape"] == nodes[right]["shape"]):
+            selected.append(product)
+    return selected
+
+
+def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
+                 all_logits=False, pair_projections=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -166,6 +197,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 history=sorted(proof.history), fallback=proof.fallback)
     if fuse and (gates := find_gates(graph.nodes, proof)):
         plan["silu_mul"] = gates
+        if pair_projections and (paired := paired_gates(graph, proof, gates)):
+            plan["paired_gates"] = paired
     if views:
         plan["key_views"] = views
     if greedy:
@@ -185,7 +218,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
+    fusion = parser.add_mutually_exclusive_group()
+    fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
+    fusion.add_argument("--pair-projections", action="store_true",
+                        help="offer a candidate with shared-input gated linear projections")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
@@ -193,7 +229,7 @@ def main():
                         help="maximum prompt block for stable greedy plans (1..512)")
     args = parser.parse_args()
     plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows,
-                        fuse=not args.no_fusion, all_logits=args.all_logits)
+                        fuse=not args.no_fusion, all_logits=args.all_logits, pair_projections=args.pair_projections)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")

@@ -131,6 +131,28 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"].append(dict(op="add", args=["n3", "n1"], shape=[2, 2]))
         self.assertNotIn("silu_mul", self.plan())
 
+    def test_private_linear_gates(self):
+        self.ir["constants"] = {f"w{i}": dict(shape=[16, 16], offset=512*i) for i in range(2)}
+        self.weights.write_bytes(bytes(1024))
+        self.ir["nodes"] = [dict(op=op, args=args, shape=[2, 16]) for op, args in [
+            ("input", []), ("linear", ["n0", "w0"]), ("silu", ["n1"]),
+            ("linear", ["n0", "w1"]), ("mul", ["n3", "n2"])]]
+        self.assertNotIn("paired_gates", self.plan())
+        def paired(**kwargs):
+            self.plan()
+            return compile_plan(self.root, pair_projections=True, **kwargs)
+        self.assertEqual(paired()["paired_gates"], ["n4"])
+        self.assertNotIn("paired_gates", paired(force_replay=True))
+        self.assertNotIn("paired_gates", paired(fuse=False))
+        nodes = self.ir["nodes"]
+        nodes[0].update(op="embedding", args=["w0"])
+        self.assertNotIn("paired_gates", paired())
+        nodes[0].update(op="input", args=[])
+        nodes[-1]["args"].reverse()
+        self.assertEqual(paired()["paired_gates"], ["n4"])
+        nodes.append(dict(op="add", args=["n4", "n1"], shape=[2, 16]))
+        self.assertNotIn("paired_gates", paired())
+
     def test_prompt_block_ceiling_and_terminal_projection(self):
         self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
                             dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
