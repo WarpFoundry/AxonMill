@@ -43,9 +43,11 @@ Use the two `builders.graph.check_prefix` commands in MuxRT to compare the fixed
 
 ## Separating prefill and decode
 
-For stable greedy graphs the planner emits `prefill_rows` bounded by capacity and a configurable ceiling of 1 to 16. The default is 16. Use `--prefill-rows 1` for a serial control. The number is an upper bound for contiguous prompt work. The consumer chooses the actual extent and must stop at the end of available input. New tokens depend on previous sampled IDs and advance individually. Forced replay and graphs without a causal proof omit this field.
+For stable greedy graphs the planner emits `prefill_rows` bounded by capacity and a configurable ceiling of 1 to 512. The default is 128. This bounds the workspace while allowing eight complete 16-row pages in one turn. Use 16 with older workers. Use `--prefill-rows 1` for a serial control. The number is an upper bound for contiguous prompt work. The consumer chooses the actual extent and must stop at the end of available input. New tokens depend on previous sampled IDs and advance individually. Forced replay and graphs without a causal proof omit this field.
 
 The MuxRT command `python -m replays.benchmarks.graph_prefill HOST WORKER PATH_TO_PREFIX_PY` measures paired request limits on the same loaded package. The phase timing includes SDK and local pipe overhead. This comparison cannot establish throughput relative to a different engine.
+
+For a stable greedy plan with a terminal linear projection and more than one row per turn, `last_logits` names the final output node. Prompt embeddings come from known IDs, so only the last row feeds generation. The runtime may skip earlier projections. Full replay and diagnostic traces retain the entire distribution. Pass `--all-logits` to disable this optimization. For historical comparisons, combine `--prefill-rows 16 --all-logits`. A non-aligned continuation fills the current page before starting a new contiguous run. Partial or rejected runs are managed by the engine.
 
 ## Real checkpoint export
 
@@ -67,7 +69,7 @@ The optional v1 field `silu_mul` maps a multiply node ID to the ID of its SiLU i
 
 ## CUDA kernel timing
 
-The optional collector uses CUDA 13 CUPTI activity records in a child process. It has no role in package execution or end-to-end timing. Point CUPTI_ROOT at a CUDA 13 installation containing include/cupti.h and lib/libcupti.so.13. CUDA_HOME supplies optional additional toolkit headers. Use a trusted local collector and a single-worker decoder package with the default 16-row greedy plan and capacity at least 32.
+The optional collector uses CUDA 13 CUPTI activity records in a child process. It has no role in package execution or end-to-end timing. Point CUPTI_ROOT at a CUDA 13 installation containing include/cupti.h and lib/libcupti.so.13. CUDA_HOME supplies optional additional toolkit headers. Use a trusted local collector and a single-worker decoder package with a greedy plan on 16-row pages and capacity at least 32.
 
 ```sh
 TMPDIR=$(mktemp -d)
@@ -89,4 +91,4 @@ python -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE" > "$AUDIT"
 
 The checker reads the graph and actual bytes of weights.bin, validates their reported digests, verifies that the embedding and output projection reference the same tensor, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. This requires the adapter's source mapping, a single model.safetensors file and config.json. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.
 
-For a longer 16-row plan, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. Multiply by the block count for aggregate GPU spans. Host work between blocks is outside the spans. The profiling prompts differ from the random tokens used for external timing.
+For longer prompts, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. Each block starts with one gather per 16 IDs or remaining fraction. The expected block sizes and gathers are checked against sampling boundaries. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. Multiply by the block count for aggregate GPU spans. Host work between blocks is outside the spans. The profiling prompts differ from the random tokens used for external timing.

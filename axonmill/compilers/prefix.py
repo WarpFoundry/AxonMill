@@ -99,7 +99,7 @@ def find_gates(nodes, proof):
     return gates
 
 
-def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16, fuse=True):
+def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True, all_logits=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -124,8 +124,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16, f
         raise ValueError("wrong BF16 weight extent")
     graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
     proof = analyze(graph, force_replay)
-    if type(prefill_rows) is not int or not 1 <= prefill_rows <= 16:
-        raise ValueError("prefill_rows must be in 1..16")
+    if type(prefill_rows) is not int or not 1 <= prefill_rows <= 512:
+        raise ValueError("prefill_rows must be in 1..512")
     if greedy:
         first, last = graph.nodes[0], graph.nodes[-1]
         if first["op"] != "embedding" or first["shape"][0] != last["shape"][0]:
@@ -161,6 +161,10 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16, f
         # Decode depends on a sampled ID and always advances one position.
         if proof.fallback is None:
             plan["prefill_rows"] = min(prefill_rows, first["shape"][0])
+            # Intermediate prompt predictions have no consumer. Request
+            # narrowing only for a terminal, row-independent projection.
+            if not all_logits and last["op"] == "linear" and plan["prefill_rows"] > 1:
+                plan["last_logits"] = f"n{len(graph.nodes)-1}"
     return plan
 
 
@@ -171,11 +175,12 @@ def main():
     parser.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
-    parser.add_argument("--prefill-rows", type=int, default=16,
-                        help="maximum prompt block for stable greedy plans (1..16)")
+    parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
+    parser.add_argument("--prefill-rows", type=int, default=128,
+                        help="maximum prompt block for stable greedy plans (1..512)")
     args = parser.parse_args()
     plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows,
-                        fuse=not args.no_fusion)
+                        fuse=not args.no_fusion, all_logits=args.all_logits)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")

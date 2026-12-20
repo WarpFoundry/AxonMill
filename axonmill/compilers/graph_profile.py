@@ -10,10 +10,27 @@ import subprocess
 import tempfile
 
 
-def summarize(lines, repeats, decode, prefill=1):
+def prompt_blocks(tokens, limit, width=16):
+    if tokens < 1 or not 1 <= limit <= 512 or width < 1:
+        raise ValueError("invalid prefill configuration")
+    blocks = []
+    pos = 0
+    while pos < tokens:
+        tail = pos % width
+        size = min(tokens-pos, limit, width-tail if tail else limit)
+        blocks.append(size)
+        pos += size
+    return blocks
+
+
+def summarize(lines, repeats, decode, prefill=1, gathers=None):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
+    expected = [1]*prefill if gathers is None else gathers
+    if len(expected) != prefill:
+        raise ValueError("invalid gather counts")
+    pending = 0
     events = []
     for line in lines:
         match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+).*", line.strip())
@@ -33,6 +50,11 @@ def summarize(lines, repeats, decode, prefill=1):
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
                 raise ValueError("unexpected phase entry")
             start = begin
+            pending = expected[turns % steps]-1 if phase == "prefill" else 0
+        elif pending:
+            if name != "gather_prompt":
+                raise ValueError("missing prompt gather")
+            pending -= 1
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
         # Exclude one complete warmup request.
@@ -65,9 +87,9 @@ def main():
     repeats, decode = 4, args.decode_steps
     graph = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]["worker_options"]["graph"]
     if (args.prompt_tokens < 1 or decode < 1 or args.prompt_tokens+decode > graph["nodes"][0]["shape"][0]
-            or graph["prefix"]["prefill_rows"] != 16 or graph["prefix"]["page_rows"] != 16):
-        parser.error("requires a 16-row greedy plan with sufficient token capacity")
-    prefill = (args.prompt_tokens+15)//16
+            or graph["prefix"]["page_rows"] != 16):
+        parser.error("requires a greedy plan with 16-row pages with sufficient token capacity")
+    blocks = prompt_blocks(args.prompt_tokens, graph["prefix"]["prefill_rows"])
     deploy = args.package/"deploy.json"
     jobs = [dict(id=str(i), task="forward", model="graph",
                  input=dict(token_ids=list(range(args.prompt_tokens)), max_new_tokens=decode+1))
@@ -82,9 +104,10 @@ def main():
         ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
         if len(ids) != len(jobs) or len(ids[0]) != decode+1 or any(row != ids[0] for row in ids):
             raise ValueError("inconsistent generation during profiling")
-        report = summarize(trace.read_text().splitlines(), repeats, decode, prefill)
+        report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
+                           [(n+15)//16 for n in blocks])
     mapping = json.loads((args.package/"mapping.json").read_text())
-    report.update(prompt_tokens=args.prompt_tokens, decode_steps=decode, generated=ids[0],
+    report.update(prompt_tokens=args.prompt_tokens, prompt_blocks=blocks, decode_steps=decode, generated=ids[0],
                   graph_sha256=mapping["graph_sha256"],
                   weights_sha256=mapping["weights_sha256"],
                   worker_sha256=hashlib.sha256((args.package/"package/worker").read_bytes()).hexdigest())

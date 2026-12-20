@@ -66,7 +66,7 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertNotIn("prefill_rows", self.plan(True, True))
         self.assertEqual(compile_plan(self.root, greedy=True, prefill_rows=1)["prefill_rows"], 1)
         with self.assertRaisesRegex(ValueError, "prefill_rows"):
-            compile_plan(self.root, greedy=True, prefill_rows=17)
+            compile_plan(self.root, greedy=True, prefill_rows=513)
         self.assertEqual(result["history"], ["n0"])
         self.assertEqual(self.plan(True, True)["history"], [])
         self.ir["nodes"][-1]["shape"] = [2, 3]
@@ -106,3 +106,13 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertEqual(self.plan(True)["silu_mul"], {"n3": "n1"})
         self.ir["nodes"].append(dict(op="add", args=["n3", "n1"], shape=[2, 2]))
         self.assertNotIn("silu_mul", self.plan())
+
+    def test_prompt_block_ceiling_and_terminal_projection(self):
+        self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
+                            dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
+        result = self.plan(greedy=True)
+        self.assertEqual(result["prefill_rows"], 128)
+        self.assertEqual(result["last_logits"], "n1")
+        self.assertEqual(compile_plan(self.root, greedy=True, prefill_rows=512)["prefill_rows"], 512)
+        self.assertNotIn("last_logits", compile_plan(self.root, greedy=True, all_logits=True))
+        self.assertNotIn("last_logits", self.plan(True, True))

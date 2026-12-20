@@ -40,3 +40,12 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(report["decode"]["steps"], 1)
         with self.assertRaises(ValueError):
             summarize(lines, 1, 2, prefill=1)
+
+    def test_prompt_block_spans_multiple_gathers(self):
+        from axonmill.compilers.graph_profile import prompt_blocks
+        self.assertEqual(prompt_blocks(512, 128), [128]*4)
+        self.assertEqual(prompt_blocks(67, 17), [17, 15, 17, 15, 3])
+        rows = [*self.lines, "1050 1150 graph::gather_prompt()", "21050 21150 graph::gather_prompt()"]
+        self.assertEqual(summarize(rows, 1, 1, gathers=[2])["prefill"]["mean_gap_us"], 0.9)
+        with self.assertRaises(ValueError):
+            summarize(self.lines, 1, 1, gathers=[2])
