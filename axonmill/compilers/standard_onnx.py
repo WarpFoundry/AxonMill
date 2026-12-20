@@ -1,5 +1,7 @@
 """Serialize the static decoder and denoising step dialects as standard ONNX."""
+import hashlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import onnx
@@ -36,8 +38,17 @@ class Writer:
                     raise ValueError("expected duplicated split-half rotary tables")
                 tensor = first.unsqueeze(0)
                 key += ".half"
-            data = tensor.contiguous().view(torch.uint8).numpy().tobytes()
-            self.params.append(h.make_tensor(key, DTYPES[tensor.dtype], tensor.shape, data, raw=True))
+            data = memoryview(tensor.contiguous().view(torch.uint8).numpy()).cast("B")
+            if self.stream is None:
+                param = h.make_tensor(key, DTYPES[tensor.dtype], tensor.shape, data.tobytes(), raw=True)
+            else:
+                param = T(name=key, data_type=DTYPES[tensor.dtype], dims=tensor.shape,
+                          data_location=T.EXTERNAL)
+                param.external_data.add(key="offset", value=str(self.stream.tell()))
+                param.external_data.add(key="length", value=str(len(data)))
+                self.stream.write(data)
+                self.digest.update(data)
+            self.params.append(param)
             self.aliases[alias] = key
         return self.aliases[alias]
 
@@ -142,7 +153,33 @@ class Writer:
             case _:
                 raise ValueError(f"unsupported operation {node.format_node()}")
 
-    def save(self, path: Path):
+    def save(self, path: Path, *, external=None):
+        # Decide before encoding parameters. Building a giant ModelProto first
+        # can exceed the protobuf limit even when saving as external data.
+        if external is None:
+            external = sum(t.nbytes for t in self.program.state_dict.values()) >= 1 << 30
+        with TemporaryDirectory(dir=path.parent) as tmp:
+            staged = Path(tmp)/path.name
+            self.stream = None
+            if external:
+                self.digest = hashlib.sha256()
+                raw = Path(tmp)/"parameters.tmp"
+                with raw.open("wb") as self.stream:
+                    model = self._model(path)
+                if self.params:
+                    weights = Path(tmp)/(self.digest.hexdigest()+".data")
+                    raw.rename(weights)
+                    for tensor in model.graph.initializer:
+                        tensor.external_data.add(key="location", value=weights.name)
+            else:
+                model = self._model(path)
+            onnx.save(model, staged)
+            onnx.checker.check_model(str(staged), full_check=True)
+            if external and self.params:
+                weights.replace(path.parent/weights.name)
+            staged.replace(path)
+
+    def _model(self, path):
         if [s.kind.name for s in self.program.graph_signature.output_specs] != ["USER_OUTPUT"]:
             raise ValueError("expected a single immutable output")
         for node in self.program.graph.nodes:
@@ -157,9 +194,7 @@ class Writer:
                 graph = h.make_graph(self.nodes, path.stem, self.inputs,
                                      [info(self.ref(result), result)], self.params)
                 model = h.make_model(graph, ir_version=11, opset_imports=[h.make_opsetid("", 23)])
-                onnx.checker.check_model(model, full_check=True)
-                onnx.save(model, path)
-                return
+                return model
             else:
                 raise ValueError(f"unsupported export node {node}")
         raise ValueError("missing output")

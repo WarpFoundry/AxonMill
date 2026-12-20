@@ -631,3 +631,19 @@ device delays. It cannot establish the cost of page allocation by itself.
 Counts and totals cover all repeats. Divide the sum of both total_us fields
 by measured_requests to recover mean_request.inter_step_gap_us. Empty groups
 omit percentiles. P95 uses nearest rank. Check counts before comparing tails.
+
+## ONNX external weights
+
+Both export_decoder and export_denoiser accept --external-data and
+--no-external-data. The default switches to separate storage when the sum
+of exported state tensor sizes reaches 1 GiB. This estimate can count shared
+weights twice. The writer still stores each distinct parameter view once.
+It streams parameter bytes before creating the model protobuf, keeping
+shape constants inline. Each initializer references an offset and length
+in the adjacent SHA-256-named .data file.
+
+Copy the graph and its referenced file together. check_standard_onnx reports
+the graph digest and external file digests separately. Exporting updated
+weights leaves older weight files in place for other graphs that use them.
+This change addresses serialization size. Torch capture, independent replay
+and runtime memory limits still apply.

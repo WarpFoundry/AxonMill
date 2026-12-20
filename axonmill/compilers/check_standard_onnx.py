@@ -11,12 +11,20 @@ import torch
 
 
 def audit(path):
-    model = onnx.load(path)
-    onnx.checker.check_model(model, full_check=True)
+    model = onnx.load(path, load_external_data=False)
+    onnx.checker.check_model(str(path), full_check=True)
     if ([(v.domain, v.version) for v in model.opset_import] != [("", 23)]
             or model.functions or any(n.domain for n in model.graph.node)):
         raise ValueError("expected a self-contained standard ONNX graph")
-    return dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+    locations = {entry.value for w in model.graph.initializer
+                 for entry in w.external_data if entry.key == "location"}
+    files = {}
+    for name in sorted(locations):
+        if Path(name).name != name or (path.parent/name).is_symlink():
+            raise ValueError("expected adjacent weight file")
+        with (path.parent/name).open("rb") as stream:
+            files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), external_sha256=files,
                 operations=Counter(n.op_type for n in model.graph.node))
 
 

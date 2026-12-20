@@ -122,7 +122,7 @@ class Decoder(nn.Module):
 
 
 @torch.no_grad()
-def export(source, dest, capacity):
+def export(source, dest, capacity, *, external=None):
     from transformers import AutoModelForCausalLM
     torch.set_num_threads(4)
     model = AutoModelForCausalLM.from_pretrained(source, local_files_only=True, dtype=torch.bfloat16,
@@ -135,7 +135,7 @@ def export(source, dest, capacity):
     program = torch.export.export(adapter, (ids,))
     torch.testing.assert_close(program.module()(ids), reference, rtol=0, atol=0)
     torch.export.save(program, dest/"decoder.pt2")
-    Writer(program).save(dest/"decoder.onnx")
+    Writer(program).save(dest/"decoder.onnx", external=external)
 
 
 if __name__ == "__main__":
@@ -143,5 +143,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--capacity", type=int, default=32)
+    parser.add_argument("--external-data", action=argparse.BooleanOptionalAction, default=None,
+                        help="store ONNX weights separately (default: automatic from 1 GiB)")
     args = parser.parse_args()
-    export(args.source, args.dest, args.capacity)
+    export(args.source, args.dest, args.capacity, external=args.external_data)

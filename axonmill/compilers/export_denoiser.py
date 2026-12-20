@@ -60,7 +60,7 @@ class Denoiser(nn.Module):
 
 
 @torch.no_grad()
-def export(checkpoint, output):
+def export(checkpoint, output, *, external=None):
     from diffusers import UNet2DModel
     model = UNet2DModel.from_pretrained(checkpoint, local_files_only=True, use_safetensors=True,
                                         low_cpu_mem_usage=False).eval()
@@ -84,12 +84,14 @@ def export(checkpoint, output):
         print("max error", (actual-expected).abs().max().item())
         torch.testing.assert_close(actual, expected, rtol=1e-4, atol=1e-4)
 
-    Writer(p).save(output/"denoiser.onnx")
+    Writer(p).save(output/"denoiser.onnx", external=external)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--external-data", action=argparse.BooleanOptionalAction, default=None,
+                        help="store ONNX weights separately (default: automatic from 1 GiB)")
     args = parser.parse_args()
-    export(args.checkpoint, args.output)
+    export(args.checkpoint, args.output, external=args.external_data)

@@ -41,6 +41,32 @@ class TestStandardOnnx(unittest.TestCase):
         self.assertTrue(all(not n.domain for n in graph.graph.node))
         return graph
 
+    def test_external_weights_are_relocatable_and_repeatable(self):
+        from axonmill.compilers.check_standard_onnx import audit
+        x = torch.arange(64).view(4, 16).bfloat16()
+        program = torch.export.export(Matrix(), (x,))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/"model"
+            folder.mkdir()
+            dest = folder/"test.onnx"
+            Writer(program).save(dest, external=False)
+            inline = onnx.load(dest)
+            Writer(program).save(dest, external=True)
+            first = audit(dest)
+            self.assertEqual(len(first["external_sha256"]), 1)
+            name, digest = next(iter(first["external_sha256"].items()))
+            self.assertEqual(name, digest+".data")
+            self.assertEqual((folder/name).stat().st_size, 96)
+            Writer(program).save(dest, external=True)
+            self.assertEqual(first, audit(dest))
+            dest = folder.rename(Path(tmp)/"moved")/dest.name
+            refs = onnx.load(dest, load_external_data=False).graph.initializer
+            self.assertTrue(all(w.data_location == w.EXTERNAL and not w.raw_data for w in refs))
+            actual = onnx.load(dest)
+            self.assertEqual(list(inline.graph.node), list(actual.graph.node))
+            self.assertEqual([w.raw_data for w in inline.graph.initializer],
+                             [w.raw_data for w in actual.graph.initializer])
+
     def test_spatial(self):
         sample = torch.randn(1, 256, 4, 4, generator=torch.Generator().manual_seed(5))
         model = Spatial()
