@@ -95,18 +95,18 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
     variant_ns = {phase: Counter() for phase in totals}
     elapsed = Counter()
     phase_start = None
-    setup_ns = setup_calls = 0
+    setup_ns, setup_calls = Counter(), Counter()
     previous = turns = 0
     start = None
     for begin, end, name, params in sorted(events):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
         previous = end
-        if name == "pack_projection":
+        if name in ("pack_projection", "pack_projection_wide"):
             if turns or start is not None:
                 raise ValueError("weight packing during inference")
-            setup_ns += end-begin
-            setup_calls += 1
+            setup_ns[name] += end-begin
+            setup_calls[name] += 1
             continue
         phase = "decode" if turns % steps >= prefill else "prefill"
         if start is None:
@@ -150,7 +150,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
             start = None
     if start is not None or turns != (repeats+1)*steps:
         raise ValueError("incomplete activity capture")
-    result = dict(setup=dict(pack_projection=dict(launches=setup_calls, kernel_us=setup_ns/1000)))
+    result = dict(setup={name: dict(launches=setup_calls[name], kernel_us=setup_ns[name]/1000)
+                         for name in ("pack_projection", "pack_projection_wide")})
     for phase, ns in totals.items():
         count = repeats*prefill if phase == "prefill" else repeats*decode
         span = ns.pop("span")
@@ -180,6 +181,25 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
         result["verified_projections"] = sorted(groups.values(),
             key=lambda item: -item["kernel_us_per_request"])
     return result
+
+
+def verify_packing(setup, graph, mapping):
+    """Check load-time stripes against the worker offer without assuming its memory limit."""
+    layouts = mapping.get("projection_layouts", {}).get("weights", {})
+    wide = {key: item["staging_bytes"] for key, item in layouts.items() if "staging_bytes" in item}
+    launches = total = peak = 0
+    for key, size in wide.items():
+        n, k = graph["constants"][key]["shape"]
+        extent = n*k*2
+        if (layouts[key]["layout"] != "packed" or type(size) is not int
+                or size <= 0 or size > extent or size % (2*k)):
+            raise ValueError("invalid projection staging extent")
+        launches += (extent+size-1)//size
+        peak = max(peak, size)
+        total += extent
+    if setup["pack_projection_wide"]["launches"] != launches:
+        raise ValueError("wide projection packing does not match inspected layouts")
+    return dict(weights=len(wide), staging_bytes=peak, copy_back_bytes=total)
 
 
 def projection_choices(trace, *, records=False):
@@ -450,6 +470,7 @@ def profile(args, parser, cache, *, expected=None):
         report.update(hardware=devices[0], host_sha256=hashlib.sha256(args.host.read_bytes()).hexdigest(),
                       measured_requests=repeats)
     mapping = json.loads((args.package/"mapping.json").read_text())
+    report["packing"] = verify_packing(report["setup"], graph, mapping)
     report.update(prompt_tokens=args.prompt_tokens, prompt_blocks=blocks, decode_steps=decode, generated=ids[0],
                   graph_sha256=mapping["graph_sha256"],
                   weights_sha256=mapping["weights_sha256"],

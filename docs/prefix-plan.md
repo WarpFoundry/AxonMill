@@ -267,6 +267,17 @@ process, outside both generation phases. An additional packing operation
 during warmup or inference fails validation. This time covers the kernels
 alone and excludes disk, transfer and other startup work.
 
+For wider weights the profiler separately records
+`setup.pack_projection_wide`. It reads each projection's optional
+`staging_bytes` from the inspected layout offer and uses the BF16 matrix
+extent to derive the number of load-time launches, including a partial last
+stripe. The capture must match this count. The report's `packing` section
+lists the number of staged weights, the largest temporary reservation
+and the total logical bytes copied back. The work block is reused across
+weights. These counters describe the layout plan. Measure process memory
+and wall time separately. Regenerate the package mapping with the same
+worker used for profiling when changing layouts.
+
 Integer and Boolean template arguments are retained. For example, the
 packed and row-major variants of tiled_projection are measured separately.
 For the 512-ID test with paired gates, a worker supporting packed embedding

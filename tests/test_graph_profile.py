@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize,
+    binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
 )
 
 
@@ -69,6 +69,24 @@ class ActivityTest(unittest.TestCase):
         self.assertIn("tiled_projection<8,false>", report["decode"]["mean_request"]["specializations"])
         with self.assertRaisesRegex(ValueError, "packing during inference"):
             summarize([*rows, "23600 23700 graph::pack_projection()"], 1, 1)
+
+    def test_wide_weight_setup(self):
+        rows = ["0 100 graph::pack_projection_wide()", "100 200 graph::pack_projection_wide()",
+                "200 300 graph::pack_projection_wide()", "500 1000 graph::gather_prompt()", *self.lines[1:]]
+        setup = summarize(rows, 1, 1)["setup"]
+        self.assertEqual(setup["pack_projection_wide"], dict(launches=3, kernel_us=0.3))
+        weights = {"w0": dict(layout="packed", staging_bytes=4096),
+                   "w1": dict(layout="packed", staging_bytes=2048)}
+        mapping = dict(projection_layouts=dict(weights=weights))
+        graph = dict(constants=dict(w0=dict(shape=[48, 64]), w1=dict(shape=[16, 64])))
+        self.assertEqual(verify_packing(setup, graph, mapping),
+                         dict(weights=2, staging_bytes=4096, copy_back_bytes=8192))
+        for size in (0, True, 17, 8192, 2048):
+            weights["w0"]["staging_bytes"] = size
+            with self.assertRaises(ValueError):
+                verify_packing(setup, graph, mapping)
+        with self.assertRaisesRegex(ValueError, "packing during inference"):
+            summarize([*self.lines, "23600 23700 graph::pack_projection_wide()"], 1, 1)
 
     def test_projection_timing_by_observed_shape(self):
         op = dict(node=9, packed=True, projection_kernel="tiled_projection", tiles=4,
