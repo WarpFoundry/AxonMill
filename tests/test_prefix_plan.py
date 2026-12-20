@@ -23,6 +23,44 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir = dict(version=1, dtype="bf16", constants={"w0": dict(shape=[2, 2], offset=0)},
                        nodes=[dict(op=op, args=args, shape=[2, 2]) for op, args in nodes])
 
+    def imported(self, dest, expected, width=1, mutate=None):
+        (dest / "deploy.json").write_text("{}")
+        (dest / "package").mkdir()
+        (dest / "package/weights.bin").write_bytes(self.weights.read_bytes())
+        proof = dict(axes=expected["axes"], key_views={"n1": "n0"}, fallback=None, page_rows=16)
+        states = {k: dict(group=i) for i, k in enumerate(("n0", "n5"))}
+        groups = [dict(dtype="bf16", format=f"paged-rows-v1-16-{k}") for k in states]
+        target = dict(worker_options=dict(graph=dict(self.ir, prefix=proof)),
+                      execution_plan=dict(states=states), state_spec=dict(groups=groups),
+                      max_sessions=width, session_mib={"$device": 5})
+        if mutate:
+            mutate(target)
+        (dest / "package/muxrt_model.json").write_text(json.dumps(dict(targets=dict(cuda=target))))
+
+    def test_imported_policy_and_budget(self):
+        expected = self.plan()
+        dest = self.root / "candidate"
+        def run(argv, check):
+            path = Path(argv[4])
+            path.mkdir()
+            self.imported(path, expected, 2, mutate)
+        with patch.object(prefix.subprocess, "run", side_effect=run):
+            for mutate, reason in (
+                    (lambda t: t["worker_options"]["graph"]["prefix"].pop("key_views"), "prefix policy"),
+                    (lambda t: t["execution_plan"]["states"].pop("n0"), "state ownership"),
+                    (lambda t: t["execution_plan"]["states"]["n5"].update(group=0), "page group"),
+                    (lambda t: t["state_spec"]["groups"][0].update(dtype="i32"), "page layout"),
+                    (lambda t: t.update(max_sessions=1), "session reservation"),
+                    (None, "10 MiB exceeds budget 9 MiB")):
+                with self.assertRaisesRegex(ValueError, reason):
+                    prefix.build_deployment(self.weights, self.root, dest, 2, max_session_mib=9)
+                self.assertFalse(dest.exists())
+            prefix.build_deployment(self.weights, self.root, dest, 2, max_session_mib=10)
+            self.assertTrue(dest.exists())
+            (dest / "package/weights.bin").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "changed weights"):
+                prefix.verify_import(dest, expected, 2)
+
     def test_installed_importer(self):
         import shutil
         expected = self.plan()
@@ -41,7 +79,7 @@ class PrefixPlanTest(unittest.TestCase):
                 self.assertEqual(argv[-1], "1")
                 self.assertEqual(json.loads(Path(argv[6]).read_text()), expected)
                 dest.mkdir()
-                (dest / "deploy.json").write_text("{}")
+                self.imported(dest, expected)
 
         with patch.object(prefix.subprocess, "run", side_effect=run) as importer:
             prefix.build_deployment(self.weights, self.weights, output)
@@ -60,7 +98,7 @@ class PrefixPlanTest(unittest.TestCase):
             self.assertEqual(json.loads(Path(argv[6]).read_text()), expected)
             dest = Path(argv[4])
             dest.mkdir()
-            (dest / "deploy.json").write_text("{}")
+            self.imported(dest, expected)
 
         with patch.object(prefix.subprocess, "run", side_effect=run) as importer:
             prefix.build_deployment(self.weights, self.root, output)

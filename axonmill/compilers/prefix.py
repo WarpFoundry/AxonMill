@@ -241,8 +241,56 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     return plan
 
 
-def build_deployment(muxrt, source, output, batch_size=1, **options):
+def verify_import(folder, proposal, batch_size, max_session_mib=None):
+    """Check what the installed consumer actually retained before publishing."""
+    manifest = json.loads((folder / "package/muxrt_model.json").read_text())
+    target = manifest["targets"]["cuda"]
+    graph = target["worker_options"]["graph"]
+    proof = graph.pop("prefix")
+    generation = graph.pop("generation", None)
+    expected = {k: v for k, v in proposal.items()
+                if k not in ("version", "graph_sha256", "weights_sha256", "generation", "history")}
+    if proposal["fallback"] is None or "generation" in proposal:
+        expected["page_rows"] = 16
+    if (generation != proposal.get("generation") or json.dumps(proof, sort_keys=True) !=
+            json.dumps(expected, sort_keys=True) or
+            hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest() != proposal["graph_sha256"]):
+        raise ValueError("importer changed graph or prefix policy")
+    with (folder / "package/weights.bin").open("rb") as weights:
+        digest = hashlib.sha256()
+        while chunk := weights.read(1 << 20):
+            digest.update(chunk)
+    if digest.hexdigest() != proposal["weights_sha256"]:
+        raise ValueError("importer changed weights")
+    states = target["execution_plan"]["states"]
+    groups = target.get("state_spec", {}).get("groups", [])
+    history = set(proposal["history"])
+    if generation:
+        history.add("sample")
+    if set(states) != history or len(groups) != len(history):
+        raise ValueError("importer changed state ownership")
+    seen = set()
+    for name, state in states.items():
+        index = state["group"]
+        if type(index) is not int or not 0 <= index < len(groups) or index in seen:
+            raise ValueError("invalid page group")
+        seen.add(index)
+        group = groups[index]
+        if (group["format"] != f"paged-rows-v1-16-{name}" or
+                group["dtype"] != ("i32" if name == "sample" else "bf16")):
+            raise ValueError("invalid page layout")
+    memory = target["session_mib"]["$device"]
+    if (type(memory) is not int or memory < 1 or type(target["max_sessions"]) is not int or
+            target["max_sessions"] != batch_size):
+        raise ValueError("invalid session reservation")
+    if max_session_mib is not None and memory * batch_size > max_session_mib:
+        raise ValueError(f"session reservation {memory * batch_size} MiB exceeds budget {max_session_mib} MiB")
+
+
+def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
+    if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
+        raise ValueError("expected a positive total session budget")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -260,6 +308,7 @@ def build_deployment(muxrt, source, output, batch_size=1, **options):
                         "--batch-size", str(batch_size)], check=True)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
+        verify_import(final, proposal, batch_size, max_session_mib)
         plan.rename(final / "prefix-plan.json")
         final.rename(output)
 
@@ -268,6 +317,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
     parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
+    parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
     parser.add_argument("--batch-size", type=int, choices=range(1, 9))
     parser.add_argument("output", type=Path)
     fusion = parser.add_mutually_exclusive_group()
@@ -287,7 +337,9 @@ def main():
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
-                                force_replay=args.replay, **options)
+                                max_session_mib=args.max_session_mib, force_replay=args.replay, **options)
+    if args.max_session_mib is not None:
+        parser.error("--max-session-mib requires --muxrt")
     if args.batch_size is not None:
         parser.error("--batch-size requires --muxrt")
     plan = compile_plan(args.base, args.replay, **options)

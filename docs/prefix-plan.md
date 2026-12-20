@@ -20,6 +20,20 @@ temporary space for two packages. The temporary base is removed on exit.
 The final deployment includes prefix-plan.json for audit. The runtime
 ignores this file. Measure accuracy, prefill and decode independently.
 
+Before publishing a deployment, AxonMill reads the staged manifest,
+checks the normalized graph and hashes the staged weights. It compares
+the imported prefix policy, state owners, page group assignments and
+dtypes against its proposal. An older importer that drops a requested
+field fails this check. Each owner must have a distinct group.
+
+Use `--max-session-mib N` with `--muxrt` to reject a deployment when the
+engine's per-session device reservation times the requested batch width
+exceeds N MiB. This excludes resident weights, shared work and other
+processes. Live admission remains with MuxRT. A failed import leaves no
+published deployment. For the Qwen3 0.6B example with a 512-row block,
+paired projections and a 5242880-byte diagnostic logits budget, a single
+slot required 69 MiB. A 68 MiB limit rejected the same deployment.
+
 To build several candidates from one export, keep the unplanned base.
 The last two commands need only standard-library Python and the installed
 MuxRT graph builder. They never invoke the base package's worker or read
