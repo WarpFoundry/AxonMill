@@ -108,6 +108,16 @@ class ActivityTest(unittest.TestCase):
         def read(*ops):
             return projection_choices([dict(resources=dict(operators=ops))])
         self.assertEqual(len(read(op, op)), 1)
+        gate = dict(op, projection_kernel="gated_projection", groups=1, tiles=8)
+        self.assertEqual(len(read(op, gate, gate)), 2)
+        split = dict(op, projection_kernel="split_gate")
+        self.assertEqual(read(split)[0]["kernel"], "split_gate<4>")
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            read(gate, split)
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            read(gate, dict(gate, tiles=4))
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            read(op, dict(op, projection_kernel="block_projection"))
         self.assertEqual(read(dict(op, selection="miss"))[0]["status"], "miss")
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             read(op, dict(op, candidate=0))

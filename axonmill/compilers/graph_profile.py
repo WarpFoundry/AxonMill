@@ -24,7 +24,7 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-PROJECTIONS = {"projection", "block_projection", "tiled_projection", "gated_projection"}
+PROJECTIONS = {"projection", "block_projection", "tiled_projection", "gated_projection", "split_gate"}
 
 
 def projection_symbol(op):
@@ -39,6 +39,8 @@ def projection_symbol(op):
         return f"{name}<{layout}>"
     if name == "tiled_projection":
         return f"{name}<{op['tiles']},{layout},{rows}>"
+    if name == "split_gate" and packed:
+        return f"{name}<{op['tiles']}>"
     if name == "gated_projection" and packed:
         return f"{name}<{op['groups']},{op['tiles']},{rows}>"
     if packed or name != "projection":
@@ -186,7 +188,10 @@ def projection_choices(trace):
         for op in step["resources"]["operators"]:
             if "selection" not in op:
                 continue
-            key = (op["rows"], op["input_columns"], op["columns"])
+            # A fused gate consumes two panels even when its matrix dimensions
+            # match a plain linear. Block and tiled remain one linear family.
+            key = (op["rows"], op["input_columns"], op["columns"],
+                   op["projection_kernel"] in ("gated_projection", "split_gate"))
             item = dict(rows=key[0], inputs=key[1], outputs=key[2], status=op["selection"],
                         kernel=projection_symbol(op))
             if item["status"] == "restored":
@@ -272,6 +277,8 @@ def main():
     parser.add_argument("--decode-steps", type=int, default=16)
     parser.add_argument("--verify-projections", action="store_true",
                         help="check every GPU projection against a separate production-shape trace")
+    parser.add_argument("--gates-only", action="store_true",
+                        help="isolate paired gate tuning from ordinary linear projections")
     tuning = parser.add_mutually_exclusive_group()
     tuning.add_argument("--calibrate-projections", type=Path, metavar="CACHE",
                         help="measure eligible choices, restart, then profile the restored bindings")
@@ -279,6 +286,8 @@ def main():
                         help="profile cached choices without measuring missing entries")
     args = parser.parse_args()
     cache = args.calibrate_projections or args.reuse_projections
+    if args.gates_only and not cache:
+        parser.error("--gates-only requires a calibration or reuse cache")
     if cache:
         args.verify_projections = True
     if args.calibrate_projections:
@@ -317,8 +326,10 @@ def profile(args, parser, cache):
         trace = Path(folder)/"events"
         env = dict(os.environ, MUXRT_CACHE=str(cache.resolve()) if cache else folder)
         for key in ("PYTHONPATH", "MUXRT_MEASURE_WORKER_STEPS", "CUDA_INJECTION64_PATH",
-                    "AXONMILL_ACTIVITY", "MUXRT_GRAPH_TUNING"):
+                    "AXONMILL_ACTIVITY", "MUXRT_GRAPH_TUNING", "MUXRT_GRAPH_TUNING_SCOPE"):
             env.pop(key, None)
+        if args.gates_only:
+            env["MUXRT_GRAPH_TUNING_SCOPE"] = "gates"
         reference = None
         if cache and args.calibrate_projections:
             reference = calibrate([args.host, "run", deploy], env, jobs[0])
@@ -347,6 +358,11 @@ def profile(args, parser, cache):
                            [(n+15)//16 for n in blocks], bindings)
     if cache:
         report["projection_choices"] = projection_choices(row["trace"])
+        if args.gates_only:
+            if any(not c["kernel"].startswith(("split_gate<", "gated_projection<"))
+                   for c in report["projection_choices"]):
+                raise ValueError("worker did not isolate gate tuning")
+            report["tuning_scope"] = "gates"
         if args.calibrate_projections and any(c["status"] != "restored" for c in report["projection_choices"]):
             raise ValueError("lost timing records after calibration")
     if args.verify_projections:

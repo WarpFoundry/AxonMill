@@ -147,6 +147,15 @@ reuse mode, and checks for missing measurements. Calibration sends 24
 requests, followed by a separate 48-request run if any entries are missing.
 Measurements already completed survive this restart. A partial result fails.
 
+For an isolated decode experiment on a paired plan, append `--gates-only`
+to calibration and reuse commands. The worker restricts timing to packed
+single-row gates, leaving ordinary linear projections at their defaults.
+The profiler requires matching gate bindings and checks the measured
+`split_gate` or `gated_projection` specialization. Both share one decision
+per shape. An ordinary linear with identical dimensions has a separate
+decision. Use `MUXRT_GRAPH_TUNING_SCOPE=gates` for the same scope in the
+engine. Use a fresh cache directory for each calibration.
+
 A separate CUPTI run checks actual kernel specializations after restart.
 Every changed shape must lower total GPU kernel time per request by more
 than 5% against the control. Unchanged dispatch or a failed comparison
