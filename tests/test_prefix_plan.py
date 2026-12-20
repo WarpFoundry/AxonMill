@@ -256,6 +256,43 @@ class PrefixPlanTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "vocabulary"):
             self.plan(greedy=True)
 
+    def test_ring_bound_covers_partial_blocks_and_avoids_expansion(self):
+        # A 17-row block may require two pages and leave one skipped
+        # slot. Its predecessor may still hold 17+16 rows at turnover.
+        self.assertEqual(prefix.ring_pages(513, 17, {"n0": 17, "n1": 513}), {"n0": 6})
+        self.assertEqual(prefix.ring_pages(513, 128, {"n0": 17}), {"n0": 24})
+        self.assertEqual(prefix.ring_pages(48, 16, {"n0": 17}), {})
+        self.assertEqual(prefix.ring_pages(49, 16, {"n0": 17}), {"n0": 3})
+        self.assertEqual(prefix.ring_pages(49, 1, {"n0": 1}), {"n0": 2})
+
+    def test_imported_ring_budget_and_recovery(self):
+        n = 49
+        self.ir["constants"]["w0"]["shape"] = [n, n]
+        for node in self.ir["nodes"]:
+            node["shape"] = [n, n]
+        self.weights.write_bytes(b"".join(bytes.fromhex("0000" if i == j else "80ff")
+                                          for i in range(n) for j in range(n)))
+        self.assertNotIn("history_pages", self.plan())
+        plan = compile_plan(self.root, ring_history=True)
+        self.assertEqual(plan["history_pages"], {"n0": 2})
+        self.assertNotIn("history_pages", compile_plan(self.root, True, ring_history=True))
+
+        for i, (slots, recovery) in enumerate(((2, "replay"), (3, "replay"), (2, "snapshot"))):
+            def configure(target):
+                proof = target["worker_options"]["graph"]["prefix"]
+                proof.update(history_pages={"n0": 2}, history_windows={"n0": 1})
+                target["execution_plan"]["states"]["n0"]["recovery"] = recovery
+                target["state_spec"]["groups"][0]["bytes_per_seq"] = slots*16*n*2 + 4*8
+
+            dest = self.root / str(i)
+            dest.mkdir()
+            self.imported(dest, plan, mutate=configure)
+            if i == 0:
+                prefix.verify_import(dest, plan, 1)
+            else:
+                with self.assertRaisesRegex(ValueError, "ring reservation or recovery"):
+                    prefix.verify_import(dest, plan, 1)
+
     def test_retention_joins_key_value_and_unrestricted_consumers(self):
         self.weights.write_bytes(bytes.fromhex("0000 80ff 80ff 0000"))
         self.assertNotIn("history_windows", self.plan())

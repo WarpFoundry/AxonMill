@@ -244,9 +244,26 @@ def terminal_rows(graph, proof, projections=False):
     return selected[::-1]
 
 
+def ring_pages(capacity, block, windows):
+    """Count payload slots at a page boundary while the last turn is pinned."""
+    width = 16
+    full = (capacity+width-1)//width
+    run = (block+width-1)//width
+    result = {}
+    for name, window in windows.items():
+        prior = (block+window-1+width-1)//width
+        # New writes remain contiguous even when the tail of the ring
+        # cannot fit the whole block. At most run-1 slots are skipped.
+        slots = prior+run+(run-1)
+        if slots < full:
+            result[name] = slots
+    return result
+
+
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
-                 terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False, window_history=False):
+                 terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
+                 window_history=False, ring_history=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -318,8 +335,13 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["paired_gates"] = paired
     if views:
         plan["key_views"] = views
-    if window_history and proof.windows:
+    if (window_history or ring_history) and proof.windows:
         plan["history_windows"] = proof.windows
+        if ring_history:
+            capacity = graph.nodes[0]["shape"][0]
+            pages = ring_pages(capacity, min(capacity, prefill_rows) if greedy else 1, proof.windows)
+            if pages:
+                plan["history_pages"] = pages
     if greedy:
         plan["generation"] = "greedy"
         # Only proven stable prompt rows are independent of future inputs.
@@ -388,6 +410,12 @@ def verify_import(folder, proposal, batch_size, max_session_mib=None):
             raise ValueError("invalid page group")
         seen.add(index)
         group = groups[index]
+        if name in proposal.get("history_pages", {}):
+            rows, features = graph["nodes"][int(name[1:])]["shape"]
+            slots = proposal["history_pages"][name]
+            expected_bytes = 2*features*16*slots + 8*((rows+15)//16)
+            if group.get("bytes_per_seq") != expected_bytes or state.get("recovery") != "replay":
+                raise ValueError("importer changed ring reservation or recovery")
         if (group["format"] != f"paged-rows-v1-16-{name}" or
                 group["dtype"] != ("i32" if name == "sample" else "bf16")):
             raise ValueError("invalid page layout")
@@ -440,6 +468,8 @@ def main():
                         help="offer dual-output residual addition and RMS normalization")
     parser.add_argument("--fuse-rms-rotary", action="store_true",
                         help="offer private, equal-width RMS and split-half rotary pairs")
+    parser.add_argument("--ring-history", action="store_true",
+                        help="reserve a fixed circular payload for bounded histories when smaller")
     parser.add_argument("--window-history", action="store_true",
                         help="bound paged key/value history across proven static mask consumers")
     parser.add_argument("--replay", action="store_true")
@@ -458,7 +488,8 @@ def main():
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
         parser.error("residual RMS requires batch size one")
-    options = dict(window_history=args.window_history, fuse_residual_rms=args.fuse_residual_rms,
+    options = dict(window_history=args.window_history, ring_history=args.ring_history,
+                   fuse_residual_rms=args.fuse_residual_rms,
                    fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,

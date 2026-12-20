@@ -117,6 +117,24 @@ pages become unreadable. The initial session reservation is unchanged.
 Measurements on the synthetic 17-token window showed lower live bytes
 but variable latency, so this is not a deployment recommendation.
 
+### Optional fixed payload reservation
+
+Use `--ring-history` to include the window analysis and propose a smaller
+session reservation. For page width 16, maximum block B (1 for single-row
+execution), and span W, let R = ceil(B / 16). Reserve
+ceil((B + W − 1) / 16) + R + (R − 1) slots. This covers the previous
+transaction, a contiguous write and unused tail slots at wraparound.
+Emit `history_pages` only for producers where this beats full capacity.
+The logical directory still covers every position. MuxRT recomputes the
+bound before allocation. AxonMill checks the imported state size and
+replay recovery before publishing.
+
+Run MuxRT's `replays.benchmarks.graph_ring` with a matching rebuilt worker.
+The synthetic 514-row BF16 graph used 6 payload slots instead of 33 and
+reduced the per-session grant from 2 to 1 MiB. Preallocation can increase
+live bytes on short prompts. Keep this opt-in until workload measurements
+cover prompt lengths, concurrency and latency.
+
 ## Greedy token feedback
 
 For a graph whose input is an integer vector embedded through an immutable table and whose output is one logit row per position, run:
