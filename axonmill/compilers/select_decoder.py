@@ -172,6 +172,30 @@ def profiles_for_batches(lengths, selected, width, batches):
     return profiles
 
 
+def mixed_projections(trial, width):
+    """Validate joint launch counts separately from single-profile peaks."""
+    if "mixed_projections" not in trial:
+        return 0
+    entries = trial["mixed_projections"]
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("missing mixed projection counts")
+    seen = set()
+    total = 0
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"phase", "control", "candidate", "launches"}:
+            raise ValueError("invalid mixed projection record")
+        a, b, count = entry["control"], entry["candidate"], entry["launches"]
+        key = entry["phase"], a, b
+        if (entry["phase"] not in ("prefill", "decode")
+                or any(type(n) is not int or n < 1 for n in (a, b, count))
+                or a+b > width or a > trial["profiles"].count("control")
+                or b > trial["profiles"].count("candidate") or key in seen):
+            raise ValueError("invalid mixed projection coverage")
+        seen.add(key)
+        total += count
+    return total
+
+
 def qualify(policy, report):
     """Turn a shared route proposal into one locally verifiable deployment."""
     if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1", "decoder-unanimous-v1")
@@ -201,6 +225,9 @@ def qualify(policy, report):
             expected = ["candidate" if n in selected else "control" for n in lengths]
         if trial["profiles"] != expected:
             raise ValueError("wrong mixed decoder profiles")
+        joint = mixed_projections(trial, width)
+        if joint:
+            grouped.update(("control", "candidate"))
         if width > 1:
             peaks = trial.get("projection_peaks")
             if (trial.get("serial_sha256") != trial["output_sha256"]
@@ -224,6 +251,8 @@ def qualify(policy, report):
         gain, wins = paired_metrics(trial["burst_ms"], orders, 2)[1]
         metrics.append(dict(prompt_lengths=lengths, verified_candidate_requests=hits,
                             speedup=gain, wins=wins, pairs=len(orders)))
+        if joint:
+            metrics[-1]["verified_mixed_launches"] = joint
     if len(mixes) < 2:
         raise ValueError("need two distinct prompt mixes")
     passed = all(m["speedup"] > 1 and 2*m["wins"] > m["pairs"] for m in metrics)

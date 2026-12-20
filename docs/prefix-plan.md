@@ -1224,3 +1224,19 @@ Repeated identical trials, different packages and inconsistent generated
 IDs for the same ordered prompts are errors. A valid losing round vetoes
 the route. The decision retains each round's metrics. This comparison ranks
 two plans of one engine and does not establish gains over another engine.
+
+## Mixed projection coverage
+
+A shared decoder can submit rows from two plans in one projection. The
+verification trace records homogeneous launches in projection_peaks and
+cross-plan launches in mixed_projections. Each mixed record gives the
+phase, number of control requests, number of candidate requests and launch
+count for that composition. Entries must have unique phase and width pairs,
+positive integral counts, enough verified requests of each profile and a
+combined width within admission. Legacy traces remain usable.
+
+The selector recognizes joint launches as evidence that both profiles
+participated in batching. It reports verified_mixed_launches separately
+from the timed bursts. Shared execution alone cannot qualify a route. The
+same output, coverage, memory and paired latency gates still apply. Rebuild
+the screening reports whenever the native worker changes.

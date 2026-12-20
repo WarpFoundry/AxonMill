@@ -125,6 +125,17 @@ class DecoderSelection(TestCase):
         for t in trials:
             t["projection_peaks"]["candidate"] = 0
         self.assertEqual(qualify(policy, replay)["total_session_mib"], 8)
+        joint = dict(phase="decode", control=2, candidate=2, launches=128)
+        trials[0]["mixed_projections"] = [joint]
+        accepted = qualify(policy, replay)
+        self.assertEqual(accepted["selected"], "shared")
+        self.assertEqual(accepted["burst_metrics"][0]["verified_mixed_launches"], 128)
+        for invalid in ([], [joint, joint], [dict(joint, candidate=3)], [dict(joint, control=0)],
+                        [dict(joint, launches=True)], [dict(joint, phase="unknown")]):
+            trials[0]["mixed_projections"] = invalid
+            with self.assertRaisesRegex(ValueError, "mixed projection"):
+                qualify(policy, replay)
+        del trials[0]["mixed_projections"]
         trials[0]["projection_peaks"]["candidate"] = 3
         with self.assertRaises(ValueError):
             qualify(policy, replay)
