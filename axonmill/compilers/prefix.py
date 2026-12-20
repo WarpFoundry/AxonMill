@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import tempfile
+import warnings
 from pathlib import Path
 from collections import Counter
 from types import SimpleNamespace
@@ -104,24 +105,37 @@ def find_gates(nodes, proof):
     return gates
 
 
-def paired_gates(graph, proof, gates):
-    """Keep both linear results private and preserve each weight's packed layout."""
-    if proof.fallback is not None:
-        return []
+def pairing_weights(folder, plan, constants):
+    """Read the worker's offer without importing backend policy or opening executable code."""
+    path = Path(folder) / "mapping.json"
+    mapping = json.loads(path.read_bytes()) if path.is_file() else {}
+    offer = mapping.get("projection_layouts")
+    if offer is None:
+        warnings.warn("base lacks projection capabilities, skipping paired gates. Rebuild it to enable pairing.")
+        return set()
+    if (not isinstance(offer, dict) or type(offer.get("version")) is not int or offer["version"] != 1
+            or not isinstance(offer.get("weights"), dict)):
+        raise ValueError("expected projection_layouts v1")
+    if any(mapping.get(key) != plan[key] for key in ("graph_sha256", "weights_sha256")):
+        raise ValueError("projection capabilities do not match the base")
+    allowed = set()
+    for key, item in offer["weights"].items():
+        if key not in constants or not isinstance(item, dict) or type(item.get("paired_gate")) is not bool:
+            raise ValueError("invalid projection capability")
+        if item["paired_gate"]:
+            allowed.add(key)
+    return allowed
+
+
+def paired_gates(graph, proof, gates, allowed):
+    """Prove private results and shared input for projections offered by the worker."""
     nodes = {f"n{i}": n for i, n in enumerate(graph.nodes)}
     uses = Counter(arg for node in graph.nodes for arg in node["args"])
-    canonical = {arg for node in graph.nodes for i, arg in enumerate(node["args"])
-                 if arg in graph.constants and (node["op"], i) not in {("linear", 1), ("embedding", 0)}}
 
     def eligible(value):
         linear = nodes[value]
-        if linear["op"] != "linear" or uses[value] != 1 or value in proof.history:
-            return False
-        weight = linear["args"][1]
-        entry = graph.constants[weight]
-        n, k = entry["shape"]
-        return (weight not in canonical and entry["offset"] % 16 == 0 and n % 16 == k % 16 == 0
-                and k*16*2 <= 48*1024)
+        return (linear["op"] == "linear" and uses[value] == 1 and value not in proof.history
+                and linear["args"][1] in allowed)
 
     selected = []
     for product, gate in gates.items():
@@ -199,8 +213,10 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 history=sorted(proof.history), fallback=proof.fallback)
     if fuse and (gates := find_gates(graph.nodes, proof)):
         plan["silu_mul"] = gates
-        if pair_projections and (paired := paired_gates(graph, proof, gates)):
-            plan["paired_gates"] = paired
+        if pair_projections and proof.fallback is None:
+            allowed = pairing_weights(folder, plan, constants)
+            if paired := paired_gates(graph, proof, gates, allowed):
+                plan["paired_gates"] = paired
     if views:
         plan["key_views"] = views
     if greedy:

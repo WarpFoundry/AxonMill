@@ -196,18 +196,33 @@ class PrefixPlanTest(unittest.TestCase):
             ("input", []), ("linear", ["n0", "w0"]), ("silu", ["n1"]),
             ("linear", ["n0", "w1"]), ("mul", ["n3", "n2"])]]
         self.assertNotIn("paired_gates", self.plan())
-        def paired(**kwargs):
-            self.plan()
+        mapping = self.root / "mapping.json"
+        with self.assertWarnsRegex(UserWarning, "skipping paired gates"):
+            self.assertNotIn("paired_gates", compile_plan(self.root, pair_projections=True))
+
+        def paired(available=("w0", "w1"), **kwargs):
+            base = self.plan()
+            weights = {key: dict(paired_gate=key in available) for key in self.ir["constants"]}
+            mapping.write_text(json.dumps(dict(graph_sha256=base["graph_sha256"],
+                weights_sha256=base["weights_sha256"], projection_layouts=dict(version=1, weights=weights))))
             return compile_plan(self.root, pair_projections=True, **kwargs)
+
+        self.assertNotIn("paired_gates", paired(("w1",)))
+        offer = json.loads(mapping.read_text())
+        for field in ("graph_sha256", "weights_sha256"):
+            mapping.write_text(json.dumps({**offer, field: "stale"}))
+            with self.assertRaisesRegex(ValueError, "do not match"):
+                compile_plan(self.root, pair_projections=True)
+        offer["projection_layouts"]["weights"]["w0"]["paired_gate"] = 1
+        mapping.write_text(json.dumps(offer))
+        with self.assertRaisesRegex(ValueError, "invalid projection capability"):
+            compile_plan(self.root, pair_projections=True)
         self.assertEqual(paired()["paired_gates"], ["n4"])
         self.assertNotIn("paired_gates", paired(force_replay=True))
         self.assertNotIn("paired_gates", paired(fuse=False))
         nodes = self.ir["nodes"]
         nodes[0].update(op="embedding", args=["w0"])
         self.assertEqual(paired()["paired_gates"], ["n4"])
-        nodes.append(dict(op="matmul", args=["n4", "w0"], shape=[2, 16]))
-        self.assertNotIn("paired_gates", paired())
-        nodes.pop()
         nodes[0].update(op="input", args=[])
         nodes[-1]["args"].reverse()
         self.assertEqual(paired()["paired_gates"], ["n4"])

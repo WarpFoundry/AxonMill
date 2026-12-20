@@ -259,6 +259,15 @@ python -m axonmill.compilers.prefix "$BASE" control.json --greedy --prefill-rows
 python -m axonmill.compilers.prefix "$BASE" paired.json --greedy --prefill-rows 512 --pair-projections
 ```
 
-The candidate adds a list of product IDs under `paired_gates`. Each ID also occurs in `silu_mul`, which identifies the activated branch independently of operand order. The two linear operators must consume the same activation, yield equal shapes, and have one reader each. The intermediate values cannot be persistent. Only 16-aligned channel counts and weights eligible for packed storage are considered. Embedding lookups may share the packed allocation with a projection. Other uses require canonical rows. Use a worker supporting packed embedding lookups for tied gate candidates. Full replay and ineligible branches keep the existing schedule.
+The candidate adds a list of product IDs under `paired_gates`. Each ID also occurs in `silu_mul`, which identifies the activated branch independently of operand order. The two linear operators must consume the same activation, yield equal shapes, and have one reader each. The intermediate values cannot be persistent. The native inspector owns layout selection. AxonMill reads the
+`projection_layouts` v1 offer from the unplanned base's `mapping.json`.
+For each right-hand constant, `weights[id].paired_gate` must be true.
+The planner does not derive eligibility from device alignment, shared
+memory limits or the names of other consumers. The worker independently
+checks the candidate during packaging and load. The offer only applies
+to the matching graph and weight digests. When an older base has no offer,
+the planner warns and retains individual projections. Reimport the source
+with an updated builder to enable pairing. A stale or malformed offer is
+an error when pairing is requested. Full replay and ineligible branches keep the existing schedule.
 
 Run both plans with the same compatible native worker. Compare logits, memory reservation and phase timings before choosing a plan for deployment. Pairing is opt-in because register and bandwidth costs vary by device and shape.
