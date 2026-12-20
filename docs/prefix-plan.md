@@ -872,3 +872,21 @@ control. Inconsistent outputs, routing, policy or measurements fail
 validation. The returned `graph-plan-v1` selects one single-session
 package through MuxRT's existing batch selector. This test does not
 certify peak memory, external baseline gains or task accuracy.
+
+### Multi-session shared graphs
+
+For two decoder packages with the same batch width from 2 through 8,
+`--route-lengths --shared-worker` produces `decoder-shared-batch-v1`.
+The phase panels must be collected again at that width. The reservation
+is the larger per-session amount multiplied by the admission limit.
+Every admitted request can select the same graph. Mixed widths and
+independent multi-worker routes are rejected.
+
+Run the mixed replay at the same width. Include grouped and interleaved
+orders as well as distinct distributions. Each trial must match the
+serial control. The trace records the largest number of requests in
+one projection per graph, with zero indicating no grouped projection.
+Both graphs must demonstrate grouping somewhere in the replay before
+promotion. The performance test still applies separately to every
+trial. The `graph-routed-plan-v1` decision preserves the measured width
+even when selecting the control package.

@@ -13,6 +13,9 @@ def tokens(values, count, vocab):
 
 
 def measure(report):
+    width = report.get("batch_size", 1)
+    if type(width) is not int or not 1 <= width <= 8:
+        raise ValueError("invalid decoder batch width")
     if report["task"] != "decoder-plan-comparison":
         raise ValueError("expected a fixed-worker decoder plan comparison")
     if not isinstance(report["hardware"], str) or not report["hardware"].strip():
@@ -69,6 +72,8 @@ def same_deployment(screen, panel):
                 "plans_sha256", "session_mib", "physical_nodes"):
         if screen[key] != panel[key]:
             raise ValueError(f"changed {key} across decoder panels")
+    if screen.get("batch_size", 1) != panel.get("batch_size", 1):
+        raise ValueError("different decoder batch widths")
     if screen["diagnostic"]["width"] != panel["diagnostic"]["width"]:
         raise ValueError("different vocabularies")
 
@@ -97,13 +102,18 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
     lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
     if not lengths:
         raise ValueError("no repeated phase improvements, retain control")
-    # The shared worker admits one cursor at a time. Two independent
-    # profiles may each have a live cursor and must reserve both.
-    total = (max if shared_worker else sum)(screen["session_mib"])
+    width = screen.get("batch_size", 1)
+    if width > 1 and not shared_worker:
+        raise ValueError("multi-session routes require a shared worker")
+    total = width * (max if shared_worker else sum)(screen["session_mib"])
     if type(budget) is not int or budget < total:
         raise ValueError("insufficient session budget for both profiles")
     schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
-    return dict(schema=schema, lengths=lengths, total_session_mib=total,
+    extra = {}
+    if width > 1:
+        schema = "decoder-shared-batch-v1"
+        extra["batch_size"] = width
+    return dict(schema=schema, **extra, lengths=lengths, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
                 logical_sha256=screen["logical_sha256"], files_sha256=screen["files_sha256"],
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
@@ -111,7 +121,7 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
 
 def qualify(policy, report):
     """Turn a shared route proposal into one locally verifiable deployment."""
-    if (policy["schema"] != "decoder-shared-lengths-v1"
+    if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1")
             or report["task"] != "decoder-shared-bursts-v1"
             or json.dumps(report["policy"], sort_keys=True) != json.dumps(policy, sort_keys=True)):
         raise ValueError("burst replay does not match the screened route")
@@ -119,7 +129,11 @@ def qualify(policy, report):
     if shared in policy["plans_sha256"]:
         raise ValueError("expected a distinct shared plan")
     selected = set(policy["lengths"])
-    mixes, metrics = set(), []
+    width = policy.get("batch_size", 1)
+    if (type(width) is not int or not 1 <= width <= 8
+            or (width > 1) != (policy["schema"] == "decoder-shared-batch-v1")):
+        raise ValueError("invalid shared admission width")
+    mixes, metrics, grouped = set(), [], set()
     for trial in report["trials"]:
         lengths = trial["prompt_lengths"]
         if (not isinstance(lengths, list) or any(type(n) is not int or n < 1 for n in lengths)
@@ -128,6 +142,17 @@ def qualify(policy, report):
                 or digest(trial["output_sha256"]) != trial["verified_sha256"]
                 or trial["profiles"] != ["candidate" if n in selected else "control" for n in lengths]):
             raise ValueError("invalid mixed decoder workload")
+        if width > 1:
+            peaks = trial.get("projection_peaks")
+            if (trial.get("serial_sha256") != trial["output_sha256"]
+                    or not isinstance(peaks, dict) or set(peaks) != {"control", "candidate"}):
+                raise ValueError("missing serial comparison or projection coverage")
+            for name, peak in peaks.items():
+                limit = min(width, trial["profiles"].count(name))
+                if type(peak) is not int or not (peak == 0 or 2 <= peak <= limit):
+                    raise ValueError("invalid projection coverage")
+                if peak:
+                    grouped.add(name)
         mixes.add(tuple(sorted(lengths)))
         orders = trial["orders"]
         if len(orders) < 10 or orders != [[i % 2, 1-i % 2] for i in range(len(orders))] or len(orders) % 2:
@@ -137,8 +162,11 @@ def qualify(policy, report):
     if len(mixes) < 2:
         raise ValueError("need two distinct prompt mixes")
     passed = all(m["speedup"] > 1 and 2*m["wins"] > m["pairs"] for m in metrics)
-    return dict(schema="graph-plan-v1", batch_size=1, max_session_mib=policy["max_session_mib"],
-                total_session_mib=policy["total_session_mib"] if passed else policy["session_mib"][0],
+    if width > 1 and grouped != {"control", "candidate"}:
+        passed = False
+    schema = "graph-routed-plan-v1" if width > 1 else "graph-plan-v1"
+    return dict(schema=schema, batch_size=width, max_session_mib=policy["max_session_mib"],
+                total_session_mib=policy["total_session_mib"] if passed else width*policy["session_mib"][0],
                 graph_sha256=shared if passed else policy["plans_sha256"][0],
                 hardware=policy["hardware"], host_sha256=policy["host_sha256"],
                 worker_sha256=policy["files_sha256"]["worker"],
@@ -149,6 +177,8 @@ def qualify(policy, report):
 def select(screen, holdout, budget, *, additional=()):
     if type(budget) is not int or budget < 1:
         raise ValueError("invalid session budget")
+    if screen.get("batch_size", 1) != 1:
+        raise ValueError("use shared routing and mixed bursts for batched plans")
     metrics = measure(screen)
     for panel in (holdout, *additional):
         extra = measure(panel)
@@ -178,7 +208,7 @@ if __name__ == "__main__":
     parser.add_argument("--route-lengths", action="store_true",
                         help="match repeated lengths measured with disjoint prompt IDs")
     parser.add_argument("--shared-worker", action="store_true",
-                        help="route within a single-session worker with shared device weights")
+                        help="route within one worker with shared device weights")
     parser.add_argument("--qualify", type=Path,
                         help="select the shared package or control using paired mixed bursts")
     args = parser.parse_args()

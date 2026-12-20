@@ -69,6 +69,36 @@ class DecoderSelection(TestCase):
         with self.assertRaises(ValueError):
             qualify(policy, dict(replay, policy=dict(policy, hardware="other")))
 
+    def test_batched_shared_route(self):
+        a, b = (dict(report([4, 8]), batch_size=4, token_start=n) for n in (0, 8))
+        for other, budget in ((dict(b, batch_size=2), 12), (b, 11)):
+            with self.assertRaises(ValueError):
+                route(a, other, budget, shared_worker=True)
+        with self.assertRaises(ValueError):
+            route(a, b, 20)
+        policy = route(a, b, 12, shared_worker=True)
+        self.assertEqual(policy["total_session_mib"], 12)
+        trials = [dict(prompt_lengths=[4, 8, n, n], profiles=["candidate"]*2+["control"]*2,
+                       projection_peaks=dict(control=2, candidate=2), generated=17,
+                       orders=[[0, 1], [1, 0]]*5, burst_ms=[[10]*10, [8]*10],
+                       verified_sha256="a"*64, output_sha256="a"*64, serial_sha256="a"*64)
+                  for n in (1, 2)]
+        replay = dict(task="decoder-shared-bursts-v1", shared_sha256="b"*64,
+                      policy=policy, trials=trials)
+        chosen = qualify(policy, replay)
+        self.assertEqual(chosen["schema"], "graph-routed-plan-v1")
+        self.assertEqual(chosen["selected"], "shared")
+        for t in trials:
+            t["projection_peaks"]["candidate"] = 0
+        self.assertEqual(qualify(policy, replay)["total_session_mib"], 8)
+        trials[0]["projection_peaks"]["candidate"] = 3
+        with self.assertRaises(ValueError):
+            qualify(policy, replay)
+        trials[0]["projection_peaks"]["candidate"] = 2
+        trials[0]["serial_sha256"] = "c"*64
+        with self.assertRaises(ValueError):
+            qualify(policy, replay)
+
     def test_reject_invalid_route(self):
         a = dict(report([4, 8]), token_start=0)
         b = dict(report([4, 8]), token_start=8)
