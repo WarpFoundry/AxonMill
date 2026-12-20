@@ -114,6 +114,27 @@ class TestStandardOnnx(unittest.TestCase):
         out, = ReferenceEvaluator(graph).run(None, {"x": x.numpy()})
         torch.testing.assert_close(torch.from_numpy(out), Spatial()(x), atol=0.001, rtol=0)
 
+    def test_matrix_attention_and_shared_head(self):
+        class Decoder(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.register_buffer("table", torch.arange(28).view(7, 4).float()/32)
+
+            def forward(self, x):
+                w = self.table.transpose(-1, 0)
+                rows = torch.relu(x @ self.table)
+                scores = torch.softmax(rows @ rows.t(), -1)
+                return torch.mm(scores @ rows, w)
+
+        x = torch.arange(21).view(3, 7).float()/16
+        model = Decoder()
+        graph = self.save(model, x)
+        self.assertEqual(len(graph.graph.initializer), 1)
+        self.assertEqual([n.op_type for n in graph.graph.node],
+                         ["Transpose", "MatMul", "Relu", "Transpose", "MatMul", "Softmax", "MatMul", "MatMul"])
+        out, = ReferenceEvaluator(graph).run(None, {"x": x.numpy()})
+        torch.testing.assert_close(torch.from_numpy(out), model(x))
+
     def test_rotary(self):
         x = torch.arange(64).view(4, 16).bfloat16()
         model = Matrix()
@@ -148,4 +169,4 @@ class TestStandardOnnx(unittest.TestCase):
 
     def test_unsupported(self):
         with self.assertRaisesRegex(ValueError, "unsupported operation"):
-            self.save(torch.nn.ReLU(), torch.ones(4, 4))
+            self.save(torch.nn.Softmax(dim=0), torch.ones(4, 4))

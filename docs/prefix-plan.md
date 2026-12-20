@@ -1258,3 +1258,16 @@ of available requests in each profile. These counts supplement the existing
 projection, output, timing and memory checks. They cannot substitute for
 projection coverage. A trace with joint attention under a different route
 schema is rejected.
+
+### Shared matrix projections
+
+The standard ONNX writer accepts rank-two mm and matmul, matrix transpose,
+ReLU and last-axis softmax. It preserves both immutable and activation
+transposes as standard ONNX operations. Exporting a table shared by Gather
+and a transposed output projection writes one initializer.
+
+MuxRT can import the constant right-hand transpose as a linear projection.
+The existing prefix analysis then handles terminal logits. A transpose of
+live keys still goes through the keys rule and retains the producer's
+history. Rebuild the proposal from the imported package when normalization
+changes the graph digest. Never transfer node numbers from the source file.

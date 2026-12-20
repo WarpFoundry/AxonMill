@@ -118,6 +118,16 @@ class Writer:
                 return emit("Gather", ref(table), ref(ids), axis=0)
             case "aten.linear.default", (x, weight, *bias) if len(bias) <= 1:
                 return emit("Gemm", ref(x), ref(weight), *map(ref, bias), transB=1)
+            case ("aten.mm.default" | "aten.matmul.default"), (x, y) if len(shape(x)) == len(shape(y)) == 2:
+                return emit("MatMul", ref(x), ref(y))
+            case "aten.t.default", (x,) if len(shape(x)) == 2:
+                return emit("Transpose", ref(x), perm=[1, 0])
+            case "aten.transpose.int", (x, a, b) if len(shape(x)) == 2 and {a % 2, b % 2} == {0, 1}:
+                return emit("Transpose", ref(x), perm=[1, 0])
+            case "aten.relu.default", (x,):
+                return emit("Relu", ref(x))
+            case "aten.softmax.int", (x, axis) if len(shape(x)) == 2 and axis in (-1, 1):
+                return emit("Softmax", ref(x), axis=-1)
             case "aten.silu.default", (x,):
                 # SiLU rounds once at its output, never on the sigmoid edge.
                 data = ref(x)
