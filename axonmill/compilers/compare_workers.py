@@ -56,8 +56,12 @@ def compare_plans(first, reverse):
 def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
     forward = metrics(first, check_medians=True)
     backward = metrics(reverse, reverse=True, check_medians=True)
+    if any(first.get(k) != reverse.get(k) for k in ("token_period", "capacity")):
+        raise ValueError("changed cyclic decoder workload")
+    if "token_period" in first:
+        keys += ("token_period", "capacity")
     for length, panel in first["reports"].items():
-        if first["token_start"] + int(length) > first["diagnostic"]["width"]:
+        if first["token_start"] + min(int(length), first.get("token_period", int(length))) > first["diagnostic"]["width"]:
             raise ValueError("prompt outside decoder vocabulary")
         if any(panel[key] != reverse["reports"][length][key] for key in ("ids", "top8_sha256")):
             raise ValueError("changed decoder output")

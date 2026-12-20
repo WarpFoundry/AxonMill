@@ -92,6 +92,14 @@ def decoder_pair():
 
 
 class DecoderWorkerTest(unittest.TestCase):
+    def test_reverse_requires_same_cyclic_prompts(self):
+        left, right = decoder_pair()
+        for panel in left, right:
+            panel.update(token_start=40, token_period=8, capacity=32)
+        self.assertEqual(compare(left, right)["token_period"], 8)
+        with self.assertRaisesRegex(ValueError, "changed cyclic"):
+            compare(left, dict(right, token_period=4))
+
     def test_reversed_metrics_and_ties(self):
         result = compare(*decoder_pair())
         self.assertEqual(result["repeated_improvement"], dict(prefill=False, decode=True))

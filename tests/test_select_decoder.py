@@ -32,6 +32,21 @@ class DecoderSelection(TestCase):
         with self.assertRaisesRegex(ValueError, "retain control"):
             route(a, b, 5)
 
+    def test_cyclic_prompt_capacity_and_disjoint_ranges(self):
+        a, b = (dict(report([16, 65]), token_start=start, token_period=16, capacity=81)
+                for start in (0, 16))
+        for panel in (a, b):
+            panel["diagnostic"]["positions"] = 17
+        self.assertEqual(route(a, b, 5)["lengths"], [16, 65])
+        for change in (dict(capacity=80), dict(capacity=82), dict(token_start=15),
+                       dict(token_start=17), dict(token_period=True), dict(token_period=0),
+                       dict(token_period=8), dict(token_period=17), dict(token_period=None)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                route(a, dict(b, **change), 5)
+        del b["token_period"]
+        with self.assertRaises(ValueError):
+            route(a, b, 5)
+
     def test_control_fallback_is_bound_and_fail_closed(self):
         for width in (1, 4):
             a, b = (dict(report([4, 8]), token_start=n, batch_size=width) for n in (0, 8))

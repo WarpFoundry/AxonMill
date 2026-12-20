@@ -41,12 +41,20 @@ def decoder_metrics(report, *, reverse=False, check_medians=False):
     vocab = diag["width"]
     if type(vocab) is not int or vocab < 8:
         raise ValueError("invalid diagnostic vocabulary")
+    limit = vocab
+    if "token_period" in report:
+        period, capacity = report["token_period"], report.get("capacity")
+        start = report.get("token_start")
+        if (type(period) is not int or period <= 0 or type(start) is not int or start < 0
+                or start+period > vocab or type(capacity) is not int or not 17 <= capacity <= 262144):
+            raise ValueError("invalid cyclic prompt range or capacity")
+        limit = capacity-16
     tokens(diag["ids"], 2, vocab)
     digest(diag["logits_sha256"])
     metrics = {}
     for key, panel in report["reports"].items():
         length = int(key)
-        if str(length) != key or not 1 <= length <= vocab:
+        if str(length) != key or not 1 <= length <= limit:
             raise ValueError("invalid prompt length")
         tokens(panel["ids"], 17, vocab)
         digest(panel["top8_sha256"])
@@ -77,6 +85,8 @@ def decoder_metrics(report, *, reverse=False, check_medians=False):
     if (len(metrics) < 2 or type(diag["positions"]) is not int
             or diag["positions"] != 1+min(16, max(map(int, metrics)))):
         raise ValueError("incomplete decoder diagnostics or panel")
+    if "token_period" in report and period > max(map(int, metrics)):
+        raise ValueError("unused cyclic prompt IDs")
     return metrics
 
 
@@ -85,6 +95,8 @@ def same_deployment(screen, panel):
                 "plans_sha256", "session_mib", "physical_nodes"):
         if screen[key] != panel[key]:
             raise ValueError(f"changed {key} across decoder panels")
+    if any(screen.get(k) != panel.get(k) for k in ("token_period", "capacity")):
+        raise ValueError("different cyclic prompt settings")
     if screen.get("batch_size", 1) != panel.get("batch_size", 1):
         raise ValueError("different decoder batch widths")
     if screen["diagnostic"]["width"] != panel["diagnostic"]["width"]:
@@ -124,7 +136,7 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
         start = panel.get("token_start")
         if type(start) is not int or start < 0:
             raise ValueError("missing prompt range")
-        end = start + max(map(int, metrics))
+        end = start + panel.get("token_period", max(map(int, metrics)))
         if end > panel["diagnostic"]["width"] or any(start < b and a < end for a, b in intervals):
             raise ValueError("invalid or overlapping prompt ranges")
         intervals.append((start, end))

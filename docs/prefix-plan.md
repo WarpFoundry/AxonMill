@@ -1046,6 +1046,23 @@ prompt IDs do not overlap. Keep the plans, SDK, worker, weights and
 device fixed. The selector intersects the lengths that independently
 pass both timing gates in every panel. It never interpolates.
 
+For a long context with a small vocabulary, set `--token-period P` on
+both MuxRT graph_layouts panels. Prompt position i uses token_start
+plus i modulo P. Keep P and capacity fixed. Use disjoint half-open
+intervals [token_start, token_start + P) across panels. The selector
+checks token IDs against vocabulary width and prompt length plus
+16 decode positions against capacity. Reversed comparisons also
+require matching periods. Without a period the existing contiguous
+range checks apply.
+
+The graph_score_window fixture in MuxRT can retain packages with
+`--keep-packages`. A ring control and compact-score candidate can
+share a worker while keeping state ownership fixed. On the 64-token
+fixture with P=32, starts 0 and 32, and lengths 32, 511 and 1009,
+only 1009 cleared both SDK phases on the local RTX 5060 Ti. Two
+mixed replays failed to confirm a consistent gain, so the final
+decision retained the ring control. Use fresh evidence per device.
+
 ```sh
 python -m axonmill.compilers.select_decoder panel0.json panel257.json \
   --route-lengths --max-session-mib 5 > routes.json
