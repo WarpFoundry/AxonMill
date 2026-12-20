@@ -284,6 +284,25 @@ class PrefixPlanTest(unittest.TestCase):
         nodes.append(dict(op="add", args=["n4", "n1"], shape=[2, 16]))
         self.assertNotIn("paired_gates", paired())
 
+    def test_terminal_projection_branches(self):
+        nodes = [("embedding", ["w0"]), ("linear", ["n0", "w0"]), ("silu", ["n1"]),
+                 ("linear", ["n0", "w0"]), ("mul", ["n3", "n2"]), ("linear", ["n4", "w0"]),
+                 ("add", ["n5", "n0"]), ("linear", ["n6", "w0"])]
+        self.ir["nodes"] = [dict(op=op, args=args, shape=[2, 2]) for op, args in nodes]
+        self.assertEqual(self.plan(greedy=True)["last_rows"], ["n6"])
+        for fuse in (True, False):
+            plan = compile_plan(self.root, greedy=True, fuse=fuse, terminal_projections=True)
+            self.assertEqual(plan["last_rows"], [f"n{i}" for i in range(1, 7)])
+            self.assertEqual("silu_mul" in plan, fuse)
+        self.ir["nodes"][4]["args"] = ["n3", "w0"]
+        self.plan(greedy=True)
+        self.assertEqual(compile_plan(self.root, greedy=True, terminal_projections=True)["last_rows"],
+                         ["n5", "n6"])
+        self.ir["nodes"][4]["args"] = ["n3", "n0"]
+        self.plan(greedy=True)
+        self.assertEqual(compile_plan(self.root, greedy=True, terminal_projections=True)["last_rows"],
+                         ["n3", "n4", "n5", "n6"])
+
     def test_terminal_rows(self):
         self.ir["constants"]["w1"] = dict(shape=[1, 2], offset=8)
         self.weights.write_bytes(self.weights.read_bytes()+bytes(4))

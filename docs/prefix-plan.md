@@ -964,3 +964,20 @@ input's own final row, including when the other input is already one row.
 Full diagnostic execution still produces every row. Existing plans with only
 `last_logits` keep their projection-only behavior. Forced replay and
 `--all-logits` omit both fields.
+
+### Optional terminal projections
+
+Use `--greedy --terminal-projections` to evaluate a wider suffix. The
+backward walk keeps the union of demanded operands, so both projections
+of a gated feed-forward branch can feed a later join. Additional eligible
+operators are linear, SiLU, ReLU and multiplication of two dynamic rows.
+A history boundary, constant elementwise input, disconnected node or
+unsupported operator stops the walk. The proof refers to logical IDs even
+when the native worker later combines projections or removes a private SiLU.
+
+Row-count changes can switch CUDA kernels. Compare the same base and
+worker with and without this flag, preserving a separate default plan.
+Use measured first-token and next-16 timings and compare top-eight scores
+with production row counts. Full diagnostics expand the suffix and cannot
+validate production arithmetic on their own. A smaller row count alone
+does not qualify a candidate for deployment.

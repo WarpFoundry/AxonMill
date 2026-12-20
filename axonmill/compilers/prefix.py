@@ -168,22 +168,30 @@ def paired_gates(graph, proof, gates, allowed):
     return selected
 
 
-def terminal_rows(graph, proof):
-    """Propagate terminal demand through a contiguous row-local suffix."""
+def terminal_rows(graph, proof, projections=False):
+    """Walk backwards over a contiguous suffix whose consumers need only the final row."""
+    allowed = {"add", "rms"}
+    if projections:
+        allowed.update(("linear", "mul", "silu", "relu"))
+    demanded = set(graph.nodes[-1]["args"])
     selected = []
     for i in reversed(range(len(graph.nodes)-1)):
         node = graph.nodes[i]
         name = f"n{i}"
-        if (node["op"] not in ("add", "rms") or proof.axes[i] != "rows"
-                or name in proof.history or name not in graph.nodes[i+1]["args"]
-                or (node["op"] == "add" and any(a in graph.constants for a in node["args"]))):
+        if (node["op"] not in allowed or proof.axes[i] != "rows"
+                or name in proof.history or name not in demanded
+                or (node["op"] in ("add", "mul") and any(a in graph.constants for a in node["args"]))):
             break
         selected.append(name)
+        if not projections:
+            demanded.clear()
+        demanded.update(node["args"])
     return selected[::-1]
 
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
-                 all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False):
+                 all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
+                 terminal_projections=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -265,7 +273,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             # narrowing only for a terminal, row-independent projection.
             if not all_logits and last["op"] == "linear" and plan["prefill_rows"] > 1:
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
-                if suffix := terminal_rows(graph, proof):
+                if suffix := terminal_rows(graph, proof, terminal_projections):
                     plan["last_rows"] = suffix
     if diagnostic_logits_bytes is not None:
         if "last_logits" not in plan:
@@ -366,6 +374,8 @@ def main():
                         help="offer private, equal-width RMS and split-half rotary pairs")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
+    parser.add_argument("--terminal-projections", action="store_true",
+                        help="offer last-row projection and pointwise branches for numerical evaluation")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
     parser.add_argument("--diagnostic-logits-bytes", type=int,
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")
@@ -375,6 +385,7 @@ def main():
     if args.fuse_rms_rotary and args.no_fusion:
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
     options = dict(fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
+                   terminal_projections=args.terminal_projections,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if args.muxrt:
