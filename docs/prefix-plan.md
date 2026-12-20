@@ -981,3 +981,26 @@ Use measured first-token and next-16 timings and compare top-eight scores
 with production row counts. Full diagnostics expand the suffix and cannot
 validate production arithmetic on their own. A smaller row count alone
 does not qualify a candidate for deployment.
+
+## Batched paged attention activity
+
+For a multi-session incremental greedy deployment, collect activity and
+binding traces in the same invocation. Build the collector as in CUDA kernel
+timing above. Use a fresh output path because the collector appends. Each
+request in the input JSONL file needs a distinct ID and trace enabled.
+
+```sh
+MUXRT_POLICY=round-robin MUXRT_MEASURE_WORKER_STEPS=bindings \
+  CUDA_INJECTION64_PATH="$TMPDIR/activity.so" AXONMILL_ACTIVITY="$TMPDIR/events" \
+  "$HOST" run "$PACKAGE/deploy.json" < "$REQUESTS" > "$TMPDIR/replies"
+python -m axonmill.compilers.batch_attention "$PACKAGE" "$TMPDIR/replies" "$TMPDIR/events"
+```
+
+The audit checks page counts and the expected split into complete eight-query
+tiles and remaining queries. Each participating request contributes one
+share of a launch. Counts must divide evenly for each phase, node, query
+group and reported group size. CUPTI independently confirms aggregate
+counts by kernel family and query group, plus the number of sampling steps.
+The phase split comes from the binding traces. Compare the output digest
+with the corresponding uninstrumented burst. Raw replies contain local
+deployment and device identifiers, so publish only the aggregate.

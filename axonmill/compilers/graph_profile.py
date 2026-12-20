@@ -102,6 +102,10 @@ def attention_variant(params, queries, width, rows, end):
     raise ValueError("incompatible attention specialization")
 
 
+def grouped_queries(first, rows, width):
+    return rows//8*8 if width%16 == 0 and first%8 == 0 and first+rows <= 1024 else 0
+
+
 class PrefillAttention:
     """Correlate grouped and single-query kernels with prompt blocks and head widths."""
     def __init__(self, graph, blocks):
@@ -117,7 +121,7 @@ class PrefillAttention:
                 if node["op"] != "causal_gqa":
                     continue
                 width = node["width"]
-                grouped = rows//8*8 if width%16 == 0 and first%8 == 0 and end <= 1024 else 0
+                grouped = grouped_queries(first, rows, width)
                 if grouped:
                     launches.append((first, grouped, width, 8))
                 if grouped < rows:
@@ -200,6 +204,20 @@ def _gap_stats(samples):
                 max_us=ordered[-1]/1000)
 
 
+def parse_activity(lines):
+    events = []
+    for line in lines:
+        # Parse the kernel itself. Parameter types can also mention graph::.
+        match = re.fullmatch(
+            r"(\d+) (\d+) (?:void )?(?:graph::|muxrt::cuda::(?:projection|bf16_detail)::"
+            r"|muxrt::cuda::greedy::(?=argmax<true, *__nv_bfloat16>))"
+            r"(\w+)(<[\w:, -]+>)?\(.*\)", line.strip())
+        if not match or int(match[2]) <= int(match[1]):
+            raise ValueError("invalid, dropped or unrelated kernel activity")
+        events.append((int(match[1]), int(match[2]), match[3], match[4] or ""))
+    return events
+
+
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
               prefill_attention=None):
     if min(repeats, decode, prefill) < 1:
@@ -213,16 +231,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     cursor = 0
     costs = Counter()
     pending = 0
-    events = []
-    for line in lines:
-        # Parse the kernel itself. Parameter types can also mention graph::.
-        match = re.fullmatch(
-            r"(\d+) (\d+) (?:void )?(?:graph::|muxrt::cuda::(?:projection|bf16_detail)::"
-            r"|muxrt::cuda::greedy::(?=argmax<true, *__nv_bfloat16>))"
-            r"(\w+)(<[\w:, -]+>)?\(.*\)", line.strip())
-        if not match or int(match[2]) <= int(match[1]):
-            raise ValueError("invalid, dropped or unrelated kernel activity")
-        events.append((int(match[1]), int(match[2]), match[3], match[4] or ""))
+    events = parse_activity(lines)
 
     totals = {"prefill": Counter(), "decode": Counter()}
     launches = {phase: Counter() for phase in totals}
