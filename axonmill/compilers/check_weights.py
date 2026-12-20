@@ -72,6 +72,15 @@ def verify(source, package):
                     list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)
                     or tensor.view(-1).view(torch.uint8).numpy().tobytes() != raw):
                 raise ValueError(f"parameter mismatch for {name}")
+        # Some tied checkpoints serialize a second copy of the output table.
+        # Compare bits, including signed zeros, before counting that alias.
+        if remaining == {"lm_head.weight"}:
+            head = original.get_tensor("lm_head.weight")
+            embed = original.get_tensor("model.embed_tokens.weight")
+            if (head.dtype != torch.bfloat16 or head.shape != embed.shape
+                    or not torch.equal(head.view(torch.uint8), embed.view(torch.uint8))):
+                raise ValueError("tied output table differs from embedding")
+            remaining.remove("lm_head.weight")
         if remaining or f.read(1) or extra != {"cos", "sin"}:
             raise ValueError("incomplete decoder weight coverage")
     return dict(**checksums, checkpoint_sha256=digest(checkpoint), config_sha256=digest(source/"config.json"),

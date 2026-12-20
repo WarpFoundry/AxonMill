@@ -88,6 +88,10 @@ class Writer:
                 return emit("Mul", ref(x), ref(y))
             case "muxrt.rms.default", (x, w, eps):
                 return emit("RMSNormalization", ref(x), ref(w), epsilon=eps)
+            case "muxrt.group_rms.default", (x, w, eps):
+                groups = emit("Reshape", ref(x), self.constant([-1, shape(w)[0]]))
+                normalized = emit("RMSNormalization", groups, ref(w), epsilon=eps)
+                return emit("Reshape", normalized, self.constant(shape(x)))
             case "muxrt.rotary.default", (x, cos, sin):
                 heads = shape(x)[1]//shape(cos)[1]
                 y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),

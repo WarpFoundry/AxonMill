@@ -80,13 +80,24 @@ For a stable greedy plan with a terminal linear projection and more than one row
 
 ## Real checkpoint export
 
-The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama decoder layers with full causal grouped-query attention, fixed default split-half RoPE and SiLU. Only SmolLM2-135M-Instruct has been exercised. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The adapter shares parameter storage with the evaluation model and replaces submodules on private layer copies. The original forward remains callable for independent comparisons. The exported Torch program must also reproduce the CPU reference exactly on the export input before serialization. The graph contains no runtime cache, page allocation or decode loop.
+The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama and Qwen3 decoder layers with full causal grouped-query attention, fixed default split-half RoPE and SiLU. The adapter has been exercised with SmolLM2-135M-Instruct and Qwen3-0.6B. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The adapter shares parameter storage with the evaluation model and replaces submodules on private layer copies. The original forward remains callable for independent comparisons. The exported Torch program must also reproduce the CPU reference exactly on the export input before serialization. The graph contains no runtime cache, page allocation or decode loop.
 
 ```sh
 python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 32
 ```
 
 This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The [standard ONNX writer](../axonmill/compilers/standard_onnx.py) serializes the same captured Torch program as opset 23 with no custom domains. It writes RMSNormalization, RotaryEmbedding, Attention, and a float32 SiLU expression with one final BF16 conversion. Full-width split-half tables must repeat the same values in each half. When the head width is a power of four, the writer scales Q by an exact power of two and sets the Attention scale to one to avoid rounding both Q and K. Regenerate earlier custom-domain ONNX artifacts from their checkpoints. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
+
+For Qwen3-0.6B use a capacity of 64 for the checkpoint replay. The attention
+adapter obtains both query and key normalization scales from each original
+layer. A Torch group_rms operation applies the scale independently to each
+contiguous head. The standard ONNX path reshapes to pairs of dimensions
+`[-1, head_dim]`, applies last-axis RMSNormalization and restores the original
+token matrix. No new prefix or scheduling rule is required. Run
+`python -m axonmill.compilers.check_weights "$CHECKPOINT" "$BASE"` on each
+base deployment. A separately serialized output table in a tied checkpoint
+must match the embedding shape, BF16 dtype and every byte. The audit counts
+both serialized tensors even though the package stores only one copy.
 
 The independent prefix compiler derives state from activation dependencies. Each causal grouped-query attention node retains its key and value producers. The decoder adapter does not author state lists. The shared compiler also accepts ordinary dense inputs independent of this adapter.
 

@@ -42,6 +42,14 @@ class WeightAuditTest(unittest.TestCase):
 
             package_table(table)
             self.assertEqual(verify(root, root)["verified_parameters"], 1)
+            weights = {"model.embed_tokens.weight": table, "lm_head.weight": table.clone()}
+            save_file(weights, root/"model.safetensors")
+            self.assertEqual(verify(root, root)["verified_parameters"], 2)
+            weights["lm_head.weight"][0, 0] = -0.0
+            save_file(weights, root/"model.safetensors")
+            with self.assertRaisesRegex(ValueError, "tied output"):
+                verify(root, root)
+            save_file({"model.embed_tokens.weight": table}, root/"model.safetensors")
             mapping["sources"].update(w0="head.weight", w1="cos.half", w2="sin.half")
             package_table(table)
             self.assertEqual(verify(root, root)["derived_tables"], ["cos", "sin"])

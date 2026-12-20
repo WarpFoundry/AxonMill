@@ -1,4 +1,4 @@
-"""Export a local BF16 Llama checkpoint with explicit, stateless operator boundaries."""
+"""Export a local BF16 Llama or Qwen3 checkpoint with explicit, stateless operator boundaries."""
 import argparse
 import copy
 from pathlib import Path
@@ -16,6 +16,12 @@ else:
 def rms(x: Tensor, weight: Tensor, eps: float) -> Tensor:
     y = x.float()
     return weight * (y * torch.rsqrt(y.square().mean(-1, keepdim=True) + eps)).to(x.dtype)
+
+
+@torch.library.custom_op("muxrt::group_rms", mutates_args=())
+def group_rms(x: Tensor, weight: Tensor, eps: float) -> Tensor:
+    # Normalize independent, contiguous groups within each token.
+    return rms(x.reshape(-1, weight.numel()), weight, eps).reshape_as(x)
 
 
 @torch.library.custom_op("muxrt::rotary", mutates_args=())
@@ -38,7 +44,7 @@ def causal_gqa(q: Tensor, k: Tensor, v: Tensor, width: int) -> Tensor:
     return out.transpose(0, 1).reshape_as(q)
 
 
-for op in (rms, rotary, causal_gqa):
+for op in (rms, group_rms, rotary, causal_gqa):
     op.register_fake(lambda x, *args: torch.empty_like(x))
 
 
@@ -56,12 +62,24 @@ class Attention(nn.Module):
     def __init__(self, attention):
         super().__init__()
         self.attn = attention
+        self.grouped = hasattr(attention, "q_norm")
+        if self.grouped != hasattr(attention, "k_norm"):
+            raise ValueError("expected both query and key normalization")
+        if self.grouped and any(norm.weight.shape != (attention.head_dim,)
+                                for norm in (attention.q_norm, attention.k_norm)):
+            raise ValueError("expected one scale per head feature")
 
     def forward(self, hidden_states, position_embeddings, **kwargs):
         cos, sin = position_embeddings
         a = self.attn
-        q = rotary(a.q_proj(hidden_states), cos, sin)
-        k = rotary(a.k_proj(hidden_states), cos, sin)
+        if self.grouped:
+            q, k = a.q_proj(hidden_states), a.k_proj(hidden_states)
+            q = group_rms(q, a.q_norm.weight, a.q_norm.variance_epsilon)
+            k = group_rms(k, a.k_norm.weight, a.k_norm.variance_epsilon)
+            q, k = rotary(q, cos, sin), rotary(k, cos, sin)
+        else:
+            q = rotary(a.q_proj(hidden_states), cos, sin)
+            k = rotary(a.k_proj(hidden_states), cos, sin)
         return a.o_proj(causal_gqa(q, k, a.v_proj(hidden_states), a.head_dim)), None
 
 
@@ -71,10 +89,10 @@ class Decoder(nn.Module):
     def __init__(self, model, capacity):
         super().__init__()
         cfg = model.config
-        if (cfg.model_type != "llama" or cfg.attention_bias or cfg.mlp_bias or
+        if (cfg.model_type not in ("llama", "qwen3") or cfg.attention_bias or getattr(cfg, "mlp_bias", False) or
                 cfg.hidden_act != "silu" or not 1 <= capacity <= cfg.max_position_embeddings or
                 getattr(cfg, "sliding_window", None) or getattr(cfg, "rope_interleaved", False)):
-            raise ValueError("requires a bias-free, full-context Llama with SiLU and split-half RoPE")
+            raise ValueError("requires a bias-free, full-context Llama or Qwen3 with SiLU and split-half RoPE")
         core = model.model
         self.embed = core.embed_tokens
         # Replace child modules only on private layer shells. The caller retains
