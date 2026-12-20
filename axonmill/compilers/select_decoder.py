@@ -13,7 +13,7 @@ def tokens(values, count, vocab):
         raise ValueError("invalid generated IDs")
 
 
-def measure(report):
+def measure(report, *, reverse=False, check_medians=False):
     width = report.get("batch_size", 1)
     if type(width) is not int or not 1 <= width <= 8:
         raise ValueError("invalid decoder batch width")
@@ -32,7 +32,7 @@ def measure(report):
     if (len(plans) != 2 or plans[0] == plans[1] or len(memory) != 2
             or any(type(m) is not int or m < 1 for m in memory)):
         raise ValueError("invalid plan identities or reservations")
-    return decoder_metrics(report)
+    return decoder_metrics(report, reverse=reverse, check_medians=check_medians)
 
 
 def decoder_metrics(report, *, reverse=False, check_medians=False):

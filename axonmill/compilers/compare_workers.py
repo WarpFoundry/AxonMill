@@ -1,9 +1,9 @@
-"""Audit matched forward replays with reversed worker order at fixed width."""
+"""Audit matched forward replays with reversed worker or plan order at fixed width."""
 import argparse
 import json
 from pathlib import Path
 
-from .select_decoder import decoder_metrics
+from .select_decoder import decoder_metrics, measure
 from .select_batch import digest, paired_metrics, verify_bindings
 
 
@@ -31,8 +31,31 @@ def compare_decoder(first, reverse):
                 type(report["session_mib"]) is not int or report["session_mib"] < 1 or
                 type(report["token_start"]) is not int or report["token_start"] < 0):
             raise ValueError("invalid decoder environment")
-    forward = decoder_metrics(first, check_medians=True)
-    backward = decoder_metrics(reverse, reverse=True, check_medians=True)
+    return paired_decoder(first, reverse, keys)
+
+
+def compare_plans(first, reverse):
+    """Only the physical plans change slots. Keep the engine and workload fixed."""
+    keys = ("hardware", "host_sha256", "sdk_sha256", "logical_sha256", "files_sha256",
+            "diagnostic", "token_start", "batch_size")
+    if (any(first[key] != reverse[key] for key in keys) or
+            first["reports"].keys() != reverse["reports"].keys()):
+        raise ValueError("decoder deployment or workload changed")
+    swapped = ("plans_sha256", "session_mib", "physical_nodes")
+    for report in (first, reverse):
+        if (report["batch_size"] != 1 or type(report["token_start"]) is not int or report["token_start"] < 0
+                or len(report["physical_nodes"]) != 2 or any(
+                    set(nodes) != {"prefill", "decode"} or any(type(n) is not int or n < 1 for n in nodes.values())
+                    for nodes in report["physical_nodes"])):
+            raise ValueError("invalid decoder plan comparison")
+    if any(first[key] != reverse[key][::-1] for key in swapped):
+        raise ValueError("expected reversed physical plans")
+    return paired_decoder(first, reverse, keys+swapped, measure)
+
+
+def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
+    forward = metrics(first, check_medians=True)
+    backward = metrics(reverse, reverse=True, check_medians=True)
     for length, panel in first["reports"].items():
         if first["token_start"] + int(length) > first["diagnostic"]["width"]:
             raise ValueError("prompt outside decoder vocabulary")
@@ -41,11 +64,13 @@ def compare_decoder(first, reverse):
     repeated = {phase: all(r[phase]["speedup"] > 1 and r[phase]["wins"]*2 > r[phase]["pairs"]
                            for trial in (forward, backward) for r in trial.values())
                 for phase in ("prefill", "decode")}
-    return dict(**{k: first[k] for k in keys}, workers_sha256=workers,
+    return dict(**{k: first[k] for k in keys}, workers_sha256=first["workers_sha256"],
                 repeated_improvement=repeated, forward=forward, reverse=backward)
 
 
 def compare(first, reverse):
+    if first["task"] == "decoder-plan-comparison":
+        return compare_plans(first, reverse)
     if first["task"] == "decoder-worker-comparison":
         return compare_decoder(first, reverse)
     fields = ("graph_sha256", "weights_sha256", "host_sha256", "diagnostic_sha256")

@@ -90,3 +90,22 @@ class DecoderWorkerTest(unittest.TestCase):
                 right[key] = left["workers_sha256"] if key == "workers_sha256" else None
             with self.subTest(key=key), self.assertRaises(ValueError):
                 compare(left, right)
+
+
+class PlanComparison(unittest.TestCase):
+    def test_reverse_plan_identity_and_memory(self):
+        left, right = decoder_pair()
+        for panel in (left, right):
+            panel.update(task="decoder-plan-comparison", logical_sha256="7"*64, batch_size=1,
+                         files_sha256={"worker": "e"*64, "weights.bin": "b"*64},
+                         workers_sha256=dict(baseline="e"*64, candidate="e"*64))
+            order = [0, 1] if panel is left else [1, 0]
+            panel["plans_sha256"] = [str(i)*64 for i in order]
+            panel["physical_nodes"] = [dict(prefill=5-i, decode=4-i) for i in order]
+            panel["session_mib"] = [7-i for i in order]
+        result = compare(left, right)
+        self.assertTrue(result["repeated_improvement"]["decode"])
+        self.assertFalse(result["repeated_improvement"]["prefill"])
+        for key in ("plans_sha256", "session_mib", "physical_nodes"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                compare(left, dict(right, **{key: left[key]}))
