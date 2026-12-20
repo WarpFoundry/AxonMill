@@ -2,6 +2,7 @@
 
 AxonMill keeps a reusable catalog of quantization, pruning and kernel implementations and builds hardware-specific MuxRT model packages from Hugging Face architectures and safetensors checkpoints. Optimization happens offline. MuxRT executes the reference and every candidate. RSI-evaluator measures aligned prefill distributions and paired prefill/decode throughput.
 See [offline prefix planning](docs/prefix-plan.md) for the graph compiler boundary, Torch and ONNX input workflow, and independent checks.
+See [denoising step export](docs/denoiser.md) for the independent Diffusers graph adapter.
 
 The [catalog runner](docs/catalog.md) screens five standalone candidates for model and device compatibility. The [strategy review](docs/strategy-review.md) records why each is included, the measured results and which upstream methods merit integration.
 
