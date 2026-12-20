@@ -99,7 +99,7 @@ class TestStandardOnnx(unittest.TestCase):
     def test_external_chunk_order_and_limit(self):
         for dtype in (torch.float16, torch.bfloat16, torch.float32):
             x = torch.arange(120).reshape(2, 6, 10).to(dtype)
-            for view in (x, x.transpose(0, 2), x[:, :, ::2], x[0, 0, :1].expand(12, 5)):
+            for view in (x, x[0].t(), x.transpose(0, 2), x[:, :, ::2], x[0, 0, :1].expand(12, 5)):
                 for limit in (8, 29, 100):
                     chunks = list(external_chunks(view, limit))
                     self.assertLessEqual(max(map(len, chunks)), limit)
@@ -143,6 +143,17 @@ class TestStandardOnnx(unittest.TestCase):
         model.cos[0, 4] = 3
         with self.assertRaisesRegex(ValueError, "split-half"):
             self.save(model, x)
+
+    def test_reject_lossy_rotary_encoding(self):
+        model = Matrix()
+        model.sin[0, 4] = -0.
+        x = torch.arange(64).view(4, 16).bfloat16()
+        program = torch.export.export(model, (x,))
+        with tempfile.TemporaryDirectory() as tmp:
+            for external in (True, False):
+                with self.assertRaisesRegex(ValueError, "split-half"):
+                    Writer(program).save(Path(tmp)/"lossy.onnx", external=external)
+                self.assertFalse(list(Path(tmp).iterdir()))
 
     def test_lifted_weights_and_repeated_save(self):
         class Frozen(torch.nn.Module):

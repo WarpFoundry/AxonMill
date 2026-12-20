@@ -43,8 +43,14 @@ def external_chunks(tensor, limit=4 << 20):
             yield from external_chunks(tensor[i], limit)
         return
     rows = limit // row_bytes
+    column_major = tensor.ndim == 2 and tensor.device.type == "cpu" and tensor.T.is_contiguous()
     for i in range(0, tensor.shape[0], rows):
-        yield _host_bytes(tensor[i:i+rows])
+        block = tensor[i:i+rows]
+        # Recover a dense transpose from each strided column slice.
+        if column_major:
+            block = block.T.contiguous().T
+        yield _host_bytes(block)
+        del block
 
 
 class Writer:
@@ -67,8 +73,15 @@ class Writer:
         if alias not in self.aliases:
             tensor = tensor.detach()
             if half_table:
+                if tensor.ndim != 2 or not tensor.shape[1] or tensor.shape[1] % 2:
+                    raise ValueError("expected duplicated split-half rotary tables")
                 first, second = tensor.chunk(2, dim=-1)
-                if tensor.ndim != 2 or not torch.equal(first, second):
+                # The importer reconstructs both halves from the first.
+                # Numeric equality alone silently loses the sign of zero.
+                bits = {torch.bfloat16: torch.int16, torch.float16: torch.int16, torch.float32: torch.int32}
+                kind = bits.get(tensor.dtype)
+                if (kind is None or not torch.equal(first, second)
+                        or not torch.equal(first.view(kind), second.view(kind))):
                     raise ValueError("expected duplicated split-half rotary tables")
                 tensor = first.unsqueeze(0)
                 key += ".half"
@@ -82,6 +95,7 @@ class Writer:
                 for data in external_chunks(tensor):
                     self.stream.write(data)
                     self.digest.update(data)
+                    del data
             self.params.append(param)
             self.aliases[alias] = key
         return self.aliases[alias]

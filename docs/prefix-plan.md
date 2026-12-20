@@ -1179,6 +1179,18 @@ before making contiguous host copies. Each external write covers at most
 materializes the tensor. The limit applies to the payload of a write, not
 to total process memory or the source program.
 
+For a CPU matrix stored as a dense transpose, each column slice is
+packed before transposition. The external writer releases the previous
+chunk before advancing. Split-half rotary export checks both numerical
+equality and raw bits so reconstruction cannot change signed zeros.
+
+A two-thread CPU replay of a transposed 8192 by 8192 BF16 linear weight
+used the same loaded program and four alternating pairs of external saves.
+Compared with 3555f5b the median save time fell from 336 to 132 ms.
+The ONNX and sidecar files were byte-identical. These [samples](../evidence/transpose-export.json)
+include writing and checking the model on tmpfs, excluding capture and
+inference. This case specifically exercises column-major storage.
+
 Run `python3 -m unittest discover -s tests -p 'test_*onnx*.py'`. The chunk
 test includes transposed, sliced, broadcast and one-element tail views in
 BF16, FP16 and FP32. A CUDA spot check used a transposed 1031 × 2051 matrix
