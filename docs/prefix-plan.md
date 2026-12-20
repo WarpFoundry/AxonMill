@@ -92,3 +92,26 @@ python -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE" > "$AUDIT"
 The checker reads the graph and actual bytes of weights.bin, validates their reported digests, verifies that the embedding and output projection reference the same tensor, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. This requires the adapter's source mapping, a single model.safetensors file and config.json. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.
 
 For longer prompts, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. Each block starts with one gather per 16 IDs or remaining fraction. The expected block sizes and gathers are checked against sampling boundaries. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. Multiply by the block count for aggregate GPU spans. Host work between blocks is outside the spans. The profiling prompts differ from the random tokens used for external timing.
+
+## Screen measured prompt blocks
+
+Use unmodified JSON reports from MuxRT's graph_baseline ABBA runner, with the
+same release host, capture settings and device. The first report establishes
+the comparison group. The normalized graph hash excludes only prefill_rows.
+The selector checks both engines' repeatability and compares each engine's
+generated IDs across candidates. Differences between engines remain visible.
+Timing uses raw samples at the requested length. Peak memory covers both
+process runs and every length. The lower of the reference peak and the
+explicit memory budget applies.
+
+```sh
+python3 -I axonmill/compilers/select_prefill.py vllm-slots128.json vllm-slots512.json \
+  --length 512 --min-decode 270 --max-mib 630
+```
+
+This exploratory floor in generated IDs/s separates memory scenarios for
+the SmolLM2 BF16 experiment on RTX 5060 Ti. A 550 MiB ceiling selects 128
+rows and 630 MiB selects 512 rows. Rebuild with the selected --prefill-rows
+value for independent validation. The compiler default stays at 128. No
+candidate is promoted by screening. Both still trail the reference in
+decode and differ on seven generated trajectories.
