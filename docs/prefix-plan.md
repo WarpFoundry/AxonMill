@@ -941,3 +941,9 @@ from 109.0 to 5.0 MiB peak traced allocation. The Qwen3-0.6B ONNX package
 Peak process RSS remained roughly 735 MiB and 1.87 GiB respectively.
 Repeating the SmolLM2 audit on both formats with single and split files
 also preserved all four reports.
+
+Run `python -m evidence.checkpoint_memory SOURCE PACKAGE` from the project
+root for each case in a fresh Linux process. PACKAGE contains mapping.json
+and the package directory. The [baseline](../evidence/checkpoint-memory/before.jsonl)
+and [bounded comparison](../evidence/checkpoint-memory/after.jsonl) record
+both measurements and the audit report. Compare the report fields first.
