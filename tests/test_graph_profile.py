@@ -34,7 +34,9 @@ class ActivityTest(unittest.TestCase):
         report = summarize(rows, 1, 1)
         self.assertIn(op.replace(" ", ""), report["prefill"]["mean_request"]["specializations"])
         self.assertEqual(report["decode"]["mean_kernel_us"]["rms_rows"], 2)
-        rows[7] = "21500 23500 void other::compute(graph::History)"
+        rows[9] = "30000 31000 void graph::feedback(graph::TokenRows<int>, unsigned int)"
+        self.assertEqual(summarize(rows, 1, 1)["decode"]["mean_kernel_us"]["feedback"], 1)
+        rows[7] = "21500 23500 void other::compute(graph::TokenRows<__nv_bfloat16>)"
         with self.assertRaises(ValueError):
             summarize(rows, 1, 1)
 
