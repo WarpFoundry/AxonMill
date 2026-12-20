@@ -227,7 +227,7 @@ python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 
 
 This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The [standard ONNX writer](../axonmill/compilers/standard_onnx.py) serializes the same captured Torch program as opset 23 with no custom domains. It writes RMSNormalization, RotaryEmbedding, Attention, and a float32 SiLU expression with one final BF16 conversion. Full-width split-half tables must repeat the same values in each half. When the head width is a power of four, the writer scales Q by an exact power of two and sets the Attention scale to one to avoid rounding both Q and K. Regenerate earlier custom-domain ONNX artifacts from their checkpoints. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
 
-### Decoder normalization and replay
+### Standard Torch decoder and logical replay
 
 AxonMill exports an unweighted ATen RMSNorm with explicit epsilon, then
 multiplies its BF16 result by the learned scale. Supplying the scale directly
@@ -235,11 +235,40 @@ to RMSNorm can change BF16 rounding. Grouped normalization flattens contiguous
 heads and restores the original matrix with reshape_as. The ONNX writer
 and error probes collapse these private edges on a copy of the FX graph,
 keeping the terminal name for each logical operation. The probes can read
-the two old private schemas locally. New exports require neither schema.
+four legacy schemas locally. New decoder exports load with Torch alone.
 MuxRT validates both source formats independently and owns runtime execution.
 
-At capacity 528 the SmolLM2-135M-Instruct and Qwen3-0.6B exports retained
-483 and 507 logical calls respectively. Both matched the previous native IR.
+[Rotation and causal attention](../axonmill/compilers/decoder_attention.py)
+use standard ATen operations. Rotation splits each head into halves and
+multiplies the ordered pair of negative second half and first half by sine.
+Attention repeats contiguous KV heads, scales BF16 dot products by inverse
+square root of head width, adds an upper triangular mask above the diagonal
+and uses FP32 softmax before converting back to BF16. Both the ONNX writer
+and diagnostic replay verify the full data flow and reject shared
+intermediates. Neither changes the exported program. Native runtime state
+and scheduling remain outside the captured graph.
+
+To check the serialized program separately from the exporter, run in a
+Torch environment without importing AxonMill or MuxRT.
+
+```sh
+python -I - "$EXPORTS/decoder.pt2" 528 <<'PYTHON'
+import sys
+import torch
+program = torch.export.load(sys.argv[1])
+assert "muxrt." not in str(program.graph)
+with torch.no_grad():
+    logits = program.module()(torch.arange(int(sys.argv[2])))
+assert torch.isfinite(logits).all()
+print(logits.shape, logits.dtype)
+PYTHON
+```
+
+Use the capacity chosen at export. For IDs starting at zero the entire
+range must fit the vocabulary. At capacity 528 the SmolLM2-135M-Instruct and Qwen3-0.6B exports retained
+483 and 507 logical calls respectively after folding 1774 and 1880 raw
+calls. Both matched the previous native IR and produced finite BF16 logits
+in isolated Torch 2.14 CPU execution.
 The same request (IDs 1024 through 1535, 16 greedy steps) produced identical
 IDs between formats for each model. This checks interoperability only.
 

@@ -10,7 +10,8 @@ import struct
 
 import torch
 
-from .decoder_norm import rms
+from .decoder_attention import causal_gqa
+from .decoder_graph import rms
 from .node_error import accumulation, evaluate, load_replay, read_tensor
 
 
@@ -48,7 +49,7 @@ def shape_control(node, observed, actual, prompt):
     # Keep the operand bits fixed. Compare the same prompt rows with and
     # without the masked suffix, or a smaller RMS reduction launch.
     args = torch.fx.map_arg(node.args, observed.__getitem__)
-    if str(node.target) == "muxrt.causal_gqa.default" and prompt < len(actual):
+    if node.target is causal_gqa and prompt < len(actual):
         q, k, v, width = args
         return node.target(q[:prompt], k[:prompt], v[:prompt], width)
     if node.target is rms:
@@ -72,7 +73,7 @@ def controlled(node, inputs, length, mode="both"):
                 return node.target(*(x.cuda() if x is not None else None for x in args)).cpu()
             return node.target(*(x.float() if x is not None else None for x in args)).to(args[0].dtype)
         return evaluate(node, inputs, length)
-    if mode != "rms" and str(node.target) == "muxrt.causal_gqa.default":
+    if mode != "rms" and node.target is causal_gqa:
         return padded_attention(node, inputs)
     if mode != "attention" and node.target is rms:
         x, weight, eps = torch.fx.map_arg(node.args, inputs.__getitem__)

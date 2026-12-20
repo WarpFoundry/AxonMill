@@ -4,38 +4,16 @@ import copy
 from pathlib import Path
 
 import torch
-from torch import Tensor, nn
+from torch import nn
 
 if __package__:
     from .standard_onnx import Writer
-    from .decoder_norm import rms, group_rms
+    from .decoder_attention import causal_gqa, rotary
+    from .decoder_graph import rms, group_rms
 else:
     from standard_onnx import Writer
-    from decoder_norm import rms, group_rms
-
-
-@torch.library.custom_op("muxrt::rotary", mutates_args=())
-def rotary(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
-    v = x.view(len(x), -1, cos.size(1))
-    a, b = v.chunk(2, -1)
-    return (v*cos[:, None] + torch.cat((-b, a), -1)*sin[:, None]).reshape_as(x)
-
-
-@torch.library.custom_op("muxrt::causal_gqa", mutates_args=())
-def causal_gqa(q: Tensor, k: Tensor, v: Tensor, width: int) -> Tensor:
-    def heads(x):
-        return x.view(len(x), -1, width).transpose(0, 1)
-    repeat = q.size(1)//k.size(1)
-    keys = heads(k).repeat_interleave(repeat, dim=0)
-    values = heads(v).repeat_interleave(repeat, dim=0)
-    scores = (heads(q) @ keys.transpose(1, 2)) * (width**-0.5)
-    scores += torch.full_like(scores, -torch.inf).triu(1)
-    out = torch.softmax(scores.float(), dim=-1).to(v.dtype) @ values
-    return out.transpose(0, 1).reshape_as(q)
-
-
-for op in (rotary, causal_gqa):
-    op.register_fake(lambda x, *args: torch.empty_like(x))
+    from decoder_attention import causal_gqa, rotary
+    from decoder_graph import rms, group_rms
 
 
 class Norm(nn.Module):

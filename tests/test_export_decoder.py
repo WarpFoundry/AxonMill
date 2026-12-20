@@ -47,6 +47,9 @@ class DecoderTest(unittest.TestCase):
             gold = model(ids[None], use_cache=False).logits[0]
             adapter = Decoder(model, len(ids)).eval()
             torch.testing.assert_close(adapter(ids), gold, rtol=0, atol=0)
+            program = torch.export.export(adapter, (ids,))
+            self.assertNotIn("muxrt.", str(program.graph))
+            torch.testing.assert_close(program.module()(ids), gold, rtol=0, atol=0)
             del attention.q_norm
             with self.assertRaisesRegex(ValueError, "both query and key"):
                 Decoder(model, len(ids))
@@ -68,6 +71,9 @@ class DecoderTest(unittest.TestCase):
             self.assertEqual({id(p) for p in model.parameters()}, {id(p) for p in adapter.parameters()})
             torch.testing.assert_close(model(ids[None], use_cache=False).logits[0], gold, rtol=0, atol=0)
             torch.testing.assert_close(adapter(ids), gold, rtol=0, atol=0)
+            program = torch.export.export(adapter, (ids,))
+            self.assertNotIn("muxrt.", str(program.graph))
+            torch.testing.assert_close(program.module()(ids), gold, rtol=0, atol=0)
             model.model.rotary_emb.rope_type = "dynamic"
             with self.assertRaisesRegex(ValueError, "RoPE"):
                 Decoder(model, len(ids))

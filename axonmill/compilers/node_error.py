@@ -10,23 +10,28 @@ from types import SimpleNamespace
 
 import torch
 
-from .decoder_norm import group_rms, logical_graph, rms
-from . import export_decoder  # noqa: F401 - Register the exported Torch operator schemas.
+from .decoder_graph import group_rms, logical_graph, rms
+from .decoder_attention import causal_gqa, rotary
 
 
 def load_replay(source, device):
     # Old captures need schemas only for deserialization, never custom kernels.
     legacy = torch.library.Library("muxrt", "FRAGMENT")
-    for name in ("rms", "group_rms"):
-        if not hasattr(torch.ops.muxrt, name):
-            legacy.define(f"{name}(Tensor x, Tensor weight, float eps) -> Tensor")
+    ops = {
+        rms: "Tensor x, Tensor weight, float eps",
+        group_rms: "Tensor x, Tensor weight, float eps",
+        rotary: "Tensor x, Tensor cos, Tensor sin",
+        causal_gqa: "Tensor q, Tensor k, Tensor v, int width",
+    }
+    for op, signature in ops.items():
+        if not hasattr(torch.ops.muxrt, op.__name__):
+            legacy.define(f"{op.__name__}({signature}) -> Tensor")
     program = torch.export.load(source)
     graph = logical_graph(program.graph)
+    targets = {f"muxrt.{op.__name__}.default": op for op in ops}
     for node in graph.nodes:
-        if str(node.target) == "muxrt.rms.default":
-            node.target = rms
-        elif str(node.target) == "muxrt.group_rms.default":
-            node.target = group_rms
+        if str(node.target) in targets:
+            node.target = targets[str(node.target)]
     specs = {s.arg.name: s for s in program.graph_signature.input_specs}
     params = {n: program.state_dict[specs[n.name].target].to(device) for n in graph.nodes
               if n.op == "placeholder" and specs[n.name].kind.name in ("BUFFER", "PARAMETER")}
@@ -47,7 +52,7 @@ def read_tensor(stream, index, rows, columns):
 
 def evaluate(node, inputs, length):
     args = torch.fx.map_arg(node.args, inputs.__getitem__)
-    if str(node.target) == "muxrt.rotary.default":
+    if node.target is rotary:
         x, cos, sin = args
         args = x, cos[:length], sin[:length]
     if node.kwargs:

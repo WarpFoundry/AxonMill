@@ -1,7 +1,13 @@
-"""Standard ATen capture and logical replay of BF16 pre-scale rounding."""
+"""Logical decoder graph shared by the ONNX writer and diagnostic replay."""
 import copy
 import math
+
 import torch
+
+if __package__:
+    from .decoder_attention import fold_attention
+else:
+    from decoder_attention import fold_attention
 
 
 def rms(x, weight, eps):
@@ -24,7 +30,12 @@ def _consumer(node, target):
 def logical_graph(graph):
     """Collapse only the exact exported sequence, retaining its output name."""
     aten = torch.ops.aten
-    if not any(n.target == aten.rms_norm.default for n in graph.nodes):
+
+    def attention(n):
+        return (n.target == aten.view.default and len(n.args) == 2 and len(n.args[1]) == 3
+                and n.args[1][1] == -1 and n.next.target in (aten.chunk.default, aten.transpose.int))
+
+    if not any(n.target == aten.rms_norm.default or attention(n) for n in graph.nodes):
         return graph
     graph = copy.deepcopy(graph)
     for norm in list(graph.nodes):
@@ -60,5 +71,10 @@ def logical_graph(graph):
                 raise ValueError("invalid RMS width")
             mul.target, mul.args = rms, (data, weight, eps)
             graph.erase_node(norm)
+    node = next(iter(graph.nodes))
+    while node.op != "output":
+        if attention(node):
+            node = fold_attention(graph, node)
+        node = node.next
     graph.lint()
     return graph

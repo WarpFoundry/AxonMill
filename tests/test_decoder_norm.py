@@ -5,7 +5,7 @@ from pathlib import Path
 import onnx
 import torch
 
-from axonmill.compilers.decoder_norm import group_rms, logical_graph, rms
+from axonmill.compilers.decoder_graph import group_rms, logical_graph, rms
 from axonmill.compilers.node_error import load_replay
 from axonmill.compilers.standard_onnx import Writer
 

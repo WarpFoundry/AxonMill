@@ -9,9 +9,11 @@ from onnx import TensorProto as T, helper as h
 import torch
 
 if __package__:
-    from . import decoder_norm
+    from . import decoder_graph
+    from .decoder_attention import causal_gqa, rotary
 else:
-    import decoder_norm
+    import decoder_graph
+    from decoder_attention import causal_gqa, rotary
 
 
 DTYPES = {torch.float16: T.FLOAT16, torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
@@ -128,13 +130,33 @@ class Writer:
         emit, ref = self.emit, self.ref
         if node.kwargs and op not in ("aten.ones.default", "aten._assert_tensor_metadata.default"):
             raise ValueError(f"unexpected options for {node}")
-        if node.target in (decoder_norm.rms, decoder_norm.group_rms):
+        if node.target in (decoder_graph.rms, decoder_graph.group_rms):
             x, w, eps = args
-            if node.target is decoder_norm.rms:
+            if node.target is decoder_graph.rms:
                 return emit("RMSNormalization", ref(x), ref(w), epsilon=eps)
             groups = emit("Reshape", ref(x), self.constant([-1, shape(w)[0]]))
             normalized = emit("RMSNormalization", groups, ref(w), epsilon=eps)
             return emit("Reshape", normalized, self.constant(shape(x)))
+        if node.target is rotary:
+            x, cos, sin = args
+            heads = shape(x)[1]//shape(cos)[1]
+            y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
+                     self.parameter(sin, True), num_heads=heads)
+            return emit("Squeeze", y, self.constant([0]))
+        if node.target is causal_gqa:
+            q, k, v, width = args
+            # For widths 4**n, scale Q by an exact power of two. Letting
+            # Attention split sqrt(scale) across Q and K rounds both inputs.
+            query = self.batch(q)
+            options = {}
+            if width > 0 and width & (width-1) == 0 and width.bit_length() % 2:
+                factor = h.make_tensor("scale", T.BFLOAT16, [], [width**-0.5])
+                query = emit("Mul", query, emit("Constant", value=factor))
+                options["scale"] = 1.0
+            y = emit("Attention", query, self.batch(k), self.batch(v), **options,
+                     q_num_heads=shape(q)[1]//width, kv_num_heads=shape(k)[1]//width,
+                     is_causal=1, softmax_precision=T.FLOAT)
+            return emit("Squeeze", y, self.constant([0]))
         match op, args:
             case "aten.embedding.default", (table, ids, *_):
                 return emit("Gather", ref(table), ref(ids), axis=0)
@@ -163,24 +185,6 @@ class Writer:
                 return emit("Add", ref(x), ref(y))
             case "aten.mul.Tensor", (x, y):
                 return emit("Mul", ref(x), ref(y))
-            case "muxrt.rotary.default", (x, cos, sin):
-                heads = shape(x)[1]//shape(cos)[1]
-                y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
-                         self.parameter(sin, True), num_heads=heads)
-                return emit("Squeeze", y, self.constant([0]))
-            case "muxrt.causal_gqa.default", (q, k, v, width):
-                # For widths 4**n, scale Q by an exact power of two. Letting
-                # Attention split sqrt(scale) across Q and K rounds both inputs.
-                query = self.batch(q)
-                options = {}
-                if width > 0 and width & (width-1) == 0 and width.bit_length() % 2:
-                    factor = h.make_tensor("scale", T.BFLOAT16, [], [width**-0.5])
-                    query = emit("Mul", query, emit("Constant", value=factor))
-                    options["scale"] = 1.0
-                y = emit("Attention", query, self.batch(k), self.batch(v), **options,
-                         q_num_heads=shape(q)[1]//width, kv_num_heads=shape(k)[1]//width,
-                         is_causal=1, softmax_precision=T.FLOAT)
-                return emit("Squeeze", y, self.constant([0]))
             case "aten.ones.default", ([1],) if node.kwargs.get("dtype") == torch.float32:
                 return self.constant([1.], np.float32)
             case "aten._assert_tensor_metadata.default", (x,) if node.kwargs.get("dtype") == torch.float32:
@@ -254,7 +258,7 @@ class Writer:
     def _model(self, path):
         if [s.kind.name for s in self.program.graph_signature.output_specs] != ["USER_OUTPUT"]:
             raise ValueError("expected a single immutable output")
-        for node in decoder_norm.logical_graph(self.program.graph).nodes:
+        for node in decoder_graph.logical_graph(self.program.graph).nodes:
             if node.op == "placeholder":
                 if self.specs[node.name].kind.name == "USER_INPUT":
                     self.inputs.append(info(node.name, node))
