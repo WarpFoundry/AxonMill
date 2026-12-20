@@ -1,19 +1,11 @@
 """Replace single-use unfolded inputs with a native implicit 3x3 implementation."""
-import argparse
-import hashlib
-import json
-from pathlib import Path
 
 from .phase_memory import analyze
 
 
-def rewrite(source, observation, minimum_bytes):
+def candidates(graph, observation, minimum_bytes):
     if type(minimum_bytes) is not int or minimum_bytes < 0:
         raise ValueError("invalid materialization threshold")
-    if hashlib.sha256(source).hexdigest() != observation["descriptor_sha256"]:
-        raise ValueError("trace does not match descriptor")
-    descriptor = json.loads(source)
-    graph = descriptor["denoiser"]
     if graph["version"] != 1:
         raise ValueError("unsupported graph version")
     report = analyze(observation)
@@ -37,25 +29,9 @@ def rewrite(source, observation, minimum_bytes):
                 or result["shape"] != [node["channels"], h, w]):
             raise ValueError("incompatible convolution trace")
         if tile["bytes"] >= minimum_bytes:
-            node["implementation"] = "implicit_3x3"
+            if origin in selected:
+                raise ValueError("duplicate convolution origin")
             selected[origin] = tile["bytes"]
     if not selected:
         raise ValueError("no eligible convolution")
-    return descriptor, dict(projections=len(selected), removed_payload_bytes=sum(selected.values()),
-                            minimum_bytes=minimum_bytes)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("descriptor", "trace", "output"):
-        parser.add_argument(key, type=Path)
-    parser.add_argument("--minimum-bytes", type=int, required=True)
-    args = parser.parse_args()
-    descriptor, report = rewrite(args.descriptor.read_bytes(), json.loads(args.trace.read_bytes()),
-                                 args.minimum_bytes)
-    args.output.write_text(json.dumps(descriptor, sort_keys=True, separators=(",", ":"))+"\n")
-    print(json.dumps(report))
-
-
-if __name__ == "__main__":
-    main()
+    return selected

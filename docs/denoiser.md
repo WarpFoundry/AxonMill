@@ -49,9 +49,10 @@ The threshold above is a test case. Measure runtime before deployment.
 The native worker can gather tiles for a 3×3 projection directly from CHW input. AxonMill decides which projections should use this implementation. A phase trace records the logical result index on every physical operation and binds the source descriptor by SHA-256. Generate one candidate per threshold from the same unmodified trace. Only single-reader unfold outputs feeding the first operand of their own projection qualify.
 
 ```sh
-python3 -m axonmill.compilers.implicit_conv "$BASE/plugin.json" "$TRACE" candidate.json --minimum-bytes 0
+python3 -m axonmill.compilers.denoiser_plan base conv.json --observations trace.json --minimum-bytes 0
+"$HOST" import "$CHECKPOINT" conv --graph "$EXPORTS/denoiser.onnx" --plan conv.json
 python3 -m axonmill.compilers.select_variant "$SCREEN"
-python3 -m axonmill.compilers.select_variant "$SCREEN" --holdout "$HOLDOUT" --candidate candidate.json
+python3 -m axonmill.compilers.select_variant "$SCREEN" --holdout "$HOLDOUT" --candidate conv/package/plugin.json
 ```
 
 The first variant in each SDK measurement is the reference. The replay must already enforce identical RGB for every paired request. The ranking command returns the descriptor hash with the lowest median request time among candidates that win a majority of pairs and do not increase session reservations. It returns the reference hash if there is no improvement. Confirmation requires the same baseline, winner, checkpoint files, SDK, worker and hardware description with disjoint seeds (including warmups). Keep the exact measured worker with the selected descriptor. Requalify after recompilation or hardware changes. The selector assumes trusted reports. It does not test image quality against another engine.

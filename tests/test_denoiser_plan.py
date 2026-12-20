@@ -29,9 +29,29 @@ class DenoiserPlanTest(unittest.TestCase):
         self.assertEqual(set(plan), {"schema", "graph_sha256", "weights_sha256", "choices"})
         self.assertEqual(json.loads(self.plugin.read_text())["denoiser"], self.graph)
 
+    def test_combined_plan_preserves_node_order(self):
+        self.graph["nodes"].append(dict(op="project", inputs=[3], kernel=3, channels=64))
+        source = json.dumps(dict(denoiser=self.graph)).encode()
+        self.plugin.write_bytes(source)
+        trace = dict(worker_sha256=hashlib.sha256(b"never execute this").hexdigest(),
+                     descriptor_sha256=hashlib.sha256(source).hexdigest(),
+                     nodes=[dict(id="a", op="norm.a", inputs=[]),
+                            dict(id="b", op="unfold.b", inputs=["a"]),
+                            dict(id="c", op="gemm.c", inputs=["b"])],
+                     outputs=[dict(id="a", logical=3, bytes=192, shape=[3, 4, 4]),
+                              dict(id="b", logical=4, bytes=1728, shape=[27, 4, 4]),
+                              dict(id="c", logical=4, bytes=4096, shape=[64, 4, 4])])
+        plan = compile_plan(self.root, views=True, observation=trace)
+        self.assertEqual(plan["choices"], [dict(node=2, implementation="channel_view"),
+                                           dict(node=4, implementation="implicit_3x3")])
+        self.assertEqual(self.plugin.read_bytes(), source)
+
     def test_incompatible_sources(self):
         with self.assertRaisesRegex(ValueError, "worker"):
             compile_plan(self.root, observation=dict(worker_sha256="old"))
+        with self.assertRaisesRegex(ValueError, "match descriptor"):
+            compile_plan(self.root, observation=dict(
+                worker_sha256=hashlib.sha256(b"never execute this").hexdigest(), descriptor_sha256="old"))
         with self.assertRaisesRegex(ValueError, "threshold"):
             compile_plan(self.root, views=True, minimum_bytes=1)
         self.graph["nodes"][0]["implementation"] = "channel_view"

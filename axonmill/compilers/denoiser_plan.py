@@ -4,8 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from .channel_view import rewrite as channel_views
-from .implicit_conv import rewrite as implicit_conv
+from .channel_view import candidates as channel_views
+from .implicit_conv import candidates as implicit_conv
 
 
 def digest(path):
@@ -23,19 +23,16 @@ def compile_plan(base, views=False, observation=None, minimum_bytes=0):
         raise ValueError("choose channel views or supply convolution observations")
     if observation is None and minimum_bytes:
         raise ValueError("convolution threshold requires observations")
+    selected = {}
     if observation is not None:
         if observation["worker_sha256"] != digest(package/"worker"):
             raise ValueError("trace does not match the worker")
-        candidate, _ = implicit_conv(source, observation, minimum_bytes)
-        source = json.dumps(candidate).encode()
+        if observation["descriptor_sha256"] != hashlib.sha256(source).hexdigest():
+            raise ValueError("trace does not match descriptor")
+        selected.update(dict.fromkeys(implicit_conv(graph, observation, minimum_bytes), "implicit_3x3"))
     if views:
-        candidate, _ = channel_views(source)
-    choices = []
-    for index, node in enumerate(candidate["denoiser"]["nodes"], 2):
-        if "implementation" in node:
-            choices.append(dict(node=index, implementation=node.pop("implementation")))
-    if candidate["denoiser"] != graph or not choices:
-        raise ValueError("expected implementation-only changes")
+        selected.update(dict.fromkeys(channel_views(graph), "channel_view"))
+    choices = [dict(node=index, implementation=selected[index]) for index in sorted(selected)]
     canonical = json.dumps(graph, sort_keys=True, separators=(",", ":")).encode()
     return dict(schema="denoiser-implementations-v1", graph_sha256=hashlib.sha256(canonical).hexdigest(),
                 weights_sha256=digest(package/"diffusion_pytorch_model.safetensors"), choices=choices)
