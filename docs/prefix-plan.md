@@ -178,3 +178,19 @@ state readers and source nodes are excluded. A large edge is a candidate
 for further fusion analysis, not authorization to rewrite it. On the
 240-node CIFAR-10 denoise phase the largest edge feeds 14,155,776 bytes from
 unfold.n211 to gemm.n212, coinciding with the 18,364,416-byte peak.
+
+## Isolate BF16 rounding from accumulated error
+
+Use the node capture produced by MuxRT's graph_intermediates test build. It must correspond to this exact decoder.pt2. No engine code is imported.
+
+```sh
+python -m axonmill.compilers.node_error "$EXPORTS/decoder.pt2" "$CAPTURE" --accumulation-controls
+python -m axonmill.compilers.node_error "$EXPORTS/decoder.pt2" "$CAPTURE" --details
+python -m unittest discover -s tests -p test_node_error.py
+```
+
+Each run replays the source graph twice. One execution propagates Torch outputs through the graph. The first unequal tensor and the last row's maximum logit error come from that run. The second replay supplies captured native inputs to each Torch operator, isolating local differences. Counts cover all rows of each selected prefix. Projection dimensions are input features by output features. For RMS outliers the detailed report repeats up to four differing input rows at different batch heights with the same scale and epsilon.
+
+The first run uses the arithmetic declared by the capture and checks the recorded predictions. Optional controls keep the native tensors, original prefix and weights fixed while changing the preferred Torch CUDA BLAS backend, reduced precision reduction and split-K permission. These are backend permissions, not a trace of each individual kernel choice. PyTorch 2.14 was tested on a single RTX 5060 Ti. Its cuBLASLt preference is experimental. Run this in a separate process from other Torch work because the preferences are process-wide. The context manager restores them on exit.
+
+Keep captures outside Git. The test data includes prompt IDs and unredacted intermediate activations. The reader checks source and data digests, record order, shapes and the exact number of records. Only use trusted inputs. Scope is a single-block, unfused BF16 decoder with one token vector and dense outputs, not arbitrary Torch programs.
