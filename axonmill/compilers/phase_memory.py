@@ -31,6 +31,44 @@ def analyze(report, alignment=256):
     # Exclude cache entries, state and the phase result. Count repeated
     # operands separately, reserving the output before releasing its inputs.
     transient = {n["id"] for n in nodes[:-1] if not n.get("write") and not n.get("reuse")}
+    if any("borrowed_state" in sample for sample in outputs):
+        raise ValueError("expected materialized initial outputs")
+    result = _pressure(nodes, sizes, ops, consumers, transient, alignment)
+    if "continuation_outputs" in report:
+        borrowed = _state_inputs(nodes, outputs, report["continuation_outputs"], transient)
+        later = _pressure(nodes, sizes, ops, consumers, transient - borrowed, alignment)
+        # Edge candidates are unchanged because borrowed values are sources.
+        del later["single_use_edges"]
+        result["continuation"] = dict(**later, borrowed_inputs=sorted(borrowed),
+                                      borrowed_input_bytes=sum(sizes[k] for k in borrowed))
+    return result
+
+
+def _state_inputs(nodes, outputs, continuation, transient):
+    """Only trust observed aliases of a compatible state produced by this phase."""
+    writers = {}
+    for node, sample in zip(nodes, outputs, strict=True):
+        if node.get("write"):
+            writers.setdefault(node["write"], []).append(sample)
+    borrowed = set()
+    for node, initial, later in zip(nodes, outputs, continuation, strict=True):
+        if {k: v for k, v in later.items() if k != "borrowed_state"} != initial:
+            raise ValueError("continuation changed phase observations")
+        if "borrowed_state" not in later:
+            continue
+        state = later["borrowed_state"]
+        if (not isinstance(state, str) or not state or node.get("reads") != [state]
+                or node["inputs"] or node["id"] not in transient or len(writers.get(state, [])) != 1):
+            raise ValueError("invalid borrowed state input")
+        writer, = writers[state]
+        if (not initial.get("shape") or writer.get("shape") != initial["shape"]
+                or writer["bytes"] != initial["bytes"]):
+            raise ValueError("incompatible state writer")
+        borrowed.add(node["id"])
+    return borrowed
+
+
+def _pressure(nodes, sizes, ops, consumers, transient, alignment):
     uses = Counter({k: len(v) for k, v in consumers.items()})
     charges = {k: (sizes[k] + alignment - 1) // alignment * alignment for k in transient}
     live = peak = charged = peak_charged = 0

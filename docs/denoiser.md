@@ -130,3 +130,21 @@ width cannot be used to select a deployment.
 On a single RTX 5060 Ti with four admitted DDPM sessions of 8 MiB each, the
 joint convolution, channel view and scratch plan selected width four for the
 tested bursts. The session budget excludes weights and resident overhead.
+
+## Price the initial and recurrent steps separately
+
+Run `python -m axonmill.compilers.phase_memory observations.json` on the
+two-step trace from MuxRT's `denoise_plan.py --observations` or
+`denoise_installed.py --observations`. Older single-step files keep their
+original report. With `continuation_outputs`, the tool validates the ordered
+samples and removes only explicitly observed state aliases from subsequent
+transient lifetimes. A borrowed source must read one state with a unique
+writer in that phase and match its shape and byte count. The engine checks
+the actual storage layout and owns the state lifetime.
+
+For the 240-node CIFAR-10 replay, n0 borrowed 12,288 bytes from the latent
+written at n239. The modeled peak of live temporary payloads fell from
+18,364,416 to 18,352,128 bytes. The initial step still needs its output
+slot, so scratch packing uses the full initial graph. These numbers exclude
+persistent state, allocator fragmentation and workspace reservations.
+They cannot establish a change in device memory usage or throughput.

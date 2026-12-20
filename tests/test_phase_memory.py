@@ -61,6 +61,37 @@ class MemoryTest(unittest.TestCase):
         self.assertNotEqual(slots[3], slots[5])
         self.assertEqual(total, 2560)
 
+    def test_recurrent_source_changes_only_continuation_pressure(self):
+        self.nodes[0]["reads"] = ["state"]
+        self.nodes[-1]["write"] = "state"
+        for sample in self.outputs:
+            sample["shape"] = [5]
+        later = [s.copy() for s in self.outputs]
+        trace = dict(nodes=self.nodes, outputs=self.outputs, continuation_outputs=later)
+        self.assertEqual(analyze(trace)["continuation"]["borrowed_input_bytes"], 0)
+        later[0]["borrowed_state"] = "state"
+        report = analyze(trace)
+        self.assertEqual(report["peak_payload_bytes"], 30)
+        self.assertEqual(report["continuation"]["peak_payload_bytes"], 30)
+        self.assertEqual(report["continuation"]["cumulative_payload_bytes"], 30)
+        self.assertEqual(report["continuation"]["borrowed_inputs"], ["a"])
+        self.assertEqual(report["continuation"]["borrowed_input_bytes"], 10)
+        self.assertEqual(scratch_slots(trace), [0, 1, 2, 0])
+        for index, changes in [(0, dict(borrowed_state="other")), (0, dict(bytes=1)),
+                               (1, dict(borrowed_state="state")), (2, dict(shape=[1, 5]))]:
+            invalid = later.copy()
+            invalid[index] = dict(invalid[index], **changes)
+            with self.assertRaises(ValueError):
+                analyze(dict(trace, continuation_outputs=invalid))
+        for node, key, value in [(self.nodes[0], "reuse", "dependencies"),
+                                 (self.nodes[-1], "write", "other"),
+                                 (self.nodes[1], "write", "state")]:
+            with self.assertRaises(ValueError):
+                analyze(dict(trace, nodes=[dict(n, **{key: value}) if n is node else n for n in self.nodes]))
+        later[-1]["shape"] = self.outputs[-1]["shape"] = [1, 5]
+        with self.assertRaises(ValueError):
+            analyze(trace)
+
     def test_reject_bad_trace(self):
         for key, value in (("id", "c"), ("bytes", 0), ("bytes", True)):
             with self.subTest(key=key), self.assertRaises(ValueError):
