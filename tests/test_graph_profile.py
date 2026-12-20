@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecodeAttention, PrefillAttention, binding_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
+    DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
 )
 
 
@@ -389,6 +389,23 @@ class ActivityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(lines, 1, 2, prefill=1)
 
+    def test_deferred_page_directory(self):
+        target = dict(state_spec=dict(groups=[dict(format="paged-rows-v1-16-"+k) for k in ("k", "sample")]),
+                      execution_plan=dict(states=dict(k=dict(group=0), sample=dict(group=1))))
+        self.assertEqual(page_schedule(target, [31], 3, "deferred"), [0, 0, 2, 0])
+        self.assertEqual(page_schedule(target, [32, 16, 7], 1, "eager"), [2, 2, 2, 0])
+        self.assertEqual(page_schedule(target, [12, 4, 16], 1, "deferred"), [0, 0, 2, 2])
+        with self.assertRaisesRegex(ValueError, "invalid page run"):
+            page_schedule(target, [12, 5], 1, "deferred")
+        target["execution_plan"]["states"]["sample"]["group"] = 0
+        with self.assertRaisesRegex(ValueError, "one paged group"):
+            page_schedule(target, [8], 1, "deferred")
+        with self.assertRaisesRegex(ValueError, "incomplete page schedule"):
+            summarize(self.lines, 1, 1, page_maps=[0])
+        with self.assertRaisesRegex(ValueError, "mapping mismatch"):
+            summarize(self.lines, 1, 1, page_maps=[0, 2])
+        summarize(self.lines, 1, 1, page_maps=[0, 0])
+
     def test_gap_group_uses_following_step(self):
         lines = []
         for i in range(12):
@@ -401,6 +418,9 @@ class ActivityTest(unittest.TestCase):
             end = 700 if i == 5 else 500
             lines.append(f"{start+300} {start+end} graph::argmax_token()")
         report = summarize(lines, 2, 3)
+        summarize(lines, 2, 3, page_maps=[0, 0, 2, 0])
+        with self.assertRaisesRegex(ValueError, "mapping mismatch"):
+            summarize(lines, 2, 3, page_maps=[0, 2, 0, 0])
         gaps = report["decode"]["step_gaps"]
         self.assertEqual(gaps["with_map_pages"], dict(count=2, total_us=0.8,
                          median_us=0.4, p95_us=0.5, max_us=0.5))

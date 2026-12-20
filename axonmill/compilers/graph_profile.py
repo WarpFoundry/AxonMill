@@ -240,8 +240,27 @@ def parse_activity(lines):
     return events
 
 
+def page_schedule(target, blocks, decode, mode):
+    """One directory kernel per state and new physical run, including feedback."""
+    groups = target["state_spec"]["groups"]
+    states = target["execution_plan"]["states"]
+    if (mode not in ("eager", "deferred") or not states or "sample" not in states
+            or len(states) != len(groups) or {s["group"] for s in states.values()} != set(range(len(groups)))
+            or any(not group["format"].startswith("paged-rows-v1-16-") for group in groups)):
+        raise ValueError("expected one paged group per decoder state")
+    position = 0
+    calls = []
+    for count in [*blocks, *([1]*decode)]:
+        if count <= 0 or (position % 16 and count > 16 - position % 16):
+            raise ValueError("invalid page run")
+        allocate = position % 16 == 0 and (position > 0 or mode == "eager")
+        calls.append(len(states) if allocate else 0)
+        position += count
+    return calls
+
+
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
-              prefill_attention=None, skip_prompt_logits=False):
+              prefill_attention=None, skip_prompt_logits=False, page_maps=None):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -250,6 +269,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
         raise ValueError("invalid gather counts")
     if bindings is not None and len(bindings) != steps:
         raise ValueError("incomplete binding schedule")
+    if page_maps is not None and len(page_maps) != steps:
+        raise ValueError("incomplete page schedule")
     cursor = 0
     costs = Counter()
     pending = 0
@@ -285,7 +306,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
                 raise ValueError("unexpected phase entry")
             start = begin
-            mapped = False
+            mapped = 0
             gap = idle if turns >= steps and turns % steps not in (0, prefill) else None
             if turns % steps in (0, prefill):
                 phase_start = begin
@@ -297,7 +318,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
         if name == "map_pages":
-            mapped = True
+            mapped += 1
         if prefill_attention is not None and phase == "prefill":
             prefill_attention.observe(turns % steps, turns >= steps, name, params, end-begin)
         if attention is not None and phase == "decode":
@@ -321,6 +342,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
         if name in ("argmax_token", "clear_feedback"):
             if (name == "clear_feedback") != (skip_prompt_logits and turns % steps < prefill-1):
                 raise ValueError("wrong prompt sampling boundary")
+            if page_maps is not None and mapped != page_maps[turns % steps]:
+                raise ValueError(f"page mapping mismatch at turn {turns}: observed {mapped}")
             if bindings is not None and cursor != len(bindings[turns % steps]):
                 raise ValueError("missing projection launches")
             cursor = 0
@@ -565,6 +588,8 @@ def main():
         parser.add_argument(key, type=Path)
     parser.add_argument("--prompt-tokens", type=int, default=16)
     parser.add_argument("--decode-steps", type=int, default=16)
+    parser.add_argument("--verify-page-maps", choices=("eager", "deferred"),
+                        help="check every page directory launch against actual prompt blocks and decode positions")
     parser.add_argument("--verify-projections", action="store_true",
                         help="check every GPU projection against a separate production-shape trace")
     parser.add_argument("--gates-only", action="store_true",
@@ -664,9 +689,13 @@ def profile(args, parser, cache, *, expected=None):
                 raise ValueError("binding probe changed generation")
             phases = target["execution_plan"]["tasks"]["forward"]["phases"]
             bindings = binding_schedule(row["trace"], phases, blocks, decode, skip)
+        maps = page_schedule(target, blocks, decode, args.verify_page_maps) if args.verify_page_maps else None
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
-                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip)
+                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps)
+        if maps is not None:
+            report["verified_page_maps"] = dict(mode=args.verify_page_maps, prefill=maps[:len(blocks)],
+                                                decode=maps[len(blocks):])
     if cache:
         report["projection_choices"] = projection_choices(row["trace"], records=args.filter_regressions)
         if args.gates_only:

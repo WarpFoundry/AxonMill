@@ -697,6 +697,19 @@ Counts and totals cover all repeats. Divide the sum of both total_us fields
 by measured_requests to recover mean_request.inter_step_gap_us. Empty groups
 omit percentiles. P95 uses nearest rank. Check counts before comparing tails.
 
+### Verify page directory launches
+
+For single-stream greedy decoders with one paged group per state, add
+`--verify-page-maps deferred` when profiling the direct first-run worker.
+Use `--verify-page-maps eager` for its predecessor. The audit derives the
+expected launch count from the state groups, prompt block lengths, and
+16-row page boundaries. It checks every turn, including warmup. A write
+within a partial page needs no mapping. An allocation of several consecutive
+pages uses one launch per group. In deferred mode the first run uses none.
+The first extension must publish the whole directory in one call per group.
+The report records verified_page_maps separately for prefill and decode.
+This counts kernels. Verify tensor values and rollback independently.
+
 ## Decoder weight audit
 
 Run `python3 -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE"`
