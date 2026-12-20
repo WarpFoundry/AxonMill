@@ -523,3 +523,20 @@ attention rows to a power of two, or apply both changes. Each control counts
 differences across physical outputs. These diagnostic shapes test sensitivity
 to arithmetic order and do not change the reference engine or release gates.
 Keep input tokens and activation files private.
+
+### Labelled choice quality
+
+Use MuxRT graph_quality with frozen prefixed single-token questions, an
+unfused deployment, a fused deployment and matching weight audits.
+The score command only needs the compressed label file and answer report.
+
+```sh
+python3 -I axonmill/compilers/choice_quality.py labels.json.gz answers.json --require-parity
+```
+
+The checker binds the panel and tokenizer, checks both package identities
+and reference settings, and counts every invalid choice as incorrect.
+It reports lost and gained questions separately from different wrong
+answers. With --require-parity it exits 1 if fusion changes any answer
+or if the fused score falls below the reference total. A pass applies
+only to this panel. Keep the independent decode and throughput checks.
