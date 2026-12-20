@@ -80,3 +80,13 @@ already fails a required threshold, the trial records its rates and
 Candidates that clear the speed gate run the complete configured quality panel.
 Reference calibration and independent confirmation always include quality.
 Disable the switch when collecting quality measurements for slow candidates.
+
+## Screen native graph concurrency offline
+
+MuxRT produces a matched replay with `replays/benchmarks/graph_batch.py` using one fixed worker, graph and weight file. The runner checks generated IDs, per-position diagnostic scores and request isolation before emitting a report. Use a trusted replay from the deployment GPU. AxonMill reads only the report.
+
+```sh
+python -m axonmill.compilers.select_batch replay.json --max-session-mib 16
+```
+
+The budget covers the sum of per-session reservations. Account for weights, resident runtime, transient work and other applications separately. Pass the selected `batch_size` to the graph package builder's `--batch-size` option with the same assets. For each measured burst a candidate must beat serial in a majority of pairs and improve median elapsed time. Maximize the smallest median speedup across bursts, breaking ties toward less memory. Width one remains eligible. Rerun on traffic representative of the target deployment before promotion. This screen does not establish isolated request latency or equivalence to a third-party engine.

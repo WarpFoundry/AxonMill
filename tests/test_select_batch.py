@@ -1,0 +1,40 @@
+import unittest
+
+from axonmill.compilers.select_batch import screen
+
+
+def report():
+    identity = dict.fromkeys(("graph_sha256", "worker_sha256", "host_sha256",
+                              "weights_sha256", "diagnostic_sha256"), "a"*64)
+    return dict(**identity, hardware="gpu", session_mib=4, widths=[1, 2, 4],
+                shared_requests=[dict(prefill=w, decode=w) for w in (0, 2, 4)],
+                trials=[dict(prompt_lengths=[1, n, 3, 4], generated=4, output_sha256="b"*64,
+                             orders=[[0, 1, 2], [1, 2, 0], [2, 0, 1]],
+                             burst_ms=[[10, 20, 30], [8, 9, 10], [4, 5, 6]]) for n in (2, 8)])
+
+
+class Selection(unittest.TestCase):
+    def test_budget(self):
+        for budget, width in [(4, 1), (15, 2), (16, 4)]:
+            self.assertEqual(screen(report(), budget)["batch_size"], width)
+        with self.assertRaises(ValueError):
+            screen(report(), 3)
+
+    def test_median_alone_is_insufficient(self):
+        r = report()
+        r["trials"][1]["burst_ms"][2] = [11, 9, 31]
+        self.assertEqual(screen(r, 16)["batch_size"], 2)
+        r["trials"][0]["burst_ms"][1] = [40, 40, 40]
+        self.assertEqual(screen(r, 16)["batch_size"], 1)
+
+    def test_incomplete_or_invalid(self):
+        for change in (lambda x: x["trials"].pop(),
+                       lambda x: x["trials"][0]["orders"][0].pop(),
+                       lambda x: x["trials"][1]["burst_ms"][2].append(1),
+                       lambda x: x["shared_requests"][2].update(decode=0),
+                       lambda x: x.update(diagnostic_sha256=""),
+                       lambda x: x.update(session_mib=True)):
+            r = report()
+            change(r)
+            with self.assertRaises(ValueError):
+                screen(r, 16)
