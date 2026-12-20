@@ -66,7 +66,15 @@ def projection_symbol(op):
     return name
 
 
-def binding_schedule(trace, phases, blocks, decode):
+def check_omission(operators, expected):
+    marked = [op for op in operators if "skipped_prompt_logits" in op]
+    if (len(marked) != int(expected is not None) or
+            any(op["skipped_prompt_logits"] is not True or op["rows"] != 0 or
+                f"n{op['node']}" != expected for op in marked)):
+        raise ValueError("unexpected prompt projection omission")
+
+
+def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
     schedule = []
     expected = ["prefill"]*len(blocks) + ["decode"]*decode
     if [step["phase"] for step in trace] != expected:
@@ -76,8 +84,10 @@ def binding_schedule(trace, phases, blocks, decode):
         order = [node["id"] for node in phases[step["phase"]]["nodes"]
                  if node["op"].split(".")[0] in ("linear", "gated")]
         records = [op for op in operators if "projection_kernel" in op]
+        omit = skip_prompt_logits and len(schedule) < len(blocks)-1
+        check_omission(operators, order[-1] if omit and order else None)
         if (not order or operators[0]["rows"] != count
-                or [f"n{op['node']}" for op in records] != order):
+                or [f"n{op['node']}" for op in records] != (order[:-1] if omit else order)):
             raise ValueError("missing or reordered projection bindings")
         schedule.append([(projection_symbol(op), op["rows"], op["input_columns"], op["columns"], op["node"])
                          for op in records])
@@ -131,7 +141,7 @@ class PrefillAttention:
 
     def observe(self, step, measured, name, params, ns):
         launches = self.expected[step]
-        if name == "argmax_token":
+        if name in ("argmax_token", "clear_feedback"):
             if self.cursor != len(launches):
                 raise ValueError("missing prefill attention launch")
             self.cursor = 0
@@ -219,7 +229,7 @@ def parse_activity(lines):
 
 
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
-              prefill_attention=None):
+              prefill_attention=None, skip_prompt_logits=False):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -296,7 +306,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                 variant = name + params.replace(" ", "")
                 variants[phase][variant] += 1
                 variant_ns[phase][variant] += end-begin
-        if name == "argmax_token":
+        if name in ("argmax_token", "clear_feedback"):
+            if (name == "clear_feedback") != (skip_prompt_logits and turns % steps < prefill-1):
+                raise ValueError("wrong prompt sampling boundary")
             if bindings is not None and cursor != len(bindings[turns % steps]):
                 raise ValueError("missing projection launches")
             cursor = 0
@@ -592,6 +604,7 @@ def profile(args, parser, cache, *, expected=None):
     repeats, decode = 4, args.decode_steps
     target = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]
     graph = target["worker_options"]["graph"]
+    skip = graph["prefix"].get("skip_prompt_logits", False)
     if (args.prompt_tokens < 1 or decode < 1 or args.prompt_tokens+decode > graph["nodes"][0]["shape"][0]
             or graph["prefix"]["page_rows"] != 16):
         parser.error("requires a greedy plan with 16-row pages with sufficient token capacity")
@@ -631,10 +644,10 @@ def profile(args, parser, cache, *, expected=None):
             if row["ok"]["token_ids"] != ids[0]:
                 raise ValueError("binding probe changed generation")
             phases = target["execution_plan"]["tasks"]["forward"]["phases"]
-            bindings = binding_schedule(row["trace"], phases, blocks, decode)
+            bindings = binding_schedule(row["trace"], phases, blocks, decode, skip)
         report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
-                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks))
+                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip)
     if cache:
         report["projection_choices"] = projection_choices(row["trace"], records=args.filter_regressions)
         if args.gates_only:

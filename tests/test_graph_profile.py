@@ -167,6 +167,13 @@ class ActivityTest(unittest.TestCase):
         trace = [dict(phase=k, resources=dict(operators=[dict(node=0, rows=r), op]))
                  for k, r in zip(phases, (8, 1))]
         schedule = binding_schedule(trace, phases, [8], 1)
+        marker = dict(node=9, rows=0, skipped_prompt_logits=True)
+        early = dict(phase="prefill", resources=dict(operators=[dict(node=0, rows=8), marker]))
+        self.assertEqual(binding_schedule([early, *trace], phases, [8, 8], 1, True), [[], *schedule])
+        for node, enabled in ((8, True), (9, False)):
+            marker["node"] = node
+            with self.assertRaisesRegex(ValueError, "omission"):
+                binding_schedule([early, *trace], phases, [8, 8], 1, enabled)
         name = "tiled_projection<4,true,muxrt::cuda::projection::ContiguousRows>"
         rows = [line.replace("tiled_projection<4>", name) for line in self.lines]
         report = summarize(rows, 1, 1, bindings=schedule)
@@ -341,6 +348,14 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(prompt["inter_step_gap_us"], 0.5)
         self.assertEqual(prompt["kernel_us"]["gather_prompt"], 0.4)
         self.assertEqual(prompt["launches"]["argmax_token"], 2)
+        with self.assertRaisesRegex(ValueError, "sampling boundary"):
+            summarize(lines, 1, 1, prefill=2, skip_prompt_logits=True)
+        skipped = [line.replace("argmax_token", "clear_feedback") if i%6 == 1 else line
+                   for i, line in enumerate(lines)]
+        result = summarize(skipped, 1, 1, prefill=2, skip_prompt_logits=True)
+        self.assertEqual(result["prefill"]["mean_request"]["launches"]["clear_feedback"], 1)
+        with self.assertRaisesRegex(ValueError, "sampling boundary"):
+            summarize(skipped, 1, 1, prefill=2)
         self.assertEqual(report["decode"]["mean_request"]["span_us"], 0.5)
         self.assertEqual(report["decode"]["steps"], 1)
         with self.assertRaises(ValueError):

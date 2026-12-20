@@ -191,7 +191,7 @@ def terminal_rows(graph, proof, projections=False):
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
-                 terminal_projections=False):
+                 terminal_projections=False, skip_prompt_logits=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -275,6 +275,10 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
                 if suffix := terminal_rows(graph, proof, terminal_projections):
                     plan["last_rows"] = suffix
+    if skip_prompt_logits:
+        if "last_logits" not in plan:
+            raise ValueError("skipping prompt logits requires terminal narrowing")
+        plan["skip_prompt_logits"] = True
     if diagnostic_logits_bytes is not None:
         if "last_logits" not in plan:
             raise ValueError("diagnostic logits budget requires terminal narrowing")
@@ -376,6 +380,8 @@ def main():
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--terminal-projections", action="store_true",
                         help="offer last-row projection and pointwise branches for numerical evaluation")
+    parser.add_argument("--skip-prompt-logits", action="store_true",
+                        help="omit the terminal projection on nonfinal prompt blocks")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
     parser.add_argument("--diagnostic-logits-bytes", type=int,
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")
@@ -385,7 +391,7 @@ def main():
     if args.fuse_rms_rotary and args.no_fusion:
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
     options = dict(fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
-                   terminal_projections=args.terminal_projections,
+                   terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if args.muxrt:

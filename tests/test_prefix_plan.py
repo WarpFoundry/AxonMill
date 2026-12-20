@@ -323,6 +323,11 @@ class PrefixPlanTest(unittest.TestCase):
         result = self.plan(greedy=True)
         self.assertEqual(result["prefill_rows"], 128)
         self.assertEqual(result["last_logits"], "n1")
+        self.assertEqual(compile_plan(self.root, greedy=True, skip_prompt_logits=True),
+                         dict(result, skip_prompt_logits=True))
+        for opts in (dict(all_logits=True), dict(prefill_rows=1), dict(force_replay=True)):
+            with self.assertRaisesRegex(ValueError, "requires terminal narrowing"):
+                compile_plan(self.root, greedy=True, skip_prompt_logits=True, **opts)
         self.assertEqual(compile_plan(self.root, greedy=True, prefill_rows=512)["prefill_rows"], 512)
         self.assertNotIn("last_logits", compile_plan(self.root, greedy=True, all_logits=True))
         self.assertNotIn("last_logits", self.plan(True, True))

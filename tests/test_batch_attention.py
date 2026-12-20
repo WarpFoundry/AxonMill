@@ -24,6 +24,21 @@ class BatchAttentionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit(self.graph, self.replies, bad)
 
+    def test_intermediate_prompt(self):
+        self.graph["prefix"].update(skip_prompt_logits=True, last_logits="n1")
+        self.graph["nodes"].append(dict(op="linear"))
+        marker = dict(node=1, rows=0, skipped_prompt_logits=True)
+        op = dict(node=0, rows=8, rhs_pages=1)
+        early = dict(phase="prefill", batch_width=1, resources=dict(operators=[op, marker]))
+        self.replies[0]["trace"].insert(0, early)
+        lines = ["0 1 graph::causal_attention<8>()", "1 2 graph::clear_feedback()", *self.lines]
+        self.assertEqual(audit(self.graph, self.replies, lines)["turns"], 3)
+        with self.assertRaisesRegex(ValueError, "activity"):
+            audit(self.graph, self.replies, lines[0:1]+self.lines)
+        marker["node"] = 0
+        with self.assertRaisesRegex(ValueError, "omission"):
+            audit(self.graph, self.replies, lines)
+
     def test_invalid_groups(self):
         op = self.replies[0]["trace"][0]["resources"]["operators"][0]
         for key, value in (("attention_tile_requests", 1), ("attention_tile_requests", True),

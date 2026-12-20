@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .graph_profile import grouped_queries, parse_activity
+from .graph_profile import check_omission, grouped_queries, parse_activity
 
 
 def audit(graph, replies, lines):
@@ -16,7 +16,7 @@ def audit(graph, replies, lines):
         raise ValueError("no attention workload")
     counts = Counter()
     ids = {}
-    turns = 0
+    turns = skipped = 0
     for row in replies:
         if row["id"] in ids:
             raise ValueError("duplicate request")
@@ -32,7 +32,10 @@ def audit(graph, replies, lines):
             raise ValueError("invalid attention block")
         turns += len(steps)
         end = 0
-        for step, rows in zip(steps, blocks, strict=True):
+        for index, (step, rows) in enumerate(zip(steps, blocks, strict=True)):
+            omit = graph["prefix"].get("skip_prompt_logits", False) and index < prefill-1
+            check_omission(step["resources"]["operators"], graph["prefix"]["last_logits"] if omit else None)
+            skipped += int(omit)
             if type(step["batch_width"]) is not int or not 1 <= step["batch_width"] <= 8:
                 raise ValueError("invalid batch width")
             end += rows
@@ -65,14 +68,16 @@ def audit(graph, replies, lines):
             raise ValueError("incomplete request group")
         predicted[shared, q] += count//size
         phases[phase] += count//size
-    samples = 0
+    samples = clears = 0
     for _, _, name, params in parse_activity(lines):
         if name in ("batch_attention", "causal_attention"):
             q = int(params.strip("<>").split(",")[0])
             actual[name == "batch_attention", q] += 1
         if name == "argmax_token":
             samples += 1
-    if actual != predicted or samples != turns:
+        if name == "clear_feedback":
+            clears += 1
+    if actual != predicted or samples != turns-skipped or clears != skipped:
         raise ValueError("activity does not match worker bindings")
     return dict(output_sha256=hashlib.sha256(json.dumps(ids, sort_keys=True).encode()).hexdigest(),
                 launches=sum(actual.values()), by_phase=dict(phases),

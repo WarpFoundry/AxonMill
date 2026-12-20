@@ -20,6 +20,23 @@ temporary space for two packages. The temporary base is removed on exit.
 The final deployment includes prefix-plan.json for audit. The runtime
 ignores this file. Measure accuracy, prefill and decode independently.
 
+Use `--skip-prompt-logits` to test an incremental greedy plan with a
+terminal linear projection and a prompt block larger than one row. The
+compiler requires `last_logits`. The engine decides per request which blocks
+still have prompt input, including pauses awaiting more input. Those blocks
+retain state and an initialized feedback page but produce no scores. This also
+omits nonfinite checks for those unused scores. Full-logit diagnostics still
+compute every position. Binding traces mark each omitted projection with
+`skipped_prompt_logits`. The activity auditors check the marker against the
+terminal node and reconcile feedback clears with actual launches.
+
+Keep this option off by default. On RTX 5060 Ti with SmolLM2-135M BF16 and
+four 128-row blocks, the 512-token prompt required one vocabulary projection
+instead of four. Three disjoint prompt ranges reduced median time to first
+token by 2.2–3.8%. The paired decoder selector retained control because both
+phases did not improve consistently. Repeat this test for the target device
+and workload before selecting a plan.
+
 Before publishing a deployment, AxonMill reads the staged manifest,
 checks the normalized graph and hashes the staged weights. It compares
 the imported prefix policy, state owners, page group assignments and
