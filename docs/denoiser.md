@@ -12,6 +12,38 @@ Both denoiser.pt2 and denoiser.onnx contain weights. Keep these files outside Gi
 
 With seed 7 and timesteps 0, 123 and 999 the reloaded Torch export differed from the unmodified Diffusers model by at most 1.67e-6, 1.91e-6 and 9.54e-7 in absolute value. Each probe must pass torch.testing.assert_close with absolute and relative tolerances of 1e-4. The writer checks ONNX types and shapes. The optional independent CPU replay below also runs the exported file against the unmodified checkpoint. MuxRT's denoise_import replay checks both imports against the same checkpoint and native descriptor. Neither check establishes a speedup or a distributional image quality result.
 
+## Build an implementation plan for an installed engine
+
+The installed host selects the native plugin from the trusted checkpoint.
+Its graph builder normalizes a Torch or ONNX export and checks each weight.
+Use Python 3.11 or newer and the matching MuxRT graph builder add-on.
+
+```sh
+"$HOST" import "$CHECKPOINT" base --graph "$EXPORTS/denoiser.onnx"
+python3 -m axonmill.compilers.denoiser_plan base views.json --channel-views
+"$HOST" import "$CHECKPOINT" candidate --graph "$EXPORTS/denoiser.pt2" --plan views.json
+```
+
+For the combined candidate, collect two matching steps from the base package
+and choose a threshold in bytes. The inspection harness runs in MuxRT.
+
+```sh
+python3 "$MUXRT/replays/benchmarks/native_stock/denoise_installed.py" "$HOST" base --observations trace.json
+python3 -m axonmill.compilers.denoiser_plan base combined.json \
+    --channel-views --observations trace.json --minimum-bytes 4194304
+"$HOST" import "$CHECKPOINT" combined --graph "$EXPORTS/denoiser.onnx" --plan combined.json
+python3 "$MUXRT/replays/benchmarks/native_stock/denoise_installed.py" "$HOST" base candidate combined
+```
+
+The data-only planner validates the worker digest for traced convolutions,
+then reuses the existing convolution and channel view passes. It rejects
+already optimized input. Its output is a denoiser-implementations-v1 JSON
+object containing the canonical graph and weight file digests and a list
+of node numbers and implementations. The first two logical values are the
+sample and timestep code. No plugin descriptor or executable is supplied
+by the optimizer. The worker rechecks physical compatibility at import.
+The threshold above is a test case. Measure runtime before deployment.
+
 ## Remove single-use convolution columns
 
 The native worker can gather tiles for a 3×3 projection directly from CHW input. AxonMill decides which projections should use this implementation. A phase trace records the logical result index on every physical operation and binds the source descriptor by SHA-256. Generate one candidate per threshold from the same unmodified trace. Only single-reader unfold outputs feeding the first operand of their own projection qualify.
