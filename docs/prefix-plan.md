@@ -890,3 +890,20 @@ Both graphs must demonstrate grouping somewhere in the replay before
 promotion. The performance test still applies separately to every
 trial. The `graph-routed-plan-v1` decision preserves the measured width
 even when selecting the control package.
+
+### Preserve the opening batch
+
+Use `--unanimous` with `--route-lengths --shared-worker` on multi-session
+decoder panels to propose `decoder-unanimous-v1`. Supply the same flags
+with `--qualify`. A worker may open the candidate only if every prompt
+in that opening batch has a screened length. A single fallback length
+keeps the batch on the control graph. Existing sessions retain their
+original graph.
+
+The replay records `opening_batches` as lists of zero-based prompt
+indices from actual dispatches. The selector checks that the lists
+partition the workload, respect admission width and agree with every
+traced profile. A trace covers the diagnostic run only. Timed bursts
+are checked against the serial output digest. Always include a mix
+with candidate-only batches and another with interleaved lengths.
+The original throughput and coverage gates still apply to the proposal.

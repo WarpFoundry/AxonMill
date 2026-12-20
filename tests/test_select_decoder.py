@@ -99,6 +99,25 @@ class DecoderSelection(TestCase):
         with self.assertRaises(ValueError):
             qualify(policy, replay)
 
+    def test_unanimous_batches(self):
+        a, b = (dict(report([4, 8]), batch_size=2, token_start=n) for n in (0, 8))
+        policy = route(a, b, 6, shared_worker=True, unanimous=True)
+        self.assertEqual(policy["schema"], "decoder-unanimous-v1")
+        with self.assertRaises(ValueError):
+            route(dict(a, batch_size=1), dict(b, batch_size=1), 6, shared_worker=True, unanimous=True)
+        trials = [dict(prompt_lengths=[4, n, 8, 4], profiles=["candidate", "control", "candidate", "control"],
+                       projection_peaks=dict(control=2, candidate=2), generated=17, opening_batches=[[0, 2], [1, 3]],
+                       orders=[[0, 1], [1, 0]]*5, burst_ms=[[10]*10, [8]*10],
+                       verified_sha256="a"*64, output_sha256="a"*64, serial_sha256="a"*64)
+                  for n in (1, 2)]
+        replay = dict(task="decoder-shared-bursts-v1", shared_sha256="b"*64, policy=policy, trials=trials)
+        self.assertEqual(qualify(policy, replay)["selected"], "shared")
+        for batches in ([], [[0, 1], [2, 3]], [[0, 2], [1, 1]], [[0, 2]], [[0, 2, 3], [1]],
+                        [[0, 2], [1, -1]], [[False, 2], [1, 3]]):
+            trials[0]["opening_batches"] = batches
+            with self.assertRaises(ValueError):
+                qualify(policy, replay)
+
     def test_reject_invalid_route(self):
         a = dict(report([4, 8]), token_start=0)
         b = dict(report([4, 8]), token_start=8)

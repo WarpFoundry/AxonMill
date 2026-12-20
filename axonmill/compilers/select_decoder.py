@@ -82,7 +82,7 @@ def faster(panel):
     return all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"] for m in panel.values())
 
 
-def route(screen, holdout, budget, *, additional=(), shared_worker=False):
+def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
@@ -103,6 +103,8 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
     if not lengths:
         raise ValueError("no repeated phase improvements, retain control")
     width = screen.get("batch_size", 1)
+    if unanimous and width == 1:
+        raise ValueError("unanimous routing needs multiple sessions")
     if width > 1 and not shared_worker:
         raise ValueError("multi-session routes require a shared worker")
     total = width * (max if shared_worker else sum)(screen["session_mib"])
@@ -111,7 +113,7 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
     schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
     extra = {}
     if width > 1:
-        schema = "decoder-shared-batch-v1"
+        schema = "decoder-unanimous-v1" if unanimous else "decoder-shared-batch-v1"
         extra["batch_size"] = width
     return dict(schema=schema, **extra, lengths=lengths, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
@@ -119,9 +121,28 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False):
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
 
 
+def profiles_for_batches(lengths, selected, width, batches):
+    if not isinstance(batches, list) or not batches:
+        raise ValueError("missing opening batches")
+    profiles = [None]*len(lengths)
+    for batch in batches:
+        if not isinstance(batch, list) or not 1 <= len(batch) <= width:
+            raise ValueError("invalid opening width")
+        if any(type(i) is not int or not 0 <= i < len(lengths) for i in batch):
+            raise ValueError("invalid opening index")
+        use_candidate = all(lengths[i] in selected for i in batch)
+        for i in batch:
+            if profiles[i] is not None:
+                raise ValueError("duplicate opening index")
+            profiles[i] = "candidate" if use_candidate else "control"
+    if None in profiles:
+        raise ValueError("missing opening index")
+    return profiles
+
+
 def qualify(policy, report):
     """Turn a shared route proposal into one locally verifiable deployment."""
-    if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1")
+    if (policy["schema"] not in ("decoder-shared-lengths-v1", "decoder-shared-batch-v1", "decoder-unanimous-v1")
             or report["task"] != "decoder-shared-bursts-v1"
             or json.dumps(report["policy"], sort_keys=True) != json.dumps(policy, sort_keys=True)):
         raise ValueError("burst replay does not match the screened route")
@@ -131,7 +152,7 @@ def qualify(policy, report):
     selected = set(policy["lengths"])
     width = policy.get("batch_size", 1)
     if (type(width) is not int or not 1 <= width <= 8
-            or (width > 1) != (policy["schema"] == "decoder-shared-batch-v1")):
+            or (width > 1) != (policy["schema"] != "decoder-shared-lengths-v1")):
         raise ValueError("invalid shared admission width")
     mixes, metrics, grouped = set(), [], set()
     for trial in report["trials"]:
@@ -139,9 +160,14 @@ def qualify(policy, report):
         if (not isinstance(lengths, list) or any(type(n) is not int or n < 1 for n in lengths)
                 or not selected.issubset(lengths) or not set(lengths)-selected
                 or type(trial["generated"]) is not int or trial["generated"] != 17
-                or digest(trial["output_sha256"]) != trial["verified_sha256"]
-                or trial["profiles"] != ["candidate" if n in selected else "control" for n in lengths]):
+                or digest(trial["output_sha256"]) != trial["verified_sha256"]):
             raise ValueError("invalid mixed decoder workload")
+        if policy["schema"] == "decoder-unanimous-v1":
+            expected = profiles_for_batches(lengths, selected, width, trial.get("opening_batches"))
+        else:
+            expected = ["candidate" if n in selected else "control" for n in lengths]
+        if trial["profiles"] != expected:
+            raise ValueError("wrong mixed decoder profiles")
         if width > 1:
             peaks = trial.get("projection_peaks")
             if (trial.get("serial_sha256") != trial["output_sha256"]
@@ -209,15 +235,19 @@ if __name__ == "__main__":
                         help="match repeated lengths measured with disjoint prompt IDs")
     parser.add_argument("--shared-worker", action="store_true",
                         help="route within one worker with shared device weights")
+    parser.add_argument("--unanimous", action="store_true",
+                        help="keep an opening batch on control unless every length qualifies")
     parser.add_argument("--qualify", type=Path,
                         help="select the shared package or control using paired mixed bursts")
     args = parser.parse_args()
+    if args.unanimous and not args.shared_worker:
+        parser.error("--unanimous requires --shared-worker")
     if args.qualify and not args.shared_worker:
         parser.error("--qualify requires --shared-worker")
     if args.shared_worker and not args.route_lengths:
         parser.error("--shared-worker requires --route-lengths")
     try:
-        options = {"shared_worker": args.shared_worker} if args.route_lengths else {}
+        options = dict(shared_worker=args.shared_worker, unanimous=args.unanimous) if args.route_lengths else {}
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
                         args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional], **options)
