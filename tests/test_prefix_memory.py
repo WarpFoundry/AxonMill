@@ -1,6 +1,9 @@
+import hashlib
+import json
 import unittest
+from copy import deepcopy
 
-from axonmill.compilers.prefix_memory import layout
+from axonmill.compilers.prefix_memory import compile_inspection, layout
 
 
 class PrefixMemoryTest(unittest.TestCase):
@@ -11,6 +14,38 @@ class PrefixMemoryTest(unittest.TestCase):
                       dict(id="sample", inputs=["logits"], write="sample")]
         self.bounds = dict(a=1024, b=256, logits=4096)
         self.plan = dict(last_logits="logits", prefill_rows=16)
+
+    def test_metadata_matches_graph_request_and_phases(self):
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+        graph = dict(nodes=[dict(shape=[16, 128])])
+        plan = dict(self.plan, version=1, graph_sha256=digest(graph), weights_sha256="b"*64,
+                    history=["kv"], axes=["rows"], generation="greedy", fallback=None)
+        graph.update(generation="greedy", prefix=dict(self.plan, axes=["rows"], fallback=None, page_rows=16))
+        phases = {key: dict(nodes=deepcopy(self.nodes)) for key in ("prefill", "decode")}
+        groups = [dict(format="paged-rows-v1-16-kv", dtype="bf16"),
+                  dict(format="paged-rows-v1-16-sample", dtype="i32")]
+        execution = dict(states=dict(kv=dict(group=0), sample=dict(group=1)),
+                         tasks=dict(forward=dict(phases=phases)))
+        target = dict(worker_options=dict(graph=graph), execution_plan=execution,
+                      state_spec=dict(groups=groups), session_mib={"$device": 1}, max_sessions=1)
+        mapping = dict(graph_sha256=digest(graph), weights_sha256=plan["weights_sha256"],
+                       scratch_bounds=self.bounds, scratch_slots=[4096, 256])
+        report = dict(version=1, mapping=mapping, manifest=dict(targets=dict(cuda=target)))
+        saved = deepcopy(report)
+        self.assertEqual(compile_inspection(report, plan, 1, True),
+                         dict(plan, scratch_slots=[0, 1, 0], diagnostic_rows=4))
+        self.assertEqual(report, saved)
+        with self.assertRaisesRegex(ValueError, "session reservation"):
+            compile_inspection(report, plan, 2)
+        with self.assertRaisesRegex(ValueError, "inspection v1"):
+            compile_inspection(dict(report, version=True), plan, 1)
+        with self.assertRaisesRegex(ValueError, "inspection does not match"):
+            compile_inspection(report, dict(plan, weights_sha256="a"*64), 1)
+        phases["decode"]["nodes"].pop()
+        with self.assertRaisesRegex(ValueError, "shared prefill"):
+            compile_inspection(report, plan, 1)
 
     def test_preserve_diagnostics_by_default(self):
         total, result = layout(self.nodes, self.bounds, self.plan)

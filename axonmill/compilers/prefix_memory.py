@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .phase_memory import pack_bounds
-from .prefix import verify_import
+from .prefix import verify_target, verify_weights
 
 
 def layout(nodes, bounds, plan, row_bytes=None):
@@ -31,13 +31,25 @@ def layout(nodes, bounds, plan, row_bytes=None):
 def compile_slots(folder, plan, compact=False):
     target = json.loads((folder/"package/muxrt_model.json").read_bytes())["targets"]["cuda"]
     mapping = json.loads((folder/"mapping.json").read_bytes())
+    verify_weights(folder, plan)
+    return _compile(target, mapping, plan, target["max_sessions"], compact)
+
+
+def compile_inspection(report, plan, batch_size, compact=False):
+    if type(report.get("version")) is not int or report["version"] != 1:
+        raise ValueError("expected graph inspection v1")
+    target = report["manifest"]["targets"]["cuda"]
+    return _compile(target, report["mapping"], plan, batch_size, compact)
+
+
+def _compile(target, mapping, plan, batch_size, compact):
     graph = target["worker_options"]["graph"]
     if "scratch_slots" in plan or plan.get("generation") != "greedy" or plan["fallback"] is not None:
         raise ValueError("expected an unpacked incremental generation plan")
     digest = hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest()
     if mapping["graph_sha256"] != digest or mapping["weights_sha256"] != plan["weights_sha256"]:
         raise ValueError("inspection does not match prefix deployment")
-    verify_import(folder, plan, target["max_sessions"])
+    verify_target(target, plan, batch_size)
     phases = target["execution_plan"]["tasks"]["forward"]["phases"]
     nodes = phases["prefill"]["nodes"]
     if phases["decode"]["nodes"] != nodes or "scratch_bounds" not in mapping:

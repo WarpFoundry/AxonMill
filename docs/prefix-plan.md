@@ -764,6 +764,29 @@ establish accuracy or performance against an external engine.
 
 ## Plan temporary storage after lowering
 
+With a matching MuxRT importer, use one command to inspect the initial
+proposal, place transient buffers, then publish the verified final plan.
+The input can also be a Torch export or ONNX file. A source file still
+requires a temporary normalized base.
+
+```sh
+python3 -I axonmill/compilers/prefix.py base optimized --muxrt "$HOST" \
+  --greedy --prefill-rows 512 --pair-projections --fuse-rms-rotary \
+  --compact-diagnostics --max-session-mib 15
+```
+
+Use `--pack-scratch` alone to retain the original diagnostic block size.
+Both choices require greedy append. The importer uses `--inspect-plan`
+to read the base and return a v1 manifest and mapping without staging
+a second weight file for the trial. AxonMill checks the graph, proposal,
+batch size, state groups and bounds. The final import rechecks all weights
+and enforces the budget before publication. The 15 MiB example applies
+to the tested 528-row SmolLM2-135M BF16 graph. Its compact diagnostic
+tile covered six rows. The inspection and prior deployment-based path
+yielded identical final plans.
+
+### Reuse an existing deployment
+
 Using a matching MuxRT graph importer and worker, create a greedy prefix
 deployment and keep its proposal. The next commands use the AxonMill project
 root and the unplanned base package. The deployment must have matching

@@ -418,7 +418,19 @@ def verify_import(folder, proposal, batch_size, max_session_mib=None):
     """Check what the installed consumer actually retained before publishing."""
     manifest = json.loads((folder / "package/muxrt_model.json").read_text())
     target = manifest["targets"]["cuda"]
-    graph = target["worker_options"]["graph"]
+    verify_weights(folder, proposal)
+    verify_target(target, proposal, batch_size, max_session_mib)
+
+
+def verify_weights(folder, proposal):
+    with (folder / "package/weights.bin").open("rb") as weights:
+        if hashlib.file_digest(weights, "sha256").hexdigest() != proposal["weights_sha256"]:
+            raise ValueError("importer changed weights")
+
+
+def verify_target(target, proposal, batch_size, max_session_mib=None):
+    """Validate either an inspection or the published manifest without mutating it."""
+    graph = target["worker_options"]["graph"].copy()
     proof = graph.pop("prefix")
     generation = graph.pop("generation", None)
     expected = {k: v for k, v in proposal.items()
@@ -429,12 +441,6 @@ def verify_import(folder, proposal, batch_size, max_session_mib=None):
             json.dumps(expected, sort_keys=True) or
             hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest() != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
-    with (folder / "package/weights.bin").open("rb") as weights:
-        digest = hashlib.sha256()
-        while chunk := weights.read(1 << 20):
-            digest.update(chunk)
-    if digest.hexdigest() != proposal["weights_sha256"]:
-        raise ValueError("importer changed weights")
     states = target["execution_plan"]["states"]
     groups = target.get("state_spec", {}).get("groups", [])
     history = set(proposal["history"])
@@ -466,7 +472,8 @@ def verify_import(folder, proposal, batch_size, max_session_mib=None):
         raise ValueError(f"session reservation {memory * batch_size} MiB exceeds budget {max_session_mib} MiB")
 
 
-def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, **options):
+def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
+                     pack_scratch=False, compact_diagnostics=False, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
@@ -482,9 +489,24 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         else:
             subprocess.run([*command, str(source), str(base)], check=True)
         proposal = compile_plan(base, **options)
-        plan.write_text(json.dumps(proposal, indent=2) + "\n")
-        subprocess.run([*command, str(base.resolve()), str(final), "--plan", str(plan),
-                        "--batch-size", str(batch_size)], check=True)
+
+        def apply(destination, *extra):
+            plan.write_text(json.dumps(proposal, indent=2) + "\n")
+            subprocess.run([*command, str(base.resolve()), str(destination), "--plan", str(plan),
+                            "--batch-size", str(batch_size), *extra], check=True)
+
+        if pack_scratch or compact_diagnostics:
+            # The isolated script entry point has no package search path.
+            # Only import our own compiler helpers, never the input package.
+            if not __package__:
+                import sys
+                sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+            from axonmill.compilers.prefix_memory import compile_inspection
+            report = Path(tmp)/"inspection.json"
+            apply(report, "--inspect-plan")
+            proposal = compile_inspection(json.loads(report.read_bytes()), proposal,
+                                          batch_size, compact_diagnostics)
+        apply(final)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
         verify_import(final, proposal, batch_size, max_session_mib)
@@ -497,6 +519,10 @@ def main():
     parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
     parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
     parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
+    parser.add_argument("--pack-scratch", action="store_true",
+                        help="plan scratch slots from a metadata-only inspection before publishing")
+    parser.add_argument("--compact-diagnostics", action="store_true",
+                        help="pack scratch and fit full-logit traces into the existing slot space")
     parser.add_argument("--batch-size", type=int, choices=range(1, 9))
     parser.add_argument("output", type=Path)
     fusion = parser.add_mutually_exclusive_group()
@@ -535,9 +561,12 @@ def main():
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
+    if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
+        parser.error("scratch planning requires --muxrt and greedy append")
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
-                                max_session_mib=args.max_session_mib, force_replay=args.replay, **options)
+                                max_session_mib=args.max_session_mib, force_replay=args.replay,
+                                pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics, **options)
     if args.max_session_mib is not None:
         parser.error("--max-session-mib requires --muxrt")
     if args.batch_size is not None:
