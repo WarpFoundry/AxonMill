@@ -91,7 +91,14 @@ python -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE" > "$AUDIT"
 
 The checker reads the graph and actual bytes of weights.bin, validates their reported digests, verifies that the embedding and output projection reference the same tensor, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. This requires the adapter's source mapping, a single model.safetensors file and config.json. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.
 
-For longer prompts, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. Each block starts with one gather per 16 IDs or remaining fraction. The expected block sizes and gathers are checked against sampling boundaries. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. Multiply by the block count for aggregate GPU spans. Host work between blocks is outside the spans. The profiling prompts differ from the random tokens used for external timing.
+For longer prompts, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. Each block starts with one gather per 16 IDs or remaining fraction. The expected block sizes and gathers are checked against sampling boundaries. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. For comparisons across block sizes, use each phase's `mean_request` fields.
+The phase span covers the first kernel through the final sample of that phase.
+It includes gaps between blocks or decode steps, and excludes the handoff
+from prefill to decode. The inter-step gap measures those intervals separately.
+Kernel duration and launch counts are summed within each request and then
+averaged across requests. Counts identify repeated dispatch overhead even
+when the individual kernels are short. The collector cannot attribute gaps
+to specific host operations. The profiling prompts differ from the random tokens used for external timing.
 
 ## Screen measured prompt blocks
 

@@ -37,9 +37,27 @@ class ActivityTest(unittest.TestCase):
                           f"{start+300} {start+500} graph::argmax_token()"])
         report = summarize(lines, 1, 1, prefill=2)
         self.assertEqual(report["prefill"]["steps"], 2)
+        prompt = report["prefill"]["mean_request"]
+        self.assertEqual(prompt["span_us"], 1.5)
+        self.assertEqual(prompt["inter_step_gap_us"], 0.5)
+        self.assertEqual(prompt["kernel_us"]["gather_prompt"], 0.4)
+        self.assertEqual(prompt["launches"]["argmax_token"], 2)
+        self.assertEqual(report["decode"]["mean_request"]["span_us"], 0.5)
         self.assertEqual(report["decode"]["steps"], 1)
         with self.assertRaises(ValueError):
             summarize(lines, 1, 2, prefill=1)
+
+    def test_repeated_decode_span(self):
+        lines = []
+        for i in range(9):
+            start = i*1000
+            op = "feedback" if i % 3 else "gather_prompt"
+            lines.extend([f"{start} {start+200} graph::{op}()",
+                          f"{start+300} {start+500} graph::argmax_token()"])
+        decode = summarize(lines, 2, 2)["decode"]["mean_request"]
+        self.assertEqual(decode["span_us"], 1.5)
+        self.assertEqual(decode["inter_step_gap_us"], 0.5)
+        self.assertEqual(decode["launches"]["feedback"], 2)
 
     def test_prompt_block_spans_multiple_gathers(self):
         from axonmill.compilers.graph_profile import prompt_blocks

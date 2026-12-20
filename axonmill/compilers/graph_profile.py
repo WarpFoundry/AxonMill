@@ -39,6 +39,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
         events.append((int(match[1]), int(match[2]), match[3]))
 
     totals = {"prefill": Counter(), "decode": Counter()}
+    launches = {phase: Counter() for phase in totals}
+    elapsed = Counter()
+    phase_start = None
     previous = turns = 0
     start = None
     for begin, end, name in sorted(events):
@@ -50,6 +53,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
                 raise ValueError("unexpected phase entry")
             start = begin
+            if turns % steps in (0, prefill):
+                phase_start = begin
             pending = expected[turns % steps]-1 if phase == "prefill" else 0
         elif pending:
             if name != "gather_prompt":
@@ -60,9 +65,12 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
         # Exclude one complete warmup request.
         if turns >= steps:
             totals[phase][name] += end-begin
+            launches[phase][name] += 1
         if name == "argmax_token":
             if turns >= steps:
                 totals[phase]["span"] += end-start
+                if (turns+1) % steps in (0, prefill):
+                    elapsed[phase] += end-phase_start
             turns += 1
             start = None
     if start is not None or turns != (repeats+1)*steps:
@@ -71,7 +79,13 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None):
     for phase, ns in totals.items():
         count = repeats*prefill if phase == "prefill" else repeats*decode
         span = ns.pop("span")
-        result[phase] = dict(steps=count, mean_span_us=span/count/1000,
+        # Per-step means obscure changes in the number of prompt blocks.
+        # Include gaps within the phase, excluding the client handoff between phases.
+        request = dict(span_us=elapsed[phase]/repeats/1000,
+                       inter_step_gap_us=(elapsed[phase]-span)/repeats/1000,
+                       kernel_us={k: v/repeats/1000 for k, v in ns.most_common()},
+                       launches={k: launches[phase][k]/repeats for k in ns})
+        result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
     return result
