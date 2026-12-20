@@ -924,3 +924,20 @@ traced profile. A trace covers the diagnostic run only. Timed bursts
 are checked against the serial output digest. Always include a mix
 with candidate-only batches and another with interleaved lengths.
 The original throughput and coverage gates still apply to the proposal.
+
+## Offline BF16 parameter audit
+
+The checkpoint verifier reads each serialized parameter in blocks of at most
+4 MiB and compares each block with a byte view of the source tensor. This
+keeps bitwise checks, including signed zeros, independent of runtime loading.
+The limit applies to the comparison buffer only. Mapped tensors, framework
+allocations and the rest of the process have separate memory costs.
+
+On Linux with Python 3.12, two fresh processes per model ran verify before
+and after the change from 6cea495. Tracing started after importing Torch and
+SafeTensors. The SmolLM2-135M-Instruct Torch export (272 parameters) went
+from 109.0 to 5.0 MiB peak traced allocation. The Qwen3-0.6B ONNX package
+(311 parameters) went from 594.4 to 4.9 MiB. Both complete reports matched.
+Peak process RSS remained roughly 735 MiB and 1.87 GiB respectively.
+Repeating the SmolLM2 audit on both formats with single and split files
+also preserved all four reports.

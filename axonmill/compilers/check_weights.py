@@ -54,6 +54,21 @@ def checkpoint_tensors(source):
         yield tensors, identity
 
 
+def compare_bytes(stream, expected, name, block=4 << 20):
+    """Compare a continuous byte view without materializing another weight table."""
+    if block <= 0:
+        raise ValueError("invalid comparison block")
+    buffer = bytearray(min(block, len(expected)))
+    for start in range(0, len(expected), block):
+        count = min(block, len(expected)-start)
+        if count < len(buffer):
+            del buffer[count:]
+        if stream.readinto(buffer) != count:
+            raise ValueError(f"truncated {name}")
+        if buffer != expected[start:start+count]:
+            raise ValueError(f"parameter mismatch for {name}")
+
+
 def verify(source, package):
     import torch
 
@@ -81,6 +96,7 @@ def verify(source, package):
     cosine, sine = rotary.pop()
     extra = set()
     with checkpoint_tensors(source) as (original, identity), weights.open("rb") as f:
+        extent = weights.stat().st_size
         remaining = set(original.keys())
         total = len(remaining)
         for i in range(len(graph["constants"])):
@@ -88,10 +104,11 @@ def verify(source, package):
             entry = graph["constants"][key]
             name = mapping["sources"][key]
             rows, cols = entry["shape"]
-            if f.tell() != entry["offset"] or min(rows, cols) < 1:
+            if (any(type(v) is not int for v in (rows, cols, entry["offset"]))
+                    or f.tell() != entry["offset"] or min(rows, cols) < 1):
                 raise ValueError(f"invalid extent for {key}")
-            raw = f.read(2*rows*cols)
-            if len(raw) != 2*rows*cols:
+            size = 2*rows*cols
+            if size > extent-f.tell():
                 raise ValueError(f"truncated {key}")
             if name in ("cos", "sin", "cos.half", "sin.half"):
                 name = name.removesuffix(".half")
@@ -100,6 +117,9 @@ def verify(source, package):
                 if name in extra:
                     raise ValueError("duplicate rotary table")
                 extra.add(name)
+                # Derived tables have no checkpoint tensor. Their bytes are
+                # covered by the package digest and the extent check above.
+                f.seek(size, 1)
                 continue
             if name in ("embed.weight", "head.weight"):
                 if key != tied:
@@ -111,9 +131,9 @@ def verify(source, package):
             remaining.remove(name)
             tensor = original[name].get_tensor(name)
             if (tensor.dtype != torch.bfloat16 or
-                    list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)
-                    or tensor.view(-1).view(torch.uint8).numpy().tobytes() != raw):
+                    list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)):
                 raise ValueError(f"parameter mismatch for {name}")
+            compare_bytes(f, memoryview(tensor.view(-1).view(torch.uint8).numpy()), name)
         # Some tied checkpoints serialize a second copy of the output table.
         # Compare bits, including signed zeros, before counting that alias.
         if remaining == {"lm_head.weight"}:

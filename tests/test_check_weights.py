@@ -1,16 +1,33 @@
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from axonmill.compilers.check_weights import checkpoint_tensors, verify
+from axonmill.compilers.check_weights import checkpoint_tensors, compare_bytes, verify
 
 try:
     import torch
     from safetensors.torch import save_file
 except ImportError:
     torch = None
+
+
+class BlockComparisonTest(unittest.TestCase):
+    def test_exact_boundaries_and_tail(self):
+        expected = memoryview(bytes(range(23)))
+        for block in (1, 4, 23, 24):
+            stream = BytesIO(bytes(expected)+b"tail")
+            compare_bytes(stream, expected, "w", block)
+            self.assertEqual(stream.read(), b"tail")
+        for i in (0, 3, 4, 22):
+            data = bytearray(expected)
+            data[i] ^= 128
+            with self.assertRaisesRegex(ValueError, "parameter mismatch"):
+                compare_bytes(BytesIO(data), expected, "w", 4)
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            compare_bytes(BytesIO(expected[:-1]), expected, "w", 4)
 
 
 @unittest.skipIf(torch is None, "requires Torch and safetensors")
