@@ -8,6 +8,11 @@ import onnx
 from onnx import TensorProto as T, helper as h
 import torch
 
+if __package__:
+    from . import decoder_norm
+else:
+    import decoder_norm
+
 
 DTYPES = {torch.float16: T.FLOAT16, torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
 
@@ -123,6 +128,13 @@ class Writer:
         emit, ref = self.emit, self.ref
         if node.kwargs and op not in ("aten.ones.default", "aten._assert_tensor_metadata.default"):
             raise ValueError(f"unexpected options for {node}")
+        if node.target in (decoder_norm.rms, decoder_norm.group_rms):
+            x, w, eps = args
+            if node.target is decoder_norm.rms:
+                return emit("RMSNormalization", ref(x), ref(w), epsilon=eps)
+            groups = emit("Reshape", ref(x), self.constant([-1, shape(w)[0]]))
+            normalized = emit("RMSNormalization", groups, ref(w), epsilon=eps)
+            return emit("Reshape", normalized, self.constant(shape(x)))
         match op, args:
             case "aten.embedding.default", (table, ids, *_):
                 return emit("Gather", ref(table), ref(ids), axis=0)
@@ -151,12 +163,6 @@ class Writer:
                 return emit("Add", ref(x), ref(y))
             case "aten.mul.Tensor", (x, y):
                 return emit("Mul", ref(x), ref(y))
-            case "muxrt.rms.default", (x, w, eps):
-                return emit("RMSNormalization", ref(x), ref(w), epsilon=eps)
-            case "muxrt.group_rms.default", (x, w, eps):
-                groups = emit("Reshape", ref(x), self.constant([-1, shape(w)[0]]))
-                normalized = emit("RMSNormalization", groups, ref(w), epsilon=eps)
-                return emit("Reshape", normalized, self.constant(shape(x)))
             case "muxrt.rotary.default", (x, cos, sin):
                 heads = shape(x)[1]//shape(cos)[1]
                 y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
@@ -248,7 +254,7 @@ class Writer:
     def _model(self, path):
         if [s.kind.name for s in self.program.graph_signature.output_specs] != ["USER_OUTPUT"]:
             raise ValueError("expected a single immutable output")
-        for node in self.program.graph.nodes:
+        for node in decoder_norm.logical_graph(self.program.graph).nodes:
             if node.op == "placeholder":
                 if self.specs[node.name].kind.name == "USER_INPUT":
                     self.inputs.append(info(node.name, node))

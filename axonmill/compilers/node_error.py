@@ -6,9 +6,33 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+from types import SimpleNamespace
 
 import torch
+
+from .decoder_norm import group_rms, logical_graph, rms
 from . import export_decoder  # noqa: F401 - Register the exported Torch operator schemas.
+
+
+def load_replay(source, device):
+    # Old captures need schemas only for deserialization, never custom kernels.
+    legacy = torch.library.Library("muxrt", "FRAGMENT")
+    for name in ("rms", "group_rms"):
+        if not hasattr(torch.ops.muxrt, name):
+            legacy.define(f"{name}(Tensor x, Tensor weight, float eps) -> Tensor")
+    program = torch.export.load(source)
+    graph = logical_graph(program.graph)
+    for node in graph.nodes:
+        if str(node.target) == "muxrt.rms.default":
+            node.target = rms
+        elif str(node.target) == "muxrt.group_rms.default":
+            node.target = group_rms
+    specs = {s.arg.name: s for s in program.graph_signature.input_specs}
+    params = {n: program.state_dict[specs[n.name].target].to(device) for n in graph.nodes
+              if n.op == "placeholder" and specs[n.name].kind.name in ("BUFFER", "PARAMETER")}
+    if len(specs)-len(params) != 1:
+        raise ValueError("expected one token input")
+    return SimpleNamespace(graph=graph), params
 
 
 def read_tensor(stream, index, rows, columns):
@@ -87,7 +111,7 @@ def compare(program, params, case, nodes, stream, original, details):
             if details:
                 change = dict(index=index, source=node.name, differing=count,
                               max_absolute_error=float(isolated.max()))
-                if str(node.target) == "muxrt.rms.default":
+                if node.target is rms:
                     change["row_probes"] = rms_sensitivity(node, observed, actual, isolated)
                 changes.append(change)
         index += 1
@@ -133,12 +157,9 @@ def audit(source, folder, controls=False, details=False):
     with (folder/"values.bin").open("rb") as trace:
         if hashlib.file_digest(trace, "sha256").hexdigest() != index["values_sha256"]:
             raise ValueError("capture checksum failed")
-    program = torch.export.load(source)
-    specs = {s.arg.name: s for s in program.graph_signature.input_specs}
-    params = {n: program.state_dict[specs[n.name].target].cuda() for n in program.graph.nodes
-              if n.op == "placeholder" and specs[n.name].kind.name in ("BUFFER", "PARAMETER")}
-    if len(specs)-len(params) != 1 or not index["observations"]:
-        raise ValueError("expected a single token input and nonempty capture")
+    replay, params = load_replay(source, "cuda")
+    if not index["observations"]:
+        raise ValueError("expected nonempty capture")
     original = index["reference_arithmetic"]
     if original["mode"] == "default":
         base = None
@@ -159,7 +180,7 @@ def audit(source, folder, controls=False, details=False):
                                  any(original.get(k, settings[k]) != settings[k]
                                      for k in ("split_k", "reduced_precision"))):
                 raise ValueError("reference precision changed")
-            results = [compare(program, params, case, index["nodes"], stream, mode == base, details)
+            results = [compare(replay, params, case, index["nodes"], stream, mode == base, details)
                        for case in index["observations"]]
             if stream.read(1):
                 raise ValueError("unexpected trailing data")

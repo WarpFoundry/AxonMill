@@ -8,20 +8,10 @@ from torch import Tensor, nn
 
 if __package__:
     from .standard_onnx import Writer
+    from .decoder_norm import rms, group_rms
 else:
     from standard_onnx import Writer
-
-
-@torch.library.custom_op("muxrt::rms", mutates_args=())
-def rms(x: Tensor, weight: Tensor, eps: float) -> Tensor:
-    y = x.float()
-    return weight * (y * torch.rsqrt(y.square().mean(-1, keepdim=True) + eps)).to(x.dtype)
-
-
-@torch.library.custom_op("muxrt::group_rms", mutates_args=())
-def group_rms(x: Tensor, weight: Tensor, eps: float) -> Tensor:
-    # Normalize independent, contiguous groups within each token.
-    return rms(x.reshape(-1, weight.numel()), weight, eps).reshape_as(x)
+    from decoder_norm import rms, group_rms
 
 
 @torch.library.custom_op("muxrt::rotary", mutates_args=())
@@ -44,7 +34,7 @@ def causal_gqa(q: Tensor, k: Tensor, v: Tensor, width: int) -> Tensor:
     return out.transpose(0, 1).reshape_as(q)
 
 
-for op in (rms, group_rms, rotary, causal_gqa):
+for op in (rotary, causal_gqa):
     op.register_fake(lambda x, *args: torch.empty_like(x))
 
 

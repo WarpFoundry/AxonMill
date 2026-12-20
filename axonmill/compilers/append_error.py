@@ -7,9 +7,11 @@ import json
 from pathlib import Path
 import struct
 
+
 import torch
 
-from .node_error import accumulation, evaluate, read_tensor
+from .decoder_norm import rms
+from .node_error import accumulation, evaluate, load_replay, read_tensor
 
 
 def blocks(stream, nodes, length, step):
@@ -49,7 +51,7 @@ def shape_control(node, observed, actual, prompt):
     if str(node.target) == "muxrt.causal_gqa.default" and prompt < len(actual):
         q, k, v, width = args
         return node.target(q[:prompt], k[:prompt], v[:prompt], width)
-    if str(node.target) == "muxrt.rms.default":
+    if node.target is rms:
         return controlled(node, observed, len(actual))
     return None
 
@@ -72,7 +74,7 @@ def controlled(node, inputs, length, mode="both"):
         return evaluate(node, inputs, length)
     if mode != "rms" and str(node.target) == "muxrt.causal_gqa.default":
         return padded_attention(node, inputs)
-    if mode != "attention" and str(node.target) == "muxrt.rms.default":
+    if mode != "attention" and node.target is rms:
         x, weight, eps = torch.fx.map_arg(node.args, inputs.__getitem__)
         return torch.cat([node.target(rows, weight, eps) for rows in x.split(8)])
     return evaluate(node, inputs, length)
@@ -180,19 +182,14 @@ def audit(source, folder, reference="cuda", cuda_linear=False):
         with path.open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != index[key]:
                 raise ValueError("capture checksum failed")
-    program = torch.export.load(source)
-    specs = {s.arg.name: s for s in program.graph_signature.input_specs}
-    params = {n: program.state_dict[specs[n.name].target].to(device) for n in program.graph.nodes
-              if n.op == "placeholder" and specs[n.name].kind.name in ("BUFFER", "PARAMETER")}
-    if len(specs)-len(params) != 1:
-        raise ValueError("expected one token input")
+    replay, params = load_replay(source, device)
     policy = (nullcontext(dict(threads=torch.get_num_threads())) if device == "cpu"
               else accumulation(None if reference == "cuda-default" else ("cublaslt", False, False)))
     with policy as settings, (folder/"values.bin").open("rb") as f:
         if cuda_linear:
             with accumulation(None) as current:
                 settings["linear_cuda"] = current
-        results = [compare(program, params, case, index["nodes"], f, device, cuda_linear) for case in index["observations"]]
+        results = [compare(replay, params, case, index["nodes"], f, device, cuda_linear) for case in index["observations"]]
         if f.read(1):
             raise ValueError("trailing capture data")
     identity = {k: v for k, v in index.items() if k.endswith("_sha256")}
