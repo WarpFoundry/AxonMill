@@ -445,7 +445,9 @@ A missing launch, unexpected width or unstable binding at a repeated
 position invalidates the profile. Prefill is accounted separately because
 its grouped rows and tail can use different launches within one layer.
 
-With Qwen3-0.6B on RTX 5060 Ti, a 120-token prompt and 15 decode steps
+With Qwen3-0.6B on RTX 5060 Ti, the initial 128-row threshold trial
+used a 120-token prompt and 15 decode steps. Its trace
 exposed direct reads at contexts 121 through 127 and staged reads at 128
-through 135. The engine decides based on device capacity. The profiler
+through 135. Later trials enabled staging on shorter contexts for 128-wide
+heads. The engine decides based on device capacity. The profiler
 does not assume a fixed crossover when interpreting other hardware.
