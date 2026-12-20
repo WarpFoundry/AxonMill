@@ -765,3 +765,31 @@ new deployment alone. Dropping a physical output changes slot numbering
 and keeps its input alive until the convolution. Compare matched warm
 requests on the target device before selecting this candidate. Removing
 an intermediate does not guarantee lower latency or lower peak memory.
+
+## Fixed-width denoising plan selection
+
+Run the MuxRT denoise_batch replay with --compare-plans, passing the
+control first and the candidate second. Generate a denoise_batch_latents
+report for those deployments, including a serial control and a batched
+run. Use one source build of the diagnostic worker for both plans.
+The diagnostic build records intermediate FP32 values. MuxRT checks
+the resulting images again with each original deployment.
+
+```sh
+python -m axonmill.compilers.select_denoiser pair.json states.json --max-session-mib 124 > policy.json
+```
+
+The two reports must agree on host, hardware and weights. Both physical
+plans must have state evidence at the measured width for the same
+deployed worker and probe. The selector requires complete state hashes
+for mixed step counts. It trusts the replay tool to compare raw outputs.
+Digests detect mismatched artifacts and do not authenticate reports.
+
+As in denoiser width selection, the candidate must win more than half
+the pairs on each workload and reach at least 1.03 times the control
+speed on median times for every workload. At least two distinct
+workloads are needed. Each plan is charged its own session reservation
+times the fixed admission limit. If the candidate fails, keep the
+control if it fits. Otherwise fail without a policy. The denoiser-plan-v1
+result identifies the selected physical graph, worker and weights for
+local validation by builders.graph.batch. Width selection stays separate.
