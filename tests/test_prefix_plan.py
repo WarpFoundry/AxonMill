@@ -191,6 +191,33 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertNotIn("key_views", forced)
         self.assertEqual(plan["graph_sha256"], forced["graph_sha256"])
 
+    def test_sparse_causal_rows_and_invalid_masks(self):
+        # The second row can attend only itself, only the past, or both.
+        for row in ("80ff 0000", "803f 80ff", "803f 0000"):
+            self.weights.write_bytes(bytes.fromhex("0000 80ff "+row))
+            result = self.plan()
+            self.assertIsNone(result["fallback"])
+            self.assertEqual(result["history"], ["n0", "n5"])
+        for row in ("80ff 80ff", "807f 0000", "c07f 0000", "0000 ffff"):
+            self.weights.write_bytes(bytes.fromhex("0000 80ff "+row))
+            result = self.plan()
+            self.assertTrue(result["fallback"])
+            self.assertEqual(result["history"], [])
+            self.assertNotIn("key_views", result)
+
+    def test_mask_cache_is_local_to_one_analysis_and_weight(self):
+        self.ir["nodes"].extend(self.ir["nodes"][3:4])
+        self.ir["nodes"].extend([dict(op="softmax", args=["n6"], shape=[2, 2]),
+                                 dict(op="matmul", args=["n7", "n0"], shape=[2, 2])])
+        with patch.object(prefix, "causal_bias", wraps=prefix.causal_bias) as verify:
+            self.assertIsNone(self.plan()["fallback"])
+            self.assertEqual(verify.call_count, 1)
+            self.weights.write_bytes(self.weights.read_bytes()+bytes(8))
+            self.ir["constants"]["w1"] = dict(shape=[2, 2], offset=8)
+            self.ir["nodes"][6] = dict(op="add", args=["n2", "w1"], shape=[2, 2])
+            self.assertTrue(self.plan()["fallback"])
+            self.assertEqual(verify.call_count, 3)
+
     def test_weight_change_invalidates_proof(self):
         before = self.plan()
         self.weights.write_bytes(bytes(8))

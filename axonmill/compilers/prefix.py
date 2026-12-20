@@ -21,18 +21,28 @@ class Prefix:
 
 
 def causal_bias(graph, weight):
-    """Require exact negative infinity above the diagonal, finite elsewhere."""
+    """Prove prefix stability and at least one visible key per query."""
     rows, cols = graph.shapes[weight]
     if rows != cols:
         return False
     graph.weights.seek(graph.constants[weight]["offset"])
+    blocked = memoryview(b"\x80\xff"*cols)
     for i in range(rows):
         row = graph.weights.read(cols*2)
         if len(row) != cols*2:
             raise ValueError("short mask row")
-        for j, (bits,) in enumerate(iter_unpack("<H", row)):
-            if not (bits == 0xff80 if j > i else bits & 0x7f80 != 0x7f80):
+        stop = 2*(i+1)
+        if not row.endswith(blocked[stop:]):
+            return False
+        visible = False
+        for bits, in iter_unpack("<H", memoryview(row)[:stop]):
+            if bits == 0xff80:
+                continue
+            if bits & 0x7f80 == 0x7f80:
                 return False
+            visible = True
+        if not visible:
+            return False
     return True
 
 
@@ -41,6 +51,7 @@ def analyze(graph, force_replay=False):
     # rows: [L,D], keys: [D,L], scores/bias/probability: [L,L].
     kinds = {w: "weight" for w in graph.constants}
     axes, history = [], set()
+    masks = {}
     reason = "forced replay" if force_replay else None
     for i, node in enumerate(graph.nodes):
         name = f"n{i}"
@@ -66,8 +77,10 @@ def analyze(graph, force_replay=False):
             case ("add", "scores", "weight") | ("add", "weight", "scores"):
                 kind = "bias"
                 mask = next(arg for arg in args if arg in graph.constants)
-                if not causal_bias(graph, mask):
-                    reason = reason or f"{name}: bias does not exclude every future key"
+                if mask not in masks:
+                    masks[mask] = causal_bias(graph, mask)
+                if not masks[mask]:
+                    reason = reason or f"{name}: expected a nonempty finite causal support in each mask row"
             case ("softmax", "scores" | "bias"):
                 kind = "probability"
                 if kinds[args[0]] == "scores":

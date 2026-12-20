@@ -76,11 +76,28 @@ The input files are package/muxrt_model.json and package/weights.bin. No worker 
 
 ## Scope and milestones
 
-1. For static BF16 matrices, propagate row, key, score, bias and probability axes. Preserve only required key, value and output histories. Future positions must be masked with exact negative infinity and permitted positions must be finite. Unmasked or finite masks require replay. Unknown signatures fail explicitly. Projection and dot products are assumed finite.
+1. For static BF16 matrices, propagate row, key, score, bias and probability axes. Preserve only required key, value and output histories. Future positions must be masked with exact negative infinity. Earlier positions and the diagonal may be finite or negative infinity, with at least one finite entry per row. Unmasked attention and finite penalties for future keys require replay. Unknown signatures fail explicitly. Projection and dot products are assumed finite.
 2. Extend analysis to mixed state and real token generation. Compare every step to full recomputation, including state position and logits. Track rejected graphs and replay reasons separately from execution speed.
 3. Compare alternative legal plans offline on a frozen engine. Hold checkpoint, precision, pruning and speculative decoding fixed. Report both phase throughput, accuracy and peak memory. Qualify BF16 before FP4. Live paging, scheduling and device memory policy stay in MuxRT.
 
 The v1 plan carries version, axes in node order, history IDs, a nullable fallback reason, graph_sha256 and weights_sha256. The graph digest uses Python json.dumps with sort_keys=True and default separators, encoded as UTF-8. The weight digest covers raw bytes. These identify the source, without authenticating the producer. Page layout stays local to the consumer.
+
+## Static sliding windows
+
+For an explicit square BF16 additive bias, future columns cannot affect
+the softmax if their scores stay at negative infinity. A static window
+may also hide old keys. The proof checks each row for a nonempty set of
+visible keys and assumes finite scores after adding visible biases.
+NaNs, positive infinity and fully blocked rows fail this proof. A failed
+proof selects replay and supplies no reusable history. Replay does not
+make an undefined softmax numerically valid.
+
+Analysis reuses a mask result only by immutable weight ID within one
+compilation. MuxRT must independently check the bound bytes. Rebuild the
+graph worker before deploying window plans. Older workers require
+`--replay` for these masks. This rule enables append and retains the
+existing history layout. A local mask alone cannot justify dropping a
+page needed by another consumer or a restored session.
 
 ## Greedy token feedback
 
