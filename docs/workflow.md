@@ -129,3 +129,21 @@ per workload. Repeated improvement requires a ratio above one and more
 than half of the paired wins in both orders on every burst. It does not
 issue a deployment plan. Continue using select_batch for width selection
 with one fixed worker.
+
+### Audit a change across fixed and routed execution
+
+Use MuxRT graph_peer with --executor in both orders. Every burst must exercise
+all selected lengths and a fallback. Both workers must report actual mixed
+projection launches and match the reference output. Pair these reports with
+fixed graph_batch comparisons for the same workers, host, hardware, weights,
+batch width and diagnostic fingerprint. Each pair fixes its own graph and
+memory reservation.
+
+```sh
+python -m axonmill.compilers.compare_workers fixed.json fixed-reverse.json \
+  --routed mixed.json mixed-reverse.json
+```
+
+The combined repeated_improvement flag requires both panels to pass independently.
+Treat it as a regression check. External prefill and decode baselines still require
+separate measurements.

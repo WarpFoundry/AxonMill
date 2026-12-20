@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import bind_activity, compare
+from axonmill.compilers.compare_workers import bind_activity, compare, compare_executors
 
 
 def panels():
@@ -22,6 +22,32 @@ def panels():
 
 
 class WorkerTest(unittest.TestCase):
+    def test_fixed_and_mixed_workers(self):
+        a, b = panels()
+        c, d = panels()
+        for report in (c, d):
+            report.update(task="routed-worker-comparison", graph_sha256="7"*64,
+                          route=dict(schema="decoder-shared-batch-v1", lengths=[1], batch_size=2,
+                                     hardware=report.pop("hardware"), host_sha256=report.pop("host_sha256")))
+            for trial in report["trials"]:
+                lengths = trial.pop("prompt_lengths")
+                trial.update(lengths=lengths, checks=[
+                    dict(lengths=lengths, profiles=["candidate", "control"], generated=17,
+                         output_sha256=trial["output_sha256"], hardware="gpu", host_sha256="c"*64,
+                         mixed_projections=[dict(phase="decode", control=1, candidate=1, launches=2)])
+                    for _ in range(2)])
+        self.assertTrue(compare_executors(a, b, c, d)["repeated_improvement"])
+        with self.assertRaises(ValueError):
+            compare_executors(a, b, d, c)
+        d["trials"][0]["burst_ms"][0] = [11]*4
+        self.assertFalse(compare_executors(a, b, c, d)["repeated_improvement"])
+        for key, value in (("output_sha256", "8"*64), ("profiles", ["control"]*2),
+                           ("mixed_projections", []), ("hardware", "other")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                changed = deepcopy(d)
+                changed["trials"][0]["checks"][1][key] = value
+                compare_executors(a, b, c, changed)
+
     def test_reverse_and_paired_majority(self):
         a, b = panels()
         self.assertTrue(compare(a, b)["repeated_improvement"])
