@@ -27,3 +27,16 @@ class ActivityTest(unittest.TestCase):
                       self.lines+["10 900 graph::compute()"], self.lines[3:]):
             with self.assertRaises(ValueError):
                 summarize(lines, 1, 1)
+
+    def test_multiple_prompt_blocks(self):
+        lines = []
+        for turn in range(6):
+            start = turn*1000
+            op = "feedback" if turn % 3 == 2 else "gather_prompt"
+            lines.extend([f"{start} {start+200} graph::{op}()",
+                          f"{start+300} {start+500} graph::argmax_token()"])
+        report = summarize(lines, 1, 1, prefill=2)
+        self.assertEqual(report["prefill"]["steps"], 2)
+        self.assertEqual(report["decode"]["steps"], 1)
+        with self.assertRaises(ValueError):
+            summarize(lines, 1, 2, prefill=1)

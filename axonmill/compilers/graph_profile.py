@@ -10,7 +10,10 @@ import subprocess
 import tempfile
 
 
-def summarize(lines, repeats, decode):
+def summarize(lines, repeats, decode, prefill=1):
+    if min(repeats, decode, prefill) < 1:
+        raise ValueError("nonempty phases required")
+    steps = prefill+decode
     events = []
     for line in lines:
         match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+).*", line.strip())
@@ -25,7 +28,7 @@ def summarize(lines, repeats, decode):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
         previous = end
-        phase = "decode" if turns % (1+decode) else "prefill"
+        phase = "decode" if turns % steps >= prefill else "prefill"
         if start is None:
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
                 raise ValueError("unexpected phase entry")
@@ -33,18 +36,18 @@ def summarize(lines, repeats, decode):
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
         # Exclude one complete warmup request.
-        if turns >= 1+decode:
+        if turns >= steps:
             totals[phase][name] += end-begin
         if name == "argmax_token":
-            if turns >= 1+decode:
+            if turns >= steps:
                 totals[phase]["span"] += end-start
             turns += 1
             start = None
-    if start is not None or turns != (repeats+1)*(1+decode):
+    if start is not None or turns != (repeats+1)*steps:
         raise ValueError("incomplete activity capture")
     result = {}
     for phase, ns in totals.items():
-        count = repeats if phase == "prefill" else repeats*decode
+        count = repeats*prefill if phase == "prefill" else repeats*decode
         span = ns.pop("span")
         result[phase] = dict(steps=count, mean_span_us=span/count/1000,
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
@@ -56,11 +59,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("host", "package", "collector"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--prompt-tokens", type=int, default=16)
+    parser.add_argument("--decode-steps", type=int, default=16)
     args = parser.parse_args()
-    repeats, decode = 4, 16
+    repeats, decode = 4, args.decode_steps
+    graph = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]["worker_options"]["graph"]
+    if (args.prompt_tokens < 1 or decode < 1 or args.prompt_tokens+decode > graph["nodes"][0]["shape"][0]
+            or graph["prefix"]["prefill_rows"] != 16 or graph["prefix"]["page_rows"] != 16):
+        parser.error("requires a 16-row greedy plan with sufficient token capacity")
+    prefill = (args.prompt_tokens+15)//16
     deploy = args.package/"deploy.json"
     jobs = [dict(id=str(i), task="forward", model="graph",
-                 input=dict(token_ids=list(range(16)), max_new_tokens=decode+1))
+                 input=dict(token_ids=list(range(args.prompt_tokens)), max_new_tokens=decode+1))
             for i in range(repeats+1)]
     with tempfile.TemporaryDirectory() as folder:
         trace = Path(folder)/"events"
@@ -72,9 +82,10 @@ def main():
         ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
         if len(ids) != len(jobs) or len(ids[0]) != decode+1 or any(row != ids[0] for row in ids):
             raise ValueError("inconsistent generation during profiling")
-        report = summarize(trace.read_text().splitlines(), repeats, decode)
+        report = summarize(trace.read_text().splitlines(), repeats, decode, prefill)
     mapping = json.loads((args.package/"mapping.json").read_text())
-    report.update(generated=ids[0], graph_sha256=mapping["graph_sha256"],
+    report.update(prompt_tokens=args.prompt_tokens, decode_steps=decode, generated=ids[0],
+                  graph_sha256=mapping["graph_sha256"],
                   weights_sha256=mapping["weights_sha256"],
                   worker_sha256=hashlib.sha256((args.package/"package/worker").read_bytes()).hexdigest())
     print(json.dumps(report, indent=2))
