@@ -520,6 +520,15 @@ def qualify(control, trial, minimum_gain=5):
         if control[key] != trial[key]:
             raise ValueError(f"projection comparison changed {key}")
 
+    changes = projection_changes(control, trial)
+    for c in changes:
+        c["passed"] = c["after_us"] < (100-minimum_gain)/100*c["before_us"]
+    accepted = bool(changes) and all(c["passed"] for c in changes)
+    return dict(accepted=accepted, minimum_gain_percent=minimum_gain, changes=changes)
+
+
+def projection_changes(control, trial):
+    """Compare matching launch sites after the caller verifies artifact identities."""
     def index(report):
         items = {}
         for row in report["verified_projections"]:
@@ -541,10 +550,7 @@ def qualify(control, trial, minimum_gain=5):
         changes.append(dict(phase=row["phase"], rows=row["rows"], inputs=row["inputs"],
                             outputs=row["outputs"], baseline=old["kernel"], candidate=row["kernel"],
                             before_us=old["kernel_us_per_request"], after_us=row["kernel_us_per_request"]))
-    for c in changes:
-        c["passed"] = c["after_us"] < (100-minimum_gain)/100*c["before_us"]
-    accepted = bool(changes) and all(c["passed"] for c in changes)
-    return dict(accepted=accepted, minimum_gain_percent=minimum_gain, changes=changes)
+    return changes
 
 
 def shape_key(row, kernel="kernel"):

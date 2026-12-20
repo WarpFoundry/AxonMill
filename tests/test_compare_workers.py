@@ -124,6 +124,37 @@ class DecoderWorkerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed cyclic"):
             compare(left, dict(right, token_period=4))
 
+    def test_worker_profiles_bind_to_physical_plan(self):
+        result = compare(*decoder_pair())
+        def probe(worker, name, us):
+            symbol = name+"<4>"
+            timing = dict(span_us=16, inter_step_gap_us=2, kernel_us={name: us, "compute": 2},
+                          specializations={symbol: dict(launches=1, kernel_us=us)})
+            rows = [dict(phase=phase, rows=1, inputs=576, outputs=192, launches_per_request=1,
+                         kernel=symbol, nodes=[2], kernel_us_per_request=us) for phase in ("prefill", "decode")]
+            return dict(hardware="gpu", host_sha256="c"*64, worker_sha256=worker*64, weights_sha256="b"*64,
+                        plan_sha256="a"*64, graph_sha256="8"*64, measured_requests=4, generated=[1, 2],
+                        prompt_tokens=16, decode_steps=1, verified_projections=rows,
+                        prefill=dict(mean_request=timing), decode=dict(mean_request=timing))
+        a, b = probe("e", "tiled_projection", 10), probe("f", "narrow_projection", 8)
+        activity = bind_activity(result, a, b)
+        self.assertEqual(len(activity["changes"]), 2)
+        self.assertEqual(activity["workers"][1]["decode"], dict(
+            span_us=16, projection_us=8, other_kernel_us=2, inter_step_gap_us=2, within_step_gap_us=4))
+        with self.assertRaisesRegex(ValueError, "worker_sha256"):
+            bind_activity(result, b, a)
+        for key in ("graph_sha256", "plan_sha256", "weights_sha256"):
+            with self.assertRaisesRegex(ValueError, key):
+                bind_activity(result, a, dict(b, **{key: "9"*64}))
+        with self.assertRaisesRegex(ValueError, "unmeasured"):
+            bind_activity(result, dict(a, prompt_tokens=9), dict(b, prompt_tokens=9))
+        b["decode"]["mean_request"]["span_us"] = 11
+        with self.assertRaisesRegex(ValueError, "timing"):
+            bind_activity(result, a, b)
+        b["verified_projections"][0]["kernel"] = "narrow_projection<12>"
+        with self.assertRaisesRegex(ValueError, "specialization"):
+            bind_activity(result, a, b)
+
     def test_reversed_metrics_and_ties(self):
         result = compare(*decoder_pair())
         self.assertEqual(result["repeated_improvement"], dict(prefill=False, decode=True))

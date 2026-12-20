@@ -1,8 +1,10 @@
 """Audit matched forward replays with reversed worker or plan order at fixed width."""
 import argparse
 import json
+import math
 from pathlib import Path
 
+from .graph_profile import PROJECTIONS, projection_changes
 from .select_decoder import decoder_metrics, measure, mixed_launches, tokens
 from .select_batch import digest, paired_metrics, verify_bindings
 
@@ -93,15 +95,46 @@ def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
                 repeated_improvement=repeated, forward=forward, reverse=backward)
 
 
+def phase_cost(report, phase):
+    """Partition the GPU time span without counting inter-step gaps twice."""
+    timing = report[phase]["mean_request"]
+    kernels = timing["kernel_us"]
+    projections = [r for r in report["verified_projections"] if r["phase"] == phase]
+    # A changed kernel label must be supported by the independent CUPTI totals.
+    for symbol in {r["kernel"] for r in projections}:
+        family = symbol.split("<")[0]
+        rows = [r for r in projections if r["kernel"] == symbol]
+        observed = timing["specializations"].get(symbol, {}) if "<" in symbol else dict(
+            kernel_us=kernels.get(symbol), launches=timing["launches"].get(symbol))
+        if (family not in PROJECTIONS or not observed or
+                any(type(r["launches_per_request"]) is not int or r["launches_per_request"] < 1 for r in rows)
+                or observed["launches"] != sum(r["launches_per_request"] for r in rows)
+                or not math.isclose(observed["kernel_us"], sum(r["kernel_us_per_request"] for r in rows))):
+            raise ValueError("inconsistent projection specialization")
+    measured = sum(v for k, v in kernels.items() if k in PROJECTIONS)
+    bound = sum(r["kernel_us_per_request"] for r in projections)
+    span, idle = timing["span_us"], timing["inter_step_gap_us"]
+    if (any(type(x) not in (float, int) or not math.isfinite(x) or x < 0
+            for x in (span, idle, *kernels.values())) or measured <= 0
+            or not math.isclose(measured, bound) or span < idle+sum(kernels.values())-1e-6):
+        raise ValueError("inconsistent phase timing or projection bindings")
+    return dict(span_us=span, projection_us=measured, other_kernel_us=sum(kernels.values())-measured,
+                inter_step_gap_us=idle, within_step_gap_us=max(0, span-idle-sum(kernels.values())))
+
+
 def bind_activity(comparison, control, candidate):
-    """Attribute separate profiling probes to the plans in a verified SDK comparison."""
-    if "plans_sha256" not in comparison:
-        raise ValueError("activity binding requires a decoder plan comparison")
+    """Bind independent GPU traces to either two plans or two workers."""
     files = comparison["files_sha256"]
-    for index, report in enumerate((control, candidate)):
+    same_worker = "plans_sha256" in comparison
+    if same_worker:
+        pairs = [(p, files["worker"]) for p in comparison["plans_sha256"]]
+    else:
+        # The SDK's historical graph_sha256 field identifies the normalized physical plan.
+        pairs = [(comparison["graph_sha256"], comparison["workers_sha256"][slot])
+                 for slot in ("baseline", "candidate")]
+    for report, (plan, worker) in zip((control, candidate), pairs, strict=True):
         expected = dict(hardware=comparison["hardware"], host_sha256=comparison["host_sha256"],
-                        plan_sha256=comparison["plans_sha256"][index], worker_sha256=files["worker"],
-                        weights_sha256=files["weights.bin"])
+                        plan_sha256=plan, worker_sha256=worker, weights_sha256=files["weights.bin"])
         for key, value in expected.items():
             if report.get(key) != value:
                 raise ValueError(f"activity differs from SDK comparison at {key}")
@@ -113,6 +146,20 @@ def bind_activity(comparison, control, candidate):
     for key in ("prompt_tokens", "decode_steps", "measured_requests", "generated"):
         if control[key] != candidate[key]:
             raise ValueError(f"activity probes differ at {key}")
+    if not same_worker:
+        if any(r["phase"] not in ("prefill", "decode") for report in (control, candidate)
+               for r in report["verified_projections"]):
+            raise ValueError("unknown projection phase")
+        if control["graph_sha256"] != candidate["graph_sha256"]:
+            raise ValueError("worker activity changed graph_sha256")
+        if str(control["prompt_tokens"]) not in comparison["forward"]:
+            raise ValueError("unmeasured SDK prompt length")
+        return dict(prompt_tokens=control["prompt_tokens"], decode_steps=control["decode_steps"],
+                    measured_requests=control["measured_requests"], generated=control["generated"],
+                    graph_sha256=control["graph_sha256"], plan_sha256=control["plan_sha256"],
+                    changes=projection_changes(control, candidate),
+                    workers=[dict(worker_sha256=r["worker_sha256"], prefill=phase_cost(r, "prefill"),
+                                  decode=phase_cost(r, "decode")) for r in (control, candidate)])
     return dict(prompt_tokens=control["prompt_tokens"], decode_steps=control["decode_steps"],
                 measured_requests=control["measured_requests"], generated=control["generated"],
                 plans=[dict(plan_sha256=r["plan_sha256"], graph_sha256=r["graph_sha256"],
@@ -246,7 +293,7 @@ if __name__ == "__main__":
     mode.add_argument("--peer-graph", type=Path, nargs=2, metavar=("FIRST", "REVERSE"),
                       help="require the same decoder worker change across distinct graph packages")
     mode.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
-                        help="bind two independent activity reports to verified decoder plans")
+                        help="bind two independent activity reports to verified decoder plans or workers")
     args = parser.parse_args()
     reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or []))]
     evaluate = compare_executors if args.routed else compare_graphs if args.peer_graph else compare

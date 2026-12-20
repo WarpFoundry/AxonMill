@@ -1316,7 +1316,16 @@ python3 -m axonmill.compilers.compare_workers forward.json reverse.json \
   --activity control-profile.json candidate-profile.json
 ```
 
-The SDK panels must reverse the two plans. Activity stays in the first
+For a worker comparison, reverse the workers on one fixed plan. Run both
+profiles with --verify-projections and a prompt length present in the SDK
+panel. The reader checks matching projection sites and launch counts,
+reconciles per-symbol kernel times with CUPTI and partitions the phase
+span into projection time, other kernels, gaps between steps and gaps
+within steps. Gaps alone cannot identify which host operation caused them.
+The worker comparison uses graph_sha256 for the normalized plan identity.
+The separate calibration check still requires an unchanged worker.
+
+For a plan comparison, reverse the two plans. Activity stays in the first
 panel's control and candidate order. AxonMill checks the host, worker,
 weights, hardware and plan identities across tools. It checks workloads
 and generated IDs between activity probes. Probe prompts are independent
