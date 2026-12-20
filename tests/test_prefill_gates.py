@@ -10,6 +10,11 @@ class PrefillGatesTest(unittest.TestCase):
         from types import SimpleNamespace
         from axonmill.runtime.prefill_gates import prepare
 
+        # Match the fused kernel's FP32 accumulator before rounding to BF16.
+        matmul = torch.backends.cuda.matmul
+        self.addCleanup(setattr, matmul, "allow_bf16_reduced_precision_reduction",
+                        matmul.allow_bf16_reduced_precision_reduction)
+        matmul.allow_bf16_reduced_precision_reduction = False
         rng = torch.Generator(device="cuda").manual_seed(712)
         def sample(*shape):
             return torch.randn(shape, generator=rng, device="cuda").bfloat16()
