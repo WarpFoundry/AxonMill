@@ -1,5 +1,6 @@
 """Audit BF16 decoder package parameters against a local safetensors checkpoint."""
 import argparse
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 from pathlib import Path
@@ -10,8 +11,50 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def verify(source, package):
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate checkpoint index key")
+    return result
+
+
+@contextmanager
+def checkpoint_tensors(source):
+    """Open each declared shard once and check both directions of the index."""
     from safetensors import safe_open
+
+    index = source/"model.safetensors.index.json"
+    single = source/"model.safetensors"
+    with ExitStack() as stack:
+        if not index.exists():
+            original = stack.enter_context(safe_open(single, framework="pt", device="cpu"))
+            yield dict.fromkeys(original.keys(), original), digest(single)
+            return
+        if single.exists():
+            raise ValueError("ambiguous single and sharded checkpoint")
+        raw = index.read_bytes()
+        mapping = json.loads(raw, object_pairs_hook=unique_object)["weight_map"]
+        if not isinstance(mapping, dict) or not mapping:
+            raise ValueError("expected nonempty checkpoint index")
+        parts = {}
+        for name, part in mapping.items():
+            if (not isinstance(part, str) or Path(part).name != part or "\x00" in part
+                    or Path(part).suffix != ".safetensors"):
+                raise ValueError("invalid checkpoint shard name")
+            parts.setdefault(part, set()).add(name)
+        tensors = {}
+        hashes = {index.name: hashlib.sha256(raw).hexdigest()}
+        for part, expected in parts.items():
+            shard = stack.enter_context(safe_open(source/part, framework="pt", device="cpu"))
+            if set(shard.keys()) != expected:
+                raise ValueError(f"checkpoint shard contents differ from index: {part}")
+            hashes[part] = digest(source/part)
+            tensors.update(dict.fromkeys(expected, shard))
+        identity = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+        yield tensors, identity
+
+
+def verify(source, package):
     import torch
 
     weights = package/"package"/"weights.bin"
@@ -22,7 +65,6 @@ def verify(source, package):
                      weights_sha256=digest(weights))
     if graph["dtype"] != "bf16" or any(mapping[key] != val for key, val in checksums.items()):
         raise ValueError("package identity mismatch")
-    checkpoint = source/"model.safetensors"
     config = json.loads((source/"config.json").read_text())
     if not config.get("tie_word_embeddings") or config.get("quantization_config"):
         raise ValueError("expected an unquantized decoder with tied embeddings")
@@ -38,7 +80,7 @@ def verify(source, package):
         raise ValueError("expected one shared rotary table pair")
     cosine, sine = rotary.pop()
     extra = set()
-    with safe_open(checkpoint, framework="pt", device="cpu") as original, weights.open("rb") as f:
+    with checkpoint_tensors(source) as (original, identity), weights.open("rb") as f:
         remaining = set(original.keys())
         total = len(remaining)
         for i in range(len(graph["constants"])):
@@ -67,7 +109,7 @@ def verify(source, package):
             if name not in remaining:
                 raise ValueError(f"unexpected or duplicated parameter {name}")
             remaining.remove(name)
-            tensor = original.get_tensor(name)
+            tensor = original[name].get_tensor(name)
             if (tensor.dtype != torch.bfloat16 or
                     list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)
                     or tensor.view(-1).view(torch.uint8).numpy().tobytes() != raw):
@@ -75,15 +117,15 @@ def verify(source, package):
         # Some tied checkpoints serialize a second copy of the output table.
         # Compare bits, including signed zeros, before counting that alias.
         if remaining == {"lm_head.weight"}:
-            head = original.get_tensor("lm_head.weight")
-            embed = original.get_tensor("model.embed_tokens.weight")
+            head = original["lm_head.weight"].get_tensor("lm_head.weight")
+            embed = original["model.embed_tokens.weight"].get_tensor("model.embed_tokens.weight")
             if (head.dtype != torch.bfloat16 or head.shape != embed.shape
                     or not torch.equal(head.view(torch.uint8), embed.view(torch.uint8))):
                 raise ValueError("tied output table differs from embedding")
             remaining.remove("lm_head.weight")
         if remaining or f.read(1) or extra != {"cos", "sin"}:
             raise ValueError("incomplete decoder weight coverage")
-    return dict(**checksums, checkpoint_sha256=digest(checkpoint), config_sha256=digest(source/"config.json"),
+    return dict(**checksums, checkpoint_sha256=identity, config_sha256=digest(source/"config.json"),
                 verified_parameters=total, derived_tables=sorted(extra))
 
 

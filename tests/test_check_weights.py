@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from axonmill.compilers.check_weights import verify
+from axonmill.compilers.check_weights import checkpoint_tensors, verify
 
 try:
     import torch
@@ -15,6 +15,35 @@ except ImportError:
 
 @unittest.skipIf(torch is None, "requires Torch and safetensors")
 class WeightAuditTest(unittest.TestCase):
+    def test_index_and_shard_coverage(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = root/"model.safetensors.index.json"
+            parts = {"a": "one.safetensors", "b": "two.safetensors"}
+            for key, name in parts.items():
+                save_file({key: torch.ones(1)}, root/name)
+
+            def identity():
+                with checkpoint_tensors(root) as (files, digest):
+                    self.assertEqual(set(files), set(parts))
+                    return digest
+
+            index.write_text(json.dumps(dict(weight_map=parts)))
+            first = identity()
+            save_file({"b": torch.zeros(1)}, root/parts["b"])
+            self.assertNotEqual(first, identity())
+            for mapping in ({}, dict(parts, a=parts["b"], b=parts["a"]),
+                            dict(parts, a="../one.safetensors"), dict(parts, c=parts["a"])):
+                index.write_text(json.dumps(dict(weight_map=mapping)))
+                with self.assertRaises(ValueError):
+                    identity()
+            index.write_text('{"weight_map":{"a":"one.safetensors","a":"two.safetensors"}}')
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                identity()
+            (root/"model.safetensors").touch()
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                identity()
+
     def test_parameter_changes_fail_even_with_updated_package_digest(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -45,6 +74,14 @@ class WeightAuditTest(unittest.TestCase):
             weights = {"model.embed_tokens.weight": table, "lm_head.weight": table.clone()}
             save_file(weights, root/"model.safetensors")
             self.assertEqual(verify(root, root)["verified_parameters"], 2)
+            (root/"model.safetensors").unlink()
+            parts = {name: f"part-{i}.safetensors" for i, name in enumerate(weights)}
+            for name, part in parts.items():
+                save_file({name: weights[name]}, root/part)
+            index = root/"model.safetensors.index.json"
+            index.write_text(json.dumps(dict(weight_map=parts)))
+            self.assertEqual(verify(root, root)["verified_parameters"], 2)
+            index.unlink()
             weights["lm_head.weight"][0, 0] = -0.0
             save_file(weights, root/"model.safetensors")
             with self.assertRaisesRegex(ValueError, "tied output"):

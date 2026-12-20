@@ -128,6 +128,19 @@ base deployment. A separately serialized output table in a tied checkpoint
 must match the embedding shape, BF16 dtype and every byte. The audit counts
 both serialized tensors even though the package stores only one copy.
 
+The BF16 audit accepts either a single `model.safetensors` or an indexed
+checkpoint with `model.safetensors.index.json`. Supply just one layout.
+Shard references must be local filenames. The audit opens each declared
+shard once and compares its complete set of parameter names to the index.
+Tied input and output tables can reside in different shards.
+
+For a single file, checkpoint_sha256 remains the file digest. For indexed
+weights, build a dictionary mapping the index filename and each unique
+shard filename to their SHA-256 hex digests. Hash the UTF-8 bytes of
+`json.dumps(files, sort_keys=True)` with Python's default separators.
+Changing the index or any referenced file invalidates previous evidence.
+The graph and packed weight digests remain independent of shard layout.
+
 The independent prefix compiler derives state from activation dependencies. Each causal grouped-query attention node retains its key and value producers. The decoder adapter does not author state lists. The shared compiler also accepts ordinary dense inputs independent of this adapter.
 
 From the MuxRT root, run `python -m replays.benchmarks.graph_checkpoint HOST WORKER PATH_TO_PREFIX_PY CHECKPOINT EXPORTS`. Inspect the reference match field, aligned top-1 differences and distribution errors separately from native replay parity. Passing the export check alone does not establish deployment quality.

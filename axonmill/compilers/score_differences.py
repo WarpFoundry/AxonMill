@@ -59,10 +59,20 @@ def replay(source, data, trace, report):
     import torch
     import transformers
 
-    for name, key in (("model.safetensors", "checkpoint_sha256"), ("config.json", "config_sha256")):
-        with (source/name).open("rb") as f:
-            if hashlib.file_digest(f, "sha256").hexdigest() != data["identity"][key]:
-                raise ValueError("different checkpoint")
+    if __package__:
+        from .check_weights import checkpoint_tensors, digest
+    else:
+        # Direct -I invocation omits the script directory from sys.path.
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            from check_weights import checkpoint_tensors, digest
+        finally:
+            sys.path.pop(0)
+    with checkpoint_tensors(source) as (_, identity):
+        if (identity != data["identity"]["checkpoint_sha256"]
+                or digest(source/"config.json") != data["identity"]["config_sha256"]):
+            raise ValueError("different checkpoint")
     vocab = json.loads((source/"config.json").read_text())["vocab_size"]
     lengths = list(dict.fromkeys(s["length"] for s in data["runs"][0]["samples"]))
     rng = random.Random(data["seed"])
