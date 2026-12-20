@@ -68,3 +68,13 @@ OPENBLAS_NUM_THREADS=3 python -m axonmill.compilers.check_standard_onnx "$EXPORT
 ```
 
 ONNX Runtime 1.32 CPU gave a maximum absolute error of 6.20e-6 over the three denoiser probes. Its CPU provider lacked BF16 Gemm. The decoder check uses the ONNX 1.24 reference evaluator on a fixed vector of consecutive token IDs, starting at zero. For SmolLM2-135M-Instruct with capacity 32, positions 8, 23 and 26 disagreed with Transformers on the highest logit. The largest absolute logit error was 7.515625. Add `--require-reference-match` to fail on any decoder disagreement after printing the results. These observations do not measure the native engine.
+
+## Selecting a denoiser batch width
+
+Run the MuxRT denoise_batch replay with matched packages at a fixed admission limit. Supply the resulting report and a budget for **session reservations only**.
+
+```sh
+python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 36 > "$POLICY"
+```
+
+For task `diffuse`, the selector checks actual denoise grouping, at least two distinct step sequences and paired measurements with rotated order. Each candidate must win a majority of pairs in every workload. It maximizes the minimum median speedup and keeps width one below 1.03×. This conservative threshold is a tuning choice. Admission stays fixed, so four sessions of 9 MiB still cost 36 MiB when only two requests share a launch. The `denoiser-batch-v1` result identifies a measured deployment. MuxRT checks it locally with `builders.graph.batch` and owns live grouping, iteration state and error handling.

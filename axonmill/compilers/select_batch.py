@@ -13,6 +13,10 @@ def digest(value):
 
 
 def screen(report, budget):
+    task = report.get("task", "forward")
+    if task not in ("forward", "diffuse"):
+        raise ValueError("unknown batch task")
+    diffusion = task == "diffuse"
     widths = report["widths"]
     n = len(widths)
     memory = report["session_mib"]
@@ -24,8 +28,15 @@ def screen(report, budget):
         raise ValueError("missing hardware")
     for name in ("graph_sha256", "host_sha256", "worker_sha256", "weights_sha256", "diagnostic_sha256"):
         digest(report[name])
+    sessions = report.get("max_sessions")
+    if diffusion and (type(sessions) is not int or not max(widths) <= sessions <= 64
+                      or sessions*memory > budget):
+        raise ValueError("insufficient budget or invalid admission limit")
+    phases = ("denoise",) if diffusion else ("prefill", "decode")
     for width, trace in zip(widths, report["shared_requests"], strict=True):
-        for phase in ("prefill", "decode"):
+        if set(trace) != set(phases):
+            raise ValueError("wrong phase observations")
+        for phase in phases:
             seen = trace[phase]
             if type(seen) is not int or not (seen == 0 if width == 1 else 2 <= seen <= width):
                 raise ValueError("missing or impossible shared projection")
@@ -33,10 +44,16 @@ def screen(report, budget):
     workloads = set()
     for trial in report["trials"]:
         digest(trial["output_sha256"])
-        lengths, count = trial["prompt_lengths"], trial["generated"]
-        if not lengths or any(type(x) is not int or x <= 0 for x in [*lengths, count]):
-            raise ValueError("invalid workload")
-        workloads.add((tuple(lengths), count))
+        if diffusion:
+            steps = trial["steps"]
+            if not isinstance(steps, list) or not steps or any(type(v) is not int or not 1 <= v <= 50 for v in steps):
+                raise ValueError("invalid diffusion workload")
+            workloads.add(tuple(steps))
+        else:
+            lengths, count = trial["prompt_lengths"], trial["generated"]
+            if not lengths or any(type(x) is not int or x <= 0 for x in [*lengths, count]):
+                raise ValueError("invalid workload")
+            workloads.add((tuple(lengths), count))
         samples, orders = trial["burst_ms"], trial["orders"]
         if (len(samples) != n or len(orders) < 3
                 or any(any(type(x) is not int for x in order)
@@ -55,11 +72,16 @@ def screen(report, budget):
         raise ValueError("need at least two distinct bursts")
     eligible = [i for i, w in enumerate(widths) if w*memory <= budget]
     best = max(eligible, key=lambda i: (scores[i], -widths[i]))
-    return dict(schema="graph-batch-v1", batch_size=widths[best],
+    if diffusion and scores[best] < 1.03:
+        best = 0
+    policy = dict(schema="graph-batch-v1", batch_size=widths[best],
                 max_session_mib=budget, total_session_mib=memory*widths[best],
                 worst_median_speedup=scores[best], hardware=report["hardware"],
                 graph_sha256=report["graph_sha256"], weights_sha256=report["weights_sha256"],
                 worker_sha256=report["worker_sha256"], host_sha256=report["host_sha256"])
+    if diffusion:
+        policy.update(schema="denoiser-batch-v1", max_sessions=sessions, total_session_mib=sessions*memory)
+    return policy
 
 
 if __name__ == "__main__":

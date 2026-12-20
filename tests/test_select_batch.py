@@ -14,6 +14,24 @@ def report():
 
 
 class Selection(unittest.TestCase):
+    def test_fixed_admission(self):
+        r = report()
+        r.update(task="diffuse", max_sessions=4, shared_requests=[dict(denoise=w) for w in (0, 2, 4)])
+        for trial in r["trials"]:
+            trial["steps"] = trial.pop("prompt_lengths")
+            del trial["generated"]
+        with self.assertRaises(ValueError):
+            screen(r, 15)
+        p = screen(r, 16)
+        self.assertEqual((p["schema"], p["batch_size"]), ("denoiser-batch-v1", 4))
+        for trial in r["trials"]:
+            trial["burst_ms"][1:] = [[10, 19.8, 29], [10, 19.9, 29]]
+        p = screen(r, 16)
+        self.assertEqual((p["batch_size"], p["total_session_mib"]), (1, 16))
+        r["trials"][0]["steps"][0] = 51
+        with self.assertRaises(ValueError):
+            screen(r, 16)
+
     def test_budget(self):
         for budget, width in [(4, 1), (15, 2), (16, 4)]:
             policy = screen(report(), budget)
