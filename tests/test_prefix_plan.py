@@ -171,7 +171,54 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertIsNone(result["fallback"])
         self.assertEqual(result["weights_sha256"], hashlib.sha256(data).hexdigest())
 
-    def test_weights_cannot_grow_between_hash_and_analysis(self):
+    def test_single_pass_with_reversed_masks_and_trailing_weights(self):
+        # Read order differs from graph order. Both masks fail on row zero.
+        # Their unread tails and the final unrelated weight still count.
+        import io
+        data = bytes.fromhex("0000 0000 803f 0000 80ff 80ff 0000 0000 803f")
+        self.weights.write_bytes(data)
+        self.ir["constants"].update(w1=dict(shape=[2, 2], offset=8), w2=dict(shape=[1, 1], offset=16))
+        self.ir["nodes"][3]["args"][0] = "w1"
+        self.ir["nodes"].extend([dict(op="add", args=["n2", "w0"], shape=[2, 2]),
+                                 dict(op="softmax", args=["n6"], shape=[2, 2]),
+                                 dict(op="matmul", args=["n7", "n0"], shape=[2, 2])])
+        self.plan()
+
+        class Sequential(io.BytesIO):
+            def seek(self, *args):
+                raise AssertionError("re-reading weight bytes")
+
+        original = Path.open
+        with original(self.weights, "rb") as source:
+            stream = Sequential(data)
+            stream.fileno = source.fileno
+            def open_file(path, *args, **kwargs):
+                return stream if path == self.weights else original(path, *args, **kwargs)
+            with patch.object(Path, "open", open_file):
+                result = compile_plan(self.root)
+        self.assertEqual(result["weights_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertTrue(result["fallback"].startswith("n3:"))
+
+    def test_late_visible_or_invalid_value_in_blocked_prefix(self):
+        n = 33
+        self.ir["constants"]["w0"]["shape"] = [n, n]
+        for node in self.ir["nodes"]:
+            node["shape"] = [n, n]
+        data = bytearray(bytes.fromhex("80ff")*(n*n))
+        for i in range(n):
+            start = 2*i*(n+1)
+            data[start:start+2] = bytes(2)
+        self.weights.write_bytes(data)
+        self.plan()
+        start = 2*((n-1)*n+1)
+        data[start:start+2] = bytes(2)
+        self.weights.write_bytes(data)
+        self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n0": 32})
+        data[start:start+2] = bytes.fromhex("807f")
+        self.weights.write_bytes(data)
+        self.assertTrue(self.plan()["fallback"])
+
+    def test_weights_cannot_grow_during_analysis(self):
         analyze = prefix.analyze
         def change(graph, forced):
             with self.weights.open("ab") as stream:

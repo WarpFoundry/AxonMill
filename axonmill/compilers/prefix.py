@@ -26,18 +26,23 @@ def causal_bias(graph, weight):
     rows, cols = graph.shapes[weight]
     if rows != cols:
         return 0
-    graph.weights.seek(graph.constants[weight]["offset"])
     span = 0
     blocked = memoryview(b"\x80\xff"*cols)
     for i in range(rows):
         row = graph.weights.read(cols*2)
         if len(row) != cols*2:
             raise ValueError("short mask row")
+        graph.digest.update(row)
         stop = 2*(i+1)
         if not row.endswith(blocked[stop:]):
             return 0
+        # Most sliding masks keep the current span. Skip the old prefix
+        # only when every skipped BF16 value is exactly negative infinity.
+        start = max(0, i+1-span)
+        if not row.startswith(blocked[:2*start]):
+            start = 0
         visible = False
-        for j, (bits,) in enumerate(iter_unpack("<H", memoryview(row)[:stop])):
+        for j, (bits,) in enumerate(iter_unpack("<H", memoryview(row)[2*start:stop]), start):
             if bits == 0xff80:
                 continue
             if bits & 0x7f80 == 0x7f80:
@@ -50,19 +55,37 @@ def causal_bias(graph, weight):
     return span
 
 
+def read_masks(graph, masks):
+    """Hash all bytes in file order, inspecting each requested mask once."""
+    def advance(end):
+        remaining = end - graph.weights.tell()
+        if remaining < 0:
+            raise ValueError("overlapping weight extents")
+        while remaining:
+            chunk = graph.weights.read(min(remaining, 1 << 20))
+            if not chunk:
+                raise ValueError("short weight extent")
+            graph.digest.update(chunk)
+            remaining -= len(chunk)
+
+    spans = {}
+    for key in sorted(set(masks), key=lambda k: graph.constants[k]["offset"]):
+        advance(graph.constants[key]["offset"])
+        spans[key] = causal_bias(graph, key)
+        # An invalid mask can stop early. The next advance still hashes
+        # its unread suffix, including bytes not needed for the proof.
+    advance(graph.extent)
+    return spans
+
+
 def analyze(graph, force_replay=False):
     # Axes describe a prefix of length L in a capacity T allocation.
     # rows: [L,D], keys: [D,L], scores/bias/probability: [L,L].
     kinds = {w: "weight" for w in graph.constants}
     axes, history = [], set()
-    masks, spans, windows = {}, {}, {}
+    masks, readers = {}, []
     producers = {}
     unrestricted = set()
-
-    def retain(producer, span):
-        windows[producer] = max(windows.get(producer, 0), span)
-
-    reason = "forced replay" if force_replay else None
     for i, node in enumerate(graph.nodes):
         name = f"n{i}"
         args = node["args"]
@@ -90,22 +113,16 @@ def analyze(graph, force_replay=False):
             case ("add", "scores", "weight") | ("add", "weight", "scores"):
                 kind = "bias"
                 mask = next(arg for arg in args if arg in graph.constants)
-                if mask not in masks:
-                    masks[mask] = causal_bias(graph, mask)
-                spans[name] = masks[mask]
+                masks[name] = mask
                 score = next(arg for arg in args if arg not in graph.constants)
-                retain(producers[score], spans[name])
-                if not masks[mask]:
-                    reason = reason or f"{name}: expected a nonempty finite causal support in each mask row"
+                readers.append((producers[score], mask))
             case ("softmax", "scores" | "bias"):
                 kind = "probability"
-                spans[name] = spans.get(args[0], 0)
-                if kinds[args[0]] == "scores":
-                    reason = reason or f"{name}: unmasked cross-row reduction"
+                masks[name] = masks.get(args[0])
             case ("matmul", "probability", "rows"):
                 kind = "rows"
                 history.add(args[1])
-                retain(args[1], spans[args[0]])
+                readers.append((args[1], masks[args[0]]))
             case _:
                 raise ValueError(f"{name}: no prefix rule for {signature}, use full forward")
         axes.append(kind)
@@ -116,8 +133,21 @@ def analyze(graph, force_replay=False):
     # Every query-local temporary is disposable. Only materialize state at
     # history consumers and the final output which returns the entire prefix.
     history.add(name)
+    spans = read_masks(graph, (mask for mask in masks.values() if mask is not None))
+    # Preserve diagnostic order even when constants have been relocated.
+    reason = "forced replay" if force_replay else None
+    for node, mask in masks.items():
+        if mask is None:
+            reason = reason or f"{node}: unmasked cross-row reduction"
+        elif not spans[mask]:
+            reason = reason or f"{node}: expected a nonempty finite causal support in each mask row"
+    if reason:
+        return Prefix(axes, set(), reason, {})
+    windows = {}
+    for producer, mask in readers:
+        windows[producer] = max(windows.get(producer, 0), spans[mask])
     bounded = {k: v for k, v in windows.items() if k not in unrestricted and 0 < v < graph.nodes[0]["shape"][0]}
-    return Prefix(axes, history if reason is None else set(), reason, bounded if reason is None else {})
+    return Prefix(axes, history, None, bounded)
 
 
 def find_residual_rms(graph, proof, plan):
@@ -278,7 +308,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         name = f"w{i}"
         value = constants[name]
         rows, cols = value["shape"]
-        if (value["offset"] != offset or
+        if (type(value["offset"]) is not int or value["offset"] != offset or
                 any(type(n) is not int or not 0 < n <= 262144 for n in (rows, cols))):
             raise ValueError(f"invalid weight {name}")
         offset += rows*cols*2
@@ -290,9 +320,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if offset != before.st_size:
             raise ValueError("wrong BF16 weight extent")
         digest = hashlib.sha256()
-        while chunk := weights.read(1 << 20):
-            digest.update(chunk)
-        graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
+        graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes,
+                                weights=weights, digest=digest, extent=offset)
         proof = analyze(graph, force_replay)
         after = os.fstat(weights.fileno())
         if (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (

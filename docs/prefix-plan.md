@@ -99,6 +99,29 @@ graph worker before deploying window plans. Older workers require
 existing history layout. A local mask alone cannot justify dropping a
 page needed by another consumer or a restored session.
 
+### Reading masks in physical order
+
+The compiler records mask consumers in graph order, then reads the
+requested masks in ascending byte offset. It hashes all bytes in that
+same pass, including unrelated weights and unread tails of invalid masks.
+An earlier projection may precede its first graph consumer in the file.
+Rebuild plans after reimporting source graphs whose weight order changes.
+The diagnostic still identifies the first failing node in graph order.
+
+For a sliding mask the previous maximum span predicts a blocked prefix.
+The compiler skips scalar decoding there only after comparing the entire
+prefix with BF16 negative infinity. A mismatch triggers a full row scan.
+The worker separately validates the mask from the deployed bytes.
+
+On a local synthetic BF16 graph with 2049 positions, width 1024, 64
+vocabulary entries and a 17-row sliding window, eight alternating warm
+calls to `compile_plan(base, greedy=True, prefill_rows=17, ring_history=True)`
+took median 54.27 ms at 0293794 and 5.63 ms with the sequential reader.
+The returned plans were identical. This measures offline planning only.
+To reproduce, use the graph_ring decoder with 2049 positions, export
+the unplanned base once, warm both compiler versions and time calls
+in one Python process with the same base on a memory-backed filesystem.
+
 ### Optional page retention
 
 Pass `--window-history` to the prefix compiler to propose
@@ -130,7 +153,7 @@ bound before allocation. AxonMill checks the imported state size and
 replay recovery before publishing.
 
 Run MuxRT's `replays.benchmarks.graph_ring` with a matching rebuilt worker.
-The synthetic 514-row BF16 graph used 6 payload slots instead of 33 and
+The synthetic 513-row BF16 graph used 6 payload slots instead of 33 and
 reduced the per-session grant from 2 to 1 MiB. Preallocation can increase
 live bytes on short prompts. Keep this opt-in until workload measurements
 cover prompt lengths, concurrency and latency.
