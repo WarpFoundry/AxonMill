@@ -685,6 +685,18 @@ Counts and totals cover all repeats. Divide the sum of both total_us fields
 by measured_requests to recover mean_request.inter_step_gap_us. Empty groups
 omit percentiles. P95 uses nearest rank. Check counts before comparing tails.
 
+## Decoder weight audit
+
+Run `python3 -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE"`
+after importing an unquantized BF16 decoder with tied embeddings. The audit
+reads the native weight file once in graph order. It compares checkpoint
+parameters bit for bit and hashes the same buffers in blocks of at most
+4 MiB. Derived rotary tables contribute to the package digest and must
+match the graph operands. Their numerical values require separate model
+validation. The audit rejects changes to the open file or a replacement
+at the package path during verification. The checkpoint shard hashes
+remain independent of the native package digest.
+
 ## ONNX external weights
 
 Both export_decoder and export_denoiser accept --external-data and

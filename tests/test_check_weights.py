@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from axonmill.compilers.check_weights import checkpoint_tensors, compare_bytes, verify
+from axonmill.compilers.check_weights import checkpoint_tensors, read_extent, verify
 
 try:
     import torch
@@ -19,15 +20,17 @@ class BlockComparisonTest(unittest.TestCase):
         expected = memoryview(bytes(range(23)))
         for block in (1, 4, 23, 24):
             stream = BytesIO(bytes(expected)+b"tail")
-            compare_bytes(stream, expected, "w", block)
+            checksum = hashlib.sha256()
+            read_extent(stream, len(expected), "w", checksum, expected=expected, block=block)
+            self.assertEqual(checksum.digest(), hashlib.sha256(expected).digest())
             self.assertEqual(stream.read(), b"tail")
         for i in (0, 3, 4, 22):
             data = bytearray(expected)
             data[i] ^= 128
             with self.assertRaisesRegex(ValueError, "parameter mismatch"):
-                compare_bytes(BytesIO(data), expected, "w", 4)
+                read_extent(BytesIO(data), len(expected), "w", hashlib.sha256(), expected=expected, block=4)
         with self.assertRaisesRegex(ValueError, "truncated"):
-            compare_bytes(BytesIO(expected[:-1]), expected, "w", 4)
+            read_extent(BytesIO(expected[:-1]), len(expected), "w", hashlib.sha256(), expected=expected, block=4)
 
 
 @unittest.skipIf(torch is None, "requires Torch and safetensors")
@@ -88,6 +91,27 @@ class WeightAuditTest(unittest.TestCase):
 
             package_table(table)
             self.assertEqual(verify(root, root)["verified_parameters"], 1)
+            # Replacing the path cannot substitute bytes between a separate
+            # digest pass and parameter comparison.
+            target = package/"weights.bin"
+            other = package/"replacement"
+            other.write_bytes(target.read_bytes())
+
+            def swap_file(*args, **kwargs):
+                read_extent(*args, **kwargs)
+                if other.exists():
+                    other.replace(target)
+
+            with patch("axonmill.compilers.check_weights.read_extent", side_effect=swap_file):
+                with self.assertRaisesRegex(ValueError, "changed during audit"):
+                    verify(root, root)
+            # A derived table has no matching checkpoint tensor but is hashed.
+            with (package/"weights.bin").open("r+b") as stream:
+                stream.seek(20)
+                stream.write(b"x")
+            with self.assertRaisesRegex(ValueError, "package identity"):
+                verify(root, root)
+            package_table(table)
             weights = {"model.embed_tokens.weight": table, "lm_head.weight": table.clone()}
             save_file(weights, root/"model.safetensors")
             self.assertEqual(verify(root, root)["verified_parameters"], 2)

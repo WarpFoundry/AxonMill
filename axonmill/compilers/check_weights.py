@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack, contextmanager
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -54,19 +55,20 @@ def checkpoint_tensors(source):
         yield tensors, identity
 
 
-def compare_bytes(stream, expected, name, block=4 << 20):
-    """Compare a continuous byte view without materializing another weight table."""
-    if block <= 0:
-        raise ValueError("invalid comparison block")
-    buffer = bytearray(min(block, len(expected)))
-    for start in range(0, len(expected), block):
-        count = min(block, len(expected)-start)
+def read_extent(stream, size, name, checksum, *, expected=None, block=4 << 20):
+    """Hash exactly the bytes compared, including unpaired derived tables."""
+    if block <= 0 or size < 0 or (expected is not None and len(expected) != size):
+        raise ValueError(f"invalid comparison extent for {name}")
+    buffer = bytearray(min(block, size))
+    for start in range(0, size, block):
+        count = min(block, size-start)
         if count < len(buffer):
             del buffer[count:]
         if stream.readinto(buffer) != count:
             raise ValueError(f"truncated {name}")
-        if buffer != expected[start:start+count]:
+        if expected is not None and buffer != expected[start:start+count]:
             raise ValueError(f"parameter mismatch for {name}")
+        checksum.update(buffer)
 
 
 def verify(source, package):
@@ -76,9 +78,8 @@ def verify(source, package):
     manifest = json.loads((package/"package"/"muxrt_model.json").read_text())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
     mapping = json.loads((package/"mapping.json").read_text())
-    checksums = dict(graph_sha256=hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest(),
-                     weights_sha256=digest(weights))
-    if graph["dtype"] != "bf16" or any(mapping[key] != val for key, val in checksums.items()):
+    graph_hash = hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest()
+    if graph["dtype"] != "bf16" or mapping["graph_sha256"] != graph_hash:
         raise ValueError("package identity mismatch")
     config = json.loads((source/"config.json").read_text())
     if not config.get("tie_word_embeddings") or config.get("quantization_config"):
@@ -96,7 +97,9 @@ def verify(source, package):
     cosine, sine = rotary.pop()
     extra = set()
     with checkpoint_tensors(source) as (original, identity), weights.open("rb") as f:
-        extent = weights.stat().st_size
+        before = os.fstat(f.fileno())
+        extent = before.st_size
+        checksum = hashlib.sha256()
         remaining = set(original.keys())
         total = len(remaining)
         for i in range(len(graph["constants"])):
@@ -117,9 +120,7 @@ def verify(source, package):
                 if name in extra:
                     raise ValueError("duplicate rotary table")
                 extra.add(name)
-                # Derived tables have no checkpoint tensor. Their bytes are
-                # covered by the package digest and the extent check above.
-                f.seek(size, 1)
+                read_extent(f, size, key, checksum)
                 continue
             if name in ("embed.weight", "head.weight"):
                 if key != tied:
@@ -133,7 +134,8 @@ def verify(source, package):
             if (tensor.dtype != torch.bfloat16 or
                     list(tensor.shape) not in ([rows, cols], [cols] if rows == 1 else None)):
                 raise ValueError(f"parameter mismatch for {name}")
-            compare_bytes(f, memoryview(tensor.view(-1).view(torch.uint8).numpy()), name)
+            expected = memoryview(tensor.view(-1).view(torch.uint8).numpy())
+            read_extent(f, size, name, checksum, expected=expected)
         # Some tied checkpoints serialize a second copy of the output table.
         # Compare bits, including signed zeros, before counting that alias.
         if remaining == {"lm_head.weight"}:
@@ -145,7 +147,14 @@ def verify(source, package):
             remaining.remove("lm_head.weight")
         if remaining or f.read(1) or extra != {"cos", "sin"}:
             raise ValueError("incomplete decoder weight coverage")
-    return dict(**checksums, checkpoint_sha256=identity, config_sha256=digest(source/"config.json"),
+        after = weights.stat()
+        if (not os.path.samestat(before, after) or before.st_size != after.st_size or
+                before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns):
+            raise ValueError("weights changed during audit")
+        if checksum.hexdigest() != mapping["weights_sha256"]:
+            raise ValueError("package identity mismatch")
+    return dict(graph_sha256=graph_hash, weights_sha256=checksum.hexdigest(),
+                checkpoint_sha256=identity, config_sha256=digest(source/"config.json"),
                 verified_parameters=total, derived_tables=sorted(extra))
 
 
