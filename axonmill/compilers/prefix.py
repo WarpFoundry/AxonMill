@@ -19,6 +19,7 @@ class Prefix:
     history: set[str]
     fallback: str | None
     windows: dict[str, int]
+    scores: dict[str, int]
 
 
 def causal_bias(graph, weight):
@@ -115,6 +116,7 @@ def analyze(graph, force_replay=False):
                 mask = next(arg for arg in args if arg in graph.constants)
                 masks[name] = mask
                 score = next(arg for arg in args if arg not in graph.constants)
+                readers.append((score, mask))
                 readers.append((producers[score], mask))
             case ("softmax", "scores" | "bias"):
                 kind = "probability"
@@ -142,12 +144,18 @@ def analyze(graph, force_replay=False):
         elif not spans[mask]:
             reason = reason or f"{node}: expected a nonempty finite causal support in each mask row"
     if reason:
-        return Prefix(axes, set(), reason, {})
-    windows = {}
+        return Prefix(axes, set(), reason, {}, {})
+    required = {}
     for producer, mask in readers:
-        windows[producer] = max(windows.get(producer, 0), spans[mask])
-    bounded = {k: v for k, v in windows.items() if k not in unrestricted and 0 < v < graph.nodes[0]["shape"][0]}
-    return Prefix(axes, history, None, bounded)
+        required[producer] = max(required.get(producer, 0), spans[mask])
+    # A shared K can have an unrestricted reader while a particular
+    # score matrix still has only bounded consumers.
+    windows, scores = {}, {}
+    for key, span in required.items():
+        if key not in unrestricted and 0 < span < graph.nodes[0]["shape"][0]:
+            target = scores if kinds[key] == "scores" else windows
+            target[key] = span
+    return Prefix(axes, history, None, windows, scores)
 
 
 def find_residual_rms(graph, proof, plan):
@@ -293,7 +301,7 @@ def ring_pages(capacity, block, windows):
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
-                 window_history=False, ring_history=False):
+                 window_history=False, ring_history=False, compact_scores=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -364,6 +372,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["paired_gates"] = paired
     if views:
         plan["key_views"] = views
+    if compact_scores and proof.scores:
+        plan["score_windows"] = proof.scores
     if (window_history or ring_history) and proof.windows:
         plan["history_windows"] = proof.windows
         if ring_history:
@@ -499,6 +509,8 @@ def main():
                         help="offer private, equal-width RMS and split-half rotary pairs")
     parser.add_argument("--ring-history", action="store_true",
                         help="reserve a fixed circular payload for bounded histories when smaller")
+    parser.add_argument("--compact-scores", action="store_true",
+                        help="bound score, bias and probability temporaries by their shared mask support")
     parser.add_argument("--window-history", action="store_true",
                         help="bound paged key/value history across proven static mask consumers")
     parser.add_argument("--replay", action="store_true")
@@ -517,7 +529,7 @@ def main():
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
         parser.error("residual RMS requires batch size one")
-    options = dict(window_history=args.window_history, ring_history=args.ring_history,
+    options = dict(compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
                    fuse_residual_rms=args.fuse_residual_rms,
                    fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,

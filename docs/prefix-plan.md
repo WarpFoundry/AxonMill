@@ -122,6 +122,23 @@ To reproduce, use the graph_ring decoder with 2049 positions, export
 the unplanned base once, warm both compiler versions and time calls
 in one Python process with the same base on a memory-backed filesystem.
 
+### Optional score windows
+
+Pass `--compact-scores` to propose `score_windows` for the temporary
+matrices in explicit masked attention. Each score node gets the largest
+span across all its bias readers. A full-width reader rules out shrinking
+that matrix. Another use of the same K/V state can require full history
+without forcing this matrix to stay wide. Replay carries no window claims.
+
+This option works independently or alongside `--window-history` or
+`--ring-history`. Use the matching MuxRT inspector and worker. The worker
+verifies the actual mask values, preserves the Softmax reduction order
+and reports the new scratch bounds. Recompute slot assignments from
+the new inspection. In MuxRT run `replays.benchmarks.graph_score_window`
+to compare shared score readers and `replays.benchmarks.graph_ring` for
+ragged requests. Compare whole workspace and measured workload latency
+before selecting a candidate. Other tensors can dominate shared slots.
+
 ### Optional page retention
 
 Pass `--window-history` to the prefix compiler to propose

@@ -355,12 +355,22 @@ class PrefixPlanTest(unittest.TestCase):
             ("matmul", ["n7", "n8"]), ("add", ["n5", "n9"])])
         self.plan()
         self.assertNotIn("history_windows", compile_plan(self.root, window_history=True))
+        self.assertNotIn("score_windows", compile_plan(self.root, compact_scores=True))
         nodes[6]["args"][1] = "w0"
         self.plan()
         self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n0": 1, "n8": 1})
         nodes.append(dict(op="causal_gqa", args=["n10", "n0", "n0"], width=2, shape=[2, 2]))
         self.plan()
         self.assertEqual(compile_plan(self.root, window_history=True)["history_windows"], {"n8": 1})
+
+        self.assertNotIn("score_windows", self.plan())
+        self.assertNotIn("score_windows", compile_plan(self.root, True, compact_scores=True))
+        compact = compile_plan(self.root, compact_scores=True)
+        self.assertEqual(compact["score_windows"], {"n2": 1})
+        self.assertNotIn("history_windows", compact)
+        combined = compile_plan(self.root, compact_scores=True, window_history=True)
+        self.assertEqual(combined["score_windows"], {"n2": 1})
+        self.assertEqual(combined["history_windows"], {"n8": 1})
 
     def test_unrelated_equal_sized_values_keep_distinct_pages(self):
         self.ir["nodes"].insert(1, dict(op="relu", args=["n0"], shape=[2, 2]))
