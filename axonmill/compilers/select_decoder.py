@@ -77,7 +77,7 @@ def faster(panel):
     return all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"] for m in panel.values())
 
 
-def route(screen, holdout, budget, *, additional=()):
+def route(screen, holdout, budget, *, additional=(), shared_worker=False):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
@@ -97,10 +97,13 @@ def route(screen, holdout, budget, *, additional=()):
     lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
     if not lengths:
         raise ValueError("no repeated phase improvements, retain control")
-    total = sum(screen["session_mib"])
+    # The shared worker admits one cursor at a time. Two independent
+    # profiles may each have a live cursor and must reserve both.
+    total = (max if shared_worker else sum)(screen["session_mib"])
     if type(budget) is not int or budget < total:
         raise ValueError("insufficient session budget for both profiles")
-    return dict(schema="decoder-lengths-v1", lengths=lengths, total_session_mib=total,
+    schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
+    return dict(schema=schema, lengths=lengths, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
                 logical_sha256=screen["logical_sha256"], files_sha256=screen["files_sha256"],
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
@@ -137,11 +140,16 @@ if __name__ == "__main__":
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--route-lengths", action="store_true",
                         help="match repeated lengths measured with disjoint prompt IDs")
+    parser.add_argument("--shared-worker", action="store_true",
+                        help="route within a single-session worker with shared device weights")
     args = parser.parse_args()
+    if args.shared_worker and not args.route_lengths:
+        parser.error("--shared-worker requires --route-lengths")
     try:
+        options = {"shared_worker": args.shared_worker} if args.route_lengths else {}
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
-                        args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional])
+                        args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional], **options)
         print(json.dumps(policy, indent=2, allow_nan=False))
     except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))

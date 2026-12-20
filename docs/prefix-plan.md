@@ -839,3 +839,17 @@ control deployment. The budget excludes resident workers and temporary
 workspaces. Use the paired profile package only when the host has room
 for both. Synthetic prompt results should be rechecked on application
 traffic before enabling this in a service.
+
+### Single-worker decoder routing
+
+Add `--shared-worker` to `--route-lengths` for a runtime that admits one
+session across both graphs. The resulting `decoder-shared-lengths-v1`
+policy reserves the larger session size. Independent profiles keep the
+sum. Both use the same per-length speed and correctness gates. Regenerate
+measurements when the worker changes. AxonMill neither loads GPU weights
+nor decides whether physical layouts can share storage. MuxRT must inspect
+both plans against the shared state and weight layout before packaging.
+
+Check the intended traffic mix against a fixed control before promotion.
+Reducing resident memory relative to two workers can still cost throughput
+when a single cursor serializes requests.

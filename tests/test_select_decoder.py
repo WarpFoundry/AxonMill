@@ -32,6 +32,16 @@ class DecoderSelection(TestCase):
         with self.assertRaisesRegex(ValueError, "retain control"):
             route(a, b, 5)
 
+    def test_shared_session_budget(self):
+        a = dict(report([4, 8]), token_start=0)
+        b = dict(report([4, 8]), token_start=8)
+        policy = route(a, b, 3, shared_worker=True)
+        self.assertEqual(policy["schema"], "decoder-shared-lengths-v1")
+        self.assertEqual(policy["total_session_mib"], 3)
+        self.assertEqual(policy["lengths"], route(a, b, 5)["lengths"])
+        with self.assertRaises(ValueError):
+            route(a, b, 2, shared_worker=True)
+
     def test_reject_invalid_route(self):
         a = dict(report([4, 8]), token_start=0)
         b = dict(report([4, 8]), token_start=8)
