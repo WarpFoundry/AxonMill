@@ -1187,3 +1187,40 @@ standard ONNX files and their external weights for DDPM and SD 1.5 VAE
 matched c4fea85 byte for byte. For the importer measurements, export DDPM
 with `--external-data` and VAE into the same directory, then use the MuxRT
 spatial_import replay. These checks measure offline build costs only.
+
+## Installed route handoff and replay veto
+
+MuxRT now consumes route proposals and deployment decisions through its
+installed graph builder. The optimizer needs only measurement reports.
+Generate the proposal using the same host binary that will package and
+select the deployment.
+
+```sh
+python3 -S -m axonmill.compilers.select_decoder panel0.json panel257.json \
+  --route-lengths --shared-worker --unanimous --max-session-mib 16 \
+  --fallback-control > proposal.json
+```
+
+Check the schema. A decoder route goes to `muxrt import --graph --route`.
+A graph plan with selected control goes straight to `muxrt import --graph
+--select`. The optional fallback applies only when no length improves both
+phases repeatedly or the route exceeds the budget while control still fits.
+Overlapping prompt ranges, incomplete evidence and identity mismatches fail.
+
+After packaging a route, replay mixed traffic in fresh processes. Keep the
+same screening files, flags and budget. Supply each trial report separately.
+
+```sh
+python3 -S -m axonmill.compilers.select_decoder panel0.json panel257.json \
+  --route-lengths --shared-worker --unanimous --max-session-mib 16 \
+  --qualify first.json --qualify repeat.json > decision.json
+```
+
+Each replay must exercise the candidate in verification traces for at least
+two distinct prompt distributions. All distributions, including those that
+fall back entirely, must improve the median and win a majority of pairs.
+The verified request count describes the trace taken before timing.
+Repeated identical trials, different packages and inconsistent generated
+IDs for the same ordered prompts are errors. A valid losing round vetoes
+the route. The decision retains each round's metrics. This comparison ranks
+two plans of one engine and does not establish gains over another engine.

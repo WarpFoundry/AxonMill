@@ -95,7 +95,24 @@ def faster(panel):
     return all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"] for m in panel.values())
 
 
-def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False):
+def decision(evidence, budget, index, *, shared=None, **details):
+    """Bind a final choice to the screened host, artifacts and admission width."""
+    width = evidence.get("batch_size", 1)
+    memory = evidence["session_mib"]
+    total = width * (max(memory) if shared else memory[index])
+    if type(budget) is not int or total > budget:
+        raise ValueError("no qualified decoder plan within budget")
+    return dict(schema="graph-routed-plan-v1" if width > 1 else "graph-plan-v1",
+                batch_size=width, max_session_mib=budget, total_session_mib=total,
+                graph_sha256=shared or evidence["plans_sha256"][index],
+                hardware=evidence["hardware"], host_sha256=evidence["host_sha256"],
+                worker_sha256=evidence["files_sha256"]["worker"],
+                weights_sha256=evidence["files_sha256"]["weights.bin"],
+                selected="shared" if shared else ("control", "candidate")[index], **details)
+
+
+def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False,
+          fallback_control=False):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
@@ -113,16 +130,18 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
         intervals.append((start, end))
         rounds.append(metrics)
     lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
-    if not lengths:
-        raise ValueError("no repeated phase improvements, retain control")
     width = screen.get("batch_size", 1)
-    if unanimous and width == 1:
+    if unanimous and (width == 1 or not shared_worker):
         raise ValueError("unanimous routing needs multiple sessions")
     if width > 1 and not shared_worker:
         raise ValueError("multi-session routes require a shared worker")
     total = width * (max if shared_worker else sum)(screen["session_mib"])
-    if type(budget) is not int or budget < total:
-        raise ValueError("insufficient session budget for both profiles")
+    if not lengths or type(budget) is not int or budget < total:
+        reason = ("insufficient session budget for both profiles" if lengths else
+                  "no repeated phase improvements, retain control")
+        if not fallback_control:
+            raise ValueError(reason)
+        return decision(screen, budget, 0, reason=reason, screened_lengths=lengths)
     schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
     extra = {}
     if width > 1:
@@ -168,6 +187,7 @@ def qualify(policy, report):
             or (width > 1) != (policy["schema"] != "decoder-shared-lengths-v1")):
         raise ValueError("invalid shared admission width")
     mixes, metrics, grouped = set(), [], set()
+    exercised = set()
     for trial in report["trials"]:
         lengths = trial["prompt_lengths"]
         if (not isinstance(lengths, list) or any(type(n) is not int or n < 1 for n in lengths)
@@ -192,25 +212,52 @@ def qualify(policy, report):
                     raise ValueError("invalid projection coverage")
                 if peak:
                     grouped.add(name)
-        mixes.add(tuple(sorted(lengths)))
+        mix = tuple(sorted(lengths))
+        mixes.add(mix)
+        # A mixed opening batch may all fall back despite eligible lengths.
+        hits = expected.count("candidate")
+        if hits:
+            exercised.add(mix)
         orders = trial["orders"]
         if len(orders) < 10 or orders != [[i % 2, 1-i % 2] for i in range(len(orders))] or len(orders) % 2:
             raise ValueError("expected balanced alternating pairs")
         gain, wins = paired_metrics(trial["burst_ms"], orders, 2)[1]
-        metrics.append(dict(prompt_lengths=lengths, speedup=gain, wins=wins, pairs=len(orders)))
+        metrics.append(dict(prompt_lengths=lengths, verified_candidate_requests=hits,
+                            speedup=gain, wins=wins, pairs=len(orders)))
     if len(mixes) < 2:
         raise ValueError("need two distinct prompt mixes")
     passed = all(m["speedup"] > 1 and 2*m["wins"] > m["pairs"] for m in metrics)
-    if width > 1 and grouped != {"control", "candidate"}:
+    if len(exercised) < 2 or (width > 1 and grouped != {"control", "candidate"}):
         passed = False
-    schema = "graph-routed-plan-v1" if width > 1 else "graph-plan-v1"
-    return dict(schema=schema, batch_size=width, max_session_mib=policy["max_session_mib"],
-                total_session_mib=policy["total_session_mib"] if passed else width*policy["session_mib"][0],
-                graph_sha256=shared if passed else policy["plans_sha256"][0],
-                hardware=policy["hardware"], host_sha256=policy["host_sha256"],
-                worker_sha256=policy["files_sha256"]["worker"],
-                weights_sha256=policy["files_sha256"]["weights.bin"],
-                selected="shared" if passed else "control", burst_metrics=metrics)
+    return decision(policy, policy["max_session_mib"], 0, shared=shared if passed else None,
+                    burst_metrics=metrics)
+
+
+def qualify_replays(policy, reports):
+    """Keep a route only if every measured replay independently qualifies."""
+    if not reports:
+        raise ValueError("missing burst replay")
+    if len(reports) == 1:
+        return qualify(policy, reports[0])
+    shared = reports[0]["shared_sha256"]
+    runs, seen, outputs = [], set(), {}
+    for report in reports:
+        if report["shared_sha256"] != shared:
+            raise ValueError("different shared packages across replays")
+        result = qualify(policy, report)
+        signature = json.dumps(report["trials"], sort_keys=True, allow_nan=False)
+        if signature in seen:
+            raise ValueError("duplicate burst replay")
+        seen.add(signature)
+        for trial in report["trials"]:
+            mix = tuple(trial["prompt_lengths"])
+            expected = outputs.setdefault(mix, trial["verified_sha256"])
+            if expected != trial["verified_sha256"]:
+                raise ValueError("different generated IDs across replays")
+        runs.append(dict(selected=result["selected"], burst_metrics=result["burst_metrics"]))
+    passed = all(run["selected"] == "shared" for run in runs)
+    return decision(policy, policy["max_session_mib"], 0, shared=shared if passed else None,
+                    replays=runs)
 
 
 def select(screen, holdout, budget, *, additional=()):
@@ -228,14 +275,7 @@ def select(screen, holdout, budget, *, additional=()):
     passed = all(faster(panel) for panel in metrics.values())
     memory = screen["session_mib"]
     best = int(passed and memory[1] <= budget)
-    if memory[best] > budget:
-        raise ValueError("no qualified decoder plan within budget")
-    return dict(schema="graph-plan-v1", batch_size=1, max_session_mib=budget,
-                total_session_mib=memory[best], graph_sha256=screen["plans_sha256"][best],
-                hardware=screen["hardware"], host_sha256=screen["host_sha256"],
-                worker_sha256=screen["files_sha256"]["worker"],
-                weights_sha256=screen["files_sha256"]["weights.bin"],
-                selected="candidate" if best else "control", candidate_metrics=metrics)
+    return decision(screen, budget, best, candidate_metrics=metrics)
 
 
 if __name__ == "__main__":
@@ -250,9 +290,13 @@ if __name__ == "__main__":
                         help="route within one worker with shared device weights")
     parser.add_argument("--unanimous", action="store_true",
                         help="keep an opening batch on control unless every length qualifies")
-    parser.add_argument("--qualify", type=Path,
-                        help="select the shared package or control using paired mixed bursts")
+    parser.add_argument("--fallback-control", action="store_true",
+                        help="emit a bound control decision if no length passes or the route exceeds budget")
+    parser.add_argument("--qualify", type=Path, action="append",
+                        help="require each supplied paired mixed-burst replay to pass")
     args = parser.parse_args()
+    if args.fallback_control and (not args.route_lengths or args.qualify):
+        parser.error("--fallback-control requires --route-lengths without --qualify")
     if args.unanimous and not args.shared_worker:
         parser.error("--unanimous requires --shared-worker")
     if args.qualify and not args.shared_worker:
@@ -260,12 +304,13 @@ if __name__ == "__main__":
     if args.shared_worker and not args.route_lengths:
         parser.error("--shared-worker requires --route-lengths")
     try:
-        options = dict(shared_worker=args.shared_worker, unanimous=args.unanimous) if args.route_lengths else {}
+        options = dict(shared_worker=args.shared_worker, unanimous=args.unanimous,
+                       fallback_control=args.fallback_control) if args.route_lengths else {}
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),
                         args.max_session_mib, additional=[json.loads(p.read_bytes()) for p in args.additional], **options)
         if args.qualify:
-            policy = qualify(policy, json.loads(args.qualify.read_bytes()))
+            policy = qualify_replays(policy, [json.loads(path.read_bytes()) for path in args.qualify])
         print(json.dumps(policy, indent=2, allow_nan=False))
     except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))

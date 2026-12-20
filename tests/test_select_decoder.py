@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from axonmill.compilers.select_decoder import qualify, route, select
+from axonmill.compilers.select_decoder import qualify, qualify_replays, route, select
 
 
 def report(lengths):
@@ -32,6 +32,29 @@ class DecoderSelection(TestCase):
         with self.assertRaisesRegex(ValueError, "retain control"):
             route(a, b, 5)
 
+    def test_control_fallback_is_bound_and_fail_closed(self):
+        for width in (1, 4):
+            a, b = (dict(report([4, 8]), token_start=n, batch_size=width) for n in (0, 8))
+            def choose(budget):
+                return route(a, b, budget, shared_worker=True, fallback_control=True)
+            self.assertEqual(choose(3*width)["lengths"], [4, 8])
+            fallback = choose(2*width)
+            self.assertEqual(fallback["selected"], "control")
+            self.assertEqual(fallback["total_session_mib"], 2*width)
+            self.assertEqual(fallback["graph_sha256"], a["plans_sha256"][0])
+            self.assertEqual(fallback["host_sha256"], a["host_sha256"])
+            self.assertEqual(fallback["screened_lengths"], [4, 8])
+            with self.assertRaises(ValueError):
+                choose(width)
+            for panel in b["reports"].values():
+                for row in panel["samples"]:
+                    if row["mode"] == "candidate":
+                        row["first_ms"] = 12
+            self.assertEqual(choose(3*width)["screened_lengths"], [])
+            b["token_start"] = 4
+            with self.assertRaisesRegex(ValueError, "overlapping"):
+                choose(3*width)
+
     def test_shared_session_budget(self):
         a = dict(report([4, 8]), token_start=0)
         b = dict(report([4, 8]), token_start=8)
@@ -56,9 +79,20 @@ class DecoderSelection(TestCase):
         chosen = qualify(policy, replay)
         self.assertEqual(chosen["graph_sha256"], "b"*64)
         self.assertEqual(chosen["total_session_mib"], 3)
+        other = dict(replay, trials=[trial(1), trial(2)])
+        other["trials"][0]["burst_ms"][1] = [9]*10
+        self.assertEqual(qualify_replays(policy, [replay, other])["selected"], "shared")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            qualify_replays(policy, [replay, replay])
+        with self.assertRaisesRegex(ValueError, "different shared"):
+            qualify_replays(policy, [replay, dict(other, shared_sha256="c"*64)])
+        inconsistent = dict(trial(1), output_sha256="c"*64, verified_sha256="c"*64)
+        with self.assertRaisesRegex(ValueError, "different generated"):
+            qualify_replays(policy, [replay, dict(other, trials=[inconsistent, trial(2)])])
         for samples in ([12]*10, [7]*5+[11]*5):
             replay["trials"][1]["burst_ms"][1] = samples
             chosen = qualify(policy, replay)
+            self.assertEqual(qualify_replays(policy, [other, replay])["selected"], "control")
             self.assertEqual(chosen["graph_sha256"], "3"*64)
             self.assertEqual(chosen["total_session_mib"], 2)
         for change in (dict(verified_sha256="c"*64), dict(profiles=["control"]*2),
@@ -112,6 +146,12 @@ class DecoderSelection(TestCase):
                   for n in (1, 2)]
         replay = dict(task="decoder-shared-bursts-v1", shared_sha256="b"*64, policy=policy, trials=trials)
         self.assertEqual(qualify(policy, replay)["selected"], "shared")
+        # A second prompt distribution that never ran the candidate cannot qualify it.
+        fallback = dict(trials[0], prompt_lengths=[4, 1, 8, 1], opening_batches=[[0, 1], [2, 3]],
+                        profiles=["control"]*4, projection_peaks=dict(control=2, candidate=0))
+        result = qualify(policy, dict(replay, trials=[trials[1], fallback]))
+        self.assertEqual(result["selected"], "control")
+        self.assertEqual([m["verified_candidate_requests"] for m in result["burst_metrics"]], [2, 0])
         for batches in ([], [[0, 1], [2, 3]], [[0, 2], [1, 1]], [[0, 2]], [[0, 2, 3], [1]],
                         [[0, 2], [1, -1]], [[False, 2], [1, 3]]):
             trials[0]["opening_batches"] = batches
