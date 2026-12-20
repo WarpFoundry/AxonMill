@@ -1,0 +1,23 @@
+# Offline prefix planning for MuxRT
+
+AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
+
+## Reproduce
+
+From AxonMill, set BASE to a trusted MuxRT graph export directory created without a plan. Both Torch export and ONNX use the same normalized graph. The planner requires Python 3.10 or newer and its standard library.
+
+```sh
+python3 -m unittest discover -s tests -p test_prefix_plan.py
+python3 -m axonmill.compilers.prefix "$BASE" plan.json
+python3 -m axonmill.compilers.prefix "$BASE" replay.json --replay
+```
+
+The input files are package/muxrt_model.json and package/weights.bin. No worker code is executed. From MuxRT, rebuild the original source with `python -m builders.graph SOURCE DEST --worker WORKER --plan PLAN`. MuxRT checks the original graph and weight hashes and validates state requirements at load. Use the same source, weights, worker and inputs for the forced replay control.
+
+## Scope and milestones
+
+1. For static BF16 matrices, propagate row, key, score, bias and probability axes. Preserve only required key, value and output histories. Future positions must be masked with exact negative infinity and permitted positions must be finite. Unmasked or finite masks require replay. Unknown signatures fail explicitly. Projection and dot products are assumed finite.
+2. Extend analysis to mixed state and real token generation. Compare every step to full recomputation, including state position and logits. Track rejected graphs and replay reasons separately from execution speed.
+3. Compare alternative legal plans offline on a frozen engine. Hold checkpoint, precision, pruning and speculative decoding fixed. Report both phase throughput, accuracy and peak memory. Qualify BF16 before FP4. Live paging, scheduling and device memory policy stay in MuxRT.
+
+The v1 plan carries version, axes in node order, history IDs, a nullable fallback reason, graph_sha256 and weights_sha256. The graph digest uses Python json.dumps with sort_keys=True and default separators, encoded as UTF-8. The weight digest covers raw bytes. These identify the source, without authenticating the producer. Page layout stays local to the consumer.

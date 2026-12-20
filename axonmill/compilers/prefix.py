@@ -1,0 +1,122 @@
+"""Prove append-only dependencies for rank-two prefix execution."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from dataclasses import dataclass
+from struct import unpack_from
+
+
+@dataclass(frozen=True)
+class Prefix:
+    axes: list[str]
+    history: set[str]
+    fallback: str | None
+
+
+def causal_bias(graph, weight):
+    """Require exact negative infinity above the diagonal, finite elsewhere."""
+    rows, cols = graph.shapes[weight]
+    if rows != cols:
+        return False
+    start = graph.constants[weight]["offset"]
+    for i in range(rows):
+        for j in range(cols):
+            bits, = unpack_from("<H", graph.weights, start + 2*(i*cols+j))
+            if not (bits == 0xff80 if j > i else bits & 0x7f80 != 0x7f80):
+                return False
+    return True
+
+
+def analyze(graph, force_replay=False):
+    # Axes describe a prefix of length L in a capacity T allocation.
+    # rows: [L,D], keys: [D,L], scores/bias/probability: [L,L].
+    kinds = {w: "weight" for w in graph.constants}
+    axes, history = [], set()
+    reason = "forced replay" if force_replay else None
+    for i, node in enumerate(graph.nodes):
+        name = f"n{i}"
+        args = node["args"]
+        signature = (node["op"], *(kinds[arg] for arg in args))
+        match signature:
+            case ("input",) | ("relu", "rows") | ("softmax", "rows"):
+                kind = "rows"
+            case ("matmul", "rows", "weight"):
+                kind = "rows"
+            case ("add" | "mul", "rows", "rows" | "weight") | ("add" | "mul", "weight", "rows"):
+                kind = "rows"
+            case ("transpose", "rows"):
+                kind = "keys"
+                history.add(name)
+            case ("matmul", "rows", "keys"):
+                kind = "scores"
+            case ("add", "scores", "weight") | ("add", "weight", "scores"):
+                kind = "bias"
+                mask = next(arg for arg in args if arg in graph.constants)
+                if not causal_bias(graph, mask):
+                    reason = reason or f"{name}: bias does not exclude every future key"
+            case ("softmax", "scores" | "bias"):
+                kind = "probability"
+                if kinds[args[0]] == "scores":
+                    reason = reason or f"{name}: unmasked cross-row reduction"
+            case ("matmul", "probability", "rows"):
+                kind = "rows"
+                history.add(args[1])
+            case _:
+                raise ValueError(f"{name}: no prefix rule for {signature}, use full forward")
+        axes.append(kind)
+        kinds[name] = kind
+
+    if axes[-1] != "rows":
+        raise ValueError("prefix output must have a fixed feature width")
+    # Every query-local temporary is disposable. Only materialize state at
+    # history consumers and the final output which returns the entire prefix.
+    history.add(name)
+    return Prefix(axes, history if reason is None else set(), reason)
+
+
+def compile_plan(folder, force_replay=False):
+    """Read data only. Never load a worker, model code or a Python runtime binding."""
+    package = Path(folder) / "package"
+    manifest = json.loads((package / "muxrt_model.json").read_text())
+    ir = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    if (manifest["abi"] != 1 or ir["version"] != 1 or ir["dtype"] != "bf16"
+            or "prefix" in ir or not ir["nodes"]):
+        raise ValueError("expected an unoptimized BF16 graph v1")
+    constants = ir["constants"]
+    weights = (package / "weights.bin").read_bytes()
+    shapes = {}
+    offset = 0
+    for i in range(len(constants)):
+        name = f"w{i}"
+        value = constants[name]
+        rows, cols = value["shape"]
+        if (value["offset"] != offset or
+                any(type(n) is not int or not 0 < n <= 16384 for n in (rows, cols))):
+            raise ValueError(f"invalid weight {name}")
+        offset += rows*cols*2
+        shapes[name] = [rows, cols]
+    if offset != len(weights):
+        raise ValueError("wrong BF16 weight extent")
+    graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
+    proof = analyze(graph, force_replay)
+    return dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
+                weights_sha256=hashlib.sha256(weights).hexdigest(), axes=proof.axes,
+                history=sorted(proof.history), fallback=proof.fallback)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--replay", action="store_true")
+    args = parser.parse_args()
+    plan = compile_plan(args.base, args.replay)
+    with args.output.open("x") as stream:
+        json.dump(plan, stream, indent=2)
+        stream.write("\n")
+
+
+if __name__ == "__main__":
+    main()
