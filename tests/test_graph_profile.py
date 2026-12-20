@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.graph_profile import summarize
+from axonmill.compilers.graph_profile import binding_schedule, projection_symbol, summarize
 
 
 class ActivityTest(unittest.TestCase):
@@ -65,6 +65,41 @@ class ActivityTest(unittest.TestCase):
         self.assertIn("tiled_projection<8,false>", report["decode"]["mean_request"]["specializations"])
         with self.assertRaisesRegex(ValueError, "packing during inference"):
             summarize([*rows, "23600 23700 graph::pack_projection()"], 1, 1)
+
+    def test_projection_timing_by_observed_shape(self):
+        op = dict(node=9, packed=True, projection_kernel="tiled_projection", tiles=4,
+                  rows=1, input_columns=64, columns=256)
+        phases = {k: dict(nodes=[dict(op="linear.9", id="n9")]) for k in ("prefill", "decode")}
+        trace = [dict(phase=k, resources=dict(operators=[dict(node=0, rows=r), op]))
+                 for k, r in zip(phases, (8, 1))]
+        schedule = binding_schedule(trace, phases, [8], 1)
+        name = "tiled_projection<4,true,muxrt::cuda::projection::ContiguousRows>"
+        rows = [line.replace("tiled_projection<4>", name) for line in self.lines]
+        report = summarize(rows, 1, 1, bindings=schedule)
+        self.assertEqual(report["verified_projections"], [
+            dict(phase=k, kernel=name, rows=1, inputs=64, outputs=256,
+                 nodes=[9], launches_per_request=1, kernel_us_per_request=2) for k in phases])
+        with self.assertRaisesRegex(ValueError, "projection mismatch"):
+            summarize(self.lines, 1, 1, bindings=schedule)
+        with self.assertRaisesRegex(ValueError, "missing projection"):
+            summarize(rows[:-2]+rows[-1:], 1, 1, bindings=schedule)
+        with self.assertRaisesRegex(ValueError, "single-stream"):
+            projection_symbol(dict(op, projection_requests=2))
+        with self.assertRaisesRegex(ValueError, "reordered"):
+            binding_schedule(trace, phases, [7], 1)
+        op["node"] = 1
+        with self.assertRaisesRegex(ValueError, "reordered"):
+            binding_schedule(trace, phases, [8], 1)
+
+    def test_projection_specializations(self):
+        op = dict(projection_kernel="gated_projection", packed=True, groups=4, tiles=6)
+        self.assertEqual(projection_symbol(op),
+                         "gated_projection<4,6,muxrt::cuda::projection::ContiguousRows>")
+        with self.assertRaisesRegex(ValueError, "invalid projection layout"):
+            projection_symbol(dict(op, packed=False))
+        self.assertEqual(projection_symbol(dict(projection_kernel="projection", packed=False)), "projection")
+        self.assertEqual(projection_symbol(dict(projection_kernel="block_projection", packed=False)),
+                         "block_projection<false>")
 
     def test_multiple_prompt_blocks(self):
         lines = []

@@ -110,6 +110,25 @@ python -m axonmill.compilers.graph_profile "$HOST" "$PACKAGE" "$TMPDIR/activity.
 
 The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
 
+### Correlate projection shapes with GPU time
+
+Add `--verify-projections` to the profiling command above for a single GPU
+and an unbatched greedy worker supporting binding traces. The profiler
+disables worker diagnostics during sampling. It then runs one additional
+untimed request without CUPTI and with `MUXRT_MEASURE_WORKER_STEPS=bindings`.
+This preserves production terminal projection shapes. Generated IDs must
+match and the per-phase node order must match the execution plan.
+
+The verifier compares ordered projection symbols and template arguments
+at each token boundary, including warmup. Missing, extra or incompatible
+launches invalidate the report. Each entry in `verified_projections` sums
+kernel time by phase, observed specialization and matrix shape, averaged
+over measured requests. Node IDs and shapes come from the worker trace.
+CUPTI provides durations and specialization names. Consecutive calls to
+the same specialization cannot be distinguished independently by symbol.
+The report excludes inter-kernel gaps from per-shape costs. It does not
+estimate concurrent request latency.
+
 ## Checkpoint audit before a cross-engine benchmark
 
 For a local, unquantized, tied BF16 decoder exported above, run the following for each MuxRT package directory.
