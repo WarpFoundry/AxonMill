@@ -451,3 +451,20 @@ exposed direct reads at contexts 121 through 127 and staged reads at 128
 through 135. Later trials enabled staging on shorter contexts for 128-wide
 heads. The engine decides based on device capacity. The profiler
 does not assume a fixed crossover when interpreting other hardware.
+
+### Device-dependent projection choices
+
+Graph workers with the v2 projection cache select their default grouping
+from the output grid size and the number of streaming multiprocessors.
+Candidate zero is that device's preference. Do not assign a fixed kernel
+name to an index across devices. Eligible single-row shapes can have
+three load depths. Full prompt projections with 64 or more rows and
+32-aligned output widths can have tiled, 32-row and 64-row variants.
+The profiler matches the row group count in the block launch against
+CUPTI and accepts the older ungrouped symbol for earlier workers.
+
+The first calibration run may finish before the last timing event is
+consumed for a three-candidate shape. The existing 48-request retry covers
+that case. Selection still needs a separate comparison against the default.
+For Qwen3-0.6B BF16 at 512 prompt tokens on RTX 5060 Ti the new default
+was retained on every measured shape. The profiler published no cache.

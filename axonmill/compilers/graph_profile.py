@@ -37,7 +37,12 @@ def projection_symbol(op):
     layout = str(packed).lower()
     rows = "muxrt::cuda::projection::ContiguousRows"
     if name == "block_projection":
-        return f"{name}<{layout}>"
+        if "groups" not in op:
+            return f"{name}<{layout}>"  # pre-grid worker
+        groups = op["groups"]
+        if type(groups) is not int or groups not in (4, 8) or (groups == 8 and not packed):
+            raise ValueError("invalid projection groups")
+        return f"{name}<{layout},{groups}>"
     if name == "tiled_projection":
         return f"{name}<{op['tiles']},{layout},{rows}>"
     if name == "split_gate" and packed:

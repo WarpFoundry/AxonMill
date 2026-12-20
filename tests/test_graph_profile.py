@@ -152,6 +152,20 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(projection_symbol(dict(projection_kernel="block_projection", packed=False)),
                          "block_projection<false>")
 
+    def test_three_projection_variants(self):
+        op = dict(projection_kernel="block_projection", groups=8, packed=True, rows=65,
+                  input_columns=256, columns=256, selection="restored",
+                  medians_ms=[0.3, 0.2, 0.1], candidate=2)
+        for groups in (4, 8):
+            binding = dict(op, groups=groups)
+            trace = [dict(resources=dict(operators=[binding]))]
+            item, = projection_choices(trace)
+            self.assertEqual(item["kernel"], f"block_projection<true,{groups}>")
+            self.assertEqual(item["candidate"], 2)
+        for bad in (dict(groups=1), dict(groups=4.0), dict(packed=False)):
+            with self.assertRaisesRegex(ValueError, "invalid projection groups"):
+                projection_symbol(dict(op, **bad))
+
     def test_cached_projection_choices(self):
         op = dict(selection="restored", rows=1, input_columns=128, columns=512,
                   medians_ms=[0.1, 0.05], candidate=1, packed=True,
