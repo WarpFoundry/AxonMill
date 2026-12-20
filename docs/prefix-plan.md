@@ -1170,3 +1170,20 @@ adapter measured mean absolute error 0.0001793 and maximum 0.008301 on this
 input, with a maximum allowed error of 0.01. The small ONNX spatial unit
 test uses ReferenceEvaluator. Full-size ONNX execution was checked through
 MuxRT. The encoder, denoising loop and text processing are outside this export.
+
+## Bounded external ONNX writes
+
+The shared ONNX writer now slices parameters in logical row-major order
+before making contiguous host copies. Each external write covers at most
+4 MiB. Large rows are split recursively. Inline protobuf output still
+materializes the tensor. The limit applies to the payload of a write, not
+to total process memory or the source program.
+
+Run `python3 -m unittest discover -s tests -p 'test_*onnx*.py'`. The chunk
+test includes transposed, sliced, broadcast and one-element tail views in
+BF16, FP16 and FP32. A CUDA spot check used a transposed 1031 × 2051 matrix
+of each dtype and compared SHA-256 with contiguous CPU bytes. Both the
+standard ONNX files and their external weights for DDPM and SD 1.5 VAE
+matched c4fea85 byte for byte. For the importer measurements, export DDPM
+with `--external-data` and VAE into the same directory, then use the MuxRT
+spatial_import replay. These checks measure offline build costs only.

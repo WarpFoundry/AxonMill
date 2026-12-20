@@ -20,6 +20,33 @@ def info(name, node):
     return h.make_tensor_value_info(name, DTYPES[node.meta["val"].dtype], shape(node))
 
 
+def _host_bytes(tensor):
+    flat = tensor.contiguous().cpu().reshape(-1)
+    # A one-element strided tail counts as contiguous but cannot be reinterpreted.
+    if flat.stride(0) != 1:
+        flat = flat.clone(memory_format=torch.contiguous_format)
+    data = flat.view(torch.uint8).numpy()
+    return memoryview(data).cast("B")
+
+
+def external_chunks(tensor, limit=4 << 20):
+    """Split before making a contiguous host copy, preserving logical C order."""
+    if limit < tensor.element_size():
+        raise ValueError("chunk cannot fit a single element")
+    if tensor.nbytes <= limit:
+        yield _host_bytes(tensor)
+        return
+    # A single row can itself exceed the budget, e.g. a batched matrix.
+    row_bytes = tensor.nbytes // tensor.shape[0]
+    if row_bytes > limit:
+        for i in range(tensor.shape[0]):
+            yield from external_chunks(tensor[i], limit)
+        return
+    rows = limit // row_bytes
+    for i in range(0, tensor.shape[0], rows):
+        yield _host_bytes(tensor[i:i+rows])
+
+
 class Writer:
     def __init__(self, program):
         self.program = program
@@ -38,23 +65,23 @@ class Writer:
         # reuse addresses while exporting a program loaded on an accelerator.
         alias = (tensor.device, tensor.data_ptr(), tuple(tensor.shape), tensor.stride(), tensor.dtype, half_table)
         if alias not in self.aliases:
-            tensor = tensor.detach().cpu()
+            tensor = tensor.detach()
             if half_table:
                 first, second = tensor.chunk(2, dim=-1)
                 if tensor.ndim != 2 or not torch.equal(first, second):
                     raise ValueError("expected duplicated split-half rotary tables")
                 tensor = first.unsqueeze(0)
                 key += ".half"
-            data = memoryview(tensor.contiguous().view(torch.uint8).numpy()).cast("B")
             if self.stream is None:
-                param = h.make_tensor(key, DTYPES[tensor.dtype], tensor.shape, data.tobytes(), raw=True)
+                param = h.make_tensor(key, DTYPES[tensor.dtype], tensor.shape, _host_bytes(tensor).tobytes(), raw=True)
             else:
                 param = T(name=key, data_type=DTYPES[tensor.dtype], dims=tensor.shape,
                           data_location=T.EXTERNAL)
                 param.external_data.add(key="offset", value=str(self.stream.tell()))
-                param.external_data.add(key="length", value=str(len(data)))
-                self.stream.write(data)
-                self.digest.update(data)
+                param.external_data.add(key="length", value=str(tensor.nbytes))
+                for data in external_chunks(tensor):
+                    self.stream.write(data)
+                    self.digest.update(data)
             self.params.append(param)
             self.aliases[alias] = key
         return self.aliases[alias]

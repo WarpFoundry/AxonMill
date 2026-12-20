@@ -8,7 +8,7 @@ from onnx.reference import ReferenceEvaluator
 
 from axonmill.compilers.export_decoder import causal_gqa, rms, rotary
 from axonmill.compilers.spatial import attention
-from axonmill.compilers.standard_onnx import Writer
+from axonmill.compilers.standard_onnx import Writer, external_chunks
 
 
 class Matrix(torch.nn.Module):
@@ -95,6 +95,16 @@ class TestStandardOnnx(unittest.TestCase):
         graph = self.save(model, sample)
         result, = ReferenceEvaluator(graph).run(None, {"x": sample.numpy()})
         torch.testing.assert_close(torch.from_numpy(result), model(sample), rtol=1e-4, atol=1e-4)
+
+    def test_external_chunk_order_and_limit(self):
+        for dtype in (torch.float16, torch.bfloat16, torch.float32):
+            x = torch.arange(120).reshape(2, 6, 10).to(dtype)
+            for view in (x, x.transpose(0, 2), x[:, :, ::2], x[0, 0, :1].expand(12, 5)):
+                for limit in (8, 29, 100):
+                    chunks = list(external_chunks(view, limit))
+                    self.assertLessEqual(max(map(len, chunks)), limit)
+                    expected = view.contiguous().view(torch.uint8).numpy().tobytes()
+                    self.assertEqual(b"".join(chunks), expected)
 
     def test_fp16_spatial(self):
         x = torch.arange(128).view(1, 8, 4, 4).half()/128
