@@ -238,3 +238,18 @@ class PrefixPlanTest(unittest.TestCase):
         self.assertEqual(compile_plan(self.root, greedy=True, prefill_rows=512)["prefill_rows"], 512)
         self.assertNotIn("last_logits", compile_plan(self.root, greedy=True, all_logits=True))
         self.assertNotIn("last_logits", self.plan(True, True))
+
+    def test_bounded_diagnostic_logits(self):
+        self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
+                            dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
+        original = self.plan(greedy=True)
+        self.assertNotIn("diagnostic_rows", original)
+        for budget, rows in ((4, 1), (71, 17), (1024, 128)):
+            plan = compile_plan(self.root, greedy=True, diagnostic_logits_bytes=budget)
+            self.assertEqual(plan, dict(original, diagnostic_rows=rows))
+        for budget in (0, 3, 16.0, True):
+            with self.assertRaisesRegex(ValueError, "one row"):
+                compile_plan(self.root, greedy=True, diagnostic_logits_bytes=budget)
+        for opts in (dict(all_logits=True), dict(force_replay=True), dict(prefill_rows=1)):
+            with self.assertRaisesRegex(ValueError, "terminal narrowing"):
+                compile_plan(self.root, greedy=True, diagnostic_logits_bytes=16, **opts)

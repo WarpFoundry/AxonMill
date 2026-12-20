@@ -78,6 +78,21 @@ The MuxRT command `python -m replays.benchmarks.graph_prefill HOST WORKER PATH_T
 
 For a stable greedy plan with a terminal linear projection and more than one row per turn, `last_logits` names the final output node. Prompt embeddings come from known IDs, so only the last row feeds generation. The runtime may skip earlier projections. Full replay and diagnostic traces retain the entire distribution. Pass `--all-logits` to disable this optimization. For historical comparisons, combine `--prefill-rows 16 --all-logits`. A non-aligned continuation fills the current page before starting a new contiguous run. Partial or rejected runs are managed by the engine.
 
+Optional `--diagnostic-logits-bytes B` sets `diagnostic_rows` to the smaller
+of prefill_rows and floor(B / (2 × vocabulary)). The plan requires
+last_logits and enough bytes for a single BF16 row. Omitting the option
+keeps the full prompt block available for traces. This budgets only the
+terminal projection payload. The consumer accounts for allocation
+alignment, other live values and persistent pages. Verify the installed
+consumer retained diagnostic_rows in the packaged graph before relying on
+a reservation reduction.
+
+Production generation and binding traces keep the original prompt ceiling.
+Full traces may use smaller blocks and different kernel shapes, so compare
+numerics at the same diagnostic limit. For a 151936-token vocabulary and
+512 prompt rows, 5242880 bytes allows 17 rows. This is an example budget,
+not a model default.
+
 ## Real checkpoint export
 
 The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama and Qwen3 decoder layers with full causal grouped-query attention, fixed default split-half RoPE and SiLU. The adapter has been exercised with SmolLM2-135M-Instruct and Qwen3-0.6B. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The adapter shares parameter storage with the evaluation model and replaces submodules on private layer copies. The original forward remains callable for independent comparisons. The exported Torch program must also reproduce the CPU reference exactly on the export input before serialization. The graph contains no runtime cache, page allocation or decode loop.

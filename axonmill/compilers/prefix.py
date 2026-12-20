@@ -149,7 +149,7 @@ def paired_gates(graph, proof, gates, allowed):
 
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
-                 all_logits=False, pair_projections=False):
+                 all_logits=False, pair_projections=False, diagnostic_logits_bytes=None):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -229,6 +229,15 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             # narrowing only for a terminal, row-independent projection.
             if not all_logits and last["op"] == "linear" and plan["prefill_rows"] > 1:
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
+    if diagnostic_logits_bytes is not None:
+        if "last_logits" not in plan:
+            raise ValueError("diagnostic logits budget requires terminal narrowing")
+        # Budget only the BF16 projection payload. Allocator overhead and
+        # other live tensors remain in the execution engine's inspection.
+        row_bytes = last["shape"][1] * 2
+        if type(diagnostic_logits_bytes) is not int or diagnostic_logits_bytes < row_bytes:
+            raise ValueError("diagnostic logits budget must fit one row")
+        plan["diagnostic_rows"] = min(plan["prefill_rows"], diagnostic_logits_bytes // row_bytes)
     return plan
 
 
@@ -268,11 +277,14 @@ def main():
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
+    parser.add_argument("--diagnostic-logits-bytes", type=int,
+                        help="bound BF16 full-trace logits per turn without shrinking production prefill")
     parser.add_argument("--prefill-rows", type=int, default=128,
                         help="maximum prompt block for stable greedy plans (1..512)")
     args = parser.parse_args()
     options = dict(greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
-                   all_logits=args.all_logits, pair_projections=args.pair_projections)
+                   all_logits=args.all_logits, pair_projections=args.pair_projections,
+                   diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
                                 force_replay=args.replay, **options)
