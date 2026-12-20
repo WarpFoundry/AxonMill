@@ -468,3 +468,19 @@ consumed for a three-candidate shape. The existing 48-request retry covers
 that case. Selection still needs a separate comparison against the default.
 For Qwen3-0.6B BF16 at 512 prompt tokens on RTX 5060 Ti the new default
 was retained on every measured shape. The profiler published no cache.
+
+### Optional RMSNorm and rotary fusion
+
+Use `--fuse-rms-rotary` on an append plan with a compatible MuxRT worker.
+The optional `rms_rotary` map binds a rotary consumer ID to its RMS producer
+ID. The producer must have one use and no retained history. The scale and
+both tables must match the same 64 or 128 channel group. The original graph,
+weights and normalization epsilon are preserved. Replay and unsupported
+patterns receive no entry. Omit the flag for a control package.
+`--no-fusion` conflicts with this flag.
+
+Compare both packages on the same worker with the MuxRT graph_layouts
+`--rms-rotary` panel. Check complete diagnostic logits and generated IDs
+before using paired latency measurements. On an RTX 5060 Ti the 512-token
+Qwen3-0.6B BF16 prompt benefited more than the 16-token prompt. This option
+stays opt-in pending workload-specific qualification and reference checks.

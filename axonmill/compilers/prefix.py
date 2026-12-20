@@ -88,6 +88,26 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history if reason is None else set(), reason)
 
 
+def find_rms_rotary(graph, proof):
+    """Only fold a private normalization over exactly one rotary head."""
+    if proof.fallback is not None:
+        return {}
+    uses = Counter(arg for node in graph.nodes for arg in node["args"])
+    candidates, rotations = {}, {}
+    for i, node in enumerate(graph.nodes):
+        name = f"n{i}"
+        args = node["args"]
+        if node["op"] == "rms" and uses[name] == 1 and name not in proof.history:
+            width = node.get("width", node["shape"][1])
+            if width in (64, 128) and graph.shapes[args[1]] == [1, width]:
+                candidates[name] = width
+        if node["op"] == "rotary" and args[0] in candidates:
+            table = [node["shape"][0], candidates[args[0]]]
+            if all(graph.shapes[t] == table for t in args[1:]):
+                rotations[name] = args[0]
+    return rotations
+
+
 def find_gates(nodes, proof):
     """Match single-use SiLU outputs structurally, independent of source names."""
     uses = Counter(arg for node in nodes for arg in node["args"])
@@ -149,7 +169,7 @@ def paired_gates(graph, proof, gates, allowed):
 
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
-                 all_logits=False, pair_projections=False, diagnostic_logits_bytes=None):
+                 all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -211,6 +231,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
                 weights_sha256=digest.hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
+    if fuse and fuse_rms_rotary and (rotations := find_rms_rotary(graph, proof)):
+        plan["rms_rotary"] = rotations
     if fuse and (gates := find_gates(graph.nodes, proof)):
         plan["silu_mul"] = gates
         if pair_projections and proof.fallback is None:
@@ -324,6 +346,8 @@ def main():
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
                         help="offer a candidate with shared-input gated linear projections")
+    parser.add_argument("--fuse-rms-rotary", action="store_true",
+                        help="offer private, equal-width RMS and split-half rotary pairs")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
@@ -332,7 +356,9 @@ def main():
     parser.add_argument("--prefill-rows", type=int, default=128,
                         help="maximum prompt block for stable greedy plans (1..512)")
     args = parser.parse_args()
-    options = dict(greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
+    if args.fuse_rms_rotary and args.no_fusion:
+        parser.error("--fuse-rms-rotary conflicts with --no-fusion")
+    options = dict(fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if args.muxrt:

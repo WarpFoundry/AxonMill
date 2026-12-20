@@ -124,6 +124,23 @@ class PrefixPlanTest(unittest.TestCase):
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
         return compile_plan(self.root, forced, greedy=greedy)
 
+    def test_private_rms_rotary(self):
+        for width in (32, 64, 128):
+            self.weights.write_bytes(bytes(10*width))
+            self.ir["constants"] = {f"w{i}": dict(shape=[rows, width], offset=offset*width)
+                                    for i, (rows, offset) in enumerate(((1, 0), (2, 2), (2, 6)))}
+            nodes = self.ir["nodes"] = [
+                dict(op="input", args=[], shape=[2, 2*width]),
+                dict(op="rms", args=["n0", "w0"], width=width, eps=1e-6, shape=[2, 2*width]),
+                dict(op="rotary", args=["n1", "w1", "w2"], shape=[2, 2*width])]
+            self.assertNotIn("rms_rotary", self.plan())
+            self.assertEqual(compile_plan(self.root, fuse_rms_rotary=True).get("rms_rotary"),
+                             {"n2": "n1"} if width != 32 else None)
+            self.assertNotIn("rms_rotary", compile_plan(self.root, True, fuse_rms_rotary=True))
+            nodes.append(dict(op="add", args=["n1", "n2"], shape=[2, 2*width]))
+            self.plan()
+            self.assertNotIn("rms_rotary", compile_plan(self.root, fuse_rms_rotary=True))
+
     def test_streamed_weights_with_mask_after_chunk_boundary(self):
         data = bytes((1 << 20)+2)+self.weights.read_bytes()
         self.weights.write_bytes(data)
