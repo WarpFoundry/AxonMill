@@ -97,3 +97,15 @@ python -m builders.graph.batch policy.json target/release/muxrt \
 ```
 
 Each variant must run first at least once per workload. For each measured burst a candidate must beat serial in a majority of pairs and improve median elapsed time. Maximize the smallest median speedup across bursts, breaking ties toward less memory. Width one remains eligible. Rerun on traffic representative of the target deployment before promotion. This screen does not establish isolated request latency or equivalence to a third-party engine.
+
+## Eliminate materialized channel joins
+
+For a denoiser v1 descriptor, run the following after any implicit convolution rewrite.
+
+```sh
+python -m axonmill.compilers.channel_view original.json candidate.json
+```
+
+The pass indexes all readers by logical value and operand position. It marks a concat only when two distinct sources feed a nonempty set of compatible users. Every user must read the join as its main input to group normalization or a 1×1 projection. Any other use keeps the copy. Other operators and all logical edges stay unchanged. The native inspector checks shapes, operators, source bindings and the resulting physical plan independently.
+
+Keep both descriptors. A view extends both input lifetimes, so the sum of removed payloads need not equal the reservation change. Compare the actual session reservations, stepwise latents and RGB bytes. Use `axonmill.compilers.select_variant` on paired screening and independent holdout replays before deploying a candidate.
