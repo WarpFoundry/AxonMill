@@ -1,0 +1,84 @@
+"""Measure kernel time by phase for a single-stream MuxRT greedy decoder."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def summarize(lines, repeats, decode):
+    events = []
+    for line in lines:
+        match = re.fullmatch(r"(\d+) (\d+) .*?graph::(\w+).*", line.strip())
+        if not match or int(match[2]) <= int(match[1]):
+            raise ValueError("invalid, dropped or unrelated kernel activity")
+        events.append((int(match[1]), int(match[2]), match[3]))
+
+    totals = {"prefill": Counter(), "decode": Counter()}
+    previous = turns = 0
+    start = None
+    for begin, end, name in sorted(events):
+        if begin < previous:
+            raise ValueError("expected non-overlapping kernel intervals")
+        previous = end
+        phase = "decode" if turns % (1+decode) else "prefill"
+        if start is None:
+            if name != ("feedback" if phase == "decode" else "gather_prompt"):
+                raise ValueError("unexpected phase entry")
+            start = begin
+        elif name in ("feedback", "gather_prompt"):
+            raise ValueError("missing sampling boundary")
+        # Exclude one complete warmup request.
+        if turns >= 1+decode:
+            totals[phase][name] += end-begin
+        if name == "argmax_token":
+            if turns >= 1+decode:
+                totals[phase]["span"] += end-start
+            turns += 1
+            start = None
+    if start is not None or turns != (repeats+1)*(1+decode):
+        raise ValueError("incomplete activity capture")
+    result = {}
+    for phase, ns in totals.items():
+        count = repeats if phase == "prefill" else repeats*decode
+        span = ns.pop("span")
+        result[phase] = dict(steps=count, mean_span_us=span/count/1000,
+                             mean_gap_us=(span-sum(ns.values()))/count/1000,
+                             mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("host", "package", "collector"):
+        parser.add_argument(key, type=Path)
+    args = parser.parse_args()
+    repeats, decode = 4, 16
+    deploy = args.package/"deploy.json"
+    jobs = [dict(id=str(i), task="forward", model="graph",
+                 input=dict(token_ids=list(range(16)), max_new_tokens=decode+1))
+            for i in range(repeats+1)]
+    with tempfile.TemporaryDirectory() as folder:
+        trace = Path(folder)/"events"
+        env = dict(os.environ, MUXRT_CACHE=folder, CUDA_INJECTION64_PATH=str(args.collector.resolve()),
+                   AXONMILL_ACTIVITY=str(trace))
+        env.pop("PYTHONPATH", None)
+        replies = subprocess.check_output([args.host, "run", deploy], text=True, env=env,
+                                          input="".join(json.dumps(job)+"\n" for job in jobs), timeout=120)
+        ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
+        if len(ids) != len(jobs) or len(ids[0]) != decode+1 or any(row != ids[0] for row in ids):
+            raise ValueError("inconsistent generation during profiling")
+        report = summarize(trace.read_text().splitlines(), repeats, decode)
+    mapping = json.loads((args.package/"mapping.json").read_text())
+    report.update(generated=ids[0], graph_sha256=mapping["graph_sha256"],
+                  weights_sha256=mapping["weights_sha256"],
+                  worker_sha256=hashlib.sha256((args.package/"package/worker").read_bytes()).hexdigest())
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

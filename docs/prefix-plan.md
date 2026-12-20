@@ -64,3 +64,17 @@ From the MuxRT root, run `python -m replays.benchmarks.graph_checkpoint HOST WOR
 ## Single-use activation fusion
 
 The optional v1 field `silu_mul` maps a multiply node ID to the ID of its SiLU input. The planner only proposes a gate for two distinct row producers, a single consumer of the activation, and no retained activation state. Either operand order is valid. The graph and its hashes remain unchanged. The consumer must preserve the BF16 rounding after SiLU and before multiplication. Passing `--no-fusion` omits this field for paired tests. The rule establishes eligibility only. Hardware performance needs separate measurement.
+
+## CUDA kernel timing
+
+The optional collector uses CUDA 13 CUPTI activity records in a child process. It has no role in package execution or end-to-end timing. Point CUPTI_ROOT at a CUDA 13 installation containing include/cupti.h and lib/libcupti.so.13. CUDA_HOME supplies optional additional toolkit headers. Use a trusted local collector and a single-worker decoder package with the default 16-row greedy plan and capacity at least 32.
+
+```sh
+TMPDIR=$(mktemp -d)
+g++ -O2 -shared -fPIC -I"$CUPTI_ROOT/include" -I"$CUDA_HOME/include" \
+  axonmill/compilers/graph_activity.cpp -o "$TMPDIR/activity.so" \
+  -L"$CUPTI_ROOT/lib" -Wl,-rpath,"$CUPTI_ROOT/lib" -l:libcupti.so.13
+python -m axonmill.compilers.graph_profile "$HOST" "$PACKAGE" "$TMPDIR/activity.so"
+```
+
+The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
