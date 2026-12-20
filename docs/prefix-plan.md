@@ -665,3 +665,31 @@ and weight digests as an independent Torch import. DDPM CIFAR-10 passed
 three comparisons against the original forward with maximum absolute
 error below 0.000002. These probes check export fidelity. Downstream CUDA
 generation still needs an independent numerical comparison.
+
+## Device controls for an append capture
+
+Use the same private version 2 index, values.bin and decoder.pt2 for each
+run. The reference device affects the independent calculation and the
+operator replay on captured inputs. The native activations stay fixed.
+
+```sh
+OMP_NUM_THREADS=4 python3 -m axonmill.compilers.append_error "$PROGRAM" "$CAPTURE" --reference cpu --cuda-linear
+python3 -m axonmill.compilers.append_error "$PROGRAM" "$CAPTURE" --reference cuda-default
+python3 -m axonmill.compilers.append_error "$PROGRAM" "$CAPTURE" --reference cuda
+```
+
+The default cuda profile selects cuBLASLt and disables reduced precision
+reduction and split-K. cuda-default inherits the process settings. The CPU
+profile works without CUDA when --cuda-linear is omitted. Its linear_fp32
+control promotes only aten.linear operands to FP32 and casts the output
+back to BF16. The optional linear_cuda control moves only those BF16
+operations to CUDA, including linear nodes internal to fused instructions.
+Both controls propagate their own results through the remaining CPU graph.
+
+Check reproduces_baseline and candidate_scores before attributing a mismatch.
+first compares against the end-to-end reference. first_local feeds native
+operands to the reference operator, so an upstream difference alone cannot
+trigger it. Interior nodes of a fusion have no independent capture and are
+recomputed as a group. Counts cover observed elements, including only the
+last row at the output. A change in winner under one control establishes
+sensitivity for that input and does not prove uniqueness of the cause.

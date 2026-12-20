@@ -27,3 +27,36 @@ class AppendCaptureTest(unittest.TestCase):
                     record(0, 0, 0, 0), record(0, 1, 2, 0)):
             with self.assertRaises(ValueError):
                 blocks(BytesIO(raw), self.nodes, 3, 1)
+
+
+class CpuReferenceTest(unittest.TestCase):
+    def test_propagated_difference_is_not_local(self):
+        import torch
+        from types import SimpleNamespace
+        from axonmill.compilers.append_error import compare
+
+        graph = torch.fx.Graph()
+        ids, table, weight = (graph.placeholder(name) for name in ("ids", "table", "weight"))
+        emb = graph.call_function(torch.ops.aten.embedding.default, (table, ids))
+        out = graph.call_function(torch.ops.aten.linear.default, (emb, weight))
+        graph.output(out)
+        params = {table: torch.tensor([[1., 0.]], dtype=torch.bfloat16),
+                  weight: torch.eye(2, dtype=torch.bfloat16)}
+        specs = [dict(source=n.name, width=2, physical=op)
+                 for n, op in ((emb, "embedding"), (out, "linear"))]
+        raw = b"".join(struct.pack("<QQQQHH", 0, i, 1, 2, 0, 0x3f80) for i in (0, 1))
+        case = dict(prompt_index=0, tokens=[0], step=0, native_id=1, baseline_id=0)
+        result = compare(SimpleNamespace(graph=graph), params, case, specs, BytesIO(raw), "cpu")
+        self.assertTrue(result["reproduces_baseline"])
+        self.assertEqual(result["first_local"]["index"], 0)
+        self.assertEqual(result["local_nodes"], {"embedding": 1})
+        self.assertEqual(result["candidate_scores"][0], dict(token_id=1, torch=0., native=1.))
+        self.assertEqual(result["controls"]["linear_fp32"]["winner"], 0)
+        self.assertNotIn("linear_cuda", result["controls"])
+
+    def test_reject_invalid_reference_before_loading(self):
+        from axonmill.compilers.append_error import audit
+        with self.assertRaises(ValueError):
+            audit(None, None, "unknown")
+        with self.assertRaises(ValueError):
+            audit(None, None, "cuda", cuda_linear=True)
