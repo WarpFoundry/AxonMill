@@ -698,6 +698,21 @@ answers. With --require-parity it exits 1 if fusion changes any answer
 or if the fused score falls below the reference total. A pass applies
 only to this panel. Keep the independent decode and throughput checks.
 
+### Worker changes across decoder graphs
+
+```sh
+python3 -S -m axonmill.compilers.compare_workers first.json reverse.json \
+  --peer-graph peer-first.json peer-reverse.json
+```
+
+Each pair must reverse the same two workers on one fixed package.
+The two pairs must use distinct graphs and manifests with the same weights,
+host, SDK, hardware description, prompt pattern, lengths, output IDs,
+top-eight digests and short full-logit diagnostic. A phase qualifies only
+when both orders on both graphs meet the existing speed and win criteria.
+Graph identities can differ because of physical plans. This comparison
+cannot establish importer provenance or attribute speed to a frontend.
+
 ### Joint BF16 decoder screen
 
 From the AxonMill root, use MuxRT graph_quality and graph_baseline on the

@@ -34,6 +34,27 @@ def compare_decoder(first, reverse):
     return paired_decoder(first, reverse, keys)
 
 
+def compare_graphs(first, reverse, peer, peer_reverse):
+    """Require the same worker change and output on two distinct decoder graphs."""
+    primary = compare_decoder(first, reverse)
+    other = compare_decoder(peer, peer_reverse)
+    for k in ("hardware", "host_sha256", "sdk_sha256", "weights_sha256", "workers_sha256",
+              "diagnostic", "token_start", "token_period", "capacity"):
+        if primary.get(k) != other.get(k):
+            raise ValueError(f"unmatched graph comparisons at {k}")
+    if (primary["graph_sha256"] == other["graph_sha256"] or
+            primary["files_sha256"]["muxrt_model.json"] == other["files_sha256"]["muxrt_model.json"]):
+        raise ValueError("expected distinct decoder graphs and manifests")
+    if first["reports"].keys() != peer["reports"].keys():
+        raise ValueError("different prompt lengths")
+    for length, panel in first["reports"].items():
+        if any(panel[k] != peer["reports"][length][k] for k in ("ids", "top8_sha256")):
+            raise ValueError("different graph outputs")
+    repeated = {phase: primary["repeated_improvement"][phase] and other["repeated_improvement"][phase]
+                for phase in ("prefill", "decode")}
+    return dict(primary=primary, peer=other, repeated_improvement=repeated)
+
+
 def compare_plans(first, reverse):
     """Only the physical plans change slots. Keep the engine and workload fixed."""
     keys = ("hardware", "host_sha256", "sdk_sha256", "logical_sha256", "files_sha256",
@@ -222,11 +243,14 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--routed", type=Path, nargs=2, metavar=("FIRST", "REVERSE"),
                       help="also require improvement on mixed-plan replays")
+    mode.add_argument("--peer-graph", type=Path, nargs=2, metavar=("FIRST", "REVERSE"),
+                      help="require the same decoder worker change across distinct graph packages")
     mode.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
                         help="bind two independent activity reports to verified decoder plans")
     args = parser.parse_args()
-    reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or []))]
-    result = compare_executors(*reports) if args.routed else compare(*reports)
+    reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or []))]
+    evaluate = compare_executors if args.routed else compare_graphs if args.peer_graph else compare
+    result = evaluate(*reports)
     if args.activity:
         result["activity"] = bind_activity(result, *(json.loads(path.read_bytes()) for path in args.activity))
     print(json.dumps(result, indent=2, allow_nan=False))

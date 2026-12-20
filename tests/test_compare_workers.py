@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import bind_activity, compare, compare_executors
+from axonmill.compilers.compare_workers import bind_activity, compare, compare_executors, compare_graphs
 
 
 def panels():
@@ -92,6 +92,30 @@ def decoder_pair():
 
 
 class DecoderWorkerTest(unittest.TestCase):
+    def test_two_graphs_require_matched_outputs_and_repeated_gain(self):
+        first = decoder_pair()
+        peer = decoder_pair()
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            compare_graphs(*first, *peer)
+        for report in peer:
+            report["graph_sha256"] = "8"*64
+            report["files_sha256"]["muxrt_model.json"] = "9"*64
+        self.assertTrue(compare_graphs(*first, *peer)["repeated_improvement"]["decode"])
+        row = peer[0]["reports"]["4"]
+        row["medians"]["candidate"]["next16_ms"] = 12
+        for sample in row["samples"]:
+            if sample["mode"] == "candidate":
+                sample["next16_ms"] = 12
+        self.assertFalse(compare_graphs(*first, *peer)["repeated_improvement"]["decode"])
+        for report in peer:
+            report["reports"]["4"]["top8_sha256"] = "a"*64
+        with self.assertRaisesRegex(ValueError, "different graph outputs"):
+            compare_graphs(*first, *peer)
+        for report in peer:
+            report["sdk_sha256"] = "a"*64
+        with self.assertRaisesRegex(ValueError, "sdk_sha256"):
+            compare_graphs(*first, *peer)
+
     def test_reverse_requires_same_cyclic_prompts(self):
         left, right = decoder_pair()
         for panel in left, right:
