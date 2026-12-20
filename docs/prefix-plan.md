@@ -60,3 +60,7 @@ This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12,
 The independent prefix compiler derives state from activation dependencies. Each causal grouped-query attention node retains its key and value producers. The decoder adapter does not author state lists. The shared compiler also accepts ordinary dense inputs independent of this adapter.
 
 From the MuxRT root, run `python -m replays.benchmarks.graph_checkpoint HOST WORKER PATH_TO_PREFIX_PY CHECKPOINT EXPORTS`. Inspect the reference match field, aligned top-1 differences and distribution errors separately from native replay parity. Passing the export check alone does not establish deployment quality.
+
+## Single-use activation fusion
+
+The optional v1 field `silu_mul` maps a multiply node ID to the ID of its SiLU input. The planner only proposes a gate for two distinct row producers, a single consumer of the activation, and no retained activation state. Either operand order is valid. The graph and its hashes remain unchanged. The consumer must preserve the BF16 rounding after SiLU and before multiplication. Passing `--no-fusion` omits this field for paired tests. The rule establishes eligibility only. Hardware performance needs separate measurement.

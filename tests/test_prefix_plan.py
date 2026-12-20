@@ -92,3 +92,17 @@ class PrefixPlanTest(unittest.TestCase):
         self.weights.write_bytes(bytes(16))
         self.assertEqual(self.plan()["history"], ["n1", "n2", "n3"])
         self.assertEqual(self.plan(True)["history"], [])
+
+    def test_gate_requires_one_use_and_survives_operand_order(self):
+        self.ir["nodes"] = [dict(op=op, args=args, shape=[2, 2]) for op, args in [
+            ("input", []), ("silu", ["n0"]), ("relu", ["n0"]), ("mul", ["n2", "n1"])]]
+        plan = self.plan()
+        self.assertEqual(plan["silu_mul"], {"n3": "n1"})
+        self.assertEqual(plan["history"], ["n3"])
+        plain = compile_plan(self.root, fuse=False)
+        self.assertNotIn("silu_mul", plain)
+        self.assertEqual(plain["graph_sha256"], plan["graph_sha256"])
+        self.ir["nodes"][-1]["args"].reverse()
+        self.assertEqual(self.plan(True)["silu_mul"], {"n3": "n1"})
+        self.ir["nodes"].append(dict(op="add", args=["n3", "n1"], shape=[2, 2]))
+        self.assertNotIn("silu_mul", self.plan())

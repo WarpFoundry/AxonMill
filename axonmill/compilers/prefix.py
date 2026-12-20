@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from collections import Counter
 from types import SimpleNamespace
 from dataclasses import dataclass
 from struct import unpack_from
@@ -81,7 +82,24 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history if reason is None else set(), reason)
 
 
-def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16):
+def find_gates(nodes, proof):
+    """Match single-use SiLU outputs structurally, independent of source names."""
+    uses = Counter(arg for node in nodes for arg in node["args"])
+    candidates = {}
+    gates = {}
+    for i, node in enumerate(nodes):
+        name = f"n{i}"
+        if node["op"] == "silu" and uses[name] == 1 and name not in proof.history:
+            candidates[name] = node["args"][0]
+        if node["op"] == "mul":
+            for gate, other in (node["args"], node["args"][::-1]):
+                if gate in candidates and other.startswith("n") and candidates[gate] != other:
+                    gates[name] = gate
+                    break
+    return gates
+
+
+def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16, fuse=True):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -133,6 +151,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=16):
     plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
                 weights_sha256=hashlib.sha256(weights).hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
+    if fuse and (gates := find_gates(graph.nodes, proof)):
+        plan["silu_mul"] = gates
     if views:
         plan["key_views"] = views
     if greedy:
@@ -148,12 +168,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--prefill-rows", type=int, default=16,
                         help="maximum prompt block for stable greedy plans (1..16)")
     args = parser.parse_args()
-    plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows)
+    plan = compile_plan(args.base, args.replay, greedy=args.greedy, prefill_rows=args.prefill_rows,
+                        fuse=not args.no_fusion)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")
