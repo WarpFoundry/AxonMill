@@ -34,3 +34,9 @@ python3 -m axonmill.compilers.prefix "$BASE" control.json --greedy --replay
 This explicit choice asserts that the output represents vocabulary logits. Equal dimensions alone cannot establish their meaning. The compiler verifies capacity and vocabulary width, then emits `generation` with value `greedy`. The last row is consumed by sampling. Retaining a vocabulary-sized logit history is unnecessary. MuxRT binds an integer feedback state and determines its device layout. The replay control uses identical greedy selection and recomputes every prefix. The adapter currently accepts one sequence, positive generation length, and no stop token.
 
 The joint test is `python -m builders.graph.check_generation HOST WORKER --optimizer PATH_TO_PREFIX_PY` from MuxRT. It compares the complete logits at every step, the selected IDs, and continuation from a replayed prompt against a trained BF16 test network.
+
+## Transposed key views
+
+For append-only plans, `key_views` can map a logical key transpose to its direct row producer. The planner moves the history requirement to that producer. For example, if the value is also the input to the transpose, the two consumers use the same pages. Different key and value projections still own separate histories. The consumer retains the original graph for validation and uses token-major rows in its attention kernel. Replay never uses this rewrite.
+
+Use the two `builders.graph.check_prefix` commands in MuxRT to compare the fixed materialized layout with the generated layout on a frozen worker. Count state groups and executed graph nodes independently of end-to-end throughput.

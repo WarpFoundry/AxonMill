@@ -111,9 +111,23 @@ def compile_plan(folder, force_replay=False, *, greedy=False):
         # Only the current logits row is consumed. Sampled IDs, not all
         # vocabulary scores, flow back to the embedding on the next turn.
         proof.history.discard(f"n{len(graph.nodes)-1}")
+    # Keep K in its producer's [token, feature] layout. The attention
+    # consumer can address that directory as a transpose. Never merge
+    # different K and V producers merely because their extents agree.
+    views = {}
+    if proof.fallback is None:
+        for i, axis in enumerate(proof.axes):
+            if axis == "keys":
+                key = f"n{i}"
+                source, = graph.nodes[i]["args"]
+                views[key] = source
+                proof.history.remove(key)
+                proof.history.add(source)
     plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
                 weights_sha256=hashlib.sha256(weights).hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
+    if views:
+        plan["key_views"] = views
     if greedy:
         plan["generation"] = "greedy"
     return plan

@@ -27,10 +27,12 @@ class PrefixPlanTest(unittest.TestCase):
 
     def test_causal_and_forced_replay(self):
         plan = self.plan()
-        self.assertEqual(plan["history"], ["n0", "n1", "n5"])
+        self.assertEqual(plan["history"], ["n0", "n5"])
+        self.assertEqual(plan["key_views"], {"n1": "n0"})
         self.assertIsNone(plan["fallback"])
         forced = self.plan(True)
         self.assertEqual(forced["history"], [])
+        self.assertNotIn("key_views", forced)
         self.assertEqual(plan["graph_sha256"], forced["graph_sha256"])
 
     def test_weight_change_invalidates_proof(self):
@@ -60,8 +62,16 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"][0].update(op="embedding", args=["w0"])
         result = self.plan(greedy=True)
         self.assertEqual(result["generation"], "greedy")
-        self.assertEqual(result["history"], ["n0", "n1"])
+        self.assertEqual(result["history"], ["n0"])
         self.assertEqual(self.plan(True, True)["history"], [])
         self.ir["nodes"][-1]["shape"] = [2, 3]
         with self.assertRaisesRegex(ValueError, "vocabulary"):
             self.plan(greedy=True)
+
+    def test_unrelated_equal_sized_values_keep_distinct_pages(self):
+        self.ir["nodes"].insert(1, dict(op="relu", args=["n0"], shape=[2, 2]))
+        for i, args in enumerate([["n1"], ["n0", "n2"], ["w0", "n3"], ["n4"], ["n5", "n0"]], 2):
+            self.ir["nodes"][i]["args"] = args
+        result = self.plan()
+        self.assertEqual(result["key_views"], {"n2": "n1"})
+        self.assertEqual(result["history"], ["n0", "n1", "n6"])
