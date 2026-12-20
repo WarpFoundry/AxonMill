@@ -573,3 +573,34 @@ The profiler keeps timing records for this layout separate from standard
 panels and paired gates of identical dimensions, including when filtering
 regressions. Compare candidates on the same device and retain the exact
 output and quality checks when replacing a worker.
+
+## Plan temporary storage after lowering
+
+Using a matching MuxRT graph importer and worker, create a greedy prefix
+deployment and keep its proposal. The next commands use the AxonMill project
+root and the unplanned base package. The deployment must have matching
+prefill and decode nodes. The optimizer reads only data files.
+
+```sh
+python3 -m axonmill.compilers.prefix_memory fast fast/prefix-plan.json packed.json
+"$HOST" import --graph base packed --plan packed.json
+python3 -m axonmill.compilers.prefix_memory fast fast/prefix-plan.json compact.json --compact-diagnostics
+"$HOST" import --graph base compact --plan compact.json
+```
+
+The worker reports aligned byte bounds in mapping.json after operator
+selection. The optimizer checks the original plan and hashes, excludes
+state writers from reuse and keeps inputs live through the last consuming
+operation. The slot indices refer to transient outputs in physical order.
+The consumer recalculates sizes during inspection and runtime binding.
+The default command retains all diagnostic rows. It rejects layouts that
+would exceed the original total scratch capacity.
+
+The optional compact mode packs a single terminal BF16 logit row first,
+then fits as many rows as the selected slot permits, up to the previous
+diagnostic limit. It keeps the production prefill limit and all requested
+logits. Full diagnostic runs can take more turns and use different kernels.
+Check the resulting logits and generated IDs before adopting a candidate.
+On SmolLM2-135M-Instruct and Qwen3-0.6B, packing alone tied the original
+reservation. Compact diagnostics reduced the respective session budgets
+from 4 to 1 MiB and from 77 to 59 MiB for the tested shapes.

@@ -69,13 +69,28 @@ def scratch_slots(report):
     """Pack large tensors first, retaining inclusive producer/consumer intervals."""
     analyze(report)
     nodes = report["nodes"]
-    last = {node["id"]: i for i, node in enumerate(nodes)}
+    sizes = {node["id"]: output["bytes"]
+             for node, output in zip(nodes[:-1], report["outputs"][:-1], strict=True)
+             if not node.get("write") and not node.get("reuse")}
+    return pack_bounds(nodes, sizes)[1]
+
+
+def pack_bounds(nodes, sizes):
+    """Pack only registered temporaries. Other outputs still consume their inputs."""
+    last = {}
     for i, node in enumerate(nodes):
         for arg in node["inputs"]:
+            if arg not in last:
+                raise ValueError("unknown scratch input")
             last[arg] = i
-    spans = [(i, last[node["id"]], (output["bytes"] + 255) // 256)
-             for i, (node, output) in enumerate(zip(nodes, report["outputs"], strict=True))
-             if i < len(nodes)-1 and not node.get("write") and not node.get("reuse")]
+        name = node["id"]
+        if name in last or (name in sizes and ("write" in node or node.get("reuse"))):
+            raise ValueError("duplicate or persistent scratch output")
+        last[name] = i
+    if sizes.keys() - last.keys() or any(type(n) is not int or n <= 0 for n in sizes.values()):
+        raise ValueError("invalid scratch bounds")
+    spans = [(i, last[node["id"]], (sizes[node["id"]] + 255) // 256)
+             for i, node in enumerate(nodes) if node["id"] in sizes]
 
     def pack(order):
         bins = []
@@ -93,11 +108,11 @@ def scratch_slots(report):
             capacities[slot] = max(capacities[slot], size)
             assignments[start] = slot
         dense = {}
-        return sum(capacities), [dense.setdefault(assignments[i], len(dense)) for i, _, _ in spans]
+        return sum(capacities) * 256, [dense.setdefault(assignments[i], len(dense)) for i, _, _ in spans]
 
     return min(pack(sorted(spans, key=key)) for key in (
         lambda x: (-x[2], x[0]), lambda x: (-x[2], -x[0]),
-        lambda x: (-x[2], x[0]-x[1]), lambda x: (x[0],)))[1]
+        lambda x: (-x[2], x[0]-x[1]), lambda x: (x[0],)))
 
 
 def main():
