@@ -346,6 +346,24 @@ class ActivityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(lines, 1, 2, prefill=1)
 
+    def test_gap_group_uses_following_step(self):
+        lines = []
+        for i in range(12):
+            start = i*1000
+            op = "feedback" if i % 4 else "gather_prompt"
+            lines.append(f"{start} {start+100} graph::{op}()")
+            if i % 4 == 2:
+                for t in (100, 200):
+                    lines.append(f"{start+t} {start+t+100} graph::map_pages()")
+            end = 700 if i == 5 else 500
+            lines.append(f"{start+300} {start+end} graph::argmax_token()")
+        report = summarize(lines, 2, 3)
+        gaps = report["decode"]["step_gaps"]
+        self.assertEqual(gaps["with_map_pages"], dict(count=2, total_us=0.8,
+                         median_us=0.4, p95_us=0.5, max_us=0.5))
+        self.assertEqual(gaps["without_map_pages"]["total_us"], 1)
+        self.assertEqual(report["prefill"]["step_gaps"]["without_map_pages"]["count"], 0)
+
     def test_repeated_decode_span(self):
         lines = []
         for i in range(9):

@@ -616,3 +616,18 @@ Check the resulting logits and generated IDs before adopting a candidate.
 On SmolLM2-135M-Instruct and Qwen3-0.6B, packing alone tied the original
 reservation. Compact diagnostics reduced the respective session budgets
 from 4 to 1 MiB and from 77 to 59 MiB for the tested shapes.
+
+## Inter-step timing
+
+Use graph_profile.py with --prompt-tokens 121 --decode-steps 16 and
+--verify-projections to sample both sides of a 128-token boundary.
+Each phase reports step_gaps across measured requests. A sample runs from
+the end of argmax_token to the start of the next step in the same phase.
+Warmup, phase transitions and request boundaries contribute no samples.
+Classify by whether the following step launches map_pages at least once.
+The interval excludes that kernel and includes any service, scheduling and
+device delays. It cannot establish the cost of page allocation by itself.
+
+Counts and totals cover all repeats. Divide the sum of both total_us fields
+by measured_requests to recover mean_request.inter_step_gap_us. Empty groups
+omit percentiles. P95 uses nearest rank. Check counts before comparing tails.

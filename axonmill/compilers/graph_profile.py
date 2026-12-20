@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+from statistics import median
 import subprocess
 import tempfile
 
@@ -189,6 +190,16 @@ class DecodeAttention:
                 for (step, width, staged), count in sorted(counts.items())]
 
 
+def _gap_stats(samples):
+    if not samples:
+        return {"count": 0, "total_us": 0}
+    ordered = sorted(samples)
+    return dict(count=len(samples), total_us=sum(samples)/1000,
+                median_us=median(ordered)/1000,
+                p95_us=ordered[math.ceil(0.95*len(samples))-1]/1000,
+                max_us=ordered[-1]/1000)
+
+
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
               prefill_attention=None):
     if min(repeats, decode, prefill) < 1:
@@ -218,6 +229,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     variants = {phase: Counter() for phase in totals}
     variant_ns = {phase: Counter() for phase in totals}
     elapsed = Counter()
+    gaps = {phase: {"with_map_pages": [], "without_map_pages": []} for phase in totals}
     phase_start = None
     setup_ns, setup_calls = Counter(), Counter()
     partial = False
@@ -226,6 +238,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     for begin, end, name, params in sorted(events):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
+        idle = begin - previous
         previous = end
         if partial and name != "argmax_token":
             raise ValueError("unfinished greedy reduction")
@@ -241,6 +254,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             if name != ("feedback" if phase == "decode" else "gather_prompt"):
                 raise ValueError("unexpected phase entry")
             start = begin
+            mapped = False
+            gap = idle if turns >= steps and turns % steps not in (0, prefill) else None
             if turns % steps in (0, prefill):
                 phase_start = begin
             pending = expected[turns % steps]-1 if phase == "prefill" else 0
@@ -250,6 +265,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             pending -= 1
         elif name in ("feedback", "gather_prompt"):
             raise ValueError("missing sampling boundary")
+        if name == "map_pages":
+            mapped = True
         if prefill_attention is not None and phase == "prefill":
             prefill_attention.observe(turns % steps, turns >= steps, name, params, end-begin)
         if attention is not None and phase == "decode":
@@ -275,6 +292,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                 raise ValueError("missing projection launches")
             cursor = 0
             if turns >= steps:
+                if gap is not None:
+                    group = "with_map_pages" if mapped else "without_map_pages"
+                    gaps[phase][group].append(gap)
                 totals[phase]["span"] += end-start
                 if (turns+1) % steps in (0, prefill):
                     elapsed[phase] += end-phase_start
@@ -287,6 +307,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     for phase, ns in totals.items():
         count = repeats*prefill if phase == "prefill" else repeats*decode
         span = ns.pop("span")
+        samples = gaps[phase]
+        if sum(map(len, samples.values())) != count-repeats or sum(map(sum, samples.values())) != elapsed[phase]-span:
+            raise ValueError("inconsistent inter-step timing")
         # Per-step means obscure changes in the number of prompt blocks.
         # Include gaps within the phase, excluding the client handoff between phases.
         request = dict(span_us=elapsed[phase]/repeats/1000,
@@ -296,6 +319,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                        specializations={k: dict(launches=n/repeats, kernel_us=variant_ns[phase][k]/repeats/1000)
                                         for k, n in variants[phase].items()})
         result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
+                             step_gaps={k: _gap_stats(v) for k, v in samples.items()},
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
                              mean_sampling_us=(ns["argmax"]+ns["argmax_token"])/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
