@@ -40,11 +40,32 @@ class Selection(unittest.TestCase):
     def test_phase_specific_coverage(self):
         r = report()
         r["operator_widths"] = [{"prefill.rms": n, "decode.rms": min(3, n)} for n in (0, 2, 4)]
+        with self.assertRaises(ValueError):
+            screen(r, 16, require_shared=["prefill.rms"])
+        for trial in r["trials"]:
+            trial["binding_widths"] = [dict(ops) for ops in r["operator_widths"]]
+        r["trials"][0]["binding_widths"][2]["decode.rms"] = 4
         self.assertEqual(screen(r, 16, require_shared=["prefill.rms"])["batch_size"], 4)
         p = screen(r, 16, require_shared=["prefill.rms", "decode.rms"])
         self.assertEqual(p["batch_size"], 2)
         self.assertEqual(p["operator_widths"], r["operator_widths"][1])
         r["operator_widths"] = [{"rms": n} for n in (0, 2, 4)]
+        with self.assertRaises(ValueError):
+            screen(r, 16)
+
+    def test_binding_summary(self):
+        r = report()
+        r["operator_widths"] = [{"decode.rms": w} for w in (0, 2, 4)]
+        r["diagnostic_operator_widths"] = [{"decode.rms": w} for w in (0, 2, 3)]
+        first, second = r["trials"]
+        for t in (first, second):
+            t["binding_widths"] = [dict(ops) for ops in r["operator_widths"]]
+        self.assertEqual(screen(r, 16, require_shared=["decode.rms"])["batch_size"], 4)
+        for invalid in ({"decode.rms": 3}, {"decode.rms": 5}, {"decode.rms": 4.0}, {}):
+            second["binding_widths"][2] = invalid
+            with self.assertRaises(ValueError):
+                screen(r, 16)
+        del second["binding_widths"]
         with self.assertRaises(ValueError):
             screen(r, 16)
 

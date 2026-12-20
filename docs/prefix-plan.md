@@ -699,8 +699,8 @@ sensitivity for that input and does not prove uniqueness of the cause.
 Use a single-worker graph_batch report for forward inference. Its
 operator_widths keys combine the phase with the physical operation.
 For each key the report takes the minimum peak across individual nodes
-in the phase. A value of zero indicates that at least one node never
-shared a launch in the diagnostic burst.
+in the phase, then the minimum across workload replays. A zero means
+at least one node did not share a launch in at least one workload.
 
 ```sh
 python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 4 \
@@ -710,9 +710,16 @@ python -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 4 \
 Select the names in the actual lowered plan. A fused node can appear as
 decode.rms_rotary. A requested operation must be present in every variant.
 An eligible width above one must have reached that width for every
-requested key. Without --require-shared the policy uses the paired burst
-times and memory budget. The optional constraint is a coverage check,
-not a guarantee of occupancy for future traffic. A mixed-length SmolLM2
-diagnostic reached four requests in prefill and three in decode, so a
-strict requirement on both phases selected width two. Prefill alone
-selected four. Compare-worker reports are excluded from selection.
+requested key in **each** timed workload's separate binding replay.
+The selector checks each trial's binding_widths against its request count,
+candidate widths and operator set, then recomputes the summary. Regenerate
+older forward reports before using --require-shared. They remain usable
+for timing and memory selection without this option. Compare-worker
+reports are excluded from selection. Diffusion uses its own diagnostics.
+
+Full-logit traces can split prompts into smaller blocks. Their
+diagnostic_operator_widths describe that execution only. In the SmolLM2
+test with one-row diagnostic blocks, decode peaked at three while both
+workloads reached four with normal blocks. The strict two-phase policy
+therefore selected four under a 4 MiB session budget. Observed peaks
+cannot predict sustained occupancy under other traffic.

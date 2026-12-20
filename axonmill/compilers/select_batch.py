@@ -12,6 +12,28 @@ def digest(value):
     return value
 
 
+def verify_bindings(report):
+    """Validate the weakest per-node peak across the actual forward workloads."""
+    widths = report["widths"]
+    summary = report.get("operator_widths")
+    if not isinstance(summary, list) or len(summary) != len(widths):
+        raise ValueError("missing binding summary")
+    weakest = [dict.fromkeys(ops, w) for ops, w in zip(summary, widths, strict=True)]
+    for trial in report["trials"]:
+        rows = trial.get("binding_widths")
+        if not isinstance(rows, list) or len(rows) != len(widths):
+            raise ValueError("replay each workload with binding traces before screening coverage")
+        for w, ops, peaks in zip(widths, rows, weakest, strict=True):
+            if not isinstance(ops, dict) or ops.keys() != peaks.keys():
+                raise ValueError("inconsistent binding operators")
+            for key, value in ops.items():
+                if type(value) is not int or not (value == 0 or 2 <= value <= min(w, len(trial["prompt_lengths"]))):
+                    raise ValueError("invalid workload binding width")
+                peaks[key] = min(peaks[key], value)
+    if weakest != summary:
+        raise ValueError("operator widths disagree with workload bindings")
+
+
 def screen(report, budget, *, require_shared=()):
     task = report.get("task", "forward")
     if task not in ("forward", "diffuse"):
@@ -65,6 +87,9 @@ def screen(report, budget, *, require_shared=()):
                 covered.add(i)
     else:
         covered.update(range(n))
+    if not diffusion and (require_shared or "diagnostic_operator_widths" in report
+                          or any("binding_widths" in t for t in report["trials"])):
+        verify_bindings(report)
     scores = [math.inf]*n
     workloads = set()
     for trial in report["trials"]:
