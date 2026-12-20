@@ -504,7 +504,7 @@ def qualify(control, trial, minimum_gain=5):
     """Require independent GPU evidence for every dispatch changed by event timing."""
     if type(minimum_gain) is not int or not 5 <= minimum_gain < 100:
         raise ValueError("minimum gain must be 5..99 percent")
-    for key in ("hardware", "host_sha256", "worker_sha256", "weights_sha256", "graph_sha256",
+    for key in ("hardware", "host_sha256", "worker_sha256", "weights_sha256", "graph_sha256", "plan_sha256",
                 "prompt_tokens", "decode_steps", "generated", "measured_requests"):
         if control[key] != trial[key]:
             raise ValueError(f"projection comparison changed {key}")
@@ -644,9 +644,61 @@ def main():
     print(json.dumps(report, indent=2))
 
 
+def file_sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def stamp(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+class DecoderArtifacts:
+    """Bind a single-stream activity trace to the local package actually measured."""
+
+    def __init__(self, folder, host):
+        package = folder/"package"
+        manifest = package/"muxrt_model.json"
+        worker, weights = package/"worker", package/"weights.bin"
+        mapping, deploy = folder/"mapping.json", folder/"deploy.json"
+        self.before = {p: stamp(p) for p in (manifest, worker, weights, mapping, deploy, host)}
+        desc = json.loads(manifest.read_bytes())
+        self.target = target = desc["targets"]["cuda"]
+        if (json.loads(deploy.read_bytes()) != dict(models=[dict(device="gpu", path="package", prewarm=False)])
+                or desc["files"] != ["weights.bin", "worker"] or target["native_worker"] != "worker"
+                or type(target["max_sessions"]) is not int or target["max_sessions"] != 1
+                or any(k in target for k in ("step_batch", "open_batch", "profile", "input_max_items"))
+                or "length_route" in target["worker_options"]):
+            raise ValueError("expected a local, single-stream decoder deployment")
+        graph = target["worker_options"]["graph"]
+        if graph.get("generation") != "greedy" or graph["prefix"]["fallback"] is not None:
+            raise ValueError("expected an incremental greedy decoder")
+        self.mapping = json.loads(mapping.read_bytes())
+
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+        # MuxRT compares physical plans independently of batch admission.
+        normalized = {k: v for k, v in target.items() if k != "max_sessions"}
+        plan = dict(desc, targets=dict(desc["targets"], cuda=normalized))
+        self.identity = dict(plan_sha256=digest(plan), graph_sha256=digest(graph),
+                             weights_sha256=file_sha(weights), worker_sha256=file_sha(worker),
+                             host_sha256=file_sha(host))
+        for key in ("graph_sha256", "weights_sha256"):
+            if self.mapping[key] != self.identity[key]:
+                raise ValueError(f"stale decoder mapping for {key}")
+        self.check()
+
+    def check(self):
+        if any(stamp(path) != initial for path, initial in self.before.items()):
+            raise ValueError("decoder artifacts changed during profiling")
+
+
 def profile(args, parser, cache, *, expected=None):
     repeats, decode = 4, args.decode_steps
-    target = json.loads((args.package/"package/muxrt_model.json").read_text())["targets"]["cuda"]
+    artifacts = DecoderArtifacts(args.package, args.host)
+    target = artifacts.target
     graph = target["worker_options"]["graph"]
     skip = graph["prefix"].get("skip_prompt_logits", False)
     if (args.prompt_tokens < 1 or decode < 1 or args.prompt_tokens+decode > graph["nodes"][0]["shape"][0]
@@ -712,14 +764,11 @@ def profile(args, parser, cache, *, expected=None):
                                            "--format=csv,noheader"], text=True).splitlines()
         if len(devices) != 1 or not devices[0].strip():
             raise ValueError("expected one local NVIDIA GPU")
-        report.update(hardware=devices[0], host_sha256=hashlib.sha256(args.host.read_bytes()).hexdigest(),
-                      measured_requests=repeats)
-    mapping = json.loads((args.package/"mapping.json").read_text())
-    report["packing"] = verify_packing(report["setup"], graph, mapping)
+        report.update(hardware=devices[0], measured_requests=repeats)
+    artifacts.check()
+    report["packing"] = verify_packing(report["setup"], graph, artifacts.mapping)
     report.update(prompt_tokens=args.prompt_tokens, prompt_blocks=blocks, decode_steps=decode, generated=ids[0],
-                  graph_sha256=mapping["graph_sha256"],
-                  weights_sha256=mapping["weights_sha256"],
-                  worker_sha256=hashlib.sha256((args.package/"package/worker").read_bytes()).hexdigest())
+                  **artifacts.identity)
     return report
 
 

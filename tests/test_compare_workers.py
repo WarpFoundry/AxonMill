@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import compare
+from axonmill.compilers.compare_workers import bind_activity, compare
 
 
 def panels():
@@ -93,7 +93,7 @@ class DecoderWorkerTest(unittest.TestCase):
 
 
 class PlanComparison(unittest.TestCase):
-    def test_reverse_plan_identity_and_memory(self):
+    def plans(self):
         left, right = decoder_pair()
         for panel in (left, right):
             panel.update(task="decoder-plan-comparison", logical_sha256="7"*64, batch_size=1,
@@ -103,6 +103,24 @@ class PlanComparison(unittest.TestCase):
             panel["plans_sha256"] = [str(i)*64 for i in order]
             panel["physical_nodes"] = [dict(prefill=5-i, decode=4-i) for i in order]
             panel["session_mib"] = [7-i for i in order]
+        return left, right
+
+    def test_activity_bound_to_ordered_plans(self):
+        result = compare(*self.plans())
+        probes = [dict(hardware="gpu", host_sha256="c"*64, worker_sha256="e"*64, weights_sha256="b"*64,
+                       plan_sha256=plan, graph_sha256="8"*64, measured_requests=4, generated=[1, 2],
+                       prompt_tokens=8, decode_steps=1, prefill=dict(mean_request={}), decode=dict(mean_request={}))
+                  for plan in result["plans_sha256"]]
+        self.assertEqual(bind_activity(result, *probes)["generated"], [1, 2])
+        with self.assertRaisesRegex(ValueError, "plan_sha256"):
+            bind_activity(result, *reversed(probes))
+        for key, value in (("generated", [1, 3]), ("host_sha256", "d"*64), ("prompt_tokens", 12),
+                           ("worker_sha256", "4"*64), ("weights_sha256", "9"*64), ("hardware", "other")):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                bind_activity(result, probes[0], dict(probes[1], **{key: value}))
+
+    def test_reverse_plan_identity_and_memory(self):
+        left, right = self.plans()
         result = compare(left, right)
         self.assertTrue(result["repeated_improvement"]["decode"])
         self.assertFalse(result["repeated_improvement"]["prefill"])

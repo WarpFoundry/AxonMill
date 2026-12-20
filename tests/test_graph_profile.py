@@ -1,10 +1,71 @@
+import hashlib
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
+    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shortlist, summarize, verify_packing,
 )
+
+
+class ArtifactTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = root = Path(tmp.name)
+        self.package = package = root/"package"
+        package.mkdir()
+        self.host = root/"muxrt"
+        self.host.write_bytes(b"host")
+        (package/"worker").write_bytes(b"worker")
+        (package/"weights.bin").write_bytes(b"data")
+        (root/"deploy.json").write_text(json.dumps(dict(models=[
+            dict(device="gpu", path="package", prewarm=False)])))
+        self.graph = dict(generation="greedy", prefix=dict(fallback=None))
+        self.target = dict(native_worker="worker", max_sessions=1, worker_options=dict(graph=self.graph))
+        self.desc = dict(files=["weights.bin", "worker"], targets=dict(cuda=self.target))
+        self.manifest = package/"muxrt_model.json"
+        self.manifest.write_text(json.dumps(self.desc))
+        mapping = dict(graph_sha256=hashlib.sha256(json.dumps(self.graph, sort_keys=True).encode()).hexdigest(),
+                       weights_sha256=hashlib.sha256(b"data").hexdigest())
+        (root/"mapping.json").write_text(json.dumps(mapping))
+
+    def test_mapping_must_match_graph_and_weights(self):
+        (self.package/"weights.bin").write_bytes(b"same")
+        with self.assertRaisesRegex(ValueError, "weights_sha256"):
+            DecoderArtifacts(self.root, self.host)
+        (self.package/"weights.bin").write_bytes(b"data")
+        self.graph["prefix"]["prefill_rows"] = 16
+        self.manifest.write_text(json.dumps(self.desc))
+        with self.assertRaisesRegex(ValueError, "graph_sha256"):
+            DecoderArtifacts(self.root, self.host)
+
+    def test_replacement_and_physical_plan_change(self):
+        original = DecoderArtifacts(self.root, self.host)
+        self.target["session_mib"] = {"$device": 12}
+        self.manifest.write_text(json.dumps(self.desc))
+        with self.assertRaisesRegex(ValueError, "artifacts changed"):
+            original.check()
+        current = DecoderArtifacts(self.root, self.host)
+        self.assertNotEqual(original.identity["plan_sha256"], current.identity["plan_sha256"])
+        self.assertEqual(original.identity["graph_sha256"], current.identity["graph_sha256"])
+        replacement = self.root/"replacement"
+        replacement.write_bytes(b"data")
+        replacement.replace(self.package/"weights.bin")
+        with self.assertRaisesRegex(ValueError, "artifacts changed"):
+            current.check()
+
+    def test_reject_route_and_alternate_deployment(self):
+        self.target["worker_options"]["length_route"] = {}
+        self.manifest.write_text(json.dumps(self.desc))
+        with self.assertRaisesRegex(ValueError, "local"):
+            DecoderArtifacts(self.root, self.host)
+        del self.target["worker_options"]["length_route"]
+        self.manifest.write_text(json.dumps(self.desc))
+        (self.root/"deploy.json").write_text('{"models":[]}')
+        with self.assertRaisesRegex(ValueError, "local"):
+            DecoderArtifacts(self.root, self.host)
 
 
 class ActivityTest(unittest.TestCase):
@@ -302,7 +363,7 @@ class ActivityTest(unittest.TestCase):
         row = dict(phase="decode", rows=1, inputs=576, outputs=192, launches_per_request=15,
                    kernel="default", nodes=[2], kernel_us_per_request=100)
         base = dict(hardware="device", host_sha256="host", worker_sha256="worker", weights_sha256="weights",
-                    graph_sha256="graph", prompt_tokens=16, decode_steps=15, generated=[1, 2],
+                    graph_sha256="graph", plan_sha256="plan", prompt_tokens=16, decode_steps=15, generated=[1, 2],
                     measured_requests=4, verified_projections=[row])
         def trial(**changes):
             return dict(base, verified_projections=[dict(row, kernel="alternate", **changes)])
@@ -314,6 +375,8 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 qualify(base, trial(kernel_us_per_request=90), bad)
         self.assertFalse(qualify(base, trial(kernel_us_per_request=106))["accepted"])
+        with self.assertRaisesRegex(ValueError, "changed plan_sha256"):
+            qualify(base, dict(base, plan_sha256="other"))
         with self.assertRaisesRegex(ValueError, "changed generated"):
             qualify(base, dict(base, generated=[0, 2]))
         with self.assertRaisesRegex(ValueError, "sites changed"):

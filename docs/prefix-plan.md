@@ -1107,3 +1107,31 @@ counts by kernel family and query group, plus the number of sampling steps.
 The phase split comes from the binding traces. Compare the output digest
 with the corresponding uninstrumented burst. Raw replies contain local
 deployment and device identifiers, so publish only the aggregate.
+
+### Binding activity to a measured decoder plan
+
+For single-stream BF16 append plans, run graph_profile.py with
+`--verify-projections` separately on each local deployment. Use the same
+prompt length and decode count for both probes. The profiler checks the
+local deploy entry, recomputes the graph and streamed weight digests,
+and checks the file identities before and after measurement. It refuses
+routed packages and multi-session admission. Use the routing or batch
+harness for those workloads.
+
+The profiler's `graph_sha256` covers the graph including the prefix proof.
+Its `plan_sha256` covers the manifest excluding batch admission, matching
+the corresponding entry of the SDK's `plans_sha256`. The two digests have
+different meanings. Recollect legacy profiles before comparing calibration
+runs or binding profiles to an SDK result.
+
+```sh
+python3 -m axonmill.compilers.compare_workers forward.json reverse.json \
+  --activity control-profile.json candidate-profile.json
+```
+
+The SDK panels must reverse the two plans. Activity stays in the first
+panel's control and candidate order. AxonMill checks the host, worker,
+weights, hardware and plan identities across tools. It checks workloads
+and generated IDs between activity probes. Probe prompts are independent
+of SDK timing prompts. GPU measurements are reported separately and do
+not count toward the SDK speedup or paired wins.

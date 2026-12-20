@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .select_decoder import decoder_metrics, measure
+from .select_decoder import decoder_metrics, measure, tokens
 from .select_batch import digest, paired_metrics, verify_bindings
 
 
@@ -66,6 +66,33 @@ def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
                 for phase in ("prefill", "decode")}
     return dict(**{k: first[k] for k in keys}, workers_sha256=first["workers_sha256"],
                 repeated_improvement=repeated, forward=forward, reverse=backward)
+
+
+def bind_activity(comparison, control, candidate):
+    """Attribute separate profiling probes to the plans in a verified SDK comparison."""
+    if "plans_sha256" not in comparison:
+        raise ValueError("activity binding requires a decoder plan comparison")
+    files = comparison["files_sha256"]
+    for index, report in enumerate((control, candidate)):
+        expected = dict(hardware=comparison["hardware"], host_sha256=comparison["host_sha256"],
+                        plan_sha256=comparison["plans_sha256"][index], worker_sha256=files["worker"],
+                        weights_sha256=files["weights.bin"])
+        for key, value in expected.items():
+            if report.get(key) != value:
+                raise ValueError(f"activity differs from SDK comparison at {key}")
+        digest(report["graph_sha256"])
+        for key in ("prompt_tokens", "decode_steps", "measured_requests"):
+            if type(report[key]) is not int or report[key] < 1:
+                raise ValueError(f"invalid activity {key}")
+        tokens(report["generated"], report["decode_steps"]+1, comparison["diagnostic"]["width"])
+    for key in ("prompt_tokens", "decode_steps", "measured_requests", "generated"):
+        if control[key] != candidate[key]:
+            raise ValueError(f"activity probes differ at {key}")
+    return dict(prompt_tokens=control["prompt_tokens"], decode_steps=control["decode_steps"],
+                measured_requests=control["measured_requests"], generated=control["generated"],
+                plans=[dict(plan_sha256=r["plan_sha256"], graph_sha256=r["graph_sha256"],
+                            prefill=r["prefill"]["mean_request"], decode=r["decode"]["mean_request"])
+                       for r in (control, candidate)])
 
 
 def compare(first, reverse):
@@ -139,6 +166,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path)
     parser.add_argument("reverse", type=Path)
+    parser.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
+                        help="bind two independent activity reports to verified decoder plans")
     args = parser.parse_args()
-    print(json.dumps(compare(json.loads(args.first.read_bytes()), json.loads(args.reverse.read_bytes())),
-                     indent=2, allow_nan=False))
+    result = compare(json.loads(args.first.read_bytes()), json.loads(args.reverse.read_bytes()))
+    if args.activity:
+        result["activity"] = bind_activity(result, *(json.loads(path.read_bytes()) for path in args.activity))
+    print(json.dumps(result, indent=2, allow_nan=False))
