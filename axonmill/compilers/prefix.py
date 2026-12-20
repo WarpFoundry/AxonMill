@@ -40,7 +40,7 @@ def analyze(graph, force_replay=False):
         args = node["args"]
         signature = (node["op"], *(kinds[arg] for arg in args))
         match signature:
-            case ("input",) | ("relu", "rows") | ("softmax", "rows"):
+            case ("embedding", "weight") | ("input",) | ("relu", "rows") | ("softmax", "rows"):
                 kind = "rows"
             case ("matmul", "rows", "weight"):
                 kind = "rows"
@@ -76,7 +76,7 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history if reason is None else set(), reason)
 
 
-def compile_plan(folder, force_replay=False):
+def compile_plan(folder, force_replay=False, *, greedy=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -101,9 +101,22 @@ def compile_plan(folder, force_replay=False):
         raise ValueError("wrong BF16 weight extent")
     graph = SimpleNamespace(nodes=ir["nodes"], constants=constants, shapes=shapes, weights=weights)
     proof = analyze(graph, force_replay)
-    return dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
+    if greedy:
+        first, last = graph.nodes[0], graph.nodes[-1]
+        if first["op"] != "embedding" or first["shape"][0] != last["shape"][0]:
+            raise ValueError("generation needs token embedding and per-position logits")
+        vocab = shapes[first["args"][0]][0]
+        if last["shape"][1] != vocab:
+            raise ValueError("logits must cover the input vocabulary")
+        # Only the current logits row is consumed. Sampled IDs, not all
+        # vocabulary scores, flow back to the embedding on the next turn.
+        proof.history.discard(f"n{len(graph.nodes)-1}")
+    plan = dict(version=1, graph_sha256=hashlib.sha256(json.dumps(ir, sort_keys=True).encode()).hexdigest(),
                 weights_sha256=hashlib.sha256(weights).hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
+    if greedy:
+        plan["generation"] = "greedy"
+    return plan
 
 
 def main():
@@ -111,8 +124,9 @@ def main():
     parser.add_argument("base", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     args = parser.parse_args()
-    plan = compile_plan(args.base, args.replay)
+    plan = compile_plan(args.base, args.replay, greedy=args.greedy)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)
         stream.write("\n")

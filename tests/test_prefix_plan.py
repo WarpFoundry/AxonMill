@@ -20,10 +20,10 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir = dict(version=1, dtype="bf16", constants={"w0": dict(shape=[2, 2], offset=0)},
                        nodes=[dict(op=op, args=args, shape=[2, 2]) for op, args in nodes])
 
-    def plan(self, forced=False):
+    def plan(self, forced=False, greedy=False):
         manifest = dict(abi=1, targets=dict(cuda=dict(worker_options=dict(graph=self.ir))))
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
-        return compile_plan(self.root, forced)
+        return compile_plan(self.root, forced, greedy=greedy)
 
     def test_causal_and_forced_replay(self):
         plan = self.plan()
@@ -53,3 +53,15 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"][-1]["op"] = "unsupported"
         with self.assertRaisesRegex(ValueError, "n5"):
             self.plan()
+
+    def test_feedback_replaces_logit_history(self):
+        with self.assertRaisesRegex(ValueError, "embedding"):
+            self.plan(greedy=True)
+        self.ir["nodes"][0].update(op="embedding", args=["w0"])
+        result = self.plan(greedy=True)
+        self.assertEqual(result["generation"], "greedy")
+        self.assertEqual(result["history"], ["n0", "n1"])
+        self.assertEqual(self.plan(True, True)["history"], [])
+        self.ir["nodes"][-1]["shape"] = [2, 3]
+        with self.assertRaisesRegex(ValueError, "vocabulary"):
+            self.plan(greedy=True)

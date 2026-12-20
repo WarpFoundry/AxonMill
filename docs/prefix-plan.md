@@ -21,3 +21,16 @@ The input files are package/muxrt_model.json and package/weights.bin. No worker 
 3. Compare alternative legal plans offline on a frozen engine. Hold checkpoint, precision, pruning and speculative decoding fixed. Report both phase throughput, accuracy and peak memory. Qualify BF16 before FP4. Live paging, scheduling and device memory policy stay in MuxRT.
 
 The v1 plan carries version, axes in node order, history IDs, a nullable fallback reason, graph_sha256 and weights_sha256. The graph digest uses Python json.dumps with sort_keys=True and default separators, encoded as UTF-8. The weight digest covers raw bytes. These identify the source, without authenticating the producer. Page layout stays local to the consumer.
+
+## Greedy token feedback
+
+For a graph whose input is an integer vector embedded through an immutable table and whose output is one logit row per position, run:
+
+```sh
+python3 -m axonmill.compilers.prefix "$BASE" generate.json --greedy
+python3 -m axonmill.compilers.prefix "$BASE" control.json --greedy --replay
+```
+
+This explicit choice asserts that the output represents vocabulary logits. Equal dimensions alone cannot establish their meaning. The compiler verifies capacity and vocabulary width, then emits `generation` with value `greedy`. The last row is consumed by sampling. Retaining a vocabulary-sized logit history is unnecessary. MuxRT binds an integer feedback state and determines its device layout. The replay control uses identical greedy selection and recomputes every prefix. The adapter currently accepts one sequence, positive generation length, and no stop token.
+
+The joint test is `python -m builders.graph.check_generation HOST WORKER --optimizer PATH_TO_PREFIX_PY` from MuxRT. It compares the complete logits at every step, the selected IDs, and continuation from a replayed prompt against a trained BF16 test network.
