@@ -419,3 +419,14 @@ accuracy or a release margin. For example, on the RTX 5060 Ti Qwen3
 0.6B block reduction report, 16-token first-ID speedup was 1.565x but
 decode was 0.786x and seven of 24 sequences differed across the panel.
 The strict screen returned no trial at 16, 128 or 512 tokens.
+
+### Greedy sampling across CUDA blocks
+
+For large single-row vocabulary scans the CUDA device plugin can emit
+`muxrt::cuda::greedy::argmax<true, __nv_bfloat16>` immediately before
+`graph::argmax_token`. The first kernel produces one choice per warp.
+The second reduces the partials and writes the token. Only that second
+launch closes a turn. The profile reports both kernels separately and
+sums their per-step times as `mean_sampling_us`. This also covers older
+workers with one launch. Inter-kernel gaps remain in the span. A scan
+without its matching reduction or a dense FP32 launch fails validation.

@@ -83,7 +83,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
     for line in lines:
         # Parse the kernel itself. Parameter types can also mention graph::.
         match = re.fullmatch(
-            r"(\d+) (\d+) (?:void )?(?:graph|muxrt::cuda::(?:projection|bf16_detail))::"
+            r"(\d+) (\d+) (?:void )?(?:graph::|muxrt::cuda::(?:projection|bf16_detail)::"
+            r"|muxrt::cuda::greedy::(?=argmax<true, *__nv_bfloat16>))"
             r"(\w+)(<[\w:, -]+>)?\(.*\)", line.strip())
         if not match or int(match[2]) <= int(match[1]):
             raise ValueError("invalid, dropped or unrelated kernel activity")
@@ -96,12 +97,16 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
     elapsed = Counter()
     phase_start = None
     setup_ns, setup_calls = Counter(), Counter()
+    partial = False
     previous = turns = 0
     start = None
     for begin, end, name, params in sorted(events):
         if begin < previous:
             raise ValueError("expected non-overlapping kernel intervals")
         previous = end
+        if partial and name != "argmax_token":
+            raise ValueError("unfinished greedy reduction")
+        partial = name == "argmax"
         if name in ("pack_projection", "pack_projection_wide"):
             if turns or start is not None:
                 raise ValueError("weight packing during inference")
@@ -165,6 +170,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None):
                                         for k, n in variants[phase].items()})
         result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
+                             mean_sampling_us=(ns["argmax"]+ns["argmax_token"])/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
     if bindings is not None:
         # Attribute by shape and specialization only after checking every launch.

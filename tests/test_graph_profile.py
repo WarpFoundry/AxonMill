@@ -40,6 +40,17 @@ class ActivityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(rows, 1, 1)
 
+    def test_partial_greedy_scan_is_part_of_sampling(self):
+        scan = "23500 23900 void muxrt::cuda::greedy::argmax<true, __nv_bfloat16>(int)"
+        report = summarize([*self.lines, scan], 1, 1)
+        self.assertEqual(report["prefill"]["mean_sampling_us"], 1.4)
+        self.assertEqual(report["decode"]["mean_sampling_us"], 1)
+        self.assertEqual(report["prefill"]["steps"], 1)
+        for bad in (scan.replace("true", "false"), scan.replace("__nv_bfloat16", "float"),
+                    scan.replace("23500 23900", "21100 21400")):
+            with self.assertRaises(ValueError):
+                summarize([*self.lines, bad], 1, 1)
+
     def test_reject_incomplete_or_overlapping_runs(self):
         for lines in (self.lines[:-1], self.lines+["incomplete"], self.lines[1:],
                       self.lines+["10 900 graph::compute()"], self.lines[3:]):
