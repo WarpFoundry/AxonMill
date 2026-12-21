@@ -716,3 +716,26 @@ python3 -Bm tests.check_dynamic_rows "$HOST" "$LIBRARY"
 The fixture covers both export formats, changing lengths within one
 resident process, a native replacement and an unchanged projection.
 It exercises shape handling for forward graphs only.
+
+## Compare concurrent matrix requests
+
+Use compete_matrices for standard BF16 exports with a bounded symbolic
+leading dimension. Give --source once per equivalent export, --row-range
+MIN MAX, and --widths beginning with one. The builder callback takes
+host, source, folder and keyword arguments bounds and width. The
+measurement callback receives scheduler and matrix=True. Each case is
+a JSON object with a matrices array of flattened inputs. Keep inputs
+disjoint between panels. Exercise both row limits and an interior size
+when available, with at least two distinct mixtures of lengths.
+
+A matrix-replay-v1 measurement must demonstrate the offered width on a
+forward operator for each mix. The same memory, output, latency and P95
+checks as for decoder bursts apply. Only one deployment survives. Before
+publication the tool runs each holdout matrix individually and compares
+its output and shape by request ID to the timed control. The published
+graph-matrix-v1 policy binds the scheduler and deployment digest.
+The default measurement adapter compares graphs without external
+libraries. For native replacement on an already grouped base,
+native_regions preserves the width, row limits and scheduler and checks
+outputs on a reused stream. Use tests.check_matrix_batch with the
+MuxRT graph_operator fixture to verify mixed execution on CUDA.

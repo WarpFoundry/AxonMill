@@ -1,4 +1,5 @@
 """Offline extension points. Only the operator can explicitly load trusted Python code."""
+import json
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from importlib import import_module
@@ -155,3 +156,12 @@ def callbacks(args):
     return dict(providers=[load(spec) for spec in args.proposer] + routes,
                 searches=[load(spec) for spec in args.search],
                 selector=load(args.selector) if args.selector else None)
+
+
+def bind_scheduler(folder, scheduler):
+    path = folder/"deploy.json"
+    deployment = json.loads(path.read_bytes())
+    if deployment.get("scheduler", scheduler) != scheduler:
+        raise ValueError("builder requested a different scheduler")
+    deployment["scheduler"] = scheduler
+    path.write_text(json.dumps(deployment, sort_keys=True, allow_nan=False)+"\n")

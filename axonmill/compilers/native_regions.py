@@ -62,7 +62,9 @@ def build(host, base, output, library, regions, examples, *, providers=()):
     if not isinstance(examples, list) or not examples:
         raise ValueError("expected input examples for the original and native graphs")
     manifest = json.loads((base/"package/muxrt_model.json").read_bytes())
-    coverage = row_coverage(manifest["targets"]["cuda"]["worker_options"]["graph"], examples)
+    target = manifest["targets"]["cuda"]
+    coverage = row_coverage(target["worker_options"]["graph"], examples)
+    width = target["max_sessions"] if coverage else 1
     plan = offer(base, library, regions, providers=providers)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -70,13 +72,21 @@ def build(host, base, output, library, regions, examples, *, providers=()):
         path.write_text(json.dumps(plan, allow_nan=False))
         staged = Path(tmp)/"candidate"
         subprocess.run([host, "import", "--graph", base, staged, "--plan", path,
-                        "--operator-library", library], check=True, timeout=180, stdout=subprocess.DEVNULL)
+                        "--operator-library", library, "--batch-size", str(width)], check=True, timeout=180, stdout=subprocess.DEVNULL)
         mapping = json.loads((staged/"mapping.json").read_bytes())
         package = staged/"package"
         if (mapping.get("native_plan") != plan or sha(package/"weights.bin") != plan["weights_sha256"]
                 or sha(package/"graph_ops.so") != plan["library_sha256"]
                 or sha(package/"worker") != sha(base/"package/worker")):
             raise ValueError("unconfirmed native deployment or mismatched worker")
+        built = json.loads((package/"muxrt_model.json").read_bytes())["targets"]["cuda"]
+        if (built["max_sessions"] != width or built.get("step_batch") != target.get("step_batch")
+                or built["worker_options"]["graph"].get("row_range") != target["worker_options"]["graph"].get("row_range")):
+            raise ValueError("native region changed row range or batching")
+        deployment = json.loads((base/"deploy.json").read_bytes())
+        if coverage and "scheduler" in deployment:
+            from .strategies import bind_scheduler
+            bind_scheduler(staged, deployment["scheduler"])
         original = replay(host, base, examples)
         if replay(host, staged, examples) != original:
             raise ValueError("native graph output mismatch")

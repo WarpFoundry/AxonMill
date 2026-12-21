@@ -26,9 +26,10 @@ def positive(n):
 def inspect(report):
     artifacts = report["artifacts"]
     decoder = report["schema"] == "decoder-replay-v1"
-    burst = report["schema"] == "burst-replay-v1"
+    matrix = report["schema"] == "matrix-replay-v1"
+    burst = matrix or report["schema"] == "burst-replay-v1"
     phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
-    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "burst-replay-v1") or positive(report["repeats"]) < 7
+    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
         raise ValueError("incomplete graph comparison")
@@ -44,6 +45,10 @@ def inspect(report):
             raise ValueError("mixed workers or weights")
         if burst:
             digest(item["graph_sha256"])
+            if matrix:
+                digest(item["deployment_sha256"])
+                if item["row_range"] != base["row_range"]:
+                    raise ValueError("different matrix row limits")
             key = burst_metrics.width(item, base)
         elif decoder:
             if "library_sha256" in item:
@@ -142,7 +147,8 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
     positive(budget)
     scores = inspect(report)
     decoder = report["schema"] == "decoder-replay-v1"
-    burst = report["schema"] == "burst-replay-v1"
+    matrix = report["schema"] == "matrix-replay-v1"
+    burst = matrix or report["schema"] == "burst-replay-v1"
     artifacts = report["artifacts"]
     seen = {graph_digest(report["runs"])}
     for other in repeats:
@@ -193,7 +199,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
     if burst:
-        policy.update(schema="graph-burst-v1", scheduler=report["scheduler"])
+        policy.update(schema="graph-matrix-v1" if matrix else "graph-burst-v1", scheduler=report["scheduler"])
     return policy
 
 

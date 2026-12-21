@@ -8,16 +8,8 @@ import subprocess
 
 from . import strategies
 from .competition import publish
+from .strategies import bind_scheduler
 from .prefix import build_deployment, graph_digest
-
-
-def bind_scheduler(folder, scheduler):
-    path = folder/"deploy.json"
-    deployment = json.loads(path.read_bytes())
-    if deployment.get("scheduler", scheduler) != scheduler:
-        raise ValueError("builder requested a different scheduler")
-    deployment["scheduler"] = scheduler
-    path.write_text(json.dumps(deployment, sort_keys=True, allow_nan=False)+"\n")
 
 
 def qualify(host, bases, candidates, screen, work, *, control, builder, scheduler):

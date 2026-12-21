@@ -1,4 +1,4 @@
-"""Check simultaneous decoder requests and measured session width."""
+"""Check simultaneous graph requests and measured session width."""
 from dataclasses import dataclass
 
 from .strategies import Candidate
@@ -16,13 +16,26 @@ def validate(report):
     profiles = report["profiles"]
     if not profiles or any(len(group) != len(profiles) for group in report["cases"].values()):
         raise ValueError("missing burst profiles")
+    matrix = report["schema"] == "matrix-replay-v1"
+    if matrix:
+        low, high = report["artifacts"]["original"]["row_range"]
+        if type(low) is not int or type(high) is not int or not 1 <= low < high <= 262144:
+            raise ValueError("invalid row range")
     shapes = set()
+    covered = set()
     for item in profiles:
-        count, lengths = item["generated"], item["lengths"]
-        if (type(count) is not int or count < 2 or not isinstance(lengths, list) or len(lengths) < 2
+        count, lengths = item.get("generated"), item["lengths"]
+        if ((not matrix and (type(count) is not int or count < 2)) or not isinstance(lengths, list) or len(lengths) < 2
                 or any(type(n) is not int or n < 1 for n in lengths)):
             raise ValueError("invalid burst profile")
+        if matrix:
+            if (set(item) != {"lengths"} or len(set(lengths)) < 2
+                    or min(lengths) < low or max(lengths) > high):
+                raise ValueError("invalid matrix profile")
+            covered.update(lengths)
         shapes.add((count, tuple(lengths)))
+    if matrix and (not {low, high} <= covered or len(covered) < min(3, high-low+1)):
+        raise ValueError("missing matrix boundary or interior")
     if len(shapes) < 2:
         raise ValueError("expected diverse bursts")
 
@@ -43,7 +56,7 @@ def statistics(row, profiles, width):
     for profile, times, groups, peaks in zip(profiles, row["latency_ns"], row["completion_ns"],
                                             row["bindings"], strict=True):
         count = len(profile["lengths"])
-        if set(peaks) != {"prefill", "decode"}:
+        if set(peaks) != ({"prefill", "decode"} if "generated" in profile else {"forward"}):
             raise ValueError("missing phase bindings")
         for observed in peaks.values():
             if type(observed) is not int or not (observed == 0 or 2 <= observed <= min(width, count)):

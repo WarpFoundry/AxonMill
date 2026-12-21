@@ -157,3 +157,36 @@ class BurstSelection(TestCase):
             item[path[-1]] = value
             with self.subTest(path=path), self.assertRaises(ValueError):
                 select(r, 12)
+
+
+class MatrixSelection(TestCase):
+    def matrix(self):
+        report = burst()
+        report["schema"] = "matrix-replay-v1"
+        for item in report["artifacts"].values():
+            item.update(row_range=[1, 7], deployment_sha256="a"*64)
+        for profile in report["profiles"]:
+            del profile["generated"]
+        for row in report["runs"]:
+            row["bindings"] = [dict(forward=peak["prefill"]) for peak in row["bindings"]]
+        return report
+
+    def test_single_phase_and_budget(self):
+        report = self.matrix()
+        policy = select(report, 6)
+        self.assertEqual((policy["schema"], policy["selected"]), ("graph-matrix-v1", "fast"))
+        self.assertEqual(select(report, 5)["selected"], "original")
+        report["runs"][1]["bindings"][0]["forward"] = 0
+        self.assertEqual(select(report, 6)["selected"], "original")
+
+    def test_bad_row_profiles_and_bindings(self):
+        for profile in (dict(lengths=[1]*4), dict(lengths=[1, 8, 2, 4]), dict(lengths=[2, 4, 5, 6]),
+                        dict(lengths=[1, 2, 3, 4], generated=4)):
+            r = self.matrix()
+            r["profiles"][0] = profile
+            with self.assertRaises(ValueError):
+                select(r, 12)
+        r = self.matrix()
+        r["runs"][0]["bindings"][0] = dict(prefill=0, decode=0)
+        with self.assertRaises(ValueError):
+            select(r, 12)
