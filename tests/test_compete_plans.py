@@ -194,6 +194,23 @@ class MeasuredPlans(unittest.TestCase):
         plan = dict(last_logits="n3")
         self.assertEqual(prefix.packed_prefill_weights(groups, plan, mapping, groups), {"shared"})
 
+    def test_dispatch_expands_only_identical_packed_decode_siblings(self):
+        seed = dict(prefill_rows=512, contiguous_history=True)
+        packed = prefix.provider_bindings(["w"], "cublas-prefill-shared", min_rows=128, limit=512)
+        sibling = dict(seed, linear_providers=packed)
+        plans = dict(native=seed, shared=sibling, different=dict(sibling, prefill_rows=256),
+                     plain=dict(seed, linear_providers=prefix.provider_bindings(["w"], "cublas-prefill")))
+        single = '["packed",1,512,1024,false]'
+        multi = '["packed",512,512,1024,false]'
+        policy = dict(version=1, multiprocessors=36, choices={single: 1, multi: 2})
+        trials = list(compete_plans.dispatch_trials(plans, "native", policy))
+        self.assertEqual(trials, [
+            ("calibrated", "native", dict(seed, linear_dispatch=policy)),
+            ("calibrated_shared", "shared", dict(sibling, linear_dispatch=dict(policy, choices={single: 1})))])
+        self.assertNotIn("linear_dispatch", sibling)
+        prompt = dict(policy, choices={multi: 2})
+        self.assertEqual(len(list(compete_plans.dispatch_trials(plans, "native", prompt))), 1)
+
     def test_shared_prefill_threshold(self):
         mode = "cublas-prefill-shared"
         bindings = prefix.provider_bindings(["w0"], mode, min_rows=128, limit=512)

@@ -2690,7 +2690,7 @@ Only the promotion command recomputes the dual-reference release checks.
 Pass the JSON output of `graph_profile --calibrate-projections DIR --filter-regressions`
 to `decoder-v1 --dispatch-profile FILE` alongside `--auto-tune` or `--measure-plans`.
 Use the same GPU, driver, host, worker, weights, stream and graph settings for both runs.
-AxonMill matches the inspected graph to its calibration and proposes one additional
+AxonMill matches the inspected graph to its calibration and proposes a calibrated
 plan when the independent GPU check passes. A failed gain check leaves the ordinary
 plans in contention. Both import paths must agree and the full replay checks top
 scores and latency. The selected plan and trial history are under `competition/`.
@@ -2700,3 +2700,14 @@ the SM count and a map from a compact JSON array of layout, rows, input width,
 output width and gating flag to a worker candidate index. MuxRT validates the
 bindings at load time. The deployment needs no calibration cache. Rebuild the
 plan after a hardware or worker change.
+
+When a native graph matches, AxonMill also looks for plans that differ
+only by packed native decode with cuBLAS prefill. Both private and shared
+prefill buffers are eligible. Only single-row choices transfer to these
+plans. The worker can use them on any native single-row launch, including
+a final-row projection during prefill. The optimizer keeps the original
+alternatives and asks MuxRT to inspect the new plans before comparing
+both imports. The workspace must stay identical to the corresponding
+prefill plan. Timing, score agreement and peak memory still determine
+eligibility. See `dispatch_profile.combined` in the trial report for the
+source plan of each combined candidate.

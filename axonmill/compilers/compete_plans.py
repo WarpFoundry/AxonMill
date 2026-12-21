@@ -231,6 +231,23 @@ def calibration_panels(graph):
             for name, offset in (("screen", 1), ("holdout", 1 + vocab // 2))}
 
 
+def dispatch_trials(plans, parent, policy):
+    """Transfer only single-row choices to otherwise identical packed decode plans."""
+    seed = plans[parent]
+    yield "calibrated", parent, dict(seed, linear_dispatch=policy)
+    single = {key: value for key, value in policy["choices"].items() if json.loads(key)[1] == 1}
+    if not single or "linear_providers" in seed:
+        return
+    for name, plan in plans.items():
+        bindings = plan.get("linear_providers")
+        if (not bindings or plan != dict(seed, linear_providers=bindings)
+                or any(not isinstance(b, dict) or b.get("decode_layout") != "packed"
+                       or b.get("decode") != "native" or b.get("prefill") != "cublas"
+                       for b in bindings.values())):
+            continue
+        yield "calibrated_" + name, name, dict(plan, linear_dispatch=dict(policy, choices=single))
+
+
 def add_dispatch(profile, host, base, stream, plans, costs, inspect):
     from . import graph_profile
     policy = graph_profile.dispatch_policy(profile)
@@ -241,19 +258,27 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
             or profile["worker_sha256"] != graph_profile.file_sha(base/"package/worker")
             or profile["weights_sha256"] != plans["original"]["weights_sha256"]):
         raise ValueError("dispatch profile does not match deployment")
-    if "calibrated" in plans:
-        raise ValueError("duplicate calibrated plan")
-    for name, report in zip(plans, inspect(list(plans.values())), strict=True):
+    reports = inspect(list(plans.values()))
+    for name, report in zip(plans, reports, strict=True):
         graph = report["manifest"]["targets"]["cuda"]["worker_options"]["graph"]
         if graph_digest(graph) == profile["graph_sha256"]:
-            candidate = dict(plans[name], linear_dispatch=policy)
-            size = inspected_cost(inspect([candidate])[0], candidate, 1)
-            if size != costs[name]:
-                raise ValueError("dispatch changed workspace")
-            plans["calibrated"] = candidate
-            costs["calibrated"] = size
-            return dict(qualified=True, parent=name, hardware=profile["hardware"])
-    raise ValueError("dispatch profile does not match any candidate graph")
+            break
+    else:
+        raise ValueError("dispatch profile does not match any candidate graph")
+    trials = list(dispatch_trials(plans, name, policy))
+    if any(key in plans for key, _, _ in trials):
+        raise ValueError("duplicate calibrated plan")
+    reports = inspect([candidate for _, _, candidate in trials])
+    for (_, parent, candidate), report in zip(trials, reports, strict=True):
+        if inspected_cost(report, candidate, 1) != costs[parent]:
+            raise ValueError("dispatch changed workspace")
+    for key, parent, candidate in trials:
+        plans[key] = candidate
+        costs[key] = costs[parent]
+    result = dict(qualified=True, parent=name, hardware=profile["hardware"])
+    if len(trials) > 1:
+        result["combined"] = {key: parent for key, parent, _ in trials[1:]}
+    return result
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
