@@ -30,7 +30,7 @@ class PortableTests(unittest.TestCase):
         self.tool = self.root/"decoder"
         build(self.tool, decoder_only=True)
         with ZipFile(self.tool) as archive:
-            for module in ("denoiser_plan", "channel_view", "implicit_conv"):
+            for module in ("check_mixed_graphs", "denoiser_plan", "channel_view", "implicit_conv"):
                 self.assertNotIn(f"axonmill/compilers/{module}.py", archive.namelist())
         help_text = self.invoke("--help").stdout
         self.assertNotIn("denoiser-v1", help_text)
@@ -180,6 +180,8 @@ class PortableTests(unittest.TestCase):
         self.assertEqual(custom["measure_plans"], dict(screen=[dict(token_ids=[1])], holdout=[dict(token_ids=[2])]))
 
     def test_decoder_pair_receipts(self):
+        self.tool = self.root/"decoder"
+        build(self.tool, decoder_only=True)
         report = fixture()["decoder"]
         report["host_sha256"] = "a"*64
         report["planner_sha256"] = hashlib.sha256(self.tool.read_bytes()).hexdigest()

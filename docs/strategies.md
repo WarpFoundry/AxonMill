@@ -214,8 +214,11 @@ python3 -B -S -m axonmill.compilers.build_optimizer --decoder-only "$OPTIMIZER"
 
 Choose one build command per output path. The decoder package keeps Torch
 and ONNX import planning, external strategies, hardware measurements and
-dual-reference verification. It omits the denoiser planner and the
-mixed-service verification command. Use the full build for those workflows.
+dual-reference verification. The standalone decoder verifier owns graph
+identity, prefix replay and streaming checks. The full build reuses those
+checks and adds the denoiser planner, runtime archive inspection and
+mixed-service verification. The decoder archive excludes the mixed-service
+module entirely.
 Keep the exact executable used for paired measurements with the results,
 since a different package has a different planner digest.
 

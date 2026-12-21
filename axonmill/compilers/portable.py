@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 from . import decoder_pair, decoder_suite
-from . import compete_streams, check_mixed_graphs, external, feedback, prefix, promotion, select_batch, select_regions, strategies
+from . import compete_streams, check_decoder, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
 def deploy(args):
@@ -110,8 +110,10 @@ def deploy(args):
 
 def verify(args):
     report = json.loads(args.report.read_bytes())
-    if args.command == "verify-v1" and args.runtime_archive:
-        check_mixed_graphs.verify_runtime_archive(report, args.runtime_archive)
+    if args.command == "verify-v1":
+        from . import check_mixed_graphs
+        if args.runtime_archive:
+            check_mixed_graphs.verify_runtime_archive(report, args.runtime_archive)
     if args.pipeline:
         hashes = []
         for path in args.pipeline:
@@ -129,8 +131,8 @@ def verify(args):
     elif "strategy_sha256" in report:
         raise ValueError("external report requires --strategy")
     if args.command == "verify-decoder-v1":
-        check_mixed_graphs.digest(report["host_sha256"])
-        result = check_mixed_graphs.verify_decoder(
+        select_batch.digest(report["host_sha256"])
+        result = check_decoder.verify_decoder(
             report, require_stream=True, require_prefix_replay=args.require_prefix_replay,
             feedback=bool(args.strategy or args.feedback or args.pipeline))
         if args.require_pair or "paired_import" in report:

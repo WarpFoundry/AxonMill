@@ -119,7 +119,7 @@ class MixedGraphs(unittest.TestCase):
             verify(data)
 
     def test_feedback_requires_distinct_trials_and_deployed_winner(self):
-        from axonmill.compilers.check_mixed_graphs import check_trials
+        from axonmill.compilers.check_decoder import check_trials
         a, b = "a"*64, "b"*64
         names = ("views", "combined")
         choice = dict(version=1, selected="views", total_session_mib=dict(views=54, combined=54),

@@ -4,10 +4,10 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-DENOISER_MODULES = ("channel_view", "denoiser_plan", "implicit_conv")
+DENOISER_MODULES = ("check_mixed_graphs", "channel_view", "denoiser_plan", "implicit_conv")
 DECODER_MODULES = ("check_weights", "text_assets", "decoder_attention", "decoder_graph", "forward_graph", "export_decoder", "standard_onnx",
            "decoder_pair", "runtime_bundle", "artifacts", "competition", "compete_plans", "compete_streams", "compete_decoder", "burst_metrics", "select_regions",
-           "check_mixed_graphs", "external", "feedback",
+           "check_decoder", "external", "feedback",
            "graph_profile", "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "strategies",
            "choice_quality", "decoder_suite", "promotion", "qualify_decoder", "select_prefill")
 
