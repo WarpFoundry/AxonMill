@@ -1,5 +1,6 @@
 import errno
 import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -81,6 +82,26 @@ class MeasuredPlans(unittest.TestCase):
         self.seed = dict(graph_sha256="a"*64, weights_sha256="b"*64, generation="greedy",
                          fallback=None, prefill_rows=64)
         self.request = strategies.Request(Path("."), self.seed, 1, 4)
+
+    def test_linear_backends_keep_shared_and_fused_weights_consistent(self):
+        def linear(weight):
+            return dict(op="linear", args=["x", weight])
+        graph = dict(nodes=[linear("gate"), dict(op="silu", args=["n0"]), linear("up"),
+                            dict(op="mul", args=["n1", "n2"]), linear("gate"),
+                            linear("q"), linear("k"), linear("body"), linear("head")])
+        seed = dict(self.seed, graph_sha256=prefix.graph_digest(graph), parallel_linear={"n5": "n6"},
+                    paired_gates=["n3"], silu_mul={"n3": "n1"}, last_logits="n8")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"package").mkdir()
+            data = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (root/"package/muxrt_model.json").write_text(json.dumps(data))
+            req = strategies.Request(root, seed, 1, 4)
+            plans = dict(compete_plans.linear_backends(req))
+            self.assertEqual(plans["cublas"]["linear_providers"], {"body": "cublas", "head": "cublas"})
+            self.assertEqual(plans["cublas_body"]["linear_providers"], {"body": "cublas"})
+            self.assertEqual(plans["cublas_terminal"]["linear_providers"], {"head": "cublas"})
+            self.assertNotIn("linear_providers", seed)
 
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)

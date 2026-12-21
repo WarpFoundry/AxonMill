@@ -2304,3 +2304,32 @@ The command recomputes each dual-reference result from raw samples. The
 intersection of failures per peer helps prioritize engine changes. Any
 individual failure still returns exit code 1, even with an empty intersection.
 Invalid evidence returns 2. This diagnostic command never publishes a package.
+
+### Compare optional linear backends
+
+Use an installed MuxRT graph builder compiled with cuBLAS 13 headers and
+make the cuBLAS 13 shared library available to the worker. The default
+decoder remains independent of that library.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 640 --prefill-rows 512 --stream-turns 16 --max-session-mib 512 \
+  --pair-projections --parallel-linear --fuse-residual-rms --audit-weights \
+  --linear-provider cublas --measure-plans screen.json holdout.json --output "$PAIR"
+```
+
+The original plan stays in the comparison. The optimizer proposes cuBLAS
+for independent linear operations throughout the graph, only in the final
+row suffix, or outside that suffix. A shared weight always has a single
+layout. Fused branches keep their packed weights. Duplicate proposals are
+removed by plan identity. A candidate must preserve the measured outputs
+and pass both phase timings, reservation and peak memory checks.
+Keep both panels representative of the actual deployment.
+
+Without `--measure-plans` the flag explicitly builds the first alternative
+without timing or parity checks. Use that mode only for controlled trials.
+Changing FP32 reduction order can change greedy predictions. The provider
+requires incremental greedy execution at batch width one. External plan
+producers can supply a `linear_providers` map of weight IDs to `"cublas"`
+to explore other partitions of the graph. An unavailable requested library
+or an unbound weight fails deployment.

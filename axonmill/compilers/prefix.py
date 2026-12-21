@@ -337,10 +337,27 @@ def ring_pages(capacity, block, windows):
     return result
 
 
+def linear_weights(nodes, plan):
+    """Group linear users by physical weight, preserving private fused layouts."""
+    table = {f"n{i}": node for i, node in enumerate(nodes)}
+    parallel = plan.get("parallel_linear", {})
+    fused = set(parallel) | set(parallel.values())
+    for product in plan.get("paired_gates", ()):
+        gate = plan["silu_mul"][product]
+        fused.update(table[gate]["args"])
+        fused.update(arg for arg in table[product]["args"] if arg != gate)
+    reserved = {table[name]["args"][1] for name in fused}
+    groups = {}
+    for name, node in table.items():
+        if node["op"] == "linear" and node["args"][1] not in reserved:
+            groups.setdefault(node["args"][1], set()).add(name)
+    return groups
+
+
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
-                 window_history=False, ring_history=False, compact_scores=False, parallel_linear=False):
+                 window_history=False, ring_history=False, compact_scores=False, parallel_linear=False, linear_provider=None):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -458,6 +475,13 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if type(diagnostic_logits_bytes) is not int or diagnostic_logits_bytes < row_bytes:
             raise ValueError("diagnostic logits budget must fit one row")
         plan["diagnostic_rows"] = min(plan["prefill_rows"], diagnostic_logits_bytes // row_bytes)
+    if linear_provider is not None:
+        if linear_provider != "cublas" or not greedy or proof.fallback is not None:
+            raise ValueError("linear provider requires incremental greedy execution and a supported backend")
+        weights = linear_weights(graph.nodes, plan)
+        if not weights:
+            raise ValueError("no independent linear weights")
+        plan["linear_providers"] = dict.fromkeys(weights, linear_provider)
     return plan
 
 
@@ -543,6 +567,16 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
             json.dumps(expected, sort_keys=True) or
             graph_digest(graph) != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
+    if providers := proposal.get("linear_providers"):
+        if batch_size != 1 or set(providers.values()) != {"cublas"}:
+            raise ValueError("invalid linear provider plan")
+        bindings = {f"n{i}": f"cublas_linear.{i}" for i, node in enumerate(graph["nodes"])
+                    if node["op"] == "linear" and node["args"][1] in providers}
+        phases = target["execution_plan"]["tasks"]["forward"]["phases"]
+        for phase in ("prefill", "decode"):
+            observed = {n["id"]: n["op"] for n in phases[phase]["nodes"] if n["op"].startswith("cublas_linear.")}
+            if not bindings or observed != bindings:
+                raise ValueError("importer changed linear provider bindings")
     if pairs := proposal.get("parallel_linear"):
         phases = target["execution_plan"]["tasks"]["forward"]["phases"]
         if batch_size != 1 or not {"prefill", "decode"} <= phases.keys():
@@ -763,6 +797,8 @@ def plan_arguments(parser):
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
                         help="offer a candidate with shared-input gated linear projections")
+    parser.add_argument("--linear-provider", choices=("cublas",),
+                        help="use cuBLAS 13 for independent linear weights, preserving packed fusions")
     parser.add_argument("--parallel-linear", action="store_true",
                         help="offer independent projections of one activation as a single plan node")
     parser.add_argument("--fuse-residual-rms", action="store_true",
@@ -789,11 +825,14 @@ def plan_arguments(parser):
 def plan_options(args):
     if args.fuse_rms_rotary and args.no_fusion:
         raise ValueError("--fuse-rms-rotary conflicts with --no-fusion")
+    if args.linear_provider and (args.batch_size or 1) != 1:
+        raise ValueError("linear provider requires batch size one")
     if args.parallel_linear and (args.batch_size or 1) != 1:
         raise ValueError("parallel linear requires batch size one")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
         raise ValueError("residual RMS requires batch size one")
-    return dict(compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
+    extra = {"linear_provider": args.linear_provider} if args.linear_provider else {}
+    return dict(**extra, compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
                 fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,
                 fuse_rms_rotary=args.fuse_rms_rotary, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                 terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,

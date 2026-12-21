@@ -26,6 +26,22 @@ def contiguous_history(request):
     return dict(plan, contiguous_history=True)
 
 
+def linear_backends(request):
+    """Compare whole-graph and terminal-only bindings against the unmodified seed."""
+    manifest = json.loads((request.base/"package/muxrt_model.json").read_bytes())
+    graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    plan = request.plan
+    if graph_digest(graph) != plan["graph_sha256"]:
+        raise ValueError("base graph changed since analysis")
+    groups = prefix.linear_weights(graph["nodes"], plan)
+    tail = set(plan.get("last_rows", ())) | {plan.get("last_logits")}
+    terminal = {weight for weight, users in groups.items() if users <= tail}
+    for name, weights in (("cublas", set(groups)), ("cublas_terminal", terminal),
+                          ("cublas_body", set(groups) - terminal)):
+        if weights:
+            yield name, dict(plan, linear_providers=dict.fromkeys(sorted(weights), "cublas"))
+
+
 def cross_node(request):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
