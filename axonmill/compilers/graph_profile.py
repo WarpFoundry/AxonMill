@@ -26,8 +26,8 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
-                 "paired_prompt": (8, 12, 16)}
+EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32),
+                 "narrow_block": (4, 8), "column_block": (4,), "paired_prompt": (8, 12, 16)}
 PARALLEL = {"parallel_projection", "parallel_prompt", "mixed_projection"}
 PROJECTIONS = set(EIGHT_OUTPUTS) | PARALLEL | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
@@ -53,7 +53,8 @@ def projection_symbol(op):
         single = name == "narrow_projection"
         if name == "paired_prompt" and (type(op["rows"]) is not int or op["rows"] < 96):
             raise ValueError("invalid paired prompt rows")
-        count = op["groups" if name == "narrow_block" else "tiles"]
+        block = name in ("narrow_block", "column_block")
+        count = op["groups" if block else "tiles"]
         if (not packed or type(count) is not int or count not in EIGHT_OUTPUTS[name]
                 or any(type(op[k]) is not int or op[k] <= 0 for k in ("rows", "columns", "input_columns"))
                 or (op["rows"] == 1) != single or op["columns"] % 32):
@@ -61,8 +62,10 @@ def projection_symbol(op):
         k = op["input_columns"]
         if k < 512 or (k % 256 and k % 192):
             raise ValueError("invalid eight-output projection width")
+        if name == "column_block" and (op["rows"] <= 15*32 or k < 3072 or op["columns"]//32 > 65535):
+            raise ValueError("invalid column-first projection grid")
         # Older workers use eight tiles as the alternate decode kernel.
-        if name != "narrow_block" and count != 4:
+        if not block and count != 4:
             if single and count in (32, 36):
                 valid = k == 16*count
             elif count in (24, 32):
@@ -551,8 +554,12 @@ def check_paired_choice(op, count, index):
     if count != 2 and not (count == 3 and extra):
         raise ValueError("invalid paired prompt candidate count")
     block_index = 0 if ((rows+31)//32)*(n//32) >= 256 else 1
-    expected = "narrow_block" if index == block_index else "paired_prompt"
-    if name != expected:
+    # Column-first kernels postdate the third candidate. Older narrow
+    # kernels are still valid in historical two-choice traces.
+    if name == "column_block" and count != 2 + int(extra):
+        raise ValueError("incomplete column-first timing")
+    expected = ("narrow_block", "column_block") if index == block_index else ("paired_prompt",)
+    if name not in expected:
         raise ValueError("inconsistent paired prompt kernel")
     if name == "paired_prompt" and extra:
         depth = op["tiles"]

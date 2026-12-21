@@ -466,6 +466,16 @@ for plan selection and `qualify_decoder` for the labelled release check.
 
 ### Verify hardware dispatch
 
+The packed eight-output layout may schedule successive prompt tiles against
+the same output panel. The profiler recognizes `column_block<4>` when at
+least 16 groups of 32 rows are needed, the reduction has at least 3072
+features and the panel count fits CUDA grid Y. It shares the existing
+block candidate slot with `narrow_block`. Both are distinct from the paired
+prompt kernels. On restored timings the profiler checks candidate count
+and slot before accepting a measured choice. Historical row-first workers
+remain readable. Use `compare_workers --activity` on matched plans to
+attribute the change to a specific projection shape.
+
 The activity profiler also reports `mean_request.specializations` for CUDA
 kernel symbols with integer template arguments. These measurements are a
 breakdown of the kernel family totals. Adding the two would double count

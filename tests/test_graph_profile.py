@@ -317,6 +317,11 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 projection_symbol(dict(pair, **bad))
         self.assertEqual(projection_symbol(block), "narrow_block<4>")
+        column = dict(block, projection_kernel="column_block", input_columns=3072, rows=511)
+        self.assertEqual(projection_symbol(column), "column_block<4>")
+        for bad in (dict(rows=480), dict(input_columns=2048), dict(columns=65536*32), dict(groups=8)):
+            with self.assertRaises(ValueError):
+                projection_symbol(dict(column, **bad))
         for k, depth in ((512, 32), (768, 24), (1024, 32), (1536, 24), (3072, 24)):
             self.assertEqual(projection_symbol(dict(prompt, input_columns=k, tiles=depth)),
                              f"narrow_prompt<{depth}>")
@@ -364,6 +369,20 @@ class ActivityTest(unittest.TestCase):
                     dict(columns=1152, multiprocessors=35), dict(multiprocessors=True)):
             with self.assertRaises(ValueError):
                 audit(dict(op, selection="miss", **bad))
+
+    def test_column_grid_uses_existing_block_slot(self):
+        op = dict(rows=481, input_columns=3072, columns=1024, packed=True, selection="restored",
+                  projection_kernel="column_block", groups=4, candidate=0, medians_ms=[0.01, 0.02, 0.03])
+
+        def choices(**updates):
+            return projection_choices([dict(resources=dict(operators=[dict(op, **updates)]))])
+
+        self.assertEqual(choices()[0]["kernel"], "column_block<4>")
+        self.assertEqual(choices(columns=256, candidate=1)[0]["candidate"], 1)
+        self.assertEqual(choices(input_columns=3264, medians_ms=[1, 2])[0]["candidate"], 0)
+        for bad in (dict(candidate=1), dict(candidate=2), dict(medians_ms=[1, 2]), dict(columns=256)):
+            with self.assertRaises(ValueError):
+                choices(**bad)
 
     def test_paired_load_depth_requires_matching_calibration(self):
         op = dict(rows=128, input_columns=1536, columns=576, packed=True, selection="restored",
