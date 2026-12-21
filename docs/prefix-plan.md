@@ -991,8 +991,8 @@ python3 -S -m axonmill.compilers.qualify_decoder labels.json.gz answers.json abb
 The tool checks both reports against the same deployment, host, SDK,
 tokenizer, device description and reference configuration. Only the
 generation length changes. It recomputes scores and medians from predictions
-and ABBA samples. Each of 16, 128 and 512 input tokens must reach 1.10x
-first-token speed and 1.15x decode speed with no peak memory increase.
+and ABBA samples. Each of 16, 128 and 512 input tokens must reach 1.00x
+first-token speed and 1.00x decode speed with no peak memory increase.
 The fused and plain answers must match and the fused total must meet or
 exceed vLLM. Random prompt ID differences remain visible separately.
 With --require-pass, exit 1 rejects a measured candidate and exit 2 signals

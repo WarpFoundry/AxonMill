@@ -39,12 +39,25 @@ class QualificationTest(unittest.TestCase):
         for run in self.perf["runs"][1:3]:
             for row in run["samples"]:
                 if row["length"] == 512:
-                    row.update(first_ms=10, remaining_ms=22)
+                    row.update(first_ms=9.999, remaining_ms=19.999)
         self.quality["answers"]["fused"] = [2]
         result = qualify(self.labels, self.quality, self.perf)
         self.assertFalse(result["passed"])
         self.assertCountEqual(result["failures"], ["fusion_ids_equal", "no_score_drop_vs_vllm",
                                                    "peak_mib", "first_speedup@512", "decode_speedup@512"])
+
+    def test_equal_rates_pass_at_every_length(self):
+        for run in self.perf["runs"]:
+            for row in run["samples"]:
+                row.update(first_ms=10, remaining_ms=20)
+        result = qualify(self.labels, self.quality, self.perf)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["policy"], "decoder-parity-v1")
+        for run in self.perf["runs"][::3]:
+            for row in run["samples"]:
+                if row["length"] == 128:
+                    row.update(first_ms=10.00001, remaining_ms=1)
+        self.assertEqual(qualify(self.labels, self.quality, self.perf)["failures"], ["first_speedup@128"])
 
     def test_unmatched_reports(self):
         for path, value in [(("identity", "manifest_sha256"), "e"*64), (("sdk_sha256",), "f"*64),

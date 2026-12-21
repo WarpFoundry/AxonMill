@@ -60,10 +60,10 @@ def qualify(labels, quality, perf):
             if item["peak_mib"] > item["reference_peak_mib"]:
                 failures.append("peak_mib")
         metrics[str(length)] = item
-        for name, minimum in (("first_speedup", 1.10), ("decode_speedup", 1.15)):
-            if item[name] < minimum:
+        for name in ("first_speedup", "decode_speedup"):
+            if item[name] < 1.0:
                 failures.append(f"{name}@{length}")
-    return dict(manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
+    return dict(policy="decoder-parity-v1", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 

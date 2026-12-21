@@ -1,5 +1,12 @@
 # AxonMill
 
+For joint release with MuxRT, verify both graph frontends through native
+execution and compare each supported workload with its general-purpose
+engine. Equal performance passes if quality and memory checks pass.
+The [decoder check](docs/prefix-plan.md) evaluates first-token and decode
+speed separately at each length. Optional search and candidate promotion
+policies below apply only to offline experiments.
+
 AxonMill keeps a reusable catalog of quantization, pruning and kernel implementations and builds hardware-specific MuxRT model packages from Hugging Face architectures and safetensors checkpoints. Optimization happens offline. MuxRT executes the reference and every candidate. RSI-evaluator measures aligned prefill distributions and paired prefill/decode throughput.
 See [offline prefix planning](docs/prefix-plan.md) for the graph compiler boundary, Torch and ONNX input workflow, and independent checks.
 See [denoising step export](docs/denoiser.md) for the independent Diffusers graph adapter.
