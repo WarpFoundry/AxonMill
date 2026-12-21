@@ -70,14 +70,15 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     from . import compete_plans, competition, strategies
 
     providers = [p for p in providers if p is not strategies.incumbent]
-    if mode := plan_options.pop("linear_provider", None):
-        from functools import partial
-        providers.append(partial(compete_plans.linear_backends, mode=mode))
     if not providers and not searches:
         if plan_options.get("fuse", True):
             providers.append(strategies.variants(compete_plans.cross_node, "contiguous",
                                                  compete_plans.contiguous_history))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
+    if mode := plan_options.pop("linear_provider", None):
+        from functools import partial
+        backends = partial(compete_plans.linear_backends, mode=mode)
+        providers = [strategies.expand(providers, backends)]
     compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,
                           providers=providers, searches=searches, selector=selector, min_speedup=1.0,
                           direct_stream=direct_stream, **plan_options)

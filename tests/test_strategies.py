@@ -11,6 +11,31 @@ class StrategyTests(unittest.TestCase):
         self.request = api.Request(Path("."), dict(graph_sha256="a"*64, weights_sha256="b"*64,
                                                   nested=[1]), 1, 4)
 
+    def test_expand_keeps_independent_plans_and_source_identity(self):
+        def rewrite(req):
+            req.plan["nested"].append(2)
+            yield "rewrite", req.plan
+
+        def branch(req):
+            req.plan["nested"].append(3)
+            yield "a", req.plan
+            req.plan["nested"].append(4)
+            yield "b", req.plan
+
+        provider = api.expand([rewrite], branch)
+        plans = dict(api.proposals(self.request, [provider]))
+        self.assertEqual({k: v["nested"] for k, v in plans.items()},
+                         dict(a=[1, 3], b=[1, 3, 4], rewrite=[1, 2],
+                              rewrite_a=[1, 2, 3], rewrite_b=[1, 2, 3, 4]))
+        self.assertEqual(self.request.plan["nested"], [1])
+
+        def invalid(req):
+            if len(req.plan["nested"]) > 1:
+                yield "bad", dict(req.plan, weights_sha256="c"*64)
+
+        with self.assertRaisesRegex(ValueError, "source identity"):
+            list(api.proposals(self.request, [api.expand([rewrite], invalid)]))
+
     def test_isolated_producers(self):
         def first(req):
             req.plan["nested"].append(2)

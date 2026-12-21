@@ -125,6 +125,24 @@ def variants(provider: Proposer, suffix: str, transform: Transform) -> Proposer:
     return generate
 
 
+def expand(providers, alternatives: Proposer) -> Proposer:
+    """Keep static proposals and derive alternatives from each, including the seed.
+
+    The measured competition already admits the original independently.
+    """
+    providers = tuple(providers)
+
+    def generate(request):
+        yield from proposals(request, [alternatives])
+        for name, plan in proposals(request, providers):
+            branch = replace(request, plan=deepcopy(plan))
+            yield name, plan
+            for suffix, trial in proposals(branch, [alternatives]):
+                yield name + "_" + suffix, trial
+
+    return generate
+
+
 def proposals(request, providers):
     """Isolate mutable plan data between producers and preserve source identity."""
     seen = set()

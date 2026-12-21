@@ -2391,6 +2391,13 @@ phases share the same row-major weight buffer. The native phase can
 therefore lose the benefit of its usual packed layout. Always measure
 the full generation before adopting a phase-specific plan.
 
+With `--measure-plans`, choosing a backend keeps the default graph
+rewrites and both history layouts in the competition. Each static plan
+gets its own backend alternatives. The optimizer recomputes eligible
+weights after rewriting so fused branches retain their private layouts.
+Explicit static proposers replace the default rewrite set and receive
+the same expansion. Adaptive trials stay under search control.
+
 The original plan stays in the comparison. The optimizer proposes cuBLAS
 for independent linear operations throughout the graph, only in the final
 row suffix, or outside that suffix. A shared weight always has a single

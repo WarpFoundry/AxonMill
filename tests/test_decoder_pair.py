@@ -92,6 +92,30 @@ class DecoderPairTests(unittest.TestCase):
         self.assertEqual((folder/"package/weights.bin").stat().st_nlink, 1)
         self.assertEqual(json.loads((folder/"width-policy.json").read_text())["batch_size"], 2)
 
+    def test_backend_measurement_keeps_native_rewrites_and_layouts(self):
+        from axonmill.compilers import compete_plans, strategies
+
+        def rewrite(req):
+            yield "fused", dict(req.plan, fused=True)
+
+        def backend(req, *, mode):
+            yield mode, dict(req.plan, backend=mode)
+
+        req = strategies.Request(self.root, dict(graph_sha256="a"*64, weights_sha256="b"*64,
+                                                generation="greedy"), 1, 512)
+        with patch.object(compete_plans, "compete") as run, \
+                patch.object(compete_plans, "cross_node", rewrite), \
+                patch.object(compete_plans, "linear_backends", backend):
+            decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512,
+                                  linear_provider="cublas-prefill")
+            plans = dict(strategies.proposals(req, run.call_args.kwargs["providers"]))
+        self.assertEqual(set(plans), {"fused", "fused_contiguous", "contiguous", "cublas-prefill",
+                                      "fused_cublas-prefill", "fused_contiguous_cublas-prefill",
+                                      "contiguous_cublas-prefill"})
+        self.assertEqual(plans["fused_contiguous_cublas-prefill"],
+                         dict(req.plan, fused=True, contiguous_history=True, backend="cublas-prefill"))
+        self.assertNotIn("backend", plans["fused_contiguous"])
+
     def test_measurement_keeps_custom_providers_and_stream(self):
         from axonmill.compilers import compete_plans, strategies
         profile = dict(turns=16, cpu_placement="inherit")

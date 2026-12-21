@@ -142,6 +142,22 @@ the original graph and weights. Return None for an unsupported layout.
 The decoder uses this to evaluate contiguous history on each graph rewrite.
 The existing budget, deduplication and timing checks still decide admission.
 
+### Combine independent proposers
+
+Use `strategies.expand(providers, alternatives)` when a second strategy
+can produce several choices per plan. Pass the returned proposer to
+`compete_plans.explore`, which already includes the original seed.
+The proposer applies `alternatives` to the seed and each static proposal,
+keeps the unmodified proposals, and names each child `parent_suffix`.
+It skips expansion for adaptive search results so each search observes
+the actual inspected static set before requesting its next trial.
+
+With P static proposals and up to A alternatives per plan, allow for
+up to (P + 1) × (A + 1) inspections including the seed. Identical plans
+share one trial. Use a smaller provider set to limit the comparison.
+The [paired decoder replay](../evidence/decoder-expansion/README.md)
+demonstrates this with graph rewrites, history layout and backend choices.
+
 ## Compare one pipeline with the original plan
 
 Use `--pipeline EXECUTABLE [EXECUTABLE ...]` on decoder-v1 or denoiser-v1
