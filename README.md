@@ -11,6 +11,10 @@ generation matches fresh-prefix execution and test concurrent sessions
 before comparing against vLLM and SGLang. Match weights, precision,
 pruning, sampling, speculation and prefix reuse across engines.
 
+The checkpoint exporter captures the original forward. For a custom module
+with compatible operations, use [forward capture](docs/prefix-plan.md#capturing-a-local-forward)
+to produce both graphs without a model-family adapter.
+
 From the repository root, run the graph optimizer directly.
 
 ```sh

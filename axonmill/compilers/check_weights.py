@@ -82,15 +82,15 @@ def verify(source, package):
     if graph["dtype"] != "bf16" or mapping["graph_sha256"] != graph_hash:
         raise ValueError("package identity mismatch")
     config = json.loads((source/"config.json").read_text())
-    if not config.get("tie_word_embeddings") or config.get("quantization_config"):
-        raise ValueError("expected an unquantized decoder with tied embeddings")
+    if config.get("quantization_config"):
+        raise ValueError("expected an unquantized decoder")
     nodes = graph["nodes"]
-    if (nodes[0]["op"] != "embedding" or nodes[-1]["op"] != "linear" or
-            nodes[0]["args"][0] != nodes[-1]["args"][1]):
-        raise ValueError("output projection does not share the embedding table")
-    # Standard ONNX may keep the last alias of a tied initializer and
-    # name the source rotary tables before their expansion to full width.
-    tied = nodes[0]["args"][0]
+    if nodes[0]["op"] != "embedding" or nodes[-1]["op"] != "linear":
+        raise ValueError("expected embedding and output projection")
+    embedding, head_key = nodes[0]["args"][0], nodes[-1]["args"][1]
+    tied = embedding == head_key
+    if config.get("tie_word_embeddings", False) is not tied:
+        raise ValueError("output projection sharing disagrees with checkpoint")
     rotary = {tuple(n["args"][1:]) for n in nodes if n["op"] == "rotary"}
     if len(rotary) != 1:
         raise ValueError("expected one shared rotary table pair")
@@ -122,11 +122,21 @@ def verify(source, package):
                 extra.add(name)
                 read_extent(f, size, key, checksum)
                 continue
-            if name in ("embed.weight", "head.weight"):
-                if key != tied:
-                    raise ValueError("embedding alias does not match tied operand")
-                name = "embed_tokens.weight"
-            name = "model." + name.replace(".attn.", ".")
+            # New captures preserve checkpoint parameter paths. Legacy exports
+            # used renamed module shells and a separate embedding alias.
+            if name.startswith("checkpoint."):
+                name = name.removeprefix("checkpoint.")
+            elif name in ("embed.weight", "head.weight"):
+                name = "model.embed_tokens.weight" if name == "embed.weight" else "lm_head.weight"
+            else:
+                name = "model." + name.replace(".attn.", ".")
+            if name in ("model.embed_tokens.weight", "lm_head.weight"):
+                if key != (embedding if name == "model.embed_tokens.weight" else head_key):
+                    raise ValueError("table alias does not match graph operand")
+                if tied:
+                    name = "model.embed_tokens.weight"
+            elif key in (embedding, head_key):
+                raise ValueError("unexpected embedding or output projection source")
             if name not in remaining:
                 raise ValueError(f"unexpected or duplicated parameter {name}")
             remaining.remove(name)
@@ -138,7 +148,7 @@ def verify(source, package):
             read_extent(f, size, name, checksum, expected=expected)
         # Some tied checkpoints serialize a second copy of the output table.
         # Compare bits, including signed zeros, before counting that alias.
-        if remaining == {"lm_head.weight"}:
+        if tied and remaining == {"lm_head.weight"}:
             head = original["lm_head.weight"].get_tensor("lm_head.weight")
             embed = original["model.embed_tokens.weight"].get_tensor("model.embed_tokens.weight")
             if (head.dtype != torch.bfloat16 or head.shape != embed.shape

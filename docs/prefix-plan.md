@@ -6,7 +6,7 @@ AxonMill owns dependency analysis, correctness conditions, graph rewrites and of
 
 The portable optimizer can export and import a matched decoder pair in a
 single invocation. Use a trusted local BF16 checkpoint compatible with
-the Llama or Qwen3 adapter. Install a matching MuxRT graph runtime and
+the [forward capture contract](#capturing-a-local-forward). Install a matching MuxRT graph runtime and
 decoder builder on the build machine. The export child runs in the active
 Python environment with isolated imports. It needs PyTorch, Transformers,
 safetensors, NumPy and ONNX. The optimizer releases that process before
@@ -26,8 +26,40 @@ checks as `--graph` with `--peer-graph`. The output directory must be new.
 It contains pair.json and independent onnx and pt2 deployments. Run either
 with MuxRT alone. Add `--keep-exports` to retain the original graphs and
 external weight files in `$PAIR/exports` for graph_release replay.
-Otherwise intermediate exports are discarded. The checkpoint adapter
-does not limit the separate graph inputs to these two model families.
+Otherwise intermediate exports are discarded.
+
+### Capturing a local forward
+
+AxonMill captures the original evaluation call with `torch.export` and
+identifies supported subgraphs from ATen edges, shapes, dtypes and constants.
+The checkpoint path loads locally available Transformers implementations.
+An application can also supply its own evaluation module directly.
+
+```python
+from pathlib import Path
+from axonmill.compilers.export_decoder import export_forward
+
+export_forward(model.eval(), Path("exports"), capacity=640)
+```
+
+The module takes one batch of token IDs with `use_cache=False`, returns
+`.logits` in BF16 and exposes `config.vocab_size` and
+`config.max_position_embeddings`. Use a trusted CPU module with BF16
+parameters. Pass the resulting decoder.onnx and decoder.pt2 to
+`decoder-v1 --graph exports/decoder.onnx --peer-graph exports/decoder.pt2`
+with the usual host and output arguments.
+
+The current lowering supports a single token sequence with embedding,
+bias-free projections, RMS normalization, split-half rotation, full causal
+attention, SiLU, residual additions and products. It checks the actual
+causal mask and scaling and preserves grouped head normalization. A
+different ATen decomposition or unsupported operation can fail capture.
+Position tables are computed from token-independent expressions. KV
+allocation and incremental execution stay outside the captured graph.
+A deterministic full-context forward must match both the normalized module
+and its exported program exactly before serialization. This check covers
+that input only. The generic module entry point does not certify parameter
+provenance against a separate checkpoint.
 
 ### Automatic decoder tuning
 
@@ -218,7 +250,7 @@ stay on the build machine.
 ### Audit checkpoint weights before publishing
 
 Add `--audit-weights` to `decoder-v1 --checkpoint` for a BF16 safetensors
-checkpoint with tied embeddings and the adapter's shared rotary tables.
+checkpoint with shared rotary tables and tied or independent output weights.
 The build verifies every serialized parameter against the staged bytes.
 It writes `weight-audit.json` at the output root only after the checks pass.
 With two deployments the tool checks both and requires matching reports.
@@ -628,7 +660,9 @@ not a model default.
 
 ## Real checkpoint export
 
-The optional `axonmill.compilers.export_decoder` adapter reads a local Hugging Face checkpoint with Transformers, no remote model code. It targets bias-free Llama and Qwen3 decoder layers with full causal grouped-query attention, fixed default split-half RoPE and SiLU. The adapter has been exercised with SmolLM2-135M-Instruct and Qwen3-0.6B. The adapter reuses the existing decoder layer and MLP forward methods. It exposes RMS normalization, rotation and causal attention at operator boundaries and checks a complete BF16 forward against the original module before export. The adapter shares parameter storage with the evaluation model and replaces submodules on private layer copies. The original forward remains callable for independent comparisons. The exported Torch program must also reproduce the CPU reference exactly on the export input before serialization. The graph contains no runtime cache, page allocation or decode loop.
+The optional [forward capture](#capturing-a-local-forward) uses Transformers
+without remote model code. The tested checkpoints are SmolLM2-135M-Instruct
+and Qwen3-0.6B. No layer shells or custom model forward are installed.
 
 ```sh
 python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 32
@@ -843,13 +877,13 @@ serving. A different GPU, package, driver or runtime needs fresh measurements.
 
 ## Checkpoint audit before a cross-engine benchmark
 
-For a local, unquantized, tied BF16 decoder exported above, run the following for each MuxRT package directory.
+For a local, unquantized BF16 decoder exported above, run the following for each MuxRT package directory.
 
 ```sh
 python -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE" > "$AUDIT"
 ```
 
-The checker reads the graph and actual bytes of weights.bin, validates their reported digests, verifies that the embedding and output projection reference the same tensor, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. This requires the adapter's source mapping, a single model.safetensors file and config.json. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.
+The checker reads the graph and actual bytes of weights.bin, validates their reported digests, checks that embedding and output projection sharing matches config.json, and compares every named parameter to the corresponding BF16 safetensors data. Only the two derived rotation tables are excluded from checkpoint equality. Their bytes are covered by the package digest. The audit requires source names, config.json and a single or indexed safetensors checkpoint. It does not certify forward semantics, derived table values, or runtime accuracy. Repeat after any package change. The JSON audit is a local reproducibility record, not an authenticated attestation.
 
 For longer prompts, specify `--prompt-tokens 512 --decode-steps 15` to reproduce the 528-position capacity stress test. The profiler sends ascending token IDs. Current workers gather each prefill block in one launch with a 16-ID or 512-ID argument packet. Older workers issue one gather per 16 IDs or remaining fraction. The expected block sizes and gathers are checked against sampling boundaries. It counts all prefill blocks (including a possible partial final block) and reports the mean GPU time per block. For comparisons across block sizes, use each phase's `mean_request` fields.
 The phase span covers the first kernel through the final sample of that phase.
@@ -1625,7 +1659,7 @@ This counts kernels. Verify tensor values and rollback independently.
 ## Decoder weight audit
 
 Run `python3 -m axonmill.compilers.check_weights "$CHECKPOINT" "$PACKAGE"`
-after importing an unquantized BF16 decoder with tied embeddings. The audit
+after importing an unquantized BF16 decoder. The audit
 reads the native weight file once in graph order. It compares checkpoint
 parameters bit for bit and hashes the same buffers in blocks of at most
 4 MiB. Derived rotary tables contribute to the package digest and must

@@ -139,3 +139,31 @@ class WeightAuditTest(unittest.TestCase):
             package_table(table+1)
             with self.assertRaisesRegex(ValueError, "parameter mismatch"):
                 verify(root, root)
+
+    def test_independent_readout_preserves_checkpoint_identity(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root/"package"
+            package.mkdir()
+            table = torch.arange(8).reshape(4, 2).bfloat16()
+            head = table + 1
+            save_file({"model.embed_tokens.weight": table, "lm_head.weight": head}, root/"model.safetensors")
+            graph = dict(dtype="bf16", constants={
+                "w0": dict(offset=0, shape=[4, 2]), "w1": dict(offset=16, shape=[1, 2]),
+                "w2": dict(offset=20, shape=[1, 2]), "w3": dict(offset=24, shape=[4, 2])},
+                nodes=[dict(op="embedding", args=["w0"]), dict(op="rotary", args=["n0", "w1", "w2"]),
+                       dict(op="linear", args=["n1", "w3"])])
+            manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (package/"muxrt_model.json").write_text(json.dumps(manifest))
+            (root/"config.json").write_text(json.dumps(dict(tie_word_embeddings=False)))
+            data = table.view(torch.uint8).numpy().tobytes()+bytes(8)+head.view(torch.uint8).numpy().tobytes()
+            (package/"weights.bin").write_bytes(data)
+            mapping = dict(sources=dict(w0="checkpoint.model.embed_tokens.weight", w1="cos",
+                                        w2="sin", w3="checkpoint.lm_head.weight"),
+                           graph_sha256=hashlib.sha256(json.dumps(graph, sort_keys=True).encode()).hexdigest(),
+                           weights_sha256=hashlib.sha256(data).hexdigest())
+            (root/"mapping.json").write_text(json.dumps(mapping))
+            self.assertEqual(verify(root, root)["verified_parameters"], 2)
+            (root/"config.json").write_text(json.dumps(dict(tie_word_embeddings=True)))
+            with self.assertRaisesRegex(ValueError, "sharing"):
+                verify(root, root)
