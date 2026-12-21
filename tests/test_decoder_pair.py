@@ -63,6 +63,42 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
 
+    def test_measured_pair_reuses_verified_second_capture(self):
+        def measure(host, sources, first, panels, budget, *, paired_output, **kwargs):
+            for source, folder in zip(sources, (first, paired_output), strict=True):
+                (folder/"package").mkdir(parents=True)
+                for name in ("package/worker", "package/muxrt_model.json", "package/weights.bin", "deploy.json"):
+                    (folder/name).write_text(name)
+                (folder/"mapping.json").write_text(source.suffix)
+            plan = dict(generation="greedy", graph_sha256="a"*64, weights_sha256=sha(first/"package/weights.bin"))
+            (first/"prefix-plan.json").write_text(json.dumps(plan))
+            if corrupt:
+                (paired_output/"package/weights.bin").write_bytes(b"damaged")
+
+        def verify(folder, plan, *args, **kwargs):
+            decoder_pair.prefix.verify_weights(folder, plan)
+
+        def build(single=False):
+            decoder_pair.build(self.root/"host", self.root/"graph.onnx", self.root/"graph.pt2",
+                               self.root/"single" if single else self.dest, planner=self.root/"planner",
+                               measure_plans="auto", max_session_mib=16, single=single)
+
+        with patch.object(decoder_pair, "measured", measure), \
+                patch.object(decoder_pair.prefix, "verify_import", verify), \
+                patch.object(decoder_pair.subprocess, "run", side_effect=AssertionError("reimported peer")):
+            corrupt = True
+            with self.assertRaisesRegex(ValueError, "changed weights"):
+                build()
+            self.assertFalse(self.dest.exists())
+            corrupt = False
+            build()
+            build(single=True)
+        receipt = json.loads((self.root/"single/sources.json").read_bytes())
+        self.assertEqual(receipt["checked"]["format"], "pt2")
+        self.assertEqual(len(list((self.root/"single").rglob("weights.bin"))), 1)
+        self.assertEqual((self.dest/"pt2/mapping.json").read_text(), ".pt2")
+        self.assertFalse((self.dest/"onnx/package/weights.bin").samefile(self.dest/"pt2/package/weights.bin"))
+
     def test_width_choice_publishes_only_the_verified_winner(self):
         from axonmill.compilers import select_batch
         folder = self.root/"primary"

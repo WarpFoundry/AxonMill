@@ -57,7 +57,7 @@ def measurement(spec):
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
             qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP,
-            require_top_scores=False, check_prompts=None):
+            require_top_scores=False, check_prompts=None, retain_repeats=None):
     check_speedup(min_speedup)
     if check_prompts is not None:
         require_top_scores = True
@@ -152,5 +152,9 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
         expected = next(row["outputs"] for row in reports[0]["runs"]
                         if row["name"] == "original" and row["panel"] == "holdout")
         confirm(host, staged, panels["holdout"], expected)
+        if retain_repeats is not None:
+            # Only independent captures have additional artifacts. Repeating
+            # one measurement does not create another deployment.
+            retain_repeats([group[policy["selected"]] for group in groups[1:]])
         staged.rename(output)
     return dict(selected=policy["selected"], rejected=rejected)

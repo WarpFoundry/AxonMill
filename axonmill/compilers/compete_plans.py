@@ -229,9 +229,15 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
-            dispatch_profile=None, **plan_options):
+            dispatch_profile=None, paired_output=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
+    if paired_output is not None:
+        if (len(sources) != 2 or not all(path.is_file() for path in sources)
+                or paired_output.parent != output.parent or paired_output == output):
+            raise ValueError("expected two exports and private sibling destinations")
+        if paired_output.exists() or paired_output.is_symlink():
+            raise FileExistsError(paired_output)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -273,8 +279,19 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
             trials["calibration_panels"] = panels
         if sizing:
             trials["prefill_budget"] = sizing
+        def retain_peer(repeats):
+            # Trials may share weights across captures. Recover the peer's
+            # independently imported private file without another export read.
+            peer, = repeats
+            weights = bases[1]/"package/weights.bin"
+            if weights.is_symlink() or weights.stat().st_nlink != 1:
+                raise ValueError("expected private peer weights")
+            weights.replace(peer/"package/weights.bin")
+            peer.rename(paired_output)
+
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
                        budget, repeats, selector or strategies.speed,
+                       retain_repeats=retain_peer if paired_output is not None else None,
                        min_speedup=min_speedup,
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget,
                                        direct_stream=direct_stream),

@@ -243,6 +243,13 @@ D="$PAIR/onnx/competition"
   --max-session-mib 512 --min-speedup 1 --verify-policy "$D/policy.json"
 ```
 
+Paired measurement keeps the selected deployment from each capture. The
+second deployment reuses its original private weight file after trials
+finish, with a fresh digest check before publication. The delivered pair
+shares neither weight files nor writable state. Rebuilding the second
+export after timing is unnecessary. Fixed plans still import each source
+once with the same plan.
+
 With `--single-deployment`, both imports are still staged for measurement.
 Only the primary deployment is delivered. Its competition records can
 stay on the build machine.
@@ -274,7 +281,9 @@ The native runtime has no audit dependency.
 ### Single deployment from two sources
 
 Use `--single-deployment` to keep one runnable directory while checking
-both exports. This requires a MuxRT builder with `--inspect-source`.
+both exports. Fixed plans use a MuxRT builder with `--inspect-source`.
+Measured plans verify the selected second deployment before discarding
+it, so they need no further source inspection.
 
 ```sh
 "$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \

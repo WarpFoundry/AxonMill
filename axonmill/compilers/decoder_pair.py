@@ -154,7 +154,8 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         if measure_plans is not None:
             if batch_size != 1 or max_sessions not in (None, 1) or not max_session_mib:
                 raise ValueError("measured plans require a single session and --max-session-mib")
-            measured(host, [source, peer], first, measure_plans, max_session_mib, **options)
+            measured(host, [source, peer], first, measure_plans, max_session_mib,
+                     paired_output=second, **options)
         else:
             prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
                                     max_session_mib=max_session_mib, **options)
@@ -165,16 +166,26 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         if measure_widths:
             batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib)
         common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
-        if single:
+        if single and measure_plans is None:
             checked = _check_source(host, peer, plan, root/"peer.json")
+        else:
+            if measure_plans is None:
+                subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
+                                "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
+                                *prefix.session_args(max_sessions)], check=True)
+                prefix.bind_stream(second, options.get("direct_stream"))
+            files, mappings = _verify_pair(first, second, plan, saved, batch_size, max_sessions, max_session_mib)
+            if single:
+                # verify_import compared the second graph without its prefix
+                # and the original weight bytes against both plan digests.
+                checked = _source_identity(peer, plan)
+        if single:
             files = {name: sha(first/name) for name in
                      ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json", "mapping.json")}
             files["package/weights.bin"] = plan["weights_sha256"]
             receipt = dict(**common, schema="decoder-sources-v1", checked=checked, files=files)
             folder, filename = first, "sources.json"
         else:
-            files, mappings = _stage_peer(host, peer, first, second, plan, saved, batch_size, max_sessions,
-                                          max_session_mib, options.get("direct_stream"))
             receipt = dict(**common, schema="decoder-pair-v1", mappings=mappings, files=files)
             folder, filename = root, "pair.json"
         if any(sha(path) != digests[key] for key, path in sources.items()):
@@ -185,15 +196,13 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         folder.rename(output)
 
 
-def _stage_peer(host, peer, first, second, plan, saved, batch_size, max_sessions, max_session_mib, profile):
-    subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
-                    "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
-                    *prefix.session_args(max_sessions)], check=True)
+def _verify_pair(first, second, plan, saved, batch_size, max_sessions, max_session_mib):
+    if (first/"package/weights.bin").samefile(second/"package/weights.bin"):
+        raise ValueError("expected independent decoder weights")
     prefix.verify_import(second, plan, batch_size, max_session_mib, max_sessions=max_sessions)
     if (first/"prefix-plan.json").read_bytes() != saved:
         raise ValueError("prefix plan changed during peer import")
     (second/"prefix-plan.json").write_bytes(saved)
-    prefix.bind_stream(second, profile)
     files = {}
     for name in ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json"):
         files[name] = sha(first/name)
@@ -207,13 +216,16 @@ def _stage_peer(host, peer, first, second, plan, saved, batch_size, max_sessions
     return files, mappings
 
 
+def _source_identity(peer, plan):
+    return dict(schema="graph-source-v1", format=peer.suffix[1:],
+                graph_sha256=plan["graph_sha256"], weights_sha256=plan["weights_sha256"])
+
+
 def _check_source(host, peer, plan, path):
     """Check the independently normalized peer without staging a second weight file."""
     subprocess.run([host.resolve(strict=True), "import", "--graph", peer, path, "--inspect-source"], check=True)
     report = json.loads(path.read_bytes())
-    expected = dict(schema="graph-source-v1", format=peer.suffix[1:],
-                    graph_sha256=plan["graph_sha256"], weights_sha256=plan["weights_sha256"])
-    if report != expected:
+    if report != _source_identity(peer, plan):
         raise ValueError("peer graph or weights differ from selected plan")
     return report
 
