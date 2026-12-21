@@ -37,9 +37,9 @@ def deploy(args):
                 raise ValueError("--peer-graph requires --graph")
             decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
                                          planner=Path(sys.argv[0]), capacity=args.capacity,
-                                         keep_exports=args.keep_exports, **options)
-        elif args.keep_exports or args.capacity is not None:
-            raise ValueError("--keep-exports and --capacity require --checkpoint")
+                                         keep_exports=args.keep_exports, text=args.text, **options)
+        elif args.text or args.keep_exports or args.capacity is not None:
+            raise ValueError("--text, --keep-exports and --capacity require --checkpoint")
         elif args.peer_graph:
             decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
                                planner=Path(sys.argv[0]), **options)
@@ -128,6 +128,7 @@ def main():
             source.add_argument("--graph", type=Path)
             source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
             cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
+            cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")

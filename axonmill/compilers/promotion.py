@@ -9,7 +9,7 @@ import tempfile
 
 from .placement import check_placement
 from .select_regions import read_report, stream_profile
-from . import external, strategies
+from . import external, strategies, text_assets
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify, qualify_both
 
@@ -150,7 +150,7 @@ def deployment_policy(perf, report):
                                       or trial["direct_stream"] != artifact.get("direct_stream")):
         raise ValueError("different measured stream winner")
     return dict(schema="graph-decoder-v1", selected=winner, artifact=artifact,
-                hardware=perf["hardware"], host_sha256=perf["host_sha256"],
+                hardware=perf["hardware"], host_sha256=perf["host_sha256"], tokenizer_sha256=perf["tokenizer_sha256"],
                 device_sha256=perf["device_sha256"], measured_runtime=perf["runs"][0].get("runtime"),
                 max_session_mib=report["max_session_mib"] or identity["session_mib"])
 
@@ -179,6 +179,13 @@ def publish(source, destination, policy):
             with path.open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != identity[key+"_sha256"]:
                     raise ValueError(f"measured artifact changed: {file}")
+        if (source/"text.json").exists():
+            profile = json.loads((source/"text.json").read_bytes())
+            if (profile.get("schema") != "decoder-text-v1"
+                    or profile.pop("manifest_sha256") != identity["manifest_sha256"]
+                    or profile.get("tokenizer_sha256") != policy.get("tokenizer_sha256")):
+                raise ValueError("text deployment differs from measured decoder")
+            text_assets.install(source, root, profile, identity["manifest_sha256"])
         (package/"worker").chmod(0o755)
         manifest = json.loads((package/"muxrt_model.json").read_bytes())
         target = manifest["targets"]["cuda"]

@@ -29,6 +29,25 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Optional native text completion
+
+Add `--text` when building from a checkpoint with tokenizer.json and EOS
+IDs. Each deployment gets tokenizer.json and a decoder-text-v1 text.json
+binding the tokenizer and manifest digests. The EOS list comes from
+generation_config.json when supplied, otherwise config.json. Other
+generation settings and chat templates are not applied. The optimizer
+checks the measured tokenizer digest again when promoting a text package.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 128 --text --stream-turns 16 --output "$PAIR"
+"$HOST" generate "$PAIR/onnx" "The capital of France is" 12
+```
+
+Use MuxRT decoder-runtime or the full build for `generate`. The graph-only
+runtime still accepts token IDs. The generated continuation is displayed
+up to the first EOS token within the fixed generation budget.
+
 ## Start from a standard Torch decoder export
 
 Use a trusted static BF16 export. The writer accepts causal

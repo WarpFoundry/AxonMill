@@ -91,6 +91,7 @@ class PortableTests(unittest.TestCase):
                 (("--checkpoint", ".", "--capacity", "0"), "positive --capacity"),
                 (("--checkpoint", "missing", "--capacity", "64"), "local checkpoint"),
                 (("--checkpoint", ".", "--peer-graph", "a"), "requires --graph"),
+                (("--graph", "a", "--text"), "require --checkpoint"),
                 (("--graph", "a", "--keep-exports"), "require --checkpoint"),
                 (("--graph", "a", "--checkpoint", "."), "not allowed")):
             with self.subTest(args=args):

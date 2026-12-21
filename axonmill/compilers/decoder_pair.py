@@ -5,11 +5,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from . import prefix
+from . import prefix, text_assets
 from .artifacts import sha
 
 
-def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, **options):
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
@@ -17,6 +17,7 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
         raise ValueError("expected a local checkpoint directory")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
+    profile = text_assets.settings(checkpoint) if text else None
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         exports = Path(tmp)/"exports"
@@ -29,6 +30,12 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
                         'runpy.run_module("axonmill.compilers.export_decoder",run_name="__main__")',
                         root, checkpoint, exports, "--capacity", str(capacity)], check=True)
         build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, **options)
+        if profile:
+            if profile != text_assets.settings(checkpoint):
+                raise ValueError("text settings changed during export")
+            for fmt in ("onnx", "pt2"):
+                folder = pair/fmt
+                text_assets.install(checkpoint, folder, profile, sha(folder/"package/muxrt_model.json"))
         if keep_exports:
             exports.rename(pair/"exports")
         if output.exists() or output.is_symlink():
