@@ -175,7 +175,11 @@ decoder/bin/muxrt generate --stream decoder "The capital of France is" 12
 For a measured bundle use `--capacity 640 --auto-tune --max-session-mib 128`
 in place of the capacity and stream options above. Adjust the per-session
 budget to fit your hardware. The `tuning` field in sources.json records the
-selected plan name, hardware and budget. Temporary trials are removed after
+hardware, budget, ranking, screened plan, selected plan and the selected
+plan's holdout scores. Add `--decode-first` to prioritize continuation among
+eligible plans. These scores compare with the original plan on the same
+device. External engine qualification still requires the separate suite.
+Temporary trials are removed after
 packaging. To retain the complete competition reports for replay, build a
 pair without `--bundle-runtime`.
 

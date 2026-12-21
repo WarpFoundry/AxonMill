@@ -69,6 +69,10 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                 receipt["tuning"] = {key: policy[key] for key in
                                      ("selected", "hardware", "max_session_mib")}
                 receipt["tuning"]["graph_sha256"] = policy["artifact"]["graph_sha256"]
+                tuning = receipt["tuning"]
+                tuning["ranking"] = policy.get("ranking", "custom" if options.get("selector") else "balanced")
+                tuning["screened"] = policy["screened"]
+                tuning["holdout"] = policy["scores"]["holdout"][policy["selected"]]
                 if "protected_graph_sha256" in policy:
                     receipt["tuning"]["protected_graph_sha256"] = policy["protected_graph_sha256"]
                 (pair/"sources.json").write_text(json.dumps(receipt, indent=2)+"\n")
