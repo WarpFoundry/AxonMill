@@ -1398,3 +1398,21 @@ AxonMill expands these proposals before assigning prefill providers and
 scratch slots. Plans already bound to providers, scratch or calibrated
 dispatch are skipped. Both imports must pass the usual output and resource
 checks. Use `--decode-first` to rank qualified plans by decode latency.
+
+### Keep measured plans outside the deployment
+
+For a measured `decoder-v1 --bundle-runtime` build, add
+`--save-trials ./reports` to retain the raw selection inputs and
+`sources.json` in a new, separate directory. The default discards
+intermediate reports. The files contain plan metadata and sampled
+outputs. They do not contain the model weights or graph exports.
+Recheck the exact runs for a decode-first build with this command.
+
+```sh
+axonmill select-graph-v1 reports/run-0.json --repeat reports/run-1.json \
+  --require-top-scores --decode-first --min-speedup 1 --max-session-mib 128 \
+  --verify-policy reports/policy.json
+```
+
+Use the original budget and ranking. For protected builds also supply
+`--protect-graph` with the protected physical graph digest.

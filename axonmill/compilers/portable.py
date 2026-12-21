@@ -142,6 +142,10 @@ def build_decoder(args, options, custom):
         options["measure_plans"] = "auto" if not args.measure_plans else {
             key: json.loads(path.read_bytes()) for key, path in
             zip(("screen", "holdout"), args.measure_plans, strict=True)}
+    if args.save_trials is not None:
+        if not args.bundle_runtime or "measure_plans" not in options:
+            raise ValueError("--save-trials requires a measured runtime bundle")
+        options["save_trials"] = args.save_trials
     if args.bundle_runtime and not args.checkpoint:
         raise ValueError("--bundle-runtime requires --checkpoint")
     if args.single_deployment and not (args.checkpoint or args.peer_graph):
@@ -268,6 +272,8 @@ def main(*, register_extra=None):
     cmd.add_argument("--bundle-runtime", action="store_true",
                      help="deliver a tested native text directory with the installed MuxRT runtime")
     cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
+    cmd.add_argument("--save-trials", type=Path, metavar="DIRECTORY",
+                     help="save measured plans, runs and selection separately from the runtime bundle")
     cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
     prefix.plan_arguments(cmd)
     cmd.set_defaults(prefill_rows=None)

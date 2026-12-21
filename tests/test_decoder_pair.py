@@ -275,8 +275,8 @@ class DecoderPairTests(unittest.TestCase):
         with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair.subprocess, "run"), \
                 patch.object(decoder_pair.text_assets, "settings", return_value={}), \
                 patch.object(decoder_pair, "bundle"):
-            def publish():
-                decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64,
+            def publish(save_trials=None):
+                decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64, save_trials=save_trials,
                                              planner=self.root/"planner", bundle_runtime=True,
                                              measure_plans="auto", max_session_mib=128)
             physical = "c"*64
@@ -284,7 +284,15 @@ class DecoderPairTests(unittest.TestCase):
                 publish()
             self.assertFalse(self.dest.exists())
             physical = "a"*64
-            publish()
+            reports = self.root/"reports"
+            with self.assertRaisesRegex(ValueError, "separate"):
+                publish(self.dest/"reports")
+            with self.assertRaises(FileExistsError):
+                publish(self.root)
+            publish(reports)
+            self.assertEqual((reports/"trials.json").read_text(), "{}")
+            self.assertEqual((reports/"sources.json").read_bytes(), (self.dest/"sources.json").read_bytes())
+            self.assertEqual(json.loads((reports/"policy.json").read_bytes())["selected"], "candidate")
         self.assertFalse((self.dest/"competition").exists())
         receipt = json.loads((self.dest/"sources.json").read_bytes())
         self.assertEqual(receipt["tuning"], dict(

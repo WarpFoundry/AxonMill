@@ -2,6 +2,7 @@
 import json
 from functools import partial
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -29,7 +30,7 @@ def audit(checkpoint, package, peer=None):
 
 
 def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=None, keep_exports=False, text=False,
-                    single=False, audit_weights=False, bundle_runtime=False, **options):
+                    single=False, audit_weights=False, bundle_runtime=False, save_trials=None, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
@@ -37,6 +38,14 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
         raise ValueError("expected a local checkpoint directory")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
+    if save_trials is not None:
+        if not bundle_runtime or options.get("measure_plans") is None:
+            raise ValueError("--save-trials requires a measured runtime bundle")
+        if save_trials.exists() or save_trials.is_symlink():
+            raise FileExistsError(save_trials)
+        if (save_trials.resolve().is_relative_to(output.resolve())
+                or output.resolve().is_relative_to(save_trials.resolve())):
+            raise ValueError("keep trial reports separate from the runtime")
     if bundle_runtime:
         if keep_exports:
             raise ValueError("--bundle-runtime excludes --keep-exports")
@@ -79,6 +88,16 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                     receipt["tuning"]["protected_graph_sha256"] = policy["protected_graph_sha256"]
                 (pair/"sources.json").write_text(json.dumps(receipt, indent=2)+"\n")
             bundle(host, pair, receipt["host_sha256"])
+            if save_trials is not None:
+                # Keep the exact measurement bytes for independent policy replay.
+                save_trials.mkdir(parents=True)
+                try:
+                    for report in evidence.glob("*.json"):
+                        shutil.copyfile(report, save_trials/report.name)
+                    shutil.copyfile(pair/"sources.json", save_trials/"sources.json")
+                except BaseException:
+                    shutil.rmtree(save_trials)
+                    raise
         if keep_exports:
             exports.rename(pair/"exports")
         if output.exists() or output.is_symlink():
