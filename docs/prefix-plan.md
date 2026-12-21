@@ -2603,6 +2603,16 @@ projection restores rows on the same CUDA stream as its cuBLAS 13 call.
 Decode uses the original packed weights. The extra work may increase
 short-prompt latency. Measured selection still checks actual peak memory.
 
+Add `--linear-min-rows 128` to that shared provider to keep small prefill
+blocks on the packed native path. Each binding records the inclusive
+threshold in `min_rows`. Choose an integer from 2 through the prefill
+block limit. MuxRT checks each actual projection size, including the last
+partial block. Omitting the option keeps the original behavior. A fixed
+build uses this threshold directly. During plan comparison it applies only
+to the shared provider alternatives. The native control remains unchanged.
+Use measured timings on the deployment GPU to decide whether the tradeoff
+justifies the shared allocation.
+
 With `--measure-plans`, choosing a backend keeps the default graph
 rewrites and both history layouts in the competition. Each static plan
 gets its own backend alternatives. The optimizer recomputes eligible

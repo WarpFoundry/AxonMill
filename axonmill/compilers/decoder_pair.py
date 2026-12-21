@@ -85,7 +85,10 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     providers.extend(custom)
     if mode := plan_options.pop("linear_provider", None):
-        backends = partial(compete_plans.linear_backends, mode=mode)
+        options = {}
+        if "linear_min_rows" in plan_options:
+            options["linear_min_rows"] = plan_options.pop("linear_min_rows")
+        backends = partial(compete_plans.linear_backends, mode=mode, **options)
         providers = [strategies.expand(providers, backends)]
     compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,
                           providers=providers, searches=searches, selector=selector, min_speedup=1.0,

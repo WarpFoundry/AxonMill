@@ -194,6 +194,19 @@ class MeasuredPlans(unittest.TestCase):
         plan = dict(last_logits="n3")
         self.assertEqual(prefix.packed_prefill_weights(groups, plan, mapping, groups), {"shared"})
 
+    def test_shared_prefill_threshold(self):
+        mode = "cublas-prefill-shared"
+        bindings = prefix.provider_bindings(["w0"], mode, min_rows=128, limit=512)
+        self.assertEqual(bindings["w0"], dict(prefix.LINEAR_PROVIDERS[mode], min_rows=128))
+        self.assertNotIn("min_rows", prefix.LINEAR_PROVIDERS[mode])
+        self.assertTrue(prefix.valid_binding(bindings["w0"], 128))
+        self.assertFalse(prefix.valid_binding(bindings["w0"], 127))
+        for invalid in (1, True, 2.0, 513):
+            with self.assertRaisesRegex(ValueError, "threshold"):
+                prefix.provider_bindings(["w0"], mode, min_rows=invalid, limit=512)
+        with self.assertRaisesRegex(ValueError, "threshold"):
+            prefix.provider_bindings(["w0"], "cublas-prefill-packed", min_rows=128, limit=512)
+
     def test_verify_each_physical_phase(self):
         graph = dict(nodes=[dict(op="linear", args=["x", "w0"])])
         for mode, prefill, decode in (("cublas", "cublas_linear.0", "cublas_linear.0"),

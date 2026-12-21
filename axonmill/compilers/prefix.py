@@ -356,8 +356,20 @@ LINEAR_PROVIDERS = {
 }
 
 
-def provider_bindings(weights, mode):
+def valid_binding(binding, limit):
+    if not isinstance(binding, dict) or "min_rows" not in binding:
+        return binding in LINEAR_PROVIDERS.values()
+    minimum = binding["min_rows"]
+    return (type(minimum) is int and type(limit) is int and 2 <= minimum <= limit
+            and binding == dict(LINEAR_PROVIDERS["cublas-prefill-shared"], min_rows=minimum))
+
+
+def provider_bindings(weights, mode, *, min_rows=None, limit=None):
     binding = LINEAR_PROVIDERS[mode]
+    if min_rows is not None:
+        if mode != "cublas-prefill-shared" or not valid_binding(dict(binding, min_rows=min_rows), limit):
+            raise ValueError("expected shared prefill threshold between 2 and prefill_rows")
+        binding = dict(binding, min_rows=min_rows)
     return {w: binding.copy() if isinstance(binding, dict) else binding for w in sorted(weights)}
 
 
@@ -389,6 +401,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
                  window_history=False, ring_history=False, compact_scores=False, parallel_linear=False, linear_provider=None,
+                 linear_min_rows=None,
                  coalesce_rows=None):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
@@ -514,6 +527,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if type(diagnostic_logits_bytes) is not int or diagnostic_logits_bytes < row_bytes:
             raise ValueError("diagnostic logits budget must fit one row")
         plan["diagnostic_rows"] = min(plan["prefill_rows"], diagnostic_logits_bytes // row_bytes)
+    if linear_min_rows is not None and linear_provider != "cublas-prefill-shared":
+        raise ValueError("linear minimum requires shared prefill")
     if linear_provider is not None:
         if linear_provider not in LINEAR_PROVIDERS or not greedy or proof.fallback is not None:
             raise ValueError("linear provider requires incremental greedy execution and a supported backend")
@@ -522,7 +537,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             weights = packed_prefill_weights(weights, plan, mapping, constants)
         if not weights:
             raise ValueError("no independent linear weights")
-        plan["linear_providers"] = provider_bindings(weights, linear_provider)
+        plan["linear_providers"] = provider_bindings(
+            weights, linear_provider, min_rows=linear_min_rows, limit=plan.get("prefill_rows"))
     return plan
 
 
@@ -614,7 +630,7 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
             graph_digest(graph) != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
     if providers := proposal.get("linear_providers"):
-        if batch_size != 1 or any(v not in LINEAR_PROVIDERS.values() for v in providers.values()):
+        if batch_size != 1 or any(not valid_binding(v, proposal.get("prefill_rows")) for v in providers.values()):
             raise ValueError("invalid linear provider plan")
         groups = linear_weights(graph["nodes"], proposal)
         if not providers.keys() <= groups.keys():
@@ -916,6 +932,8 @@ def plan_arguments(parser):
                         help="offer a candidate with shared-input gated linear projections")
     parser.add_argument("--linear-provider", choices=tuple(LINEAR_PROVIDERS),
                         help="use cuBLAS 13 for independent linear weights in one or both phases")
+    parser.add_argument("--linear-min-rows", type=int,
+                        help="use native packed execution below this shared cuBLAS prefill block size")
     parser.add_argument("--parallel-linear", action="store_true",
                         help="offer independent projections of one activation as a single plan node")
     parser.add_argument("--fuse-residual-rms", action="store_true",
@@ -947,6 +965,10 @@ def plan_options(args):
     if args.linear_provider and (args.batch_size or 1) != 1:
         raise ValueError("linear provider requires batch size one")
     extra = {"linear_provider": args.linear_provider} if args.linear_provider else {}
+    if args.linear_min_rows is not None:
+        if args.linear_provider != "cublas-prefill-shared" or args.linear_min_rows < 2:
+            raise ValueError("--linear-min-rows requires shared prefill and at least two rows")
+        extra["linear_min_rows"] = args.linear_min_rows
     if args.coalesce_rows is not None:
         extra["coalesce_rows"] = args.coalesce_rows
     return dict(**extra, compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,

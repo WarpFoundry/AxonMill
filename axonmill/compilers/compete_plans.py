@@ -28,7 +28,7 @@ def contiguous_history(request):
     return dict(plan, contiguous_history=True)
 
 
-def linear_backends(request, *, mode="cublas"):
+def linear_backends(request, *, mode="cublas", linear_min_rows=None):
     """Compare whole-graph and terminal-only bindings against the unmodified seed."""
     manifest = json.loads((request.base/"package/muxrt_model.json").read_bytes())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
@@ -41,7 +41,9 @@ def linear_backends(request, *, mode="cublas"):
         prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
         weights = prefix.packed_prefill_weights(groups, plan, mapping, graph["constants"])
         if weights:
-            yield mode, dict(plan, linear_providers=prefix.provider_bindings(weights, mode))
+            bindings = prefix.provider_bindings(weights, mode, min_rows=linear_min_rows,
+                                                limit=plan.get("prefill_rows"))
+            yield mode, dict(plan, linear_providers=bindings)
         return
     tail = set(plan.get("last_rows", ())) | {plan.get("last_logits")}
     terminal = {weight for weight, users in groups.items() if users <= tail}
