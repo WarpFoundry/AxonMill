@@ -50,6 +50,38 @@ class QualificationTest(unittest.TestCase):
             run.update(engine="sglang", runtime=dict(version="v1", runtime=dict(cfg, max_tokens=16)))
         return q, p, other, timing
 
+    def test_common_history_only(self):
+        from axonmill.compilers.decoder_drift import diagnose
+        q, p, other, timing = self.paired()
+        for a in (q, other):
+            a["answers"].update(onnx=[2], pt2=[2])
+        other["answers"]["sglang"] = [2]
+        for perf in (p, timing):
+            for run in perf["runs"][1:3]:
+                run["samples"][0]["ids"][:2] = [1, 1]
+        for run in timing["runs"][1:3]:
+            run["samples"][0]["ids"][2] = 3
+        report = diagnose(self.labels, q, p, other, timing)
+        self.assertFalse(report["qualification_passed"])
+        self.assertEqual(report["choices"][0]["lost"], ["vllm"])
+        self.assertEqual(report["generations"][0], dict(case=6, length=16, step=2,
+                         prefix=[1, 1], tokens=dict(muxrt=1, vllm=2, sglang=3)))
+        self.assertEqual(report, diagnose(self.labels, other, timing, q, p))
+        for a in (q, other):
+            a["answers"]["onnx"] = [1]
+        with self.assertRaisesRegex(ValueError, "frontend divergence"):
+            diagnose(self.labels, q, p, other, timing)
+
+    def test_replay_binds_question_order_and_bytes(self):
+        import hashlib
+        from axonmill.compilers.decoder_drift import verify_panel
+        raw = b'{"rows":[{"id":1}]}'
+        with self.assertRaisesRegex(ValueError, "different panel"):
+            verify_panel(raw, self.labels)
+        self.labels["prefix"] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(ValueError, "question order"):
+            verify_panel(raw, self.labels)
+
     def test_two_reference_promotion(self):
         from axonmill.compilers.promotion import select
         self.perf["identity"]["session_mib"] = 4

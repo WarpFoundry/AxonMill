@@ -1957,3 +1957,26 @@ including when another newly correct answer offsets a loss. The same
 two-order speed and sampled peak limits apply. The timing panel may be
 shared only for identical deployments. Historical fusion comparisons keep
 their original policy. Neither policy certifies accuracy on other tasks.
+
+## Diagnosing autoregressive drift
+
+Run this after collecting both dual-frontend comparisons for the same
+deployment. The first five arguments accept JSON or gzip. Omit the
+optional replay arguments to run without Torch, weights or a GPU.
+
+```sh
+python3 -m axonmill.compilers.decoder_drift labels.json.gz \
+  vllm-answers.json.gz vllm-perf.json.gz \
+  sglang-answers.json.gz sglang-perf.json.gz \
+  --replay /path/to/local/checkpoint prefix.json
+```
+
+The tool validates the paired reports, rejects frontend disagreement and
+retains the original qualification verdict. It records every disputed
+question and the first differing token per three-way trajectory. Step zero
+is prefill. The optional CUDA control checks the panel and checkpoint
+digests, then feeds the shared history to Transformers eager attention.
+For decode it also feeds the same tokens one by one with a fresh KV cache.
+FP32 uses upcast BF16 weights. All control scores come from Transformers,
+including scores indexed by the engines' selected token IDs. These are
+diagnostics on a selected subset and cannot replace the full quality gate.

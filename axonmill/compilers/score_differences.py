@@ -92,13 +92,18 @@ def eager_logits(model, prompt):
         return scores
 
 
-def replay(source, data, trace, report):
+def diagnostic_cases(source, data):
     vocab = json.loads((source/"config.json").read_text())["vocab_size"]
     lengths = list(dict.fromkeys(s["length"] for s in data["runs"][0]["samples"]))
     rng = random.Random(data["seed"])
     cases = [(n, [rng.randrange(3, vocab) for _ in range(n)]) for _ in range(10) for n in lengths]
     if hashlib.sha256(json.dumps(cases).encode()).hexdigest() != data["prompts_sha256"]:
         raise ValueError("cannot reproduce diagnostic panel")
+    return cases
+
+
+def replay(source, data, trace, report):
+    cases = diagnostic_cases(source, data)
     model = eager_model(source, data["identity"], report)
     for row, result in zip(trace["rows"], report["differences"], strict=True):
         n, prompt = cases[row["case"]]
