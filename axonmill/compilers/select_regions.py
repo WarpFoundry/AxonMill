@@ -17,6 +17,8 @@ from .select_batch import digest
 
 
 DEFAULT_SPEEDUP = 1.03
+RANKED = ("decoder-replay-v2", "decoder-replay-v3")
+DECODERS = ("decoder-replay-v1", *RANKED)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -62,11 +64,11 @@ def score_outputs(traces, vocabulary, count):
 
 def inspect(report):
     artifacts = report["artifacts"]
-    decoder = report["schema"] in ("decoder-replay-v1", "decoder-replay-v2")
+    decoder = report["schema"] in DECODERS
     matrix = report["schema"] == "matrix-replay-v1"
     burst = matrix or report["schema"] == "burst-replay-v1"
     phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
-    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "decoder-replay-v2", "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
+    if (report["schema"] not in ("static-replay-v1", *DECODERS, "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
         raise ValueError("incomplete graph comparison")
@@ -132,7 +134,7 @@ def inspect(report):
     ids = [digest(i) for group in cases.values() for i in group]
     if len(set(ids)) != len(ids):
         raise ValueError("overlapping inputs")
-    scored = report["schema"] == "decoder-replay-v2"
+    scored = report["schema"] in RANKED
     if scored:
         vocab = report.get("vocabulary")
         traces = report.get("top_scores")
@@ -142,6 +144,19 @@ def inspect(report):
             raise ValueError("missing or invalid decoder score evidence")
     elif "top_scores" in report:
         raise ValueError("unexpected score evidence")
+    checked = report["schema"] == "decoder-replay-v3"
+    if checked:
+        prompts = report.get("check_cases")
+        tokens = report.get("first_tokens")
+        if (not isinstance(prompts, list) or not prompts
+                or len(set(map(digest, prompts)) | set(ids)) != len(prompts) + len(ids)
+                or not isinstance(tokens, dict) or tokens.keys() != artifacts.keys()
+                or any(not isinstance(seq, list) or len(seq) != len(prompts)
+                       or any(type(t) is not int or not 0 <= t < vocab for t in seq)
+                       for seq in tokens.values())):
+            raise ValueError("invalid first-token checks")
+    elif "check_cases" in report or "first_tokens" in report:
+        raise ValueError("unexpected first-token checks")
     runs = report["runs"]
     observed = any("runtime" in row for row in runs)
     if fixed_stream and not observed:
@@ -187,6 +202,8 @@ def inspect(report):
         scores[panel] = {}
         for name, trials in rows.items():
             failures = set()
+            if checked and tokens[name] != tokens["original"]:
+                failures.add("first_tokens")
             if scored:
                 actual = traces[name][panel]
                 expected = traces["original"][panel]
@@ -243,7 +260,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     check_speedup(min_speedup)
     positive(budget)
     scores = inspect(report)
-    decoder = report["schema"] in ("decoder-replay-v1", "decoder-replay-v2")
+    decoder = report["schema"] in DECODERS
     matrix = report["schema"] == "matrix-replay-v1"
     burst = matrix or report["schema"] == "burst-replay-v1"
     artifacts = report["artifacts"]
@@ -259,7 +276,11 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
                 or report["runs"][0].get("runtime", {}).get("launcher")
                 != other["runs"][0].get("runtime", {}).get("launcher")):
             raise ValueError("incomparable replay")
-        if report["schema"] == "decoder-replay-v2" and (
+        if report["schema"] == "decoder-replay-v3" and (
+                report["check_cases"] != other["check_cases"]
+                or report["first_tokens"]["original"] != other["first_tokens"]["original"]):
+            raise ValueError("different first-token control")
+        if report["schema"] in RANKED and (
                 report["vocabulary"] != other["vocabulary"]
                 or report["top_scores"]["original"] != other["top_scores"]["original"]):
             raise ValueError("different control scores")
@@ -305,10 +326,12 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
-    if report["schema"] == "decoder-replay-v2":
+    if report["schema"] in RANKED:
         policy["require_top_scores"] = True
     if min_speedup != DEFAULT_SPEEDUP:
         policy["min_speedup"] = float(min_speedup)
+    if report["schema"] == "decoder-replay-v3":
+        policy["check_cases_sha256"] = graph_digest(report["check_cases"])
     if burst:
         policy.update(schema="graph-matrix-v1" if matrix else "graph-burst-v1", scheduler=report["scheduler"])
     return policy
@@ -326,6 +349,7 @@ def arguments(parser):
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--select-with", type=Path)
     parser.add_argument("--repeat", action="append", default=[], type=Path)
+    parser.add_argument("--check-prompts", type=Path, help="require the exact untimed first-token panel")
     parser.add_argument("--verify-policy", type=Path,
                         help="require an exact match to a previously published policy")
 
@@ -344,7 +368,7 @@ def replay_policy(data, repeated, budget, *, selector=strategies.speed, min_spee
                   require_top_scores=False):
     """Recompute a selection from the original uncompressed measurement bytes."""
     report = json.loads(data)
-    if require_top_scores and report.get("schema") != "decoder-replay-v2":
+    if require_top_scores and report.get("schema") not in RANKED:
         raise ValueError("expected decoder score evidence")
     policy = select(report, budget, selector, repeats=map(json.loads, repeated), min_speedup=min_speedup)
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()
@@ -358,6 +382,11 @@ def replay(args):
                            args.max_session_mib, min_speedup=args.min_speedup,
                            require_top_scores=args.require_top_scores,
                            selector=external.selector(args.select_with) if args.select_with else strategies.speed)
+    if args.check_prompts:
+        prompts = json.loads(args.check_prompts.read_bytes())
+        if (not isinstance(prompts, list) or not prompts
+                or policy.get("check_cases_sha256") != graph_digest(list(map(graph_digest, prompts)))):
+            raise ValueError("different first-token check prompts")
     payload = json.dumps(policy, indent=2, allow_nan=False) + "\n"
     if args.verify_policy and args.verify_policy.read_bytes() != payload.encode():
         raise ValueError("replayed policy differs from supplied policy")

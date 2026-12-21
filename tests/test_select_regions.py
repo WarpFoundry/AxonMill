@@ -110,6 +110,33 @@ def scored():
 
 
 class DecoderRegions(TestCase):
+    def test_first_token_panel_filters_fast_plan_and_binds_repeats(self):
+        report = scored()
+        report.update(schema="decoder-replay-v3", check_cases=["1"*64, "2"*64],
+                      first_tokens={k: [3, 5] for k in report["artifacts"]})
+        policy = select(report, 3)
+        self.assertEqual(policy["selected"], "fast")
+        self.assertEqual(policy["check_cases_sha256"], graph_digest(report["check_cases"]))
+        other = deepcopy(report)
+        other["runs"][0]["warmup_ns"] += 1
+        other["first_tokens"]["fast"][1] = 7
+        result = select(report, 3, repeats=[other])
+        self.assertEqual(result["selected"], "original")
+        self.assertIn("first_tokens", result["scores"]["screen"]["fast"]["failures"])
+        other["first_tokens"]["original"][0] = 2
+        with self.assertRaisesRegex(ValueError, "different first-token control"):
+            select(report, 3, repeats=[other])
+        for key, invalid in (("check_cases", ["a"*64, "2"*64]),
+                             ("check_cases", ["2"*64]*2), ("check_cases", []),
+                             ("schema", "decoder-replay-v2"), ("first_tokens", {})):
+            with self.assertRaisesRegex(ValueError, "first-token"):
+                select(dict(report, **{key: invalid}), 3)
+        for invalid in ([True, 1], [-1, 2], [2, 9], [5]):
+            bad = deepcopy(report)
+            bad["first_tokens"]["slow"] = invalid
+            with self.assertRaisesRegex(ValueError, "first-token"):
+                select(bad, 3)
+
     def test_changed_runner_up_with_identical_greedy_tokens(self):
         report = scored()
         policy = select(report, 3)

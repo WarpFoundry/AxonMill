@@ -17,7 +17,7 @@ def save(path, value):
     return sha(path)
 
 
-def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False):
+def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False, check_prompts=None):
     """Request raw measurements from the same installation used to build the candidates."""
     if (matrix and not scheduler) or (decoder and scheduler) or (top_scores and not decoder):
         raise ValueError("choose one graph comparison mode")
@@ -33,6 +33,10 @@ def measure_installed(host, folders, panels, repeats, *, decoder=False, schedule
         if top_scores:
             command.append("--top-scores")
     with tempfile.TemporaryDirectory() as tmp:
+        if check_prompts is not None:
+            path = Path(tmp)/"checks.json"
+            save(path, check_prompts)
+            command.extend(["--check-prompts", path])
         for key in ("screen", "holdout"):
             path = Path(tmp)/(key+".json")
             save(path, panels[key])
@@ -53,12 +57,15 @@ def measurement(spec):
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
             qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP,
-            require_top_scores=False):
+            require_top_scores=False, check_prompts=None):
     check_speedup(min_speedup)
+    if check_prompts is not None:
+        require_top_scores = True
+        measure = partial(measure, check_prompts=check_prompts)
     if require_top_scores:
         if schema != "decoder-replay-v1":
             raise ValueError("ranked scores require single-stream decoder plans")
-        schema = "decoder-replay-v2"
+        schema = "decoder-replay-v2" if check_prompts is None else "decoder-replay-v3"
         measure = partial(measure, top_scores=True)
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
         raise ValueError("expected a positive session budget and at least seven repetitions")
@@ -83,6 +90,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
         for i in range(max(2, len(groups))):
             group = groups[i % len(groups)]
             report = measure(host, group, panels, repeats)
+            if check_prompts is not None and report.get("check_cases") != list(map(graph_digest, check_prompts)):
+                raise ValueError("different first-token check prompts")
             if (report["schema"] != schema or report.get("scheduler") != scheduler
                     or set(report["artifacts"]) != set(group)
                     or report["repeats"] != repeats or report["host_sha256"] != sha(host)

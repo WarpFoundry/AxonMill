@@ -61,6 +61,21 @@ class PortableTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)["require_top_scores"])
 
+    def test_verify_check_panel_order(self):
+        from tests.test_select_regions import scored, graph_digest
+        report, panel = self.root/"raw", self.root/"panel"
+        prompts = [dict(token_ids=[1]), dict(token_ids=[2])]
+        data = scored()
+        data.update(schema="decoder-replay-v3", check_cases=list(map(graph_digest, prompts)),
+                    first_tokens={k: [2, 4] for k in data["artifacts"]})
+        report.write_text(json.dumps(data))
+        args = ["select-graph-v1", report, "--max-session-mib", "3", "--check-prompts", panel]
+        panel.write_text(json.dumps(prompts))
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        panel.write_text(json.dumps(prompts[::-1]))
+        self.assertIn("different first-token check prompts", self.invoke(*args).stderr)
+
     def test_width_screen_requires_explicit_capacity(self):
         from tests.test_select_batch import report
         source = self.root/"widths"

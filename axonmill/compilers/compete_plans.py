@@ -185,7 +185,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
-            direct_stream=None, pack_scratch=False, compact_diagnostics=False, **plan_options):
+            direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -219,7 +219,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget,
                                        direct_stream=direct_stream),
                        confirm=partial(confirm, scheduler=None),
-                       schema="decoder-replay-v1", require_top_scores=require_top_scores,
+                       schema="decoder-replay-v1", require_top_scores=require_top_scores, check_prompts=check_prompts,
                        plan_trials=dict(plans=plans, workspace_bytes=costs))
 
 

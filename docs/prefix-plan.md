@@ -106,6 +106,23 @@ control always participates. Duplicate and over-budget alternatives are
 removed before timing. With no eligible alternative the command fails
 without publishing. Omit the measurement option for a fixed build.
 
+For an independent correctness check, add `--check-prompts checks.json`.
+Supply a nonempty JSON array such as `[{"token_ids":[9,11,4]}]`. Use
+distinct, unlabeled prompts from the model's own tokenizer. Exclude all
+timing cases and reserve the release questions for later evaluation.
+Each plan must reproduce the original first token on every check prompt
+and the full top-eight prediction traces on the two timing panels.
+A mismatch in either import disqualifies the plan. A change in the
+original plan's results between imports invalidates the comparison.
+Neither check adds work to the timed requests.
+
+The matching MuxRT builder emits `decoder-replay-v3`. Use the same
+`--check-prompts checks.json` with `select-graph-v1` to verify the
+ordered input hashes during offline replay. The reports include token
+IDs and case hashes. Keep the original prompt file for reproducibility.
+These checks measure preservation of the seed behavior. Only labeled
+evaluation against both reference engines establishes task parity.
+
 This path measures both imports on one GPU with one session. Both use
 the same worker, stream policy and weights. It requires a positive
 session budget and cannot combine with automatic history selection.

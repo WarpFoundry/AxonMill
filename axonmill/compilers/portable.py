@@ -39,6 +39,13 @@ def deploy(args):
                 raise ValueError("choose width measurement alone without a fixed batch or direct stream")
             decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
             options["measure_widths"] = args.measure_widths
+        if args.check_prompts:
+            if not args.measure_plans:
+                raise ValueError("--check-prompts requires --measure-plans")
+            cases = json.loads(args.check_prompts.read_bytes())
+            if not isinstance(cases, list) or not cases:
+                raise ValueError("expected a nonempty array of check prompts")
+            options["check_prompts"] = cases
         if args.measure_plans:
             if not (args.checkpoint or args.peer_graph):
                 raise ValueError("--measure-plans requires --checkpoint or --peer-graph")
@@ -169,6 +176,8 @@ def main():
             prefix.plan_arguments(cmd)
             cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
                              help="compare against width one at fixed --max-sessions on the deployment GPU")
+            cmd.add_argument("--check-prompts", type=Path,
+                             help="require equal first tokens on a separate unlabeled panel")
             cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
                              help="measure complete decoder plans on both imports before selecting one")
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
