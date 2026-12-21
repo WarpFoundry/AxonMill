@@ -28,8 +28,9 @@ def prompt_blocks(tokens, limit, width=16):
 
 EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
                  "paired_prompt": (8, 12, 16)}
-PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
-                                   "gated_projection", "split_gate", "parallel_projection"}
+PARALLEL = {"parallel_projection", "parallel_prompt"}
+PROJECTIONS = set(EIGHT_OUTPUTS) | PARALLEL | {"projection", "block_projection", "tiled_projection",
+                                   "gated_projection", "split_gate"}
 
 
 def projection_symbol(op):
@@ -40,9 +41,11 @@ def projection_symbol(op):
         raise ValueError("expected a single-stream projection binding")
     layout = str(packed).lower()
     rows = "muxrt::cuda::projection::ContiguousRows"
-    if name == "parallel_projection":
+    if name in PARALLEL:
         if not packed or "parallel_columns" not in op:
             raise ValueError("missing parallel binding")
+        if name == "parallel_prompt":
+            return f"{name}<{op['tiles']},{2 if op['rows'] >= 96 else 1}>"
         return f"{name}<{op['tiles']}>"
     if name in EIGHT_OUTPUTS:
         single = name == "narrow_projection"
@@ -97,6 +100,19 @@ def check_omission(operators, expected):
         raise ValueError("unexpected prompt projection omission")
 
 
+def joint_depth(rows, k, n, sm):
+    """Default load group for one branch, or None when it requires a separate grid."""
+    if n//16 > (3 if k < 768 else 2)*sm:
+        return None
+    if rows == 1:
+        return 36 if k == 576 and n//8 <= 4*sm else 4
+    if rows >= 32 and ((rows+31)//32)*(n//32) >= 256:
+        return None
+    if rows >= 96 and k % 192 == 0 and ((rows+7)//8)*(n//32) <= 8*sm:
+        return 12
+    return 16 if k % 256 == 0 else 12
+
+
 def projection_bindings(op, parallel, count):
     if not parallel:
         if "projection_planes" in op:
@@ -112,15 +128,15 @@ def projection_bindings(op, parallel, count):
     k, sm = op["input_columns"], op["multiprocessors"]
     if len(planes) == 1:
         p = planes[0]
-        if (count != 1 or p["projection_kernel"] != "parallel_projection"
+        expected = "parallel_projection" if count == 1 else "parallel_prompt"
+        if (type(count) is not int or count < 1 or p["projection_kernel"] != expected
                 or p["columns"] != sum(widths) or type(sm) is not int or sm <= 0
                 or type(k) is not int or k < 512 or (k % 256 and k % 192)
                 or type(p["tiles"]) is not int
-                or any(n//16 > (3 if k < 768 else 2)*sm or
-                       p["tiles"] != (36 if k == 576 and n//8 <= 4*sm else 4) for n in widths)):
+                or any(p["tiles"] != joint_depth(count, k, n, sm) for n in widths)):
             raise ValueError("invalid joint projection launch")
     elif [p["columns"] for p in planes] != widths or any(
-            p["projection_kernel"] == "parallel_projection" for p in planes):
+            p["projection_kernel"] in PARALLEL for p in planes):
         raise ValueError("invalid split projection launches")
     return [dict(p, rows=count, input_columns=k, node=op["node"], parallel_columns=widths) for p in planes]
 
@@ -141,9 +157,16 @@ def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
         if (not order or operators[0]["rows"] != count
                 or [f"n{op['node']}" for op in records] != (order[:-1] if omit else order)):
             raise ValueError("missing or reordered projection bindings")
-        schedule.append([(projection_symbol(op), op["rows"], op["input_columns"], op["columns"], op["node"])
-                         for record in records
-                         for op in projection_bindings(record, f"n{record['node']}" in parallel, count)])
+        launches = []
+        for record in records:
+            paired = f"n{record['node']}" in parallel
+            planes = projection_bindings(record, paired, count)
+            for i, op in enumerate(planes):
+                launch = (projection_symbol(op), op["rows"], op["input_columns"], op["columns"], op["node"])
+                if paired:
+                    launch += (tuple(op["parallel_columns"]), -1 if len(planes) == 1 else i)
+                launches.append(launch)
+        schedule.append(launches)
     return schedule
 
 
@@ -477,11 +500,13 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
         groups = {}
         counts = Counter(("prefill" if i < prefill else "decode", *entry)
                          for i, step in enumerate(bindings) for entry in step)
-        for (phase, symbol, rows, inputs, outputs, node), ns in costs.items():
+        for (phase, symbol, rows, inputs, outputs, node, *plane), ns in costs.items():
             key = (phase, symbol, rows, inputs, outputs)
-            item = groups.setdefault(key, dict(phase=phase, kernel=symbol, rows=rows,
+            item = groups.setdefault((*key, *plane), dict(phase=phase, kernel=symbol, rows=rows,
                 inputs=inputs, outputs=outputs, nodes=[], launches_per_request=0, kernel_us_per_request=0))
-            item["launches_per_request"] += counts[(*key, node)]
+            if plane:
+                item.update(parallel_columns=list(plane[0]), plane=plane[1])
+            item["launches_per_request"] += counts[(*key, node, *plane)]
             item["nodes"].append(node)
             item["kernel_us_per_request"] += ns / repeats / 1000
         result["verified_projections"] = sorted(groups.values(),
@@ -652,19 +677,41 @@ def qualify(control, trial, minimum_gain=5):
     return dict(accepted=accepted, minimum_gain_percent=minimum_gain, changes=changes)
 
 
+def projection_sites(report):
+    """Match complete logical branches while retaining physical CUPTI totals in the report."""
+    sites = {}
+    for row in report["verified_projections"]:
+        widths = tuple(row.get("parallel_columns", ()))
+        plane = row.get("plane")
+        joint = row["kernel"].partition("<")[0] in PARALLEL
+        if joint or "parallel_columns" in row or "plane" in row:
+            if (len(widths) != 2 or any(type(n) is not int or n <= 0 or n % 32 for n in widths)
+                    or type(plane) is not int or plane not in (-1, 0, 1) or joint != (plane == -1)
+                    or row["outputs"] != (sum(widths) if joint else widths[plane])):
+                raise ValueError("invalid parallel projection site")
+        key = (row["phase"], row["rows"], row["inputs"], sum(widths) or row["outputs"],
+               row["launches_per_request"], tuple(row["nodes"]), widths)
+        parts = sites.setdefault(key, {})
+        if plane in parts or not math.isfinite(row["kernel_us_per_request"]) or row["kernel_us_per_request"] <= 0:
+            raise ValueError("invalid projection profile")
+        parts[plane] = row
+
+    result = {}
+    for key, parts in sites.items():
+        if parts.keys() == {0, 1}:
+            left, right = parts[0], parts[1]
+            result[key] = dict(left, outputs=sum(key[-1]), kernel=left["kernel"]+" + "+right["kernel"],
+                               kernel_us_per_request=left["kernel_us_per_request"]+right["kernel_us_per_request"])
+        elif parts.keys() in ({None}, {-1}):
+            result[key] = next(iter(parts.values()))
+        else:
+            raise ValueError("incomplete parallel projection site")
+    return result
+
+
 def projection_changes(control, trial):
     """Compare matching launch sites after the caller verifies artifact identities."""
-    def index(report):
-        items = {}
-        for row in report["verified_projections"]:
-            key = tuple(row[k] for k in ("phase", "rows", "inputs", "outputs", "launches_per_request"))
-            key += (tuple(row["nodes"]),)
-            if key in items or not math.isfinite(row["kernel_us_per_request"]) or row["kernel_us_per_request"] <= 0:
-                raise ValueError("invalid projection profile")
-            items[key] = row
-        return items
-
-    before, after = index(control), index(trial)
+    before, after = projection_sites(control), projection_sites(trial)
     if before.keys() != after.keys():
         raise ValueError("projection sites changed")
     changes = []

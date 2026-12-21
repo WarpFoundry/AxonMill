@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest import TestCase
 
-from axonmill.compilers.graph_profile import binding_schedule
+from axonmill.compilers.graph_profile import binding_schedule, joint_depth, projection_changes
 from axonmill.compilers.prefix import parallel_linears
 
 
@@ -29,6 +29,14 @@ class ParallelLinearTest(TestCase):
         nodes.append(dict(op="relu", args=["n0"]))
         self.assertFalse(pairs())
 
+    def test_prompt_grid_boundaries(self):
+        self.assertEqual(joint_depth(95, 768, 576, 36), 16)
+        self.assertEqual(joint_depth(96, 768, 576, 36), 12)
+        self.assertEqual(joint_depth(128, 768, 576, 36), 12)
+        self.assertEqual(joint_depth(129, 768, 576, 36), 16)
+        self.assertIsNone(joint_depth(512, 576, 576, 36))
+        self.assertEqual(joint_depth(512, 576, 192, 36), 12)
+
     def test_launch_order_and_depth(self):
         joint = dict(projection_kernel="parallel_projection", tiles=36, packed=True, columns=768)
         split = [dict(projection_kernel="narrow_prompt", tiles=12, packed=True, columns=n) for n in (576, 192)]
@@ -40,9 +48,30 @@ class ParallelLinearTest(TestCase):
             trace = [dict(phase="prefill", resources=dict(operators=[op]))]
             return binding_schedule(trace, phases, [rows], 0)[0]
 
-        self.assertEqual(schedule(1, [joint]), [("parallel_projection<36>", 1, 576, 768, 2)])
+        self.assertEqual(schedule(1, [joint]), [("parallel_projection<36>", 1, 576, 768, 2, (576, 192), -1)])
         self.assertEqual([x[3] for x in schedule(16, split)], [576, 192])
-        for rows, planes, sm in ((16, [joint], 36), (1, [joint], 16), (1, [dict(joint, tiles=4)], 36),
+        prompt = dict(joint, projection_kernel="parallel_prompt", tiles=12)
+        for rows in (2, 16, 95, 96, 128):
+            self.assertEqual(schedule(rows, [prompt]), [(f"parallel_prompt<12,{2 if rows >= 96 else 1}>", rows, 576, 768, 2, (576, 192), -1)])
+        for rows, planes, sm in ((16, [joint], 36), (1, [prompt], 36), (512, [prompt], 36),
+                                 (128, [dict(prompt, tiles=16)], 36), (1, [joint], 16), (1, [dict(joint, tiles=4)], 36),
                                  (16, split[::-1], 36), (16, split[:1], 36), (1, [dict(joint, packed=False)], 36)):
             with self.assertRaises(ValueError):
                 schedule(rows, planes, sm)
+
+    def test_compare_both_planes_with_joint_launch(self):
+        row = dict(phase="prefill", rows=16, inputs=576, nodes=[2, 18], parallel_columns=[576, 192],
+                   launches_per_request=2, kernel="narrow_prompt<12>", kernel_us_per_request=4)
+        left = dict(row, outputs=576, plane=0)
+        right = dict(row, outputs=192, plane=1)
+        joint = dict(row, outputs=768, plane=-1, kernel="parallel_prompt<12,1>")
+        trial = dict(verified_projections=[joint])
+        change, = projection_changes(dict(verified_projections=[right, left]), trial)
+        self.assertEqual((change["before_us"], change["after_us"]), (8, 4))
+        missing = {k: v for k, v in joint.items() if k not in ("plane", "parallel_columns")}
+        with self.assertRaises(ValueError):
+            projection_changes(dict(verified_projections=[missing]), dict(verified_projections=[missing]))
+        for rows in ([left], [left, left], [left, right, joint], [left, dict(right, nodes=[3, 18])],
+                     [left, dict(right, launches_per_request=1)], [dict(joint, parallel_columns=[384, 384])]):
+            with self.assertRaises(ValueError):
+                projection_changes(dict(verified_projections=rows), trial)

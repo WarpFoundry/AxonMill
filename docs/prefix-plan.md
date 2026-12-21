@@ -1769,6 +1769,17 @@ the second. No optimizer process participates in inference.
 
 MuxRT may issue two launches for a single operation. The profiler checks
 the widths and launch order of both planes against CUPTI. A joint launch
-requires one row, compatible eight-output grids and equal reduction depths
-on the actual device. Measure both prompt and decode phases before selecting
-the candidate. Physical node count alone cannot predict either latency.
+requires compatible eight-output grids and equal reduction depths on the
+actual device. For multi-row prompts both branches must also qualify for
+eight-row tiles. At 96 rows the joint kernel moves from one warp per block
+to two. Larger grids that require a block projection stay separate.
+
+Use the same plan on both workers with `compare_workers --activity OLD NEW`.
+Collect both activity reports with the same profiler version and
+`--verify-projections`. Each paired record includes `parallel_columns` in
+graph order and `plane` (-1 for a joint launch, 0 and 1 for separate
+launches). The comparison checks both branches, node identities, widths
+and per-request execution counts before adding split costs. It retains
+the physical launch counts for validation against the CUPTI trace.
+Regenerate older parallel reports that lack plane metadata. Measure both
+prompt and decode phases before selecting the candidate.
