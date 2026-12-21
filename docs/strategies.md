@@ -841,8 +841,35 @@ Check the decomposition on representative inputs and preserve shape bounds.
 The expanded region can subsequently be selected for native replacement.
 Such a replacement needs its own correctness and performance checks.
 An opaque library alone supplies neither a decomposition nor permission to
-move operations across it. Direct opaque dispatch and vendor-specific fusion
-rules are possible future strategies, separate from the decomposition API.
+move operations across it. The direct path below uses a separate API. Vendor-specific fusion rules
+remain a possible extension.
+
+### Direct native bindings without decomposition
+
+A trusted provider receives the export suffix (`.pt2` or `.onnx`) and returns
+an iterable of explicit bindings. Multiple providers can supply disjoint
+operations. See [a dual-format provider](../tests/check_direct_calls.py).
+The operator need not have a framework kernel, decomposition or Python
+implementation. The caller supplies independent whole-graph input and
+expected-output JSON arrays, in matching order.
+
+```sh
+python3 -Bm axonmill.compilers.direct_calls "$HOST" "$SOURCE" "$DEST" "$LIBRARY" \
+  cases.json expected.json --provider my_package.rules:bindings \
+  --row-range 1 8 --max-iterations 3
+```
+
+Omit row and iteration flags for a static single-step export. MuxRT validates
+the source and library digests and the operator ABI. AxonMill checks the
+deployment receipt, bounds, example coverage and exact outputs in staging.
+A mismatch leaves the destination absent. This correctness screen does not
+qualify speed or establish correctness beyond the supplied inputs.
+
+The contract is limited to side-effect-free positional BF16 matrices of
+identical shape, with one freshly written result. Choose the decomposition
+path for graph rewrites inside a call. A direct binding preserves the call
+and the surrounding supported graph. Do not use it for state updates,
+aliases, untrusted code, or external ONNX weights.
 
 ## Direct stream measurements
 

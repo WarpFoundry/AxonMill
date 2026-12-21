@@ -41,8 +41,7 @@ torch.export.save(torch.export.export(Model(), (x,), dynamic_shapes=dynamic), sy
         torch.save(torch.from_numpy(values).bfloat16(), sample/"x.pt")
 
 
-def check(host, library, root):
-    sources(root)
+def examples():
     cases, expected = [], []
     for i, n in enumerate((8, 1, 5, 2, 7, 3, 4, 6, 1)):
         x = ((torch.arange(n*4)+i)%5-2).bfloat16()/4
@@ -51,6 +50,12 @@ def check(host, library, root):
         for _ in range(count):
             x = x.square()+x
         expected.append(dict(shape=[n, 4], values=x.tolist()))
+    return cases, expected
+
+
+def check(host, library, root):
+    sources(root)
+    cases, expected = examples()
     results = {}
     for fmt, frontend in (("onnx", "onnx"), ("pt2", "torch")):
         dest = root/("standard."+fmt)
