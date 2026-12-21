@@ -1097,6 +1097,20 @@ python3 -Bm axonmill.compilers.compete_plans \
   --output "$MODEL/final"
 ```
 
+During plan comparison each candidate is imported and verified separately.
+On filesystems with hard links, AxonMill keeps one private copy of each
+verified weight digest across all candidate folders and both frontends.
+It never links to the input deployment. Measurement callbacks must treat
+candidate files as read-only. The temporary directory owns all links until
+publication and cleanup leaves the winner with its own file. If links are
+unsupported the comparison keeps independent copies.
+
+For example, six candidates with identical 269,070,976-byte weights used
+one weight file at measurement time in a dual-frontend BF16 run. This saves
+1,345,354,880 bytes of retained candidate data. Budget separately for the
+source exports, normalized inputs and a fresh copy during each import.
+This optimization does not reduce import writes or GPU memory.
+
 The built-in proposer combines projection and normalization transforms.
 Replace it with trusted local proposers, pipelines or adaptive search.
 Only the optimizer imports these callbacks. It inspects proposals against

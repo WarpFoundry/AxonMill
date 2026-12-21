@@ -2,7 +2,10 @@
 import argparse
 from copy import deepcopy
 from functools import partial
+import errno
 import json
+import os
+import stat
 from pathlib import Path
 import subprocess
 import tempfile
@@ -104,8 +107,28 @@ def explore(request, providers, searches, inspect):
     return choices, rejected, costs
 
 
+def share_verified_weights(pool, folder, digest):
+    """Only pool private importer outputs after verify_import checked the bytes."""
+    path = folder/"package/weights.bin"
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError("expected private candidate weights")
+    if digest not in pool:
+        pool[digest] = path
+        return
+    link = path.with_suffix(".shared")
+    try:
+        os.link(pool[digest], link)
+    except OSError as error:
+        if error.errno in (errno.EXDEV, errno.EMLINK, errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
+            return  # Filesystem cannot share files. Keep the verified copy.
+        raise
+    link.replace(path)
+
+
 def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget):
     groups = []
+    pool = {}
     for i, base in enumerate(bases):
         group = {}
         for j, name in enumerate(["original", *(row[0] for row in candidates)]):
@@ -118,6 +141,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
             verify_import(folder, plans[name], 1, budget)
             if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
                 raise ValueError("workspace changed since inspection")
+            share_verified_weights(pool, folder, plans[name]["weights_sha256"])
             group[name] = folder
         groups.append(group)
     return groups, rejected

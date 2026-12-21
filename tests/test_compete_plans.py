@@ -1,8 +1,79 @@
+import errno
+import hashlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 
-from axonmill.compilers import strategies
-from axonmill.compilers.compete_plans import contiguous_history, explore
+from axonmill.compilers import compete_plans, prefix, strategies
+from axonmill.compilers.compete_plans import contiguous_history, explore, share_verified_weights
+
+
+class StagedWeights(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.work = Path(work.name)
+        self.pool = {}
+
+    def stage(self, name, data):
+        folder = self.work/name
+        path = folder/"package/weights.bin"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(data)
+        share_verified_weights(self.pool, folder, hashlib.sha256(data).hexdigest())
+        return path
+
+    def test_identical_candidates_share_until_cleanup(self):
+        control = self.stage("control", b"abc")
+        other = self.stage("other", b"abd")
+        winner = self.stage("winner", b"abc")
+        self.assertTrue(winner.samefile(control))
+        self.assertFalse(winner.samefile(other))
+        control.unlink()
+        self.assertEqual(winner.stat().st_nlink, 1)
+        self.assertEqual(winner.read_bytes(), b"abc")
+
+    def test_link_limit_preserves_copy_and_io_errors_abort(self):
+        first = self.stage("first", b"x")
+        with patch("os.link", side_effect=OSError(errno.EMLINK, "limit")):
+            second = self.stage("second", b"x")
+        self.assertFalse(second.samefile(first))
+        self.assertEqual(second.read_bytes(), b"x")
+        with patch("os.link", side_effect=OSError(errno.EIO, "IO")):
+            with self.assertRaises(OSError):
+                self.stage("third", b"x")
+
+    def test_corrupt_import_cannot_be_hidden_by_matching_plan_digest(self):
+        proposal = {"weights_sha256": hashlib.sha256(b"abc").hexdigest()}
+        plans = dict(original=proposal, alternative=proposal)
+
+        def importer(command, **kwargs):
+            folder = command[4]
+            (folder/"package").mkdir(parents=True)
+            (folder/"mapping.json").write_text('{"workspace_bytes": 12}')
+            data = b"abc" if folder.name == "0" else b"bad"
+            (folder/"package/weights.bin").write_bytes(data)
+
+        with patch.object(compete_plans.subprocess, "run", importer), patch.object(
+                compete_plans, "verify_import", lambda f, p, *_: prefix.verify_weights(f, p)):
+            with self.assertRaisesRegex(ValueError, "importer changed weights"):
+                compete_plans.qualify("host", [self.work], [("alternative", proposal)], [],
+                                      self.work, plans=plans, costs=dict.fromkeys(plans, 12),
+                                      rejected={}, budget=16)
+
+    def test_external_aliases_cannot_seed_pool(self):
+        source = self.work/"input"
+        source.write_bytes(b"input")
+        folder = self.work/"candidate"
+        path = folder/"package/weights.bin"
+        path.parent.mkdir(parents=True)
+        for link in (path.symlink_to, path.hardlink_to):
+            link(source)
+            with self.assertRaisesRegex(ValueError, "private"):
+                share_verified_weights(self.pool, folder, "digest")
+            path.unlink()
+        self.assertFalse(self.pool)
 
 
 class MeasuredPlans(unittest.TestCase):
