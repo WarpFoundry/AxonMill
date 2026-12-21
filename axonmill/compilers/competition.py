@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .artifacts import check_libraries, library_files, sha
+from .artifacts import WeightDigests, check_libraries, library_files, sha
 from .prefix import graph_digest
 from .select_regions import DEFAULT_SPEEDUP, check_speedup, select, speedup_argument
 
@@ -97,6 +97,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                     or report["repeats"] != repeats or report["host_sha256"] != sha(host)
                     or report["cases"] != {k: list(map(graph_digest, rows)) for k, rows in panels.items()}):
                 raise ValueError("unexpected measurement inputs")
+            # Never carry digests across measurement callbacks.
+            weight_hash = WeightDigests()
             for name, folder in group.items():
                 item = report["artifacts"][name]
                 package = folder/"package"
@@ -114,7 +116,7 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                         raise ValueError("different score vocabulary")
                 check_libraries(package, item)
                 if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
-                        or item["weights_sha256"] != sha(package/"weights.bin")
+                        or item["weights_sha256"] != weight_hash(package/"weights.bin")
                         or item["worker_sha256"] != sha(package/"worker")):
                     raise ValueError("unexpected measured artifact")
             hashes.append(save(evidence/f"run-{i}.json", report))

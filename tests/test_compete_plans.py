@@ -70,6 +70,23 @@ class StagedWeights(unittest.TestCase):
         share_verified_weights(self.pool, folder, hashlib.sha256(data).hexdigest())
         return path
 
+    def test_weight_reads_are_scoped_to_one_pass_and_one_inode(self):
+        first = self.stage("first", b"abc")
+        other = self.stage("other", b"abc")
+        copy = self.work/"copy"
+        copy.write_bytes(b"abc")
+        with patch("hashlib.file_digest", wraps=hashlib.file_digest) as read:
+            inspect = compete_plans.WeightDigests()
+            self.assertEqual(inspect(first), inspect(other))
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(inspect(copy), inspect(first))
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual(compete_plans.WeightDigests()(other), inspect(first))
+            self.assertEqual(read.call_count, 3)
+            other.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "changed during verification"):
+                inspect(first)
+
     def test_shared_trials_must_be_private_to_the_group(self):
         digest = hashlib.sha256(b"abc").hexdigest()
         entries = [(self.work/name, digest) for name in ("a", "b")]
@@ -124,7 +141,7 @@ class StagedWeights(unittest.TestCase):
             (folder/"package/weights.bin").write_bytes(data)
 
         with patch.object(compete_plans.subprocess, "run", importer), patch.object(
-                compete_plans, "verify_import", lambda f, p, *_: prefix.verify_weights(f, p)):
+                compete_plans, "verify_import", lambda f, p, *_, **kw: prefix.verify_weights(f, p, **kw)):
             with self.assertRaisesRegex(ValueError, "importer changed weights"):
                 compete_plans.qualify("host", [self.work], [("alternative", proposal)], [],
                                       self.work, plans=plans, costs=dict.fromkeys(plans, 12),

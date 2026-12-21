@@ -13,6 +13,7 @@ import tempfile
 from types import SimpleNamespace
 
 from . import prefix, strategies
+from .artifacts import WeightDigests
 from .select_regions import DEFAULT_SPEEDUP, score_argument
 from .competition import measurement, measurement_argument, publish, save
 from .compete_decoder import confirm
@@ -206,8 +207,9 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
                        check=True, timeout=300*len(names), stdout=subprocess.DEVNULL)
         group = {name: root/str(j) for j, name in enumerate(names)}
         # Only aliases within this trial group may enter the private pool.
+        weight_hash = WeightDigests()
         for name, folder in group.items():
-            verify_import(folder, plans[name], 1, budget)
+            verify_import(folder, plans[name], 1, budget, weight_hash=weight_hash)
             if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
                 raise ValueError("workspace changed since inspection")
             prefix.bind_stream(folder, direct_stream)

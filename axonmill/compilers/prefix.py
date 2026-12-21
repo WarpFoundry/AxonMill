@@ -526,20 +526,25 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     return plan
 
 
-def verify_import(folder, proposal, batch_size, max_session_mib=None, *, max_sessions=None):
+def verify_import(folder, proposal, batch_size, max_session_mib=None, *, max_sessions=None, weight_hash=None):
     """Check what the installed consumer actually retained before publishing."""
     manifest = json.loads((folder / "package/muxrt_model.json").read_text())
     target = manifest["targets"]["cuda"]
     verify_target(target, proposal, batch_size, max_session_mib, max_sessions=max_sessions)
     mapping = json.loads((folder / "mapping.json").read_bytes())
     verify_mapping(mapping, graph_digest(target["worker_options"]["graph"]), proposal["weights_sha256"])
-    verify_weights(folder, proposal)
+    verify_weights(folder, proposal, weight_hash=weight_hash)
 
 
-def verify_weights(folder, proposal):
-    with (folder / "package/weights.bin").open("rb") as weights:
-        if hashlib.file_digest(weights, "sha256").hexdigest() != proposal["weights_sha256"]:
-            raise ValueError("importer changed weights")
+def verify_weights(folder, proposal, *, weight_hash=None):
+    path = folder / "package/weights.bin"
+    if weight_hash is None:
+        with path.open("rb") as weights:
+            digest = hashlib.file_digest(weights, "sha256").hexdigest()
+    else:
+        digest = weight_hash(path)
+    if digest != proposal["weights_sha256"]:
+        raise ValueError("importer changed weights")
 
 
 def verify_history(target, graph, proposal):

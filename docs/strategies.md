@@ -1221,6 +1221,12 @@ candidate files as read-only. The temporary directory owns all links until
 publication and cleanup leaves the winner with its own file. If links are
 unsupported the comparison keeps independent copies.
 
+For each import group, the optimizer hashes each distinct weight file once
+and compares the digest with every plan. It starts a fresh pass after each
+measurement callback. Separate copies are always read independently, even
+when the proposals claim identical content. A file change observed during
+a pass invalidates the comparison.
+
 For example, six candidates with identical 269,070,976-byte weights used
 one weight file at measurement time in a dual-frontend BF16 run. This saves
 1,345,354,880 bytes of retained candidate data. Budget separately for the

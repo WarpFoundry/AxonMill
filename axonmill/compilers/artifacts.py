@@ -1,10 +1,35 @@
 """File identities shared by native builds, qualification and offline replay."""
 import hashlib
+import os
+import stat
 
 
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+class WeightDigests:
+    """Read hard-linked weights once within one immutable inspection pass."""
+
+    def __init__(self):
+        self.files = {}
+
+    def __call__(self, path):
+        with path.open("rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("expected regular weights")
+            key = info.st_dev, info.st_ino
+            stamp = info.st_size, info.st_mtime_ns, info.st_ctime_ns
+            if key not in self.files:
+                self.files[key] = stamp, hashlib.file_digest(stream, "sha256").hexdigest()
+            saved, digest = self.files[key]
+            current = path.stat()
+            if (stamp != saved or not os.path.samestat(info, current)
+                    or stamp != (current.st_size, current.st_mtime_ns, current.st_ctime_ns)):
+                raise ValueError("weights changed during verification")
+            return digest
 
 
 def library_files(record):
