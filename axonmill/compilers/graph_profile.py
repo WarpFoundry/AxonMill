@@ -228,15 +228,19 @@ class PrefillAttention:
         self.cursor = 0
         self.schedule = {}
         self.time = Counter()
+        narrowed = set(graph.get("prefix", {}).get("last_rows", ()))
         first = 0
         for rows in blocks:
             end = first+rows
             launches = []
             tail = graph.get("prefix", {}).get("prompt_tail") if len(self.expected) < len(blocks)-1 else None
-            for node in graph["nodes"][:tail]:
+            for i, node in enumerate(graph["nodes"][:tail]):
                 if node["op"] != "causal_gqa":
                     continue
                 width = node["width"]
+                if f"n{i}" in narrowed:
+                    launches.append((end-1, 1, width, 1))
+                    continue
                 grouped = grouped_queries(first, rows, width)
                 if grouped:
                     launches.append((first, grouped, width, 8))

@@ -166,6 +166,12 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize([*self.lines, bad], 1, 1)
 
+    def test_final_query_tracks_absolute_positions_after_prompt_cut(self):
+        graph = dict(nodes=[dict(op="causal_gqa", width=64), dict(op="causal_gqa", width=128)],
+                     prefix=dict(last_rows=["n1"], prompt_tail=1))
+        audit = PrefillAttention(graph, [16, 8])
+        self.assertEqual(audit.expected, [[(0, 16, 64, 8)], [(16, 8, 64, 8), (23, 1, 128, 1)]])
+
     def test_decode_attention_by_context_and_width(self):
         def measure(first, second, width=128, prompt=127):
             graph = dict(nodes=[dict(op="input"), dict(op="causal_gqa", width=width)])
