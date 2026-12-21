@@ -88,6 +88,32 @@ and measurement panels. Without this flag, explicit external proposals
 or searches retain their own candidate set alongside the original.
 The option requires `--auto-tune` or `--measure-plans`.
 
+### Reuse a set of strategies with an installed builder
+
+Pass `--auto-tune --max-session-mib 128 --strategy-file strategies.json`
+to `decoder-v1`, or append `--auto-tune 128 --strategy-file strategies.json`
+to the installed `muxrt-build-decoder` command. This automatically retains
+the built-in plans. The file can contain any combination of the following
+three sections with at least one program.
+
+```json
+{
+  "schema": "decoder-strategies-v1",
+  "propose": ["./methods/propose"],
+  "pipelines": {"joint": ["./methods/layout", "./methods/schedule"]},
+  "search": ["./methods/search"]
+}
+```
+
+Each path names a trusted executable using the strategy v1 JSON protocol.
+Relative paths start at the resolved configuration file's directory.
+A named pipeline runs its transforms in order on a private copy of the seed.
+Search sees inspected candidates. The configuration cannot supply scores,
+change the selector or override the memory budget. Duplicate physical plans
+are measured only once. As with explicit command-line callbacks, review
+the configuration and its programs before use. They run with the build
+user's privileges and are never discovered from a checkpoint.
+
 ## Adaptive search
 
 Both deployment commands accept repeatable `--search module:function`

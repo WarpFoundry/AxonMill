@@ -72,3 +72,38 @@ def callbacks(args):
                 searches=[search(p) for p in args.search_with or ()],
                 selector=selector(args.select_with) if args.select_with else None,
                 max_session_mib=args.max_session_mib)
+
+
+def decoder_strategies(path):
+    """Resolve explicitly trusted strategy executables relative to one descriptor."""
+    from .strategies import pipeline
+
+    path = path.resolve(strict=True)
+    config = json.loads(path.read_bytes())
+    if (not isinstance(config, dict) or config.get("schema") != "decoder-strategies-v1"
+            or config.keys() - {"schema", "propose", "search", "pipelines"}):
+        raise ValueError("expected decoder-strategies-v1")
+
+    def programs(items):
+        if not isinstance(items, list):
+            raise ValueError("expected an array of strategy executables")
+        for item in items:
+            if not isinstance(item, str) or not item:
+                raise ValueError("expected a strategy executable path")
+            program = (path.parent / item).resolve(strict=True)
+            if not program.is_file():
+                raise ValueError("expected a strategy executable file")
+            yield program
+
+    providers = [proposer(p) for p in programs(config.get("propose", []))]
+    searches = [search(p) for p in programs(config.get("search", []))]
+    routes = config.get("pipelines", {})
+    if not isinstance(routes, dict):
+        raise ValueError("expected named pipelines")
+    for name, items in routes.items():
+        if not name or not items:
+            raise ValueError("expected a named nonempty pipeline")
+        providers.append(pipeline(name, *map(transform, programs(items))))
+    if not (providers or searches):
+        raise ValueError("empty decoder strategy configuration")
+    return providers, searches

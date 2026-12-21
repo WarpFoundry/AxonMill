@@ -171,6 +171,32 @@ class PortableTests(unittest.TestCase):
                 portable.main()
                 return build.call_args.kwargs
 
+        from axonmill.compilers.strategies import Request
+        tool = self.program("my strategy", """
+msg = json.load(sys.stdin)
+role = msg["role"]
+plan = msg["request"]["plan"]
+if role == "transform":
+    plan["steps"] = plan.get("steps", 0) + 1
+result = {"propose": [], "search": None, "transform": plan}[role]
+print(json.dumps(dict(version=1, result=result)))
+""")
+        config = self.root/"strategies.json"
+        config.write_text(json.dumps(dict(schema="decoder-strategies-v1", propose=[tool.name],
+                                          search=[tool.name], pipelines={"joint": [tool.name]*2})))
+        extended = options("--auto-tune", "--strategy-file", str(config))
+        self.assertTrue(extended["include_default_plans"])
+        request = Request(self.root, dict(graph_sha256="a", weights_sha256="b"), 1, 128)
+        propose, route = extended["providers"]
+        self.assertEqual(list(propose(request)), [])
+        self.assertEqual(list(route(request)), [("joint", dict(request.plan, steps=2))])
+        self.assertIsNone(extended["searches"][0](request, ()))
+        for bad in ({"schema": "other"}, {"schema": "decoder-strategies-v1"},
+                    {"schema": "decoder-strategies-v1", "propose": "path"},
+                    {"schema": "decoder-strategies-v1", "select": "program"}):
+            config.write_text(json.dumps(bad))
+            with self.assertRaises(ValueError):
+                portable.external.decoder_strategies(config)
         fast = options("--fast-decode")
         self.assertEqual(fast["prefill_rows"], 512)
         self.assertEqual(fast["direct_stream"]["turns"], 16)

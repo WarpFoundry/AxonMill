@@ -13,6 +13,13 @@ from . import compete_streams, check_decoder, external, feedback, prefix, promot
 
 def deploy(args):
     options = external.callbacks(args)
+    if getattr(args, "strategy_file", None):
+        if not args.auto_tune:
+            raise ValueError("--strategy-file requires --auto-tune")
+        providers, searches = external.decoder_strategies(args.strategy_file)
+        options["providers"].extend(providers)
+        options["searches"].extend(searches)
+        args.include_default_plans = True
     custom = bool(options["providers"] or options["searches"])
     if args.pipeline:
         if custom or args.feedback or args.select_with:
@@ -251,6 +258,8 @@ def main(*, register_extra=None):
                              help="profile a native plan with a trusted CUPTI collector before auto-tuning")
     calibration.add_argument("--dispatch-profile", type=Path,
                      help="replay a qualified hardware calibration against ordinary plans")
+    cmd.add_argument("--strategy-file", type=Path,
+                     help="compare trusted decoder-strategies-v1 programs alongside automatic plans")
     cmd.add_argument("--include-default-plans", action="store_true",
                      help="measure built-in plans alongside external proposals and searches")
     cmd.add_argument("--fast-decode", action="store_true",
