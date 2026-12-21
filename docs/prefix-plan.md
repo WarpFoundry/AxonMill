@@ -1702,3 +1702,21 @@ snapshots are warm, outside the timing window. The speed flag requires
 better throughput, pair median and nearest-rank p95 in every direction
 with no increase in either task's median request, first dispatch or
 remaining dispatch time. Neither flag authorizes a runtime policy.
+
+### Decoder worker recovery
+
+The MuxRT recovery replay interrupts its own grouped worker after both
+sessions have acknowledged work. Use the original scalar references
+and the exact grouped package that produced the record.
+
+```sh
+python -S -m axonmill.compilers.check_recovery plain.json.gz reduced.json.gz GROUP record.json
+```
+
+The package check is shared with the normal service replay. The recovery
+audit requires two failed sessions, rejected early retries, an empty
+process group GPU snapshot, a new worker, and interleaved requests matching
+both reference sequences before and after the fault. The same host must
+continue advancing dispatch turns. Only fresh requests are verified.
+Recovery duration includes the observation calls, backoff, reload and
+both new responses. Exclude this interval from speed comparisons.

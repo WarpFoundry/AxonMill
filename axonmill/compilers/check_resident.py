@@ -41,7 +41,7 @@ def validate_cases(binding, tasks, cases):
     return len(turns)
 
 
-def check(binding, group, service):
+def check_package(binding, group, service):
     folder = group/"package"
     path = folder/"muxrt_model.json"
     desc = read(path)
@@ -83,8 +83,12 @@ def check(binding, group, service):
         raise ValueError("unexpected deployment envelope")
     return dict(host_sha256=digest(service["host_sha256"]), worker_sha256=service["worker_sha256"],
                 manifest_sha256=service["manifest_sha256"], reserved_mib=resident+2*max(slots)+16,
-                matched_tokens=validate_cases(binding, tasks, service["cases"]),
                 replay_length=binding["length"], tasks=tasks)
+
+
+def check(binding, group, service):
+    package = check_package(binding, group, service)
+    return dict(package, matched_tokens=validate_cases(binding, package["tasks"], service["cases"]))
 
 
 if __name__ == "__main__":
