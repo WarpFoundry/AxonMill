@@ -51,6 +51,18 @@ class Selection(unittest.TestCase):
             with self.assertRaises(ValueError):
                 screen([a, altered], 512, 1, 630)
 
+    def test_prefill_requires_matching_clients_and_placement(self):
+        a, b = report(64, 4, 544), report(512, 3, 580)
+        for field in ("host_sha256", "sdk_sha256", "tokenizer_sha256"):
+            with self.assertRaisesRegex(ValueError, "different workloads"):
+                screen([a, dict(b, **{field: "1"*64})], 512, 1, 630)
+        b["runs"][0]["runtime"] = dict(cpu_placement="compact")
+        with self.assertRaisesRegex(ValueError, "native placement"):
+            screen([a, b], 512, 1, 630)
+        b["runs"][3]["runtime"] = b["runs"][0]["runtime"]
+        with self.assertRaisesRegex(ValueError, "different workloads"):
+            screen([a, b], 512, 1, 630)
+
     def test_strict_reference_screen(self):
         data = report(128, 2, 500)
         def select():

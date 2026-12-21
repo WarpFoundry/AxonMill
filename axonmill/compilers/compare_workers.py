@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 from statistics import median
 
-from .graph_profile import PROJECTIONS, projection_changes
+from .graph_profile import PROJECTIONS, projection_changes, prompt_blocks
 from .select_decoder import decision, decoder_metrics, measure, mixed_launches, same_deployment, tokens
 from .select_batch import digest, paired_metrics, verify_bindings
 
@@ -35,6 +35,50 @@ def compare_decoder(first, reverse):
                 type(report["token_start"]) is not int or report["token_start"] < 0):
             raise ValueError("invalid decoder environment")
     return paired_decoder(first, reverse, keys)
+
+
+def compare_rows(first, reverse):
+    """Check a request-only change on one fixed deployment in both orders."""
+    keys = ("task", "hardware", "host_sha256", "sdk_sha256", "graph_sha256", "worker_sha256",
+            "weights_sha256", "diagnostic", "session_mib", "token_start", "prefill_limit")
+    if (any(first[key] != reverse[key] for key in keys)
+            or first["reports"].keys() != reverse["reports"].keys()):
+        raise ValueError("prefill deployment or workload changed")
+    for key in keys:
+        if key.endswith("_sha256"):
+            digest(first[key])
+    start, memory, limit, widths = (first[k] for k in ("token_start", "session_mib", "prefill_limit", "widths"))
+    if (first["task"] != "decoder-prefill-comparison" or not isinstance(first["hardware"], str)
+            or not first["hardware"].strip() or type(start) is not int or start < 0
+            or type(memory) is not int or memory < 1 or type(limit) is not int or not 1 <= limit <= 512
+            or len(widths) != 2 or widths[0] == widths[1] or widths != reverse["widths"][::-1]):
+        raise ValueError("invalid prefill pair or environment")
+    controls = {}
+    for report in (first, reverse):
+        if ("token_period" in report or "capacity" in report
+                or any(type(w) is not int or not 1 <= w <= limit for w in report["widths"])):
+            raise ValueError("invalid prefill limit or prompt")
+        for length, row in report["reports"].items():
+            n = int(length)
+            if not 1 <= n <= 262144:
+                raise ValueError("invalid prefill length")
+            blocks = row["blocks"]
+            if (blocks != [prompt_blocks(n, w) for w in report["widths"]]
+                    or any(type(x) is not int for block in blocks for x in block)):
+                raise ValueError("unexpected prefill block trace")
+            if report is first:
+                controls[length] = blocks
+    if not any(a != b for a, b in controls.values()):
+        raise ValueError("no distinct prefill schedules")
+    result = paired_decoder(first, reverse, keys)
+    diag = result["diagnostic"]
+    tokens(diag["prompt_ids"], diag["positions"]-1, diag["width"])
+    if diag["prompt_ids"] != list(range(start, start+diag["positions"]-1)):
+        raise ValueError("different diagnostic prefix")
+    timed = first["reports"].get(str(len(diag["prompt_ids"])))
+    if timed is not None and timed["ids"][:2] != diag["ids"]:
+        raise ValueError("diagnostic IDs differ from timed IDs")
+    return dict(result, widths=widths, blocks=controls)
 
 
 def compare_graphs(first, reverse, peer, peer_reverse):
@@ -227,7 +271,9 @@ def paired_decoder(first, reverse, keys, metrics=decoder_metrics):
         diagnostics["switch_probe"] = {
             order: {k: switch_effects(panel.get("switch_probe"), order == "reverse") for k, panel in r["reports"].items()}
             for order, r in (("forward", first), ("reverse", reverse))}
-    return dict(**{k: first[k] for k in keys}, workers_sha256=first["workers_sha256"],
+    if "worker_sha256" not in keys:
+        keys += ("workers_sha256",)
+    return dict(**{k: first[k] for k in keys},
                 repeated_improvement=repeated, forward=forward, reverse=backward,
                 order_effects=dict(forward=order_effects(first, False), reverse=order_effects(reverse, True)),
                 **diagnostics)
@@ -258,6 +304,45 @@ def phase_cost(report, phase):
         raise ValueError("inconsistent phase timing or projection bindings")
     return dict(span_us=span, projection_us=measured, other_kernel_us=sum(kernels.values())-measured,
                 inter_step_gap_us=idle, within_step_gap_us=max(0, span-idle-sum(kernels.values())))
+
+
+def bind_prefill(comparison, control, candidate, before, after):
+    """Join fixed-cap ABBA and CUPTI reports to a single-package request sweep."""
+    from .select_prefill import measure as external
+
+    if comparison.get("task") != "decoder-prefill-comparison":
+        raise ValueError("expected a prefill comparison")
+    length = before["prompt_tokens"]
+    steps, repeats = before["decode_steps"], before["measured_requests"]
+    if (any(type(x) is not int or x < 1 for x in (length, steps, repeats))
+            or str(length) not in comparison["blocks"] or max(comparison["widths"]) != comparison["prefill_limit"]):
+        raise ValueError("missing measured prefill length or full-width plan")
+    tokens(before["generated"], steps+1, comparison["diagnostic"]["width"])
+    results = []
+    anchor = None
+    for i, (report, activity) in enumerate(((control, before), (candidate, after))):
+        identity = report["identity"]
+        width = comparison["widths"][i]
+        if (identity["prefill_rows"] != width or comparison["hardware"].rsplit(", ", 1)[0] != report["hardware"]
+                or any(report[k] != comparison[k] for k in ("host_sha256", "sdk_sha256"))
+                or any(identity[k] != comparison[k] for k in ("worker_sha256", "weights_sha256"))
+                or any(activity[k] != comparison[k] for k in ("host_sha256", "hardware", "worker_sha256", "weights_sha256"))
+                or activity["graph_sha256"] != identity["graph_sha256"]
+                or activity["prompt_blocks"] != comparison["blocks"][str(length)][i]
+                or any(activity[k] != before[k] for k in ("prompt_tokens", "decode_steps", "measured_requests", "generated"))
+                or activity["prefill"]["steps"] != repeats*len(activity["prompt_blocks"])
+                or activity["decode"]["steps"] != repeats*steps):
+            raise ValueError("prefill evidence differs from measured workload")
+        if width == comparison["prefill_limit"] and (activity["plan_sha256"] != comparison["graph_sha256"]
+                or identity["session_mib"] != comparison["session_mib"]):
+            raise ValueError("different deployed prefill plan")
+        key, metrics = external(report, length)
+        if anchor is not None and key != anchor:
+            raise ValueError("external prefill inputs, outputs or runtime changed")
+        anchor = key
+        results.append(dict(plan_sha256=digest(activity["plan_sha256"]), session_mib=identity["session_mib"],
+                            external=metrics, prefill=phase_cost(activity, "prefill"), decode=phase_cost(activity, "decode")))
+    return dict(prompt_tokens=length, decode_steps=steps, measured_requests=repeats, profiles=results)
 
 
 def bind_activity(comparison, control, candidate):
@@ -342,6 +427,8 @@ def forward_trials(report, expected, width):
 
 
 def compare(first, reverse):
+    if first["task"] == "decoder-prefill-comparison":
+        return compare_rows(first, reverse)
     if first["task"] == "decoder-plan-comparison":
         return compare_plans(first, reverse)
     if first["task"] == "decoder-worker-comparison":
@@ -432,6 +519,9 @@ if __name__ == "__main__":
                       help="require the same decoder worker change across distinct graph packages")
     mode.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
                         help="bind two independent activity reports to verified decoder plans or workers")
+    mode.add_argument("--prefill-evidence", type=Path, nargs=4,
+                      metavar=("BASE_ABBA", "TRIAL_ABBA", "BASE_GPU", "TRIAL_GPU"),
+                      help="bind fixed-plan external and kernel measurements to a request-only sweep")
     mode.add_argument("--plan-holdout", type=Path, nargs=2, metavar=("FIRST", "REVERSE"),
                       help="select a serial plan with independent lengths and token ranges in both orders")
     parser.add_argument("--max-session-mib", type=int, help="session budget for --plan-holdout")
@@ -440,13 +530,17 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if bool(args.plan_holdout) != (args.max_session_mib is not None):
         parser.error("--plan-holdout and --max-session-mib must be supplied together")
-    if args.switch_control and (args.routed or args.plan_holdout):
+    if args.switch_control and (args.routed or args.plan_holdout or args.prefill_evidence):
         parser.error("--switch-control requires a decoder worker comparison")
     reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or args.plan_holdout or []))]
     evaluate = compare_executors if args.routed else compare_graphs if args.peer_graph else compare
     result = select_plans(*reports, args.max_session_mib) if args.plan_holdout else evaluate(*reports)
     if args.switch_control:
         result["switch_control"] = bind_switch_control(reports[0], json.loads(args.switch_control.read_bytes()))
+    if args.prefill_evidence:
+        result["evidence"] = bind_prefill(result, *(json.loads(p.read_bytes()) for p in args.prefill_evidence))
     if args.activity:
+        if result.get("task") == "decoder-prefill-comparison":
+            parser.error("use --prefill-evidence for a prefill comparison")
         result["activity"] = bind_activity(result, *(json.loads(path.read_bytes()) for path in args.activity))
     print(json.dumps(result, indent=2, allow_nan=False))

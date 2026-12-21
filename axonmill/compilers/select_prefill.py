@@ -25,6 +25,12 @@ def measure(report, length):
     runs = report["runs"]
     if [r["engine"] for r in runs] != ["muxrt", "vllm", "vllm", "muxrt"]:
         raise ValueError("expected ABBA measurements")
+    for field in ("host_sha256", "sdk_sha256", "tokenizer_sha256"):
+        key[field] = report.get(field)
+    native = [r.get("runtime") for r in (runs[0], runs[3])]
+    if native[0] != native[1]:
+        raise ValueError("native placement changed")
+    key["native"] = native[0]
     key["reference"] = runs[1]["runtime"]
     if runs[2]["runtime"] != key["reference"]:
         raise ValueError("reference settings changed")

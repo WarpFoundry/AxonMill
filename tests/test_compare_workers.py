@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import bind_activity, bind_switch_control, compare, compare_executors, compare_graphs, select_plans
+from axonmill.compilers.compare_workers import bind_activity, bind_prefill, bind_switch_control, compare, compare_executors, compare_graphs, select_plans
 
 
 def panels():
@@ -89,6 +89,72 @@ def decoder_pair():
             report["reports"][length] = dict(ids=list(range(17)), top8_sha256="3"*64,
                                              samples=samples, medians=medians)
     return left, right
+
+
+class PrefillComparison(unittest.TestCase):
+    def reports(self):
+        first, reverse = decoder_pair()
+        for panel, widths in ((first, [8, 16]), (reverse, [16, 8])):
+            panel.pop("workers_sha256")
+            panel.update(task="decoder-prefill-comparison", worker_sha256="e"*64, prefill_limit=16, widths=widths)
+            panel["diagnostic"]["prompt_ids"] = list(range(16))
+            panel["reports"]["4"]["blocks"] = [[4], [4]]
+            panel["reports"]["16"]["blocks"] = [[8, 8] if n == 8 else [16] for n in widths]
+        return first, reverse
+
+    def test_request_only_schedule(self):
+        result = compare(*self.reports())
+        self.assertEqual(result["blocks"]["16"], [[8, 8], [16]])
+        self.assertTrue(result["repeated_improvement"]["decode"])
+
+    def test_reject_unrelated_diagnostic(self):
+        pair = self.reports()
+        for panel in pair:
+            panel["diagnostic"]["ids"] = [1, 0]
+        with self.assertRaisesRegex(ValueError, "diagnostic IDs"):
+            compare(*pair)
+
+    def test_bind_prefill_to_external_and_activity_reports(self):
+        comparison = compare(*self.reports())
+        comparison["hardware"] = "gpu, driver, capability"
+        reports, traces = [], []
+        for i, width in enumerate(comparison["widths"]):
+            def run(engine):
+                return dict(engine=engine, runtime=None, peak_mib=15,
+                            samples=[dict(case=0, length=16, ids=[1, 2], first_ms=2, remaining_ms=4)])
+            identity = dict(weights_sha256="b"*64, worker_sha256="e"*64, graph_sha256=str(i)*64,
+                            checkpoint_sha256="a"*64, config_sha256="f"*64, session_mib=4, prefill_rows=width,
+                            graph_without_prefill_rows_sha256="9"*64)
+            reports.append(dict(identity=identity, hardware="gpu, driver", host_sha256="c"*64, sdk_sha256="d"*64,
+                                seed=1, capacity=32, generated=2, prompts_sha256="0"*64, nvml_poll_ms=10,
+                                runs=[run(name) for name in ("muxrt", "vllm", "vllm", "muxrt")]))
+            blocks = comparison["blocks"]["16"][i]
+            timing = dict(span_us=5, kernel_us={"projection": 2}, launches={"projection": 1},
+                          specializations={}, inter_step_gap_us=0)
+            traces.append(dict(hardware=comparison["hardware"], host_sha256="c"*64, worker_sha256="e"*64,
+                               weights_sha256="b"*64, graph_sha256=str(i)*64, plan_sha256=("0a"[i])*64,
+                               prompt_tokens=16, prompt_blocks=blocks, decode_steps=1, measured_requests=1,
+                               generated=[1, 2], prefill=dict(steps=len(blocks), mean_request=timing),
+                               decode=dict(steps=1, mean_request=timing),
+                               verified_projections=[dict(phase=phase, kernel="projection", launches_per_request=1,
+                                                         kernel_us_per_request=2) for phase in ("prefill", "decode")]))
+        result = bind_prefill(comparison, *reports, *traces)
+        self.assertEqual(result["profiles"][0]["prefill"]["projection_us"], 2)
+        for field, value in (("plan_sha256", "1"*64), ("prompt_blocks", [8, 8]), ("generated", [2, 1])):
+            with self.assertRaises(ValueError):
+                bind_prefill(comparison, *reports, traces[0], dict(traces[1], **{field: value}))
+        with self.assertRaises(ValueError):
+            bind_prefill(comparison, *reports[::-1], *traces)
+
+    def test_reject_changed_schedule_or_worker(self):
+        for key, value in (("worker_sha256", "9"*64), ("widths", [8, 16]), ("prefill_limit", 8)):
+            first, reverse = self.reports()
+            with self.assertRaises(ValueError):
+                compare(first, dict(reverse, **{key: value}))
+        first, reverse = self.reports()
+        reverse["reports"]["16"]["blocks"][1] = [16]
+        with self.assertRaisesRegex(ValueError, "block trace"):
+            compare(first, reverse)
 
 
 class DecoderWorkerTest(unittest.TestCase):

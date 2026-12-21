@@ -445,6 +445,25 @@ value for independent validation. The compiler default stays at 128. No
 candidate is promoted by screening. Both still trail the reference in
 decode and differ on seven generated trajectories.
 
+### Check prefill width on one deployment
+
+Use MuxRT's `graph_prefill --compare-rows` in both orders on the larger plan.
+This isolates the request limit while keeping allocated session memory fixed.
+To check the cost of deploying each limit, build two plans differing only in
+prefill rows. Collect a reference ABBA replay and a projection-verified CUPTI
+trace at the longest prompt for each plan, in control then candidate order.
+
+```bash
+python3 -S -m axonmill.compilers.compare_workers ab.json ba.json \
+  --prefill-evidence abba-64.json abba-512.json activity-64.json activity-512.json > summary.json
+```
+
+The checker verifies actual block sequences including tails, output agreement
+within each workload, deployment identities and device provenance. The synthetic
+sweep, reference replay and profiler may use different prompts. Keep their
+timings separate. This report cannot promote a default. Run `select_prefill`
+for plan selection and `qualify_decoder` for the labelled release check.
+
 ### Verify hardware dispatch
 
 The activity profiler also reports `mean_request.specializations` for CUDA
