@@ -22,6 +22,14 @@ def fixture():
 
 
 class RegionTests(TestCase):
+    def test_native_control_pins_library(self):
+        report = fixture()
+        report["artifacts"]["original"]["library_sha256"] = "3"*64
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        report["artifacts"]["fast"]["library_sha256"] = "4"*64
+        with self.assertRaisesRegex(ValueError, "changed library"):
+            select(report, 3)
+
     def test_select_and_holdout(self):
         report = fixture()
         self.assertEqual(select(report, 3)["selected"], "fast")

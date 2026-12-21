@@ -7,7 +7,10 @@ from typing import Callable
 
 def discover(graph, providers):
     """Providers yield prioritized offers. The deployment builder rechecks all edges."""
-    claimed, result = set(), []
+    # Existing calls are opaque boundaries. Providers may consume their
+    # outputs, but cannot absorb the calls into a replacement.
+    claimed = {f"n{i}" for i, node in enumerate(graph["nodes"]) if node["op"] == "native"}
+    result = []
     for provider in providers:
         for region in provider(deepcopy(graph)):
             if claimed.isdisjoint(region["nodes"]):

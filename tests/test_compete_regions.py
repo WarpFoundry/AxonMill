@@ -70,6 +70,30 @@ class Competition(TestCase):
         with self.assertRaises(FileExistsError):
             self.run_trials([])
 
+    def test_native_control_keeps_its_library_on_fallback(self):
+        (self.base/"package/graph_ops.so").write_text("shared")
+        original_files = self.files
+        original_measure = self.measure
+
+        def files(folder, name):
+            original_files(folder, name)
+            package = folder/"package"
+            (package/"graph_ops.so").write_text("shared")
+            return dict(files={p.name: sha(p) for p in package.iterdir()})
+
+        def measure(*args):
+            row = original_measure(*args)
+            for run in row["runs"]:
+                if run["name"] != "original":
+                    run["peak_bytes"] += 1
+            return row
+
+        self.files = files
+        self.measure = measure
+        result = self.run_trials(["same", "same"])
+        self.assertEqual(result["selected"], "original")
+        self.assertEqual((self.output/"package/graph_ops.so").read_text(), "shared")
+
     def test_failed_confirmation_is_never_published(self):
         with self.assertRaisesRegex(ValueError, "differs from control"):
             self.run_trials(["a", "b"])

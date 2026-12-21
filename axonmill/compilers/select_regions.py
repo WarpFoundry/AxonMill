@@ -54,12 +54,13 @@ def inspect(report):
             if "library_sha256" in item:
                 raise ValueError("unexpected decoder library")
             key = digest(item["graph_sha256"])
-        elif name != "original":
-            key = item["manifest_sha256"], digest(item["library_sha256"])
-        else:
-            if item["library_sha256"] is not None:
-                raise ValueError("expected a standard control")
+        elif name == "original" and item["library_sha256"] is None:
             key = item["manifest_sha256"], None
+        else:
+            library = digest(item["library_sha256"])
+            if base["library_sha256"] is not None and library != base["library_sha256"]:
+                raise ValueError("changed library for retained native calls")
+            key = item["manifest_sha256"], library
         if key in unique:
             raise ValueError("duplicate artifact")
         unique.add(key)

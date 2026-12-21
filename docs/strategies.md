@@ -879,3 +879,20 @@ both reference comparisons. Missing values mean one turn. The qualifier
 rejects mixed limits, and promotion reports non-default limits. This is
 a client launch setting for direct streams. It does not change the model,
 the serving scheduler or the deployment manifest.
+
+### Optimize regions around a retained call
+
+A matrix deployment produced by `direct_calls` can be the control for
+`native_regions` and `compete_regions`. Existing native nodes are protected.
+A region may consume their outputs or feed their inputs. Discovery skips
+offers that include protected nodes. Explicit plans that include them fail.
+The ABI currently loads one library per graph, so supply the same library
+bytes for all candidates when the control already uses one. A library
+containing all required operations must be chosen at initial import.
+
+The selection report binds the control and candidates to that library.
+If no replacement clears the latency and memory checks, publication copies
+the original package including its library. The [mixed export fixture](../tests/check_mixed_regions.py)
+puts two independently replaceable standard regions around one custom call.
+The provider sees normalized graph data only. The runtime receives no
+search logic or framework code.

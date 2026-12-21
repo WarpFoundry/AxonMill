@@ -71,7 +71,10 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
             for name in ("deploy.json", "mapping.json"):
                 shutil.copy2(winner/name, staged/name)
             (staged/"package").mkdir()
-            for name in ("muxrt_model.json", "worker", "weights.bin"):
+            files = ["muxrt_model.json", "worker", "weights.bin"]
+            if reports[0]["artifacts"]["original"].get("library_sha256") is not None:
+                files.append("graph_ops.so")
+            for name in files:
                 shutil.copy2(winner/"package"/name, staged/"package"/name)
         else:
             winner.rename(staged)

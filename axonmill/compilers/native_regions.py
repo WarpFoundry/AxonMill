@@ -50,10 +50,16 @@ def offer(base, library, regions, *, providers=()):
     package = base/"package"
     manifest = json.loads((package/"muxrt_model.json").read_bytes())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    identity = sha(library)
+    protected = {f"n{i}" for i, node in enumerate(graph["nodes"]) if node["op"] == "native"}
+    if protected and sha(package/"graph_ops.so") != identity:
+        raise ValueError("existing native calls require the same library")
+    if protected and regions and any(protected.intersection(area["nodes"]) for area in regions):
+        raise ValueError("cannot replace an existing native call")
     if providers:
         regions = discover(graph, providers)
     return dict(version=1, graph_sha256=graph_digest(graph), weights_sha256=sha(package/"weights.bin"),
-                library_sha256=sha(library), regions=regions)
+                library_sha256=identity, regions=regions)
 
 
 def replay(host, deployment, examples):

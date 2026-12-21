@@ -15,6 +15,14 @@ class Regions(TestCase):
         ("out", "add", ("a", "b"), {}),
     ))
 
+    def test_opaque_boundaries(self):
+        source = graph(("native", "n0"), ("relu", "n1"))
+        invalid = dict(nodes=["n1", "n2"], inputs=["n0"], operation="cross")
+        valid = dict(nodes=["n2"], inputs=["n1"], operation="after")
+        self.assertEqual(discover(source, [lambda g: [invalid, valid]]), [valid])
+        with self.assertRaisesRegex(ValueError, "no compatible"):
+            discover(source, [lambda g: [invalid]])
+
     def test_reordered_diamond_and_shifted_ids(self):
         source = graph(("silu", "n0"), ("mul", "n1", "w0"), ("relu", "n1"), ("add", "n3", "n2"))
         self.assertEqual(discover(source, [self.pattern]), [
