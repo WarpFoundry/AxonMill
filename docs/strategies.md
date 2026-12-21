@@ -379,3 +379,33 @@ speedup, first_speedup and decode_speedup as worst ratios, peak_mib as
 measured native peak, and correct and questions as labelled counts.
 No selector runs if all trials fail. The decision includes the evidence
 and optional selector digests. Re-measure on each target system.
+
+## Custom Torch operators before planning
+
+A trusted Python provider may decompose pure custom calls before the graph
+reaches the importer. Supply the qualified name, argument schema, reference
+function and implementation in exportable Torch operations. The schema
+must match the source default overload and return one fresh tensor.
+For example, put this provider in a module named my_rules.
+
+```python
+import torch
+
+def register(add):
+    add("demo::square", "Tensor x", torch.square, lambda x: x * x)
+```
+
+```sh
+python3 -m axonmill.compilers.upgrade_torch input.pt2 standard.pt2 --provider my_rules:register
+muxrt import --graph standard.pt2 deployment
+```
+
+Repeat --provider for independent libraries. The tool rejects duplicate
+registrations and compares the reloaded output against the supplied
+reference on the saved example with zero tolerances before publishing.
+The reference must faithfully implement the original operator. The check
+does not independently establish that fact or cover other inputs. Only
+use trusted code and captures. The tool requires static shapes and a
+single immutable output. It does not copy native kernels into the graph.
+The resulting ATen operations must still fit the target importer subset.
+No Python providers are loaded during serving.

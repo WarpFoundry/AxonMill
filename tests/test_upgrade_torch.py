@@ -41,3 +41,35 @@ program = torch.export.load(sys.argv[1])
 expected = w * torch.nn.functional.rms_norm(x.reshape(-1, 4), [4], None, 1e-5)
 torch.testing.assert_close(program.module()(x, w), expected.reshape_as(x), atol=0, rtol=0)
 """, new], check=True)
+
+    def test_explicit_provider_with_reference(self):
+        def correct(register):
+            register("demo::square", "Tensor x", torch.square, lambda x: x * x)
+
+        def incorrect(register):
+            register("demo::square", "Tensor x", torch.square, lambda x: x + x)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/"input.pt2"
+            dest = Path(tmp)/"standard.pt2"
+            subprocess.run([sys.executable, "-I", "-c", """
+import sys, torch
+lib = torch.library.Library("demo", "FRAGMENT")
+lib.define("square(Tensor x) -> Tensor")
+lib.impl("square", lambda x: torch.empty_like(x), "Meta")
+class Model(torch.nn.Module):
+    def forward(self, x):
+        return torch.relu(torch.ops.demo.square.default(x))
+x = torch.arange(8).reshape(2, 4).bfloat16()
+torch.export.save(torch.export.export(Model(), (x,)), sys.argv[1])
+""", source], check=True)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                upgrade(source, dest, providers=[correct, incorrect])
+            with self.assertRaises(AssertionError):
+                upgrade(source, dest, providers=[incorrect])
+            self.assertFalse(dest.exists())
+            report = upgrade(source, dest, providers=[correct])
+            self.assertEqual(report["replaced"], {"demo.square.default": 1})
+            result = torch.export.load(dest)
+            self.assertEqual([str(n.target) for n in result.graph.nodes if n.op == "call_function"],
+                             ["aten.mul.Tensor", "aten.relu.default"])
