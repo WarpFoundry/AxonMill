@@ -33,6 +33,14 @@ Otherwise intermediate exports are discarded.
 AxonMill captures the original evaluation call with `torch.export` and
 identifies supported subgraphs from ATen edges, shapes, dtypes and constants.
 The checkpoint path loads locally available Transformers implementations.
+Use `decoder-v1 --checkpoint ... --attention sdpa` to capture PyTorch
+scaled dot product attention. The default remains `eager`. This controls
+capture only. Both formats use the same native MuxRT attention and KV
+management at deployment. SDPA requires the default scale, no dropout
+and either implicit causality or a static full lower triangular boolean
+mask. Export checks every logit against the CPU source at capture capacity
+with zero tolerance. GPU quality and speed require separate measurements.
+
 An application can also supply its own evaluation module directly.
 
 ```python

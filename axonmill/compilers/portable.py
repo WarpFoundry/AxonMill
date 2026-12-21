@@ -76,11 +76,13 @@ def deploy(args):
             raise ValueError("--bundle-runtime requires --checkpoint")
         if args.single_deployment and not (args.checkpoint or args.peer_graph):
             raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
+        if args.attention and not args.checkpoint:
+            raise ValueError("--attention requires --checkpoint")
         if args.checkpoint:
             if args.peer_graph:
                 raise ValueError("--peer-graph requires --graph")
             decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
-                                         planner=Path(sys.argv[0]), capacity=args.capacity,
+                                         planner=Path(sys.argv[0]), capacity=args.capacity, attention=args.attention,
                                          keep_exports=args.keep_exports, text=args.text,
                                          bundle_runtime=args.bundle_runtime, single=args.single_deployment,
                                          audit_weights=args.audit_weights, **options)
@@ -186,6 +188,7 @@ def main(*, decoder_only=False):
             source = cmd.add_mutually_exclusive_group(required=True)
             source.add_argument("--graph", type=Path)
             source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
+            cmd.add_argument("--attention", choices=("eager", "sdpa"), help="checkpoint capture backend")
             cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
             cmd.add_argument("--audit-weights", action="store_true",
                              help="check tied BF16 parameters against safetensors before publication")

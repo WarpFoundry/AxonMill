@@ -27,7 +27,7 @@ def audit(checkpoint, package, peer=None):
     return json.loads(subprocess.check_output(command))
 
 
-def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False,
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=None, keep_exports=False, text=False,
                     single=False, audit_weights=False, bundle_runtime=False, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
@@ -45,7 +45,10 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
     with TemporaryDirectory(dir=output.parent) as tmp:
         exports = Path(tmp)/"exports"
         pair = Path(tmp)/"pair"
-        subprocess.run(child("export_decoder", checkpoint, exports, "--capacity", str(capacity)), check=True)
+        command = child("export_decoder", checkpoint, exports, "--capacity", str(capacity))
+        if attention:
+            command.extend(["--attention", attention])
+        subprocess.run(command, check=True)
         build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, single=single, **options)
         if audit_weights:
             report = audit(checkpoint, pair) if single else audit(checkpoint, pair/"onnx", pair/"pt2")

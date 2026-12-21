@@ -40,11 +40,11 @@ def Decoder(model, capacity):
 
 
 @torch.no_grad()
-def export(source, dest, capacity, *, external=None, onnx_only=False):
+def export(source, dest, capacity, *, attention="eager", external=None, onnx_only=False):
     from transformers import AutoModelForCausalLM
     torch.set_num_threads(4)
     model = AutoModelForCausalLM.from_pretrained(source, local_files_only=True, dtype=torch.bfloat16,
-                                                attn_implementation="eager").eval()
+                                                attn_implementation=attention).eval()
     export_forward(model, dest, capacity, external=external, onnx_only=onnx_only)
 
 
@@ -72,5 +72,7 @@ if __name__ == "__main__":
                         help="store ONNX weights separately (default: automatic from 1 GiB)")
     parser.add_argument("--onnx-only", action="store_true",
                         help="validate the captured program in memory and omit the .pt2 copy")
+    parser.add_argument("--attention", choices=("eager", "sdpa"), default="eager")
     args = parser.parse_args()
-    export(args.source, args.dest, args.capacity, external=args.external_data, onnx_only=args.onnx_only)
+    export(args.source, args.dest, args.capacity, attention=args.attention,
+           external=args.external_data, onnx_only=args.onnx_only)

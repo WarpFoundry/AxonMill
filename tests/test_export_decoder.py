@@ -47,6 +47,32 @@ class DecoderTest(unittest.TestCase):
             self.assertEqual((dest/"decoder.pt2").read_bytes(), b"other export")
             self.assertEqual(len(audit(dest/"decoder.onnx")["external_sha256"]), 1)
 
+    def test_sdpa_forward_and_rejected_semantics(self):
+        from axonmill.compilers.export_decoder import Forward, export_forward
+        from axonmill.compilers.forward_graph import lower
+
+        config = LlamaConfig(vocab_size=64, hidden_size=32, intermediate_size=64,
+                             num_hidden_layers=1, num_attention_heads=4, num_key_value_heads=2,
+                             max_position_embeddings=32, attn_implementation="sdpa")
+        with tempfile.TemporaryDirectory() as tmp, torch.no_grad():
+            model = LlamaForCausalLM(config).bfloat16().eval()
+            export_forward(model, Path(tmp), 8)
+            self.assertTrue((Path(tmp)/"decoder.onnx").is_file())
+            ids = torch.arange(7, -1, -1)
+            replay = torch.export.load(Path(tmp)/"decoder.pt2").module()
+            torch.testing.assert_close(replay(ids), Forward(model)(ids), rtol=0, atol=0)
+            program = torch.export.export(Forward(model), (ids,))
+            node = next(n for n in program.graph.nodes
+                        if n.target == torch.ops.aten.scaled_dot_product_attention.default)
+            node.args = (*node.args[:3], None, 0., True)
+            torch.testing.assert_close(lower(program)(ids), replay(ids), rtol=0, atol=0)
+            node.args = node.args[:3]
+            with self.assertRaisesRegex(ValueError, "causal SDPA"):
+                lower(program)
+            node.kwargs = {"scale": 2.0}
+            with self.assertRaisesRegex(ValueError, "SDPA attributes"):
+                lower(program)
+
     def test_grouped_query_and_key_scales(self):
         from transformers import Qwen3Config, Qwen3ForCausalLM
         from axonmill.compilers.export_decoder import Decoder

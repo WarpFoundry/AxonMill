@@ -5,10 +5,10 @@ from torch import fx
 
 if __package__:
     from .decoder_graph import rms, group_rms
-    from .decoder_attention import causal_gqa, rotary
+    from .decoder_attention import causal_gqa, causal_sdpa, rotary
 else:
     from decoder_graph import rms, group_rms
-    from decoder_attention import causal_gqa, rotary
+    from decoder_attention import causal_gqa, causal_sdpa, rotary
 
 aten = torch.ops.aten
 
@@ -118,24 +118,46 @@ def attention(node, rows):
     if packed.target == aten.contiguous.default:
         transposed, = args(packed, aten.contiguous.default, 1)
     product, i, j = args(transposed, aten.transpose.int, 3)
-    probs, value = args(product, aten.matmul.default, 2)
-    cast, rate, training = args(probs, aten.dropout.default, 3)
-    softmax, dtype = args(cast, aten.to.dtype, 2)
-    total, axis, compute = args(softmax, aten.softmax.int, 3)
-    scaled, mask = args(total, aten.add.Tensor, 2)
-    dot, scale = args(scaled, aten.mul.Tensor, 2)
-    q, kt = args(dot, aten.matmul.default, 2)
-    key, a, b = args(kt, aten.transpose.int, 3)
-    _, count, _, width = shape(q)
-    require((i, j, a, b) == (1, 2, 2, 3) and rate == 0 and not training and axis == -1
-            and dtype == torch.bfloat16 and compute == torch.float32 and scale == width**-0.5
-            and shape(node) == (1, rows, count*width), "unsupported attention semantics")
+    if product.target == aten.reshape.default:
+        source, _ = args(product, aten.reshape.default, 2)
+        require(shape(source) == shape(product), "unexpected attention reshape")
+        product = source
+    sdpa = product.target == aten.scaled_dot_product_attention.default
+    grouped = False
+    if sdpa:
+        q, key, value = product.args[:3]
+        _, count, _, width = shape(q)
+        grouped = product.kwargs.get("enable_gqa", False)
+        require(not set(product.kwargs) - {"scale", "enable_gqa"} and type(grouped) is bool
+                and product.kwargs.get("scale", width**-0.5) == width**-0.5,
+                "unsupported SDPA attributes")
+        tail = product.args[3:]
+        require(tail == (None, 0., True) or (len(tail) == 1 and isinstance(tail[0], fx.Node)),
+                "expected causal SDPA without dropout")
+        mask = tail[0]
+    else:
+        probs, value = args(product, aten.matmul.default, 2)
+        cast, rate, training = args(probs, aten.dropout.default, 3)
+        softmax, dtype = args(cast, aten.to.dtype, 2)
+        total, axis, compute = args(softmax, aten.softmax.int, 3)
+        scaled, mask = args(total, aten.add.Tensor, 2)
+        dot, scale = args(scaled, aten.mul.Tensor, 2)
+        q, kt = args(dot, aten.matmul.default, 2)
+        key, a, b = args(kt, aten.transpose.int, 3)
+        _, count, _, width = shape(q)
+        require((a, b) == (2, 3) and rate == 0 and not training and axis == -1
+                and dtype == torch.bfloat16 and compute == torch.float32 and scale == width**-0.5,
+                "unsupported attention semantics")
+    require((i, j) == (1, 2) and shape(node) == (1, rows, count*width),
+            "invalid attention output")
     k, v = (unrepeat(n, rows, width, count) for n in (key, value))
-    require(shape(k) == shape(v) and shape(key) == shape(value) == shape(q), "invalid KV heads")
+    require(shape(k) == shape(v) and shape(key) == shape(value)
+            and (key is k or shape(key) == shape(q))
+            and (shape(key) == shape(q) or (grouped and count % shape(key)[1] == 0)), "invalid KV heads")
     q, cos, sin = rotate_inputs(q, width)
     k, kc, ks = rotate_inputs(k, width)
     require(cos is kc and sin is ks, "expected shared rotary inputs")
-    return [heads(t, rows, width) for t in (q, k, v)], width, cos, sin, mask
+    return [heads(t, rows, width) for t in (q, k, v)], width, cos, sin, mask, sdpa
 
 
 def lower(program):
@@ -174,12 +196,15 @@ def lower(program):
     masks = set()
 
     def context(node):
-        parts, width, cos, sin, mask = attention(node, rows)
-        if mask not in masks:
+        parts, width, cos, sin, mask, sdpa = attention(node, rows)
+        if mask is not None and mask not in masks:
             bias = constants.get(mask)
-            require(bias is not None and bias.shape == (1, 1, rows, rows) and bias.dtype == torch.bfloat16
-                    and torch.equal(bias, torch.triu(torch.full_like(bias, torch.finfo(bias.dtype).min), 1)),
+            require(bias is not None and bias.shape == (1, 1, rows, rows)
+                    and bias.dtype == (torch.bool if sdpa else torch.bfloat16),
                     "expected a fixed full causal mask")
+            expected = (torch.tril(torch.ones_like(bias)) if sdpa else
+                        torch.triu(torch.full_like(bias, torch.finfo(bias.dtype).min), 1))
+            require(torch.equal(bias, expected), "expected a fixed full causal mask")
             masks.add(mask)
         values = []
         for idx, (source, norm) in enumerate(parts):
@@ -189,6 +214,9 @@ def lower(program):
             if idx < 2:
                 x = graph.call_function(rotary, (x, table(cos, "cos", width), table(sin, "sin", width)))
             values.append(x)
+        if sdpa:
+            grouped = shape(parts[0][0]) != shape(parts[1][0])
+            return graph.call_function(causal_sdpa, (*values, width, grouped))
         return graph.call_function(causal_gqa, (*values, width))
 
     def visit(node):
