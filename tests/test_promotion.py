@@ -32,7 +32,7 @@ class PromotionTest(unittest.TestCase):
     def test_profiled_capture_must_use_deployment_defaults(self):
         trial = self.trial("configured")
         _, quality, perf = trial
-        config = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], stream_turns=16)
+        config = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], topology=[[0, 0], [0, 2]], stream_turns=16)
         quality["placements"] = dict(onnx=config, pt2=config)
         for row in perf["runs"]:
             if row["engine"] == "muxrt":
@@ -40,6 +40,11 @@ class PromotionTest(unittest.TestCase):
         for item in (perf["identity"], *quality["identities"].values()):
             item["direct_stream"] = dict(turns=16, cpu_placement="pair")
         self.assertEqual(promotion.select(self.labels, [trial])["selected"], "configured")
+        for cores in (None, [[0, 1], [0, 1]], [[0, 1], [1, 2]], [[0, True], [0, 2]]):
+            quality["placements"]["onnx"] = dict(config, topology=cores)
+            with self.assertRaisesRegex(ValueError, "physical core"):
+                promotion.select(self.labels, [trial])
+        quality["placements"]["onnx"] = config
         config["stream_turns"] = 1
         with self.assertRaisesRegex(ValueError, "stream settings"):
             promotion.select(self.labels, [trial])
@@ -106,7 +111,7 @@ class PromotionTest(unittest.TestCase):
         self.assertIn(b"requires a new capture", legacy.stderr)
         self.assertFalse(out.exists())
         p["device_sha256"] = q["device_sha256"] = "b"*64
-        placement = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], stream_turns=16)
+        placement = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], topology=[[0, 0], [0, 2]], stream_turns=16)
         q["placements"] = dict(onnx=placement, pt2=placement)
         for row in p["runs"]:
             if row["engine"] == "muxrt":

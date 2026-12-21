@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 from statistics import median
 
+from .placement import check_placement
 from . import burst_metrics, external, strategies
 from .prefix import graph_digest
 from .artifacts import library_files
@@ -107,6 +108,8 @@ def inspect(report):
     if len(set(ids)) != len(ids):
         raise ValueError("overlapping inputs")
     runs = report["runs"]
+    observed = any("runtime" in row for row in runs)
+    launcher = None
     count = len(artifacts)
     order = [r["name"] for r in runs[:count]]
     if len(runs) != 4*count or set(order) != set(artifacts) or order[0] != "original":
@@ -122,6 +125,14 @@ def inspect(report):
                         or len(row["outputs"]) != len(cases[panel])
                         or any(field not in row or len(row[field]) != len(cases[panel]) for field in phases)):
                     raise ValueError("incomplete cases or wrong launch order")
+                if observed:
+                    state = row.get("runtime")
+                    mask = check_placement(state, physical=True)
+                    config = stream_profile(state.get("stream_turns", 1), state["cpu_placement"])
+                    if (not profiles or config != artifacts[name]["direct_stream"]
+                            or launcher is not None and launcher != mask):
+                        raise ValueError("stream placement or turns changed")
+                    launcher = mask
                 for output in row["outputs"]:
                     digest(output)
                 if positive(row["warmup_ns"]) < 150_000_000 or positive(row["warmup_rounds"]) < 2:
@@ -197,7 +208,9 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
             fields += ("profiles", "scheduler")
         if decoder:
             fields += ("prompt_lengths",)
-        if any(report[k] != other[k] for k in fields):
+        if (any(report[k] != other[k] for k in fields)
+                or report["runs"][0].get("runtime", {}).get("launcher")
+                != other["runs"][0].get("runtime", {}).get("launcher")):
             raise ValueError("incomparable replay")
         identity = graph_digest(other["runs"])
         if identity in seen:

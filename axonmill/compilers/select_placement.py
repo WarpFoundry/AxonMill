@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from statistics import median
 
+from .placement import check_placement
 from .select_batch import digest
 from .select_prefill import positive
 
@@ -22,19 +23,15 @@ def measurements(report, modes):
     identity = report["identity"]
     for field in ("manifest_sha256", "graph_sha256", "weights_sha256", "worker_sha256", "checkpoint_sha256"):
         digest(identity[field])
-    launcher = runs[0]["runtime"]["launcher"]
-    if len(launcher) < 2 or any(type(c) is not int or c < 0 for c in launcher) or launcher != sorted(set(launcher)):
+    launcher = check_placement(runs[0]["runtime"])
+    if len(launcher) < 2:
         raise ValueError("invalid launcher mask")
     expected = [(i, LENGTHS[i%3]) for i in range(6, 30)]
     reference = [r["ids"] for r in runs[0]["samples"]]
     metrics = []
     for run in runs:
         config = run["runtime"]
-        active = config["active"]
-        width = {"pair": 2, "inherit": len(launcher), "compact": 1}[config["cpu_placement"]]
-        if (run["engine"] != "muxrt" or config["launcher"] != launcher or len(active) != width
-                or any(type(c) is not int for c in active) or active != sorted(set(active))
-                or not set(active).issubset(launcher)):
+        if run["engine"] != "muxrt" or check_placement(config) != launcher:
             raise ValueError("inconsistent CPU placement")
         samples = run["samples"]
         if ([(s["case"], s["length"]) for s in samples] != expected or

@@ -631,6 +631,15 @@ Direct stream settings also travel with a promoted decoder when its
 external measurements include CPU placement. This competition only compares
 internal settings and does not authorize a general-purpose engine release.
 
+Each new stream trial must report the launcher and active CPU masks.
+For pair placement, the two entries in runtime.topology follow the active
+CPU order and contain Linux physical package and core IDs. They must share
+a socket and belong to different cores. The optimizer checks these records
+offline and requires the same launcher mask across imports. Old reports
+without runtime records remain replayable separately. They cannot be mixed
+with new records or used for a new stream competition. Publishing a decoder
+with pair placement requires physical core evidence.
+
 ## Offline replacement threshold
 
 The graph competitions and select-graph-v1 accept `--min-speedup FACTOR`.

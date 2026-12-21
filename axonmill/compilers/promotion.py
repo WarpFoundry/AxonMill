@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from .placement import check_placement
 from .select_regions import stream_profile
 from . import external, strategies
 from .choice_quality import reference_engine
@@ -106,6 +107,7 @@ def deployment_policy(perf, report):
     artifact["graph_sha256"] = identity["plan_sha256"]
     runtime = perf["runs"][0].get("runtime")
     if runtime is not None:
+        check_placement(runtime, physical=True)
         artifact["direct_stream"] = stream_profile(runtime.get("stream_turns", 1), runtime["cpu_placement"])
     return dict(schema="graph-decoder-v1", selected=winner, artifact=artifact,
                 hardware=perf["hardware"], host_sha256=perf["host_sha256"],

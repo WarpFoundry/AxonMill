@@ -85,6 +85,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                 if scheduler and item.get("deployment_sha256") != sha(folder/"deploy.json"):
                     raise ValueError("missing or changed scheduler binding")
                 profile = json.loads((folder/"deploy.json").read_bytes()).get("direct_stream")
+                if profile is not None and not any("runtime" in row for row in report["runs"]):
+                    raise ValueError("stream competition requires observed CPU placement")
                 if profile != item.get("direct_stream"):
                     raise ValueError("different measured stream profile")
                 check_libraries(package, item)

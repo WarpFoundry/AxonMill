@@ -137,6 +137,32 @@ class DecoderRegions(TestCase):
             with self.assertRaisesRegex(ValueError, "identical"):
                 select(report, 3)
 
+    def test_verify_observed_affinity_for_every_profile_and_repeat(self):
+        for report in (fixture(), decoder()):
+            items = report["artifacts"]
+            for name, turns in zip(items, (1, 16, 4), strict=True):
+                mode = "pair" if name == "fast" else "inherit"
+                items[name] = dict(items["original"], direct_stream=dict(turns=turns, cpu_placement=mode))
+            for row in report["runs"]:
+                profile = items[row["name"]]["direct_stream"]
+                mode = profile["cpu_placement"]
+                state = dict(cpu_placement=mode, launcher=[0, 1, 2], active=[0, 1, 2], stream_turns=profile["turns"])
+                if mode == "pair":
+                    state.update(active=[0, 2], topology=[[0, 0], [0, 1]])
+                row["runtime"] = state
+            self.assertEqual(select(report, 3)["selected"], "fast")
+            for change in (dict(active=[0, 3]), dict(active=[0, 0]), dict(active=[True, 2]),
+                           dict(launcher=[0, 2]), dict(topology=[[0, 0], [0, 0]]), dict(stream_turns=2)):
+                bad = deepcopy(report)
+                next(r for r in reversed(bad["runs"]) if r["name"] == "fast")["runtime"].update(change)
+                with self.assertRaisesRegex(ValueError, "placement|turns"):
+                    select(bad, 3)
+            legacy = deepcopy(report)
+            for row in legacy["runs"]:
+                row.pop("runtime")
+            with self.assertRaisesRegex(ValueError, "incomparable"):
+                select(report, 3, repeats=[legacy])
+
     def test_phase_floors(self):
         report = decoder()
         policy = select(report, 3)
