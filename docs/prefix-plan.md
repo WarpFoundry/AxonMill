@@ -227,6 +227,28 @@ python -m axonmill.compilers.export_decoder "$CHECKPOINT" "$EXPORTS" --capacity 
 
 This writes decoder.pt2 and decoder.onnx. The tested toolchain uses Python 3.12, Torch 2.14, Transformers 5.25.1, Safetensors 0.8 and ONNX 1.24. The [standard ONNX writer](../axonmill/compilers/standard_onnx.py) serializes the same captured Torch program as opset 23 with no custom domains. It writes RMSNormalization, RotaryEmbedding, Attention, and a float32 SiLU expression with one final BF16 conversion. Full-width split-half tables must repeat the same values in each half. When the head width is a power of four, the writer scales Q by an exact power of two and sets the Attention scale to one to avoid rounding both Q and K. Regenerate earlier custom-domain ONNX artifacts from their checkpoints. Export only into a dedicated build directory. Keep checkpoints and exported weight files outside Git.
 
+### Migrate archived Torch exports
+
+The current MuxRT importer reads stock PyTorch graphs. Re-export from the
+original checkpoint when it is available. For trusted static archives with
+saved examples, run the following command from the AxonMill repository.
+
+```sh
+python3 -m axonmill.compilers.upgrade_torch old.pt2 standard.pt2
+```
+
+The converter recognizes the historical muxrt RMS, grouped RMS, rotary and
+causal GQA calls and denoise spatial attention. It resolves the five schemas
+while loading and expands the calls using the existing exporter expressions.
+It requires one immutable output. Dynamic constraints, missing examples and
+archives without legacy calls are rejected. A new destination is created
+only after reloading the standard graph and checking exact agreement on the
+saved example. This verifies the rewritten expressions on that input only.
+It cannot reconstruct an arbitrary third-party implementation of a private
+operator. Check against a known-good reference before deploying.
+Regenerate mappings and plans from the new source. The utility runs
+offline, needs PyTorch and does not call a MuxRT worker.
+
 ### Standard Torch decoder and logical replay
 
 AxonMill exports an unweighted ATen RMSNorm with explicit epsilon, then
@@ -234,8 +256,7 @@ multiplies its BF16 result by the learned scale. Supplying the scale directly
 to RMSNorm can change BF16 rounding. Grouped normalization flattens contiguous
 heads and restores the original matrix with reshape_as. The ONNX writer
 and error probes collapse these private edges on a copy of the FX graph,
-keeping the terminal name for each logical operation. The probes can read
-four legacy schemas locally. New decoder exports load with Torch alone.
+keeping the terminal name for each logical operation. The probes share the legacy reader below. New decoder exports load with Torch alone.
 MuxRT validates both source formats independently and owns runtime execution.
 
 [Rotation and causal attention](../axonmill/compilers/decoder_attention.py)
