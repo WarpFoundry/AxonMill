@@ -661,7 +661,7 @@ native_regions still resolves overlaps by priority.
 
 Pass one --base per equivalent capture. A single base triggers two
 measurement runs. Multiple bases must yield identical deployments.
-Supply a trusted --measure module:function with signature
+To override installed measurement, supply a trusted --measure module:function with signature
 (host, folders, panels, repeats) returning static-replay-v1. The default
 ranking uses the worst measured ratio. An optional --selector
 module:function can rank eligible candidates. All imports are explicit
@@ -693,7 +693,7 @@ A single base triggers a second measurement. Choose one protocol per run.
   requests under a fixed scheduler. The first width must be one. The
   session cap applies to the aggregate and peak sampling remains separate.
 
-Use --measure with a trusted callable accepting host, folders, panels,
+The optional --measure override accepts a trusted callable taking host, folders, panels,
 repeats and keyword arguments decoder and scheduler. The report schema
 must match the requested mode. The optional --builder module:function
 receives host, base, output and keyword arguments batch_size, greedy and
@@ -929,15 +929,24 @@ Use the paired external quality and performance checks for that decision.
 
 ## Compare graph plans on the target device
 
-Run from the MuxRT source root with AxonMill on PYTHONPATH. Use a host
-with its graph builder installed. Both exports must describe the same
+Run with AxonMill on PYTHONPATH and the matching MuxRT graph builder
+and CUDA probe installed alongside the host. The MuxRT checkout is
+unnecessary. The four competition commands (compete_regions,
+compete_decoder, compete_matrices and compete_plans) invoke
+`muxrt import --graph --measure` by default. The host reads the two
+temporary panels, checks deployment identities, runs the candidates
+in both orders and returns a JSON report. AxonMill validates the
+measurements, chooses a plan and asks that host to check the winner.
+The host receives no optimizer module names. For an older installation
+set `--measure` to a trusted local callback explicitly.
+
+Both exports must describe the same
 checkpoint. Each source may also be an unplanned import directory.
 
 ```sh
 python3 -Bm axonmill.compilers.compete_plans \
   --muxrt "$HOST" --source "$MODEL/decoder.onnx" --source "$MODEL/decoder.pt2" \
   --proposer axonmill.compilers.compete_plans:cross_node \
-  --measure replays.benchmarks.graph_variants:compare \
   --max-session-mib 128 --repeats 7 --screen screen.json --holdout holdout.json \
   --output "$MODEL/final"
 ```

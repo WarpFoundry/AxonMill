@@ -9,7 +9,7 @@ import tempfile
 from types import SimpleNamespace
 
 from . import prefix, strategies
-from .competition import publish, save
+from .competition import measurement, measurement_argument, publish, save
 from .compete_decoder import confirm
 from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
 
@@ -162,13 +162,13 @@ if __name__ == "__main__":
     for field in ("muxrt", "screen", "holdout", "output"):
         parser.add_argument("--"+field, type=Path, required=True)
     parser.add_argument("--source", type=Path, action="append", required=True)
-    parser.add_argument("--measure", required=True, metavar="MODULE:FUNCTION")
+    measurement_argument(parser)
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--prefill-rows", type=int, default=128)
     parser.add_argument("--repeats", type=int, default=15)
     strategies.arguments(parser)
     args = parser.parse_args()
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
-    print(json.dumps(compete(args.muxrt, args.source, args.output, panels, strategies.load(args.measure),
+    print(json.dumps(compete(args.muxrt, args.source, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, prefill_rows=args.prefill_rows,
                              **strategies.callbacks(args))))

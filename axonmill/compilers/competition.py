@@ -16,6 +16,37 @@ def save(path, value):
     return sha(path)
 
 
+def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False):
+    """Request raw measurements from the same installation used to build the candidates."""
+    if (matrix and not scheduler) or (decoder and scheduler):
+        raise ValueError("choose one graph comparison mode")
+    command = [host, "import", "--graph", "--measure", "--base", folders["original"],
+               "--repeats", str(repeats)]
+    for name, folder in folders.items():
+        if name != "original":
+            command.extend(["--candidate", name, folder])
+    if scheduler:
+        command.extend(["--matrix-bursts" if matrix else "--bursts", scheduler])
+    elif decoder:
+        command.append("--decoder")
+    with tempfile.TemporaryDirectory() as tmp:
+        for key in ("screen", "holdout"):
+            path = Path(tmp)/(key+".json")
+            save(path, panels[key])
+            command.extend(["--"+key, path])
+        return json.loads(subprocess.check_output(command))
+
+
+def measurement_argument(parser):
+    parser.add_argument("--measure", metavar="MODULE:FUNCTION",
+                        help="override the installed MuxRT measurement command with a trusted local callback")
+
+
+def measurement(spec):
+    from .strategies import load
+    return load(spec) if spec else measure_installed
+
+
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
             qualify, confirm, schema, scheduler=None, plan_trials=None):
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:

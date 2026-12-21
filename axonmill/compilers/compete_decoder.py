@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 from . import strategies
-from .competition import publish
+from .competition import measurement, measurement_argument, publish
 from .strategies import bind_scheduler
 from .prefix import build_deployment, graph_digest
 
@@ -80,7 +80,7 @@ if __name__ == "__main__":
     for field in ("muxrt", "screen", "holdout", "output"):
         parser.add_argument("--"+field, type=Path, required=True)
     parser.add_argument("--base", type=Path, action="append", required=True)
-    parser.add_argument("--measure", required=True, metavar="MODULE:FUNCTION")
+    measurement_argument(parser)
     parser.add_argument("--builder", metavar="MODULE:FUNCTION")
     parser.add_argument("--selector", metavar="MODULE:FUNCTION")
     parser.add_argument("--max-session-mib", type=int, required=True)
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     if bool(args.widths) != bool(args.scheduler) or (args.blocks and args.prefill_rows is not None):
         parser.error("--widths requires --scheduler, --blocks takes neither --scheduler nor --prefill-rows")
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
-    print(json.dumps(compete(args.muxrt, args.base, args.output, panels, strategies.load(args.measure),
+    print(json.dumps(compete(args.muxrt, args.base, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, args.blocks or args.widths,
                              scheduler=args.scheduler, prefill_rows=32 if args.prefill_rows is None else args.prefill_rows,
                              builder=strategies.load(args.builder) if args.builder else build_deployment,

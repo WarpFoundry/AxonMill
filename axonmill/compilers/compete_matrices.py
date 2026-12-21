@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 from . import strategies
-from .competition import publish
+from .competition import measurement, measurement_argument, publish
 from .strategies import bind_scheduler
 from .native_regions import replay
 from .prefix import graph_digest
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     for field in ("muxrt", "screen", "holdout", "output"):
         parser.add_argument("--"+field, type=Path, required=True)
     parser.add_argument("--source", type=Path, action="append", required=True)
-    parser.add_argument("--measure", required=True)
+    measurement_argument(parser)
     parser.add_argument("--builder")
     parser.add_argument("--selector")
     parser.add_argument("--scheduler", required=True)
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     parser.add_argument("--widths", type=int, nargs="+", required=True)
     args = parser.parse_args()
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
-    print(json.dumps(compete(args.muxrt, args.source, args.output, panels, strategies.load(args.measure),
+    print(json.dumps(compete(args.muxrt, args.source, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, args.widths, args.row_range, args.scheduler,
                              max_iterations=args.max_iterations,
                              builder=strategies.load(args.builder) if args.builder else build,

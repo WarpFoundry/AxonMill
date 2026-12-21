@@ -8,7 +8,7 @@ import subprocess
 from . import strategies
 from .native_regions import build, replay
 from .prefix import graph_digest
-from .competition import publish
+from .competition import measurement, measurement_argument, publish
 
 
 def qualify(host, bases, candidates, screen, work):
@@ -56,7 +56,7 @@ if __name__ == "__main__":
     parser.add_argument("--base", type=Path, action="append", required=True)
     parser.add_argument("--candidate", nargs=3, action="append", required=True,
                         metavar=("NAME", "LIBRARY", "MODULE:PROVIDER"))
-    parser.add_argument("--measure", required=True, metavar="MODULE:FUNCTION")
+    measurement_argument(parser)
     parser.add_argument("--selector", metavar="MODULE:FUNCTION")
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--repeats", type=int, default=15)
@@ -64,5 +64,5 @@ if __name__ == "__main__":
     candidates = [(name, Path(lib), strategies.load(spec)) for name, lib, spec in args.candidate]
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.base, candidates, args.output, panels,
-                             strategies.load(args.measure), args.max_session_mib, args.repeats,
+                             measurement(args.measure), args.max_session_mib, args.repeats,
                              strategies.load(args.selector) if args.selector else strategies.speed)))
