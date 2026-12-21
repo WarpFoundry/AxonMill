@@ -200,6 +200,27 @@ suite=.github/scripts/smoke-graph-suite.sh
 "$OPTIMIZER" verify-v1 adaptive.json --control fixed.json
 ```
 
+To test a separate graph runtime, add `--graph-runtime` before the
+version in **both** suite invocations. The full MuxRT package and graph
+builder prepare the deployments. The graph runtime runs the isolated
+controls, decoder continuations and mixed CUDA service. The suite
+requires all three matching archives and checksum files.
+
+```sh
+runtime="$DIST/muxrt-graph-runtime-$VERSION-linux-x86_64.tar.gz"
+"$OPTIMIZER" verify-v1 adaptive.json --control fixed.json --runtime-archive "$runtime"
+```
+
+The verifier checks that the decoder, isolated diffusion and mixed
+service records identify the same runtime host and CUDA probe, and
+that the import host is distinct. Both arms must use the same import
+host, runtime, probe and archives. Supplying the trusted runtime archive
+also checks its digest and the actual binary contents without extracting
+or running them. Without the archive the check only compares the recorded
+identities. Existing single-host reports are still accepted without the
+archive argument. These checks establish consistency of the supplied
+records, not independent attestation of a remote machine.
+
 The control check verifies the two named alternatives for each workload,
 the winning plan digest, the measured incumbent, native streaming and
 mixed outputs and the resident memory of the worker pair. Both arms now use the same checked deployment writer. Earlier fixed

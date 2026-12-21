@@ -1,7 +1,12 @@
 from copy import deepcopy
 import unittest
+import hashlib
+import io
+from pathlib import Path
+import tarfile
+import tempfile
 
-from axonmill.compilers.check_mixed_graphs import verify
+from axonmill.compilers.check_mixed_graphs import verify, verify_runtime_archive
 
 
 def fixture():
@@ -24,6 +29,40 @@ def fixture():
 class MixedGraphs(unittest.TestCase):
     def test_release(self):
         self.assertEqual(verify(fixture())["pt2"], dict(interleaved_pairs=4, resident_mib=29))
+
+    def test_separate_runtime_archive(self):
+        data = fixture()
+        data["version"] = "test"
+        data["decoder"]["import_host_sha256"] = "c"*64
+        rows = [data["decoder"], data["diffusion"]]
+        rows.extend(row["mixed"] for row in data["decoder"]["imports"].values())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"runtime.tar.gz"
+            with tarfile.open(path, "w:gz") as tar:
+                for name, key in (("muxrt", "host_sha256"), ("muxrt-cuda-probe", "probe_sha256")):
+                    info = tarfile.TarInfo("muxrt-test-linux-x86_64/bin/"+name)
+                    info.mode = 0o755
+                    info.size = len(name)
+                    tar.addfile(info, io.BytesIO(name.encode()))
+                    for row in rows:
+                        row[key] = hashlib.sha256(name.encode()).hexdigest()
+            data["archives"] = {"muxrt-graph-runtime-test-linux-x86_64.tar.gz":
+                                hashlib.sha256(path.read_bytes()).hexdigest()}
+            verify(data)
+            verify_runtime_archive(data, path)
+            for row in rows:
+                old = row["host_sha256"]
+                row["host_sha256"] = "d"*64
+                with self.assertRaisesRegex(ValueError, "mixed runtime"):
+                    verify(data)
+                row["host_sha256"] = old
+            for row in rows:
+                row["probe_sha256"] = "e"*64
+            with self.assertRaisesRegex(ValueError, "binary digest"):
+                verify_runtime_archive(data, path)
+            path.write_bytes(b"replaced")
+            with self.assertRaisesRegex(ValueError, "archive digest"):
+                verify_runtime_archive(data, path)
 
     def test_corrupt_panel(self):
         for path, value in [

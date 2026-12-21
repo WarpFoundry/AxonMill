@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import tarfile
 
 from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_regions, strategies
 
@@ -36,6 +37,8 @@ def deploy(args):
 
 def verify(args):
     report = json.loads(args.report.read_bytes())
+    if args.command == "verify-v1" and args.runtime_archive:
+        check_mixed_graphs.verify_runtime_archive(report, args.runtime_archive)
     if args.pipeline:
         hashes = []
         for path in args.pipeline:
@@ -99,8 +102,9 @@ def main():
         mode.add_argument("--pipeline", nargs="+", type=Path)
         if name == "verify-v1":
             cmd.add_argument("--control", type=Path)
+            cmd.add_argument("--runtime-archive", type=Path)
     args = parser.parse_args()
     try:
         args.run(args)
-    except (KeyError, ValueError, TypeError, OSError, IndexError) as exc:
+    except (tarfile.TarError, EOFError, KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         parser.error(str(exc))
