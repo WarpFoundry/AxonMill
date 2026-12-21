@@ -1,10 +1,13 @@
 """Find shared decoder regressions across independent dual-reference captures."""
 import argparse
+import gzip
+import hashlib
 import json
 from pathlib import Path
 
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify_both
+from .promotion import verify_selection
 from .select_regions import read_report
 
 
@@ -43,17 +46,37 @@ def evaluate(captures):
 
 
 def arguments(parser):
+    parser.add_argument("--require-selection", action="store_true",
+                        help="replay each plan selection and bind it to the external measurements")
     parser.add_argument("--workload", nargs=3, action="append", required=True,
                         metavar=("NAME", "LABELS", "DIRECTORY"))
 
 
-def run(args):
-    def load(name, labels, directory):
-        files = [Path(labels)] + [Path(directory)/f"{engine}-{kind}.json.gz"
-                                  for engine in ("vllm", "sglang") for kind in ("answers", "perf")]
-        return (name, *(json.loads(read_report(p)) for p in files))
+def load_workload(labels, directory, require_selection):
+    raw = Path(labels).read_bytes()
+    try:
+        questions = json.loads(gzip.decompress(raw) if raw.startswith(b"\x1f\x8b") else raw)
+    except EOFError as exc:
+        raise ValueError("truncated workload labels") from exc
+    root = Path(directory)
+    captures = [json.loads(read_report(root/f"{engine}-{kind}.json.gz"))
+                for engine in ("vllm", "sglang") for kind in ("answers", "perf")]
+    # qualify_both also requires the same native deployment across engines.
+    selection = (verify_selection(root, *captures[:2], hashlib.sha256(raw).hexdigest())
+                 if require_selection else None)
+    return (questions, *captures), selection
 
-    report = evaluate(load(*row) for row in args.workload)
+
+def run(args):
+    captures, selections = [], {}
+    for name, labels, directory in args.workload:
+        records, selection = load_workload(labels, directory, args.require_selection)
+        captures.append((name, *records))
+        if selection is not None:
+            selections[name] = selection
+    report = evaluate(captures)
+    if args.require_selection:
+        report["selections"] = selections
     print(json.dumps(report, indent=2, allow_nan=False))
     if not report["passed"]:
         raise SystemExit(1)

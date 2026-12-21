@@ -53,6 +53,21 @@ class PromotionTest(unittest.TestCase):
         def verify():
             return promotion.verify_selection(self.root, quality, perf, "labels")
         self.assertEqual(verify()["selected"], policy["selected"])
+        from axonmill.compilers.decoder_suite import load_workload
+        labels = self.root/"labels.json.gz"
+        labels.write_bytes(gzip.compress(b"{}"))
+        build["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
+        (self.root/"build.json").write_text(json.dumps(build))
+        for engine in ("vllm", "sglang"):
+            for key, value in (("answers", quality), ("perf", perf)):
+                (self.root/f"{engine}-{key}.json.gz").write_bytes(gzip.compress(json.dumps(value).encode()))
+        self.assertEqual(load_workload(labels, self.root, True)[1]["selected"], policy["selected"])
+        labels.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "different selection"):
+            load_workload(labels, self.root, True)
+        self.assertIsNone(load_workload(labels, self.root, False)[1])
+        build["labels_sha256"] = "labels"
+        (self.root/"build.json").write_text(json.dumps(build))
         quality["panel_sha256"] = "stale"
         with self.assertRaisesRegex(ValueError, "different selection"):
             verify()

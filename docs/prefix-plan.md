@@ -2442,6 +2442,14 @@ Torch and ONNX imports. Each directory contains the four raw reports
   --workload b "$LABELS_B" "$REPORTS_B"
 ```
 
+For measured deployments add `--require-selection`. Each report directory
+must then include `build.json`, `run-0.json.gz` and `run-1.json.gz`.
+The verifier independently replays the plan choice for every workload,
+checks the original label bytes, sources, hardware and deployment identity
+against the external captures, and reports the selected plan and build digest.
+Keep the original labels file intact, including its compression. The default
+mode also accepts historical external-only captures.
+
 Each workload must use its own checkpoint and graph. Keep the device,
 runtime binaries, stream configuration, context capacity, reference versions
 and labeled question set fixed. Token IDs can differ between workloads.
