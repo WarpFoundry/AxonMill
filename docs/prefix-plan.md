@@ -68,7 +68,10 @@ checks the measured tokenizer digest again when promoting a text package.
 
 Use MuxRT decoder-runtime or the full build for `generate`. The graph-only
 runtime still accepts token IDs. The generated continuation is displayed
-up to the first EOS token within the fixed generation budget.
+up to the first EOS token. MuxRT aa3a9847 stops execution at EOS.
+To compare the deployed policy with alternatives on the target GPU,
+use [stream selection](strategies.md#tune-a-direct-stream-without-rewriting-the-graph).
+The selected directory also supports `generate`.
 
 ## Start from a standard Torch decoder export
 

@@ -30,3 +30,18 @@ def install(source, destination, profile, manifest):
         raise ValueError("different text tokenizer")
     data = dict(profile, manifest_sha256=manifest)
     (destination/"text.json").write_text(json.dumps(data, sort_keys=True)+"\n")
+
+
+def deployed(folder):
+    """Validate an existing text binding before carrying it into another deployment."""
+    path = folder/"text.json"
+    if not path.exists() and not (folder/"tokenizer.json").exists():
+        return None
+    if not path.is_file() or not (folder/"tokenizer.json").is_file():
+        raise ValueError("incomplete decoder text assets")
+    data = json.loads(path.read_bytes())
+    if data.pop("manifest_sha256", None) != sha(folder/"package/muxrt_model.json"):
+        raise ValueError("text settings bound to a different manifest")
+    if data.get("tokenizer_sha256") != sha(folder/"tokenizer.json"):
+        raise ValueError("different text tokenizer")
+    return data

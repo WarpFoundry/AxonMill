@@ -684,8 +684,13 @@ sources. A device or binary change requires new measurements.
 ## Tune a direct stream without rewriting the graph
 
 Use the portable optimizer with a local single-session matrix or decoder
-package. Supply the same unprofiled package built from each import.
-The control uses one turn and inherits CPU placement. The candidates
+package. The control uses the deployed turn limit and CPU placement.
+A package without an explicit profile defaults to one turn and inherited
+placement. Both imports must agree on that profile and any text settings.
+Choose distinct alternatives. The selected package keeps the checked
+tokenizer and EOS IDs for native generation. See the [text deployment
+run](../evidence/decoder-stream-text/README.md) for a profiled control.
+The candidates
 only change direct stream settings. The optimizer stages one private
 package per import, links its files across profiles, runs the installed
 measurement and validates the chosen deployment on the holdout.

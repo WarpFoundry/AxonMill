@@ -6,20 +6,33 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from . import competition, external, strategies
+from . import competition, external, strategies, text_assets
 from .compete_decoder import confirm as confirm_decoder
+from .artifacts import sha
 from .prefix import graph_digest
 from .select_regions import score_argument, stream_profile
 
 
 def stage(host, bases, candidates, screen, work):
     groups = []
+    control = None
     for index, base in enumerate(bases):
         deploy = json.loads((base/"deploy.json").read_bytes())
+        original = deploy.pop("direct_stream", stream_profile(1, "inherit"))
+        if not isinstance(original, dict) or set(original) != {"turns", "cpu_placement"}:
+            raise ValueError("invalid baseline stream profile")
+        original = stream_profile(original["turns"], original["cpu_placement"])
+        if original in [profile for _, profile in candidates]:
+            raise ValueError("duplicate stream profile")
         if graph_digest(deploy) != graph_digest(dict(models=[dict(device="gpu", path="package", prewarm=False)])):
-            raise ValueError("expected an unprofiled local graph deployment")
+            raise ValueError("expected a local graph deployment")
+        text = text_assets.deployed(base)
+        if control is None:
+            control = (original, text)
+        elif control != (original, text):
+            raise ValueError("different baseline stream or text settings")
         group = {}
-        for i, (name, profile) in enumerate([("original", stream_profile(1, "inherit")), *candidates]):
+        for i, (name, profile) in enumerate([("original", original), *candidates]):
             dest = work/str(index)/str(i)
             dest.mkdir(parents=True)
             # One private copy per import. The profiles share immutable files
@@ -31,6 +44,8 @@ def stage(host, bases, candidates, screen, work):
             for file in ("mapping.json", "prefix-plan.json", "native-check.json"):
                 if (base/file).is_file():
                     shutil.copy2(base/file, dest/file)
+            if text is not None:
+                text_assets.install(base, dest, text, sha(dest/"package/muxrt_model.json"))
             competition.save(dest/"deploy.json", dict(deploy, direct_stream=profile))
             group[name] = dest
         groups.append(group)
@@ -51,8 +66,7 @@ def run(args):
         raise ValueError("unset MUXRT_CPU_PLACEMENT before comparing profiles")
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     candidates = [(name, stream_profile(int(turns), placement)) for name, turns, placement in args.profile]
-    if len({graph_digest(profile) for _, profile in candidates} |
-           {graph_digest(stream_profile(1, "inherit"))}) != len(candidates)+1:
+    if len({graph_digest(profile) for _, profile in candidates}) != len(candidates):
         raise ValueError("duplicate stream profile")
     selector = external.selector(args.select_with) if args.select_with else strategies.speed
     result = competition.publish(
