@@ -147,10 +147,18 @@ class MeasuredPlans(unittest.TestCase):
             self.assertEqual(plans["cublas_terminal"]["linear_providers"], {"head": "cublas"})
             self.assertNotIn("linear_providers", seed)
 
+    def test_packed_decode_reserves_only_multirow_weights(self):
+        groups = {"head": {"n3"}, "shared": {"n1", "n3"}, "unsupported": {"n0"}}
+        weights = {k: dict(paired_gate=k != "unsupported") for k in groups}
+        mapping = dict(projection_layouts=dict(version=1, weights=weights))
+        plan = dict(last_logits="n3")
+        self.assertEqual(prefix.packed_prefill_weights(groups, plan, mapping, groups), {"shared"})
+
     def test_verify_each_physical_phase(self):
         graph = dict(nodes=[dict(op="linear", args=["x", "w0"])])
         for mode, prefill, decode in (("cublas", "cublas_linear.0", "cublas_linear.0"),
                                       ("cublas-prefill", "cublas_linear.0", "linear.0"),
+                                      ("cublas-prefill-packed", "cublas_linear.0", "linear.0"),
                                       ("cublas-decode", "linear.0", "cublas_linear.0")):
             providers = prefix.provider_bindings(["w0"], mode)
             proof = dict(fallback=None, linear_providers=providers)

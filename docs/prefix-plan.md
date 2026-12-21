@@ -2510,6 +2510,16 @@ phases share the same row-major weight buffer. The native phase can
 therefore lose the benefit of its usual packed layout. Always measure
 the full generation before adopting a phase-specific plan.
 
+Use `--linear-provider cublas-prefill-packed` to keep a separate packed
+decode layout on supported CUDA workers. AxonMill selects packable independent
+weights with at least one reader outside the final-row suffix. A shared weight
+gets one extra BF16 copy regardless of its reader count. The source package
+keeps a single weight file. MuxRT charges the extra device allocation to the
+resident reservation before admission. The session budget covers KV and
+scratch separately. This mode needs cuBLAS 13 and spare GPU memory.
+An explicit fixed build enables it directly. Measured selection still rejects
+increased peak memory. Neither path changes release requirements.
+
 With `--measure-plans`, choosing a backend keeps the default graph
 rewrites and both history layouts in the competition. Each static plan
 gets its own backend alternatives. The optimizer recomputes eligible
@@ -2519,8 +2529,7 @@ the same expansion. Adaptive trials stay under search control.
 
 The original plan stays in the comparison. The optimizer proposes cuBLAS
 for independent linear operations throughout the graph, only in the final
-row suffix, or outside that suffix. A shared weight always has a single
-layout. Fused branches keep their packed weights. Duplicate proposals are
+row suffix, or outside that suffix. Each weight uses one binding across all readers. Fused branches keep their packed weights. Duplicate proposals are
 removed by plan identity. A candidate must preserve the measured outputs
 and pass both phase timings, reservation and peak memory checks.
 Keep both panels representative of the actual deployment.

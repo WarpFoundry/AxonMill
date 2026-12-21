@@ -340,6 +340,7 @@ def ring_pages(capacity, block, windows):
 LINEAR_PROVIDERS = {
     "cublas": "cublas",
     "cublas-prefill": {"prefill": "cublas", "decode": "native"},
+    "cublas-prefill-packed": {"prefill": "cublas", "decode": "native", "decode_layout": "packed"},
     "cublas-decode": {"prefill": "native", "decode": "cublas"},
 }
 
@@ -364,6 +365,13 @@ def linear_weights(nodes, plan):
         if node["op"] == "linear" and node["args"][1] not in reserved:
             groups.setdefault(node["args"][1], set()).add(name)
     return groups
+
+
+def packed_prefill_weights(groups, plan, mapping, constants):
+    """Reserve a second layout only for packable weights with a multi-row reader."""
+    tail = set(plan.get("last_rows", ())) | {plan.get("last_logits")}
+    allowed = pairing_weights(mapping, constants)
+    return {weight for weight, readers in groups.items() if weight in allowed and readers - tail}
 
 
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
@@ -497,6 +505,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if linear_provider not in LINEAR_PROVIDERS or not greedy or proof.fallback is not None:
             raise ValueError("linear provider requires incremental greedy execution and a supported backend")
         weights = linear_weights(graph.nodes, plan)
+        if linear_provider == "cublas-prefill-packed":
+            weights = packed_prefill_weights(weights, plan, mapping, constants)
         if not weights:
             raise ValueError("no independent linear weights")
         plan["linear_providers"] = provider_bindings(weights, linear_provider)
