@@ -581,3 +581,42 @@ call at the requested width in each of prefill and decode for each mix.
 The holdout checks the screen winner. Keep the selected scheduler in
 the environment for both deployment validation and serving. This policy
 does not establish performance for other arrival patterns.
+
+## Discover native regions on normalized graphs
+
+A trusted offline provider accepts a graph dictionary and yields zero or
+more ABI 1 region dictionaries. Use the same provider for normalized
+Torch and ONNX deployments. The provider can implement its own search or
+use the optional single-output DAG matcher in axonmill.compilers.regions.
+
+```python
+from axonmill.compilers.regions import Pattern
+
+square = Pattern("demo.square", ("x",), (
+    ("product", "mul", ("x", "x"), {}),
+    ("result", "relu", ("product",), {}),
+))
+```
+
+Each step declares a result label, opcode, ordered arguments and operator
+attributes. Repeated labels require the same operand. Distinct labels
+require distinct values. The input tuple defines ABI argument order.
+Shape constraints can be supplied through accepts(graph, bindings).
+The matcher skips regions whose intermediate values have outside readers.
+It checks structural suitability only. Use the library inspector for
+shape support and differential replay for actual outputs.
+
+```sh
+python3 -m axonmill.compilers.native_regions --muxrt "$HOST" --base "$BASE" \
+  --output "$OUT" --library "$LIB" --examples "$SAMPLES" \
+  --provider tests.check_native_regions:square
+```
+
+SAMPLES is a JSON array of graph inputs. Repeat --provider for ordered
+priority within one library. The first offer wins overlaps. Each provider
+receives its own copy of the graph. No match fails without publication.
+Alternatively use --regions with an explicit JSON list. For performance
+competition run separate builds and compare them with the original using
+graph_variants. A matching pattern alone never proves a speedup or
+general numerical equivalence. Providers run only offline and must be
+chosen explicitly by the caller.

@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 
 from .prefix import graph_digest
+from .regions import discover
+from .strategies import load
 
 
 def sha(path):
@@ -14,10 +16,14 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def offer(base, library, regions):
+def offer(base, library, regions, *, providers=()):
+    if (regions is None and not providers) or (regions is not None and providers):
+        raise ValueError("choose explicit regions or providers")
     package = base/"package"
     manifest = json.loads((package/"muxrt_model.json").read_bytes())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    if providers:
+        regions = discover(graph, providers)
     return dict(version=1, graph_sha256=graph_digest(graph), weights_sha256=sha(package/"weights.bin"),
                 library_sha256=sha(library), regions=regions)
 
@@ -33,19 +39,19 @@ def replay(host, deployment, examples):
     return json.dumps([row["ok"] for row in rows], sort_keys=True, allow_nan=False)
 
 
-def build(host, base, output, library, regions, examples):
+def build(host, base, output, library, regions, examples, *, providers=()):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if not isinstance(examples, list) or not examples:
         raise ValueError("expected input examples for the original and native graphs")
-    plan = offer(base, library, regions)
+    plan = offer(base, library, regions, providers=providers)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         path = Path(tmp)/"offer.json"
         path.write_text(json.dumps(plan, allow_nan=False))
         staged = Path(tmp)/"candidate"
         subprocess.run([host, "import", "--graph", base, staged, "--plan", path,
-                        "--operator-library", library], check=True, timeout=180)
+                        "--operator-library", library], check=True, timeout=180, stdout=subprocess.DEVNULL)
         mapping = json.loads((staged/"mapping.json").read_bytes())
         package = staged/"package"
         if (mapping.get("native_plan") != plan or sha(package/"weights.bin") != plan["weights_sha256"]
@@ -66,8 +72,13 @@ def build(host, base, output, library, regions, examples):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("muxrt", "base", "output", "library", "regions", "examples"):
+    for key in ("muxrt", "base", "output", "library", "examples"):
         parser.add_argument("--"+key, required=True, type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--regions", type=Path)
+    source.add_argument("--provider", action="append", metavar="MODULE:CALLABLE")
     args = parser.parse_args()
+    regions = json.loads(args.regions.read_bytes()) if args.regions else None
+    providers = [load(spec) for spec in args.provider or ()]
     print(json.dumps(build(args.muxrt, args.base, args.output, args.library,
-                           json.loads(args.regions.read_bytes()), json.loads(args.examples.read_bytes())), indent=2))
+                           regions, json.loads(args.examples.read_bytes()), providers=providers), indent=2))

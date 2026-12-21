@@ -1,0 +1,52 @@
+from dataclasses import replace
+from unittest import TestCase
+
+from axonmill.compilers.regions import Pattern, discover
+
+
+def graph(*steps):
+    return dict(nodes=[dict(op=op, args=list(args), shape=[2, 4]) for op, *args in (("input",), *steps)])
+
+
+class Regions(TestCase):
+    pattern = Pattern("pair", ("weight", "x"), (
+        ("a", "relu", ("x",), {}),
+        ("b", "mul", ("x", "weight"), {}),
+        ("out", "add", ("a", "b"), {}),
+    ))
+
+    def test_reordered_diamond_and_shifted_ids(self):
+        source = graph(("silu", "n0"), ("mul", "n1", "w0"), ("relu", "n1"), ("add", "n3", "n2"))
+        self.assertEqual(discover(source, [self.pattern]), [
+            dict(nodes=["n2", "n3", "n4"], inputs=["w0", "n1"], operation="pair")])
+
+    def test_shared_intermediate_and_mismatched_operand(self):
+        source = graph(("relu", "n0"), ("mul", "n0", "w0"), ("add", "n1", "n2"), ("mul", "n3", "n1"))
+        self.assertEqual(list(self.pattern(source)), [])
+        source["nodes"].pop()
+        source["nodes"][2]["args"][0] = "w1"
+        self.assertEqual(list(self.pattern(source)), [])
+        source["nodes"][2]["args"] = ["n0", "n0"]
+        self.assertEqual(list(self.pattern(source)), [])
+
+    def test_constraints_and_priorities(self):
+        source = graph(("relu", "n0"), ("mul", "n0", "w0"), ("add", "n1", "n2"))
+        small = Pattern("one", ("x",), (("y", "relu", ("x",), {}),))
+        constrained = replace(self.pattern, accepts=lambda g, b: b["weight"] == "w1")
+        self.assertEqual(discover(source, [constrained, small, self.pattern])[0]["operation"], "one")
+        self.assertEqual(discover(source, [self.pattern, small]), list(self.pattern(source)))
+        source["nodes"][1]["alpha"] = 1
+        with self.assertRaisesRegex(ValueError, "no compatible"):
+            discover(source, [self.pattern, small])
+
+    def test_isolation_and_invalid_rules(self):
+        def unrelated(g):
+            g["nodes"].clear()
+            return []
+
+        source = graph(("relu", "n0"), ("mul", "n0", "w0"), ("add", "n1", "n2"))
+        self.assertEqual(discover(source, [unrelated, self.pattern]), list(self.pattern(source)))
+        with self.assertRaisesRegex(ValueError, "disconnected"):
+            replace(self.pattern, steps=self.pattern.steps[:2])
+        with self.assertRaisesRegex(ValueError, "invalid pattern"):
+            replace(self.pattern, inputs=("x",))

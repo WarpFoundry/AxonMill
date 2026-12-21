@@ -6,17 +6,28 @@ import sys
 import tempfile
 
 from axonmill.compilers.native_regions import build
+from axonmill.compilers.regions import Pattern
 from .check_operator_import import check
 
 
+square = Pattern("demo.square", ("x",), (
+    ("product", "mul", ("x", "x"), {}),
+    ("output", "relu", ("product",), {}),
+))
+
+
 def exercise(host, library, root):
-    regions = [dict(nodes=["n1", "n2"], inputs=["n0"], operation="demo.square"),
-               dict(nodes=["n3", "n4"], inputs=["n2"], operation="demo.square")]
     examples = [dict(values=x) for x in (list(range(-4, 4)), list(range(8)), [-8, 2, -1, 0, 4, 3, 5, -6])]
+    samples = root/"examples.json"
+    samples.write_text(json.dumps(examples))
     reports = {}
     for fmt in ("onnx", "pt2"):
         target = root/("native-"+fmt)
-        reports[fmt] = build(host, root/fmt, target, library, regions, examples)
+        command = [sys.executable, "-B", "-m", "axonmill.compilers.native_regions",
+                   "--muxrt", host, "--base", root/fmt, "--output", target, "--library", library,
+                   "--provider", "tests.check_native_regions:square", "--examples", samples]
+        reports[fmt] = json.loads(subprocess.check_output(command))
+        regions = reports[fmt]["plan"]["regions"]
         graph = json.loads((target/"package/muxrt_model.json").read_bytes())
         nodes = graph["targets"]["cuda"]["worker_options"]["graph"]["nodes"]
         if [n["op"] for n in nodes] != ["input", "native", "native", "mul"]:
