@@ -142,6 +142,20 @@ def decode_graph(plan, mapping):
         return dict(plan, contiguous_history=True, decode_graph=True)
 
 
+def independent_branches(request):
+    """Measure scheduling independent replay branches before assigning scratch or providers."""
+    plan = request.plan
+    if (plan.get("decode_graph") is not True or not plan.get("parallel_linear")
+            or "scratch_slots" in plan or "linear_dispatch" in plan):
+        return
+    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
+    trial = plan.copy()
+    del trial["parallel_linear"]
+    if replay := decode_graph(trial, mapping):
+        yield "independent", replay
+
+
 def seed_graph(request):
     """Replay the seed as-is when the operator disables graph fusions."""
     mapping = json.loads((request.base/"mapping.json").read_bytes())

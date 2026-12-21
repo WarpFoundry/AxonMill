@@ -520,6 +520,28 @@ class MeasuredPlans(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             prefix.verify_mapping({"unpaired_decode_graph": True}, "g", "w", base=True)
 
+    def test_independent_replay_keeps_the_session_and_isolates_the_control(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            mapping = dict(graph_sha256="a"*64, weights_sha256="b"*64, decode_graph=True)
+            plan = dict(self.seed, decode_graph=True, contiguous_history=True,
+                        reserved_session=True, residual_rms={"n9": "n8"})
+            paired = dict(plan, parallel_linear={"n2": "n4"})
+
+            def trials(candidate, **caps):
+                (base/"mapping.json").write_text(json.dumps(dict(mapping, **caps)))
+                request = strategies.Request(base, candidate, 1, 128)
+                return list(compete_plans.independent_branches(request))
+
+            self.assertEqual(trials(paired), [])
+            self.assertEqual(trials(paired, unpaired_decode_graph=True), [("independent", plan)])
+            self.assertIn("parallel_linear", paired)
+            for invalid in (plan, dict(paired, scratch_slots={}), dict(paired, linear_dispatch={}),
+                            dict(paired, linear_providers={}), dict(paired, decode_graph=False)):
+                self.assertEqual(trials(invalid, unpaired_decode_graph=True), [])
+            with self.assertRaisesRegex(ValueError, "mapping digests"):
+                trials(paired, unpaired_decode_graph=True, weights_sha256="c"*64)
+
     def test_fast_decode_uses_only_checked_replay_or_original(self):
         request = SimpleNamespace(plan=self.seed)
         trial = dict(self.seed, contiguous_history=True, decode_graph=True)

@@ -108,6 +108,8 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
             providers.append(strategies.pipeline("seed_graph", compete_plans.seed_graph))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     providers.extend(custom)
+    if plan_options.pop("independent_branches", False):
+        providers = [strategies.expand(providers, compete_plans.independent_branches)]
     if mode := plan_options.pop("linear_provider", None):
         options = {}
         for key in ("linear_min_rows", "prefill_weight_mib"):

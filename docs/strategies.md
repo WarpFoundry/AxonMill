@@ -1382,3 +1382,19 @@ and the SHA-256 of the host used at import. AxonMill checks the returned
 `decoder-runtime-v1` receipt and hashes the staged host before publishing.
 A failed helper aborts publication. Only older installations without the
 helper use the legacy copy and generation checks.
+
+### Compare independent and combined decode branches
+
+Use [independent-branches.json](independent-branches.json) with
+`decoder-v1 --auto-tune --strategy-file docs/independent-branches.json`.
+The optional `trials.independent_branches` flag adds a sibling to each
+eligible static replay plan. The sibling keeps the same graph, weights,
+history, session policy and residual rewrites. Separate projections allow
+the CUDA scheduler to overlap work whenever input and output buffers
+permit it. The original combined plan remains eligible.
+
+MuxRT must advertise unpaired replay for the same graph and weights.
+AxonMill expands these proposals before assigning prefill providers and
+scratch slots. Plans already bound to providers, scratch or calibrated
+dispatch are skipped. Both imports must pass the usual output and resource
+checks. Use `--decode-first` to rank qualified plans by decode latency.

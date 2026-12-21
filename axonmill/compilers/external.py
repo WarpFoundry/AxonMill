@@ -105,8 +105,10 @@ def decoder_strategies(path):
             raise ValueError("expected a named nonempty pipeline")
         providers.append(pipeline(name, *map(transform, programs(items))))
     trials = config.get("trials", {})
-    if not isinstance(trials, dict) or trials.keys() - {"reserve_session", "shared_prefill_min_rows", "prefill_weight_mib"}:
+    if not isinstance(trials, dict) or trials.keys() - {"reserve_session", "shared_prefill_min_rows", "prefill_weight_mib", "independent_branches"}:
         raise ValueError("unknown decoder trials")
+    if "independent_branches" in trials and trials["independent_branches"] is not True:
+        raise ValueError("independent_branches must be true")
     if "reserve_session" in trials and trials["reserve_session"] is not True:
         raise ValueError("reserve_session must be true")
     if "shared_prefill_min_rows" in trials:

@@ -17,6 +17,8 @@ def deploy(args):
         if not args.auto_tune:
             raise ValueError("--strategy-file requires --auto-tune")
         providers, searches, trials = external.decoder_strategies(args.strategy_file)
+        if trials.get("independent_branches"):
+            options["independent_branches"] = True
         if trials.get("reserve_session"):
             args.reserve_session = True
         if "shared_prefill_min_rows" in trials:

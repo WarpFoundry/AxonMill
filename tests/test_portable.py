@@ -207,10 +207,12 @@ print(json.dumps(dict(version=1, result=result)))
         self.assertEqual(configured, trials)
         bounded = options("--auto-tune", "--strategy-file", str(descriptor.with_name("bounded-prefill.json")))
         self.assertEqual(bounded, dict(trials, prefill_weight_mib=80))
+        branches = options("--auto-tune", "--strategy-file", str(descriptor.with_name("independent-branches.json")))
+        self.assertEqual(branches, dict(bounded, independent_branches=True))
         measured = options("--auto-tune", "--reserve-session", "--event-trials")
         self.assertTrue(measured["event_trials"] and measured["require_top_scores"])
         self.assertEqual([p.__name__ for p in measured["providers"]], ["session_trials"])
-        for invalid in ({"prefill_weight_mib": 80}, {"shared_prefill_min_rows": 2, "prefill_weight_mib": True},
+        for invalid in ({"independent_branches": 1}, {"prefill_weight_mib": 80}, {"shared_prefill_min_rows": 2, "prefill_weight_mib": True},
                         {"shared_prefill_min_rows": 128, "prefill_weight_mib": 0}, {"reserve_session": 1}, {"shared_prefill_min_rows": 1},
                         {"shared_prefill_min_rows": "128"}, {"selector": "skip"}, []):
             config.write_text(json.dumps(dict(schema="decoder-strategies-v1", trials=invalid)))
