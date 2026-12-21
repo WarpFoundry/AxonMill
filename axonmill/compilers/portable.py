@@ -32,6 +32,13 @@ def deploy(args):
         if args.stream_turns is not None or args.cpu_placement is not None:
             options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
                                             cpu_placement=args.cpu_placement or "inherit")
+        if args.measure_widths:
+            if not (args.checkpoint or args.peer_graph):
+                raise ValueError("--measure-widths requires --checkpoint or --peer-graph")
+            if args.measure_plans or args.batch_size != 1 or options.get("direct_stream"):
+                raise ValueError("choose width measurement alone without a fixed batch or direct stream")
+            decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
+            options["measure_widths"] = args.measure_widths
         if args.measure_plans:
             if not (args.checkpoint or args.peer_graph):
                 raise ValueError("--measure-plans requires --checkpoint or --peer-graph")
@@ -152,6 +159,8 @@ def main():
             cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
+            cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
+                             help="compare against width one at fixed --max-sessions on the deployment GPU")
             cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
                              help="measure complete decoder plans on both imports before selecting one")
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")

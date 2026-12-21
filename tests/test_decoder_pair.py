@@ -63,6 +63,35 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
 
+    def test_width_choice_publishes_only_the_verified_winner(self):
+        from axonmill.compilers import select_batch
+        folder = self.root/"primary"
+        def stage(dest, marker):
+            (dest/"package").mkdir(parents=True)
+            (dest/"package/weights.bin").write_bytes(b"weights")
+            for name in ("deploy.json", "mapping.json", "package/muxrt_model.json"):
+                (dest/name).write_text(marker)
+        stage(folder, "baseline")
+        plan = dict(weights_sha256=sha(folder/"package/weights.bin"))
+        def import_graph(cmd, check):
+            self.assertEqual(cmd[-4:], ["--batch-size", "2", "--max-sessions", "4"])
+            stage(cmd[4], "selected")
+        def output(cmd, **kwargs):
+            if cmd[3] == "--measure-widths":
+                self.assertEqual(cmd[-2:], ["--fixed-sessions", "4"])
+                return json.dumps(dict(task="forward", max_sessions=4, widths=[1, 2]))
+            self.assertEqual(cmd[3], "--select")
+            return str(cmd[6]/"deploy.json")
+        with patch.object(decoder_pair.prefix, "verify_import"), \
+                patch.object(decoder_pair.subprocess, "run", side_effect=import_graph), \
+                patch.object(decoder_pair.subprocess, "check_output", side_effect=output), \
+                patch.object(select_batch, "screen", return_value=dict(batch_size=2)):
+            width = decoder_pair.calibrate(self.root/"host", self.root/"graph.pt2", folder, plan, [2], 4, 20)
+        self.assertEqual(width, 2)
+        self.assertEqual((folder/"package/muxrt_model.json").read_text(), "selected")
+        self.assertEqual((folder/"package/weights.bin").stat().st_nlink, 1)
+        self.assertEqual(json.loads((folder/"width-policy.json").read_text())["batch_size"], 2)
+
     def test_measurement_keeps_custom_providers_and_stream(self):
         from axonmill.compilers import compete_plans, strategies
         profile = dict(turns=16, cpu_placement="inherit")

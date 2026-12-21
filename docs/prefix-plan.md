@@ -29,6 +29,29 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Choose a batch width at fixed concurrency
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 128 --prefill-rows 16 --max-sessions 4 --max-session-mib 1024 \
+  --measure-widths 2 4 --output "$PAIR"
+```
+
+The same option works with `--graph` and `--peer-graph`. MuxRT measures
+widths 1, 2 and 4 on the target GPU with four session slots throughout.
+The budget covers the combined session reservations. Keep the same
+scheduler at deployment. Use a greedy incremental plan and enough context
+for the two built-in short bursts (at least 27 tokens). Omit direct stream
+options, manual batch sizes and single-session plan measurement.
+
+AxonMill ranks widths by their weakest median speedup across the bursts.
+MuxRT checks the local device, scheduler and package identities before
+publication. Only the primary import is timed. The second import must
+produce identical execution files and weights under the selected plan.
+With `--single-deployment` only source equivalence is checked for the peer.
+Find `width-report.json` and `width-policy.json` inside the primary deployment.
+These measurements compare the engine with its own width-one baseline.
+
 ### Select a decoder plan on the target GPU
 
 Add `--measure-plans SCREEN HOLDOUT` to the portable `decoder-v1` command

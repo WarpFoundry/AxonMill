@@ -13,6 +13,7 @@ pruning, sampling, speculation and prefix reuse across engines.
 
 Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
 
+[Select batch width at fixed concurrency](docs/prefix-plan.md#choose-a-batch-width-at-fixed-concurrency) with `--max-sessions 4 --max-session-mib 1024 --measure-widths 2 4`.
 [Measure whole decoder plans on the target GPU](docs/prefix-plan.md#select-a-decoder-plan-on-the-target-gpu) with `--measure-plans screen.json holdout.json`.
 
 [Check the packaged BF16 parameters](docs/prefix-plan.md#audit-checkpoint-weights-before-publishing) with `--audit-weights` before evaluating a tied decoder.

@@ -71,13 +71,64 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
                           direct_stream=direct_stream, **plan_options)
 
 
+def validate_widths(widths, sessions, budget):
+    if not sessions or not budget or budget < 1:
+        raise ValueError("width measurement requires --max-sessions and --max-session-mib")
+    if not widths or len(set(widths)) != len(widths) or min(widths) < 2:
+        raise ValueError("provide distinct widths above one")
+    for width in widths:
+        prefix.session_count(width, sessions)
+
+
+def calibrate(host, source, first, plan, widths, sessions, budget):
+    """Time the primary import, then let paired publication verify identical deployment bytes."""
+    from . import compete_plans, select_batch
+
+    command = [host.resolve(strict=True), "import", "--graph"]
+    folders = {1: first}
+    pool = {}
+    compete_plans.share_verified_weights(pool, first, plan["weights_sha256"])
+    with TemporaryDirectory(dir=first.parent) as tmp:
+        for width in widths:
+            folder = Path(tmp)/str(width)
+            subprocess.run([*command, source, folder, "--plan", first/"prefix-plan.json",
+                            "--batch-size", str(width), *prefix.session_args(sessions)], check=True)
+            prefix.verify_import(folder, plan, width, budget, max_sessions=sessions)
+            compete_plans.share_verified_weights(pool, folder, plan["weights_sha256"])
+            folders[width] = folder
+        report = json.loads(subprocess.check_output([*command, "--measure-widths", *folders.values(),
+                                                     "--fixed-sessions", str(sessions)]))
+        if (report.get("task") != "forward" or report.get("max_sessions") != sessions
+                or report.get("widths") != list(folders)):
+            raise ValueError("unexpected decoder measurement")
+        policy = select_batch.screen(report, budget)
+        path = first/"width-policy.json"
+        path.write_text(json.dumps(policy, indent=2, allow_nan=False)+"\n")
+        selected = subprocess.check_output([*command, "--select", path, *folders.values(),
+                                            "--max-session-mib", str(budget)], text=True)
+        width = policy["batch_size"]
+        winner = folders[width]
+        if Path(selected.strip()) != winner/"deploy.json":
+            raise ValueError("deployment selection mismatch")
+        if width != 1:
+            for name in ("package", "deploy.json", "mapping.json"):
+                (first/name).rename(Path(tmp)/name)
+                (winner/name).rename(first/name)
+        (first/"width-report.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+        return width
+
+
 def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None,
-          max_session_mib=None, measure_plans=None, **options):
+          max_session_mib=None, measure_plans=None, measure_widths=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
             or not peer.is_file() or source.samefile(peer)):
         raise ValueError("expected independent .onnx and .pt2 files")
+    if measure_widths is not None:
+        validate_widths(measure_widths, max_sessions, max_session_mib)
+        if batch_size != 1 or measure_plans is not None or options.get("direct_stream"):
+            raise ValueError("width measurement requires a serial baseline without direct stream")
     tools = dict(host_sha256=sha(host), planner_sha256=sha(planner))
     sources = {path.suffix[1:]: path for path in (source, peer)}
     digests = {key: sha(path) for key, path in sources.items()}
@@ -98,6 +149,8 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         plan = json.loads(saved)
         if plan.get("generation") != "greedy":
             raise ValueError("expected a greedy decoder plan")
+        if measure_widths:
+            batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib)
         common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
         if single:
             checked = _check_source(host, peer, plan, root/"peer.json")
