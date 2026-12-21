@@ -337,6 +337,18 @@ def ring_pages(capacity, block, windows):
     return result
 
 
+LINEAR_PROVIDERS = {
+    "cublas": "cublas",
+    "cublas-prefill": {"prefill": "cublas", "decode": "native"},
+    "cublas-decode": {"prefill": "native", "decode": "cublas"},
+}
+
+
+def provider_bindings(weights, mode):
+    binding = LINEAR_PROVIDERS[mode]
+    return {w: binding.copy() if isinstance(binding, dict) else binding for w in sorted(weights)}
+
+
 def linear_weights(nodes, plan):
     """Group linear users by physical weight, preserving private fused layouts."""
     table = {f"n{i}": node for i, node in enumerate(nodes)}
@@ -476,12 +488,12 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             raise ValueError("diagnostic logits budget must fit one row")
         plan["diagnostic_rows"] = min(plan["prefill_rows"], diagnostic_logits_bytes // row_bytes)
     if linear_provider is not None:
-        if linear_provider != "cublas" or not greedy or proof.fallback is not None:
+        if linear_provider not in LINEAR_PROVIDERS or not greedy or proof.fallback is not None:
             raise ValueError("linear provider requires incremental greedy execution and a supported backend")
         weights = linear_weights(graph.nodes, plan)
         if not weights:
             raise ValueError("no independent linear weights")
-        plan["linear_providers"] = dict.fromkeys(weights, linear_provider)
+        plan["linear_providers"] = provider_bindings(weights, linear_provider)
     return plan
 
 
@@ -568,15 +580,26 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
             graph_digest(graph) != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
     if providers := proposal.get("linear_providers"):
-        if batch_size != 1 or set(providers.values()) != {"cublas"}:
+        if batch_size != 1 or any(v not in LINEAR_PROVIDERS.values() for v in providers.values()):
             raise ValueError("invalid linear provider plan")
-        bindings = {f"n{i}": f"cublas_linear.{i}" for i, node in enumerate(graph["nodes"])
-                    if node["op"] == "linear" and node["args"][1] in providers}
+        groups = linear_weights(graph["nodes"], proposal)
+        if not providers.keys() <= groups.keys():
+            raise ValueError("unavailable linear provider weight")
         phases = target["execution_plan"]["tasks"]["forward"]["phases"]
         for phase in ("prefill", "decode"):
-            observed = {n["id"]: n["op"] for n in phases[phase]["nodes"] if n["op"].startswith("cublas_linear.")}
-            if not bindings or observed != bindings:
-                raise ValueError("importer changed linear provider bindings")
+            ops = {n["id"]: n["op"] for n in phases[phase]["nodes"]}
+            vendor = set()
+            for weight, binding in providers.items():
+                backend = binding if isinstance(binding, str) else binding[phase]
+                for name in groups[weight]:
+                    expected_op = "linear." + name[1:]
+                    if backend == "cublas":
+                        expected_op = "cublas_" + expected_op
+                        vendor.add(name)
+                    if ops.get(name) != expected_op:
+                        raise ValueError("importer changed linear provider bindings")
+            if vendor != {name for name, op in ops.items() if op.startswith("cublas_linear.")}:
+                raise ValueError("unexpected linear provider bindings")
     if pairs := proposal.get("parallel_linear"):
         phases = target["execution_plan"]["tasks"]["forward"]["phases"]
         if batch_size != 1 or not {"prefill", "decode"} <= phases.keys():
@@ -797,8 +820,8 @@ def plan_arguments(parser):
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
                         help="offer a candidate with shared-input gated linear projections")
-    parser.add_argument("--linear-provider", choices=("cublas",),
-                        help="use cuBLAS 13 for independent linear weights, preserving packed fusions")
+    parser.add_argument("--linear-provider", choices=tuple(LINEAR_PROVIDERS),
+                        help="use cuBLAS 13 for independent linear weights in one or both phases")
     parser.add_argument("--parallel-linear", action="store_true",
                         help="offer independent projections of one activation as a single plan node")
     parser.add_argument("--fuse-residual-rms", action="store_true",

@@ -16,7 +16,7 @@ Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-chec
 [Select batch width at fixed concurrency](docs/prefix-plan.md#choose-a-batch-width-at-fixed-concurrency) with `--max-sessions 4 --max-session-mib 1024 --measure-widths 2 4`.
 [Measure whole decoder plans on the target GPU](docs/prefix-plan.md#select-a-decoder-plan-on-the-target-gpu) with `--measure-plans screen.json holdout.json`.
 
-[Compare optional linear backends](docs/prefix-plan.md#compare-optional-linear-backends) by adding `--linear-provider cublas` to a measured plan build.
+[Compare optional linear backends](docs/prefix-plan.md#compare-optional-linear-backends) with `--linear-provider cublas-prefill`, `cublas-decode` or `cublas` in a measured plan build.
 
 [Check the packaged BF16 parameters](docs/prefix-plan.md#audit-checkpoint-weights-before-publishing) with `--audit-weights` before evaluating a tied decoder.
 

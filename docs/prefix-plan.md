@@ -2318,6 +2318,14 @@ decoder remains independent of that library.
   --linear-provider cublas --measure-plans screen.json holdout.json --output "$PAIR"
 ```
 
+Choose `cublas-prefill` or `cublas-decode` to change one phase, or
+`cublas` to change both. For example, a plan can contain
+`"linear_providers":{"w2":{"prefill":"cublas","decode":"native"}}`.
+MuxRT uses the execution phase even for a one-token prompt. The two
+phases share the same row-major weight buffer. The native phase can
+therefore lose the benefit of its usual packed layout. Always measure
+the full generation before adopting a phase-specific plan.
+
 The original plan stays in the comparison. The optimizer proposes cuBLAS
 for independent linear operations throughout the graph, only in the final
 row suffix, or outside that suffix. A shared weight always has a single

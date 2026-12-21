@@ -103,6 +103,29 @@ class MeasuredPlans(unittest.TestCase):
             self.assertEqual(plans["cublas_terminal"]["linear_providers"], {"head": "cublas"})
             self.assertNotIn("linear_providers", seed)
 
+    def test_verify_each_physical_phase(self):
+        graph = dict(nodes=[dict(op="linear", args=["x", "w0"])])
+        for mode, prefill, decode in (("cublas", "cublas_linear.0", "cublas_linear.0"),
+                                      ("cublas-prefill", "cublas_linear.0", "linear.0"),
+                                      ("cublas-decode", "linear.0", "cublas_linear.0")):
+            providers = prefix.provider_bindings(["w0"], mode)
+            proof = dict(fallback=None, linear_providers=providers)
+            plan = dict(proof, graph_sha256=prefix.graph_digest(graph), generation="greedy")
+            phases = dict(prefill=dict(nodes=[dict(id="n0", op=prefill)]),
+                          decode=dict(nodes=[dict(id="n0", op=decode)]))
+            target = dict(worker_options=dict(graph=dict(graph, generation="greedy", prefix=dict(proof, page_rows=16))),
+                          execution_plan=dict(tasks=dict(forward=dict(phases=phases))),
+                          max_sessions=1, session_mib={"$device": 1})
+            with patch.object(prefix, "verify_history"):
+                prefix.verify_target(target, plan, 1)
+                for phase in phases.values():
+                    node = phase["nodes"][0]
+                    expected = node["op"]
+                    node["op"] = "linear.0" if expected == "cublas_linear.0" else "cublas_linear.0"
+                    with self.assertRaisesRegex(ValueError, "provider bindings"):
+                        prefix.verify_target(target, plan, 1)
+                    node["op"] = expected
+
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)
         choices, rejected, costs = explore(self.request, [provider], [], lambda plans: [1024]*len(plans))

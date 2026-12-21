@@ -62,9 +62,9 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     from . import compete_plans, competition, strategies
 
     providers = [p for p in providers if p is not strategies.incumbent]
-    if plan_options.get("linear_provider") == "cublas":
-        del plan_options["linear_provider"]
-        providers.append(compete_plans.linear_backends)
+    if mode := plan_options.pop("linear_provider", None):
+        from functools import partial
+        providers.append(partial(compete_plans.linear_backends, mode=mode))
     if not providers and not searches:
         if plan_options.get("fuse", True):
             providers.append(compete_plans.cross_node)

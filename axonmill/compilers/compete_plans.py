@@ -26,7 +26,7 @@ def contiguous_history(request):
     return dict(plan, contiguous_history=True)
 
 
-def linear_backends(request):
+def linear_backends(request, *, mode="cublas"):
     """Compare whole-graph and terminal-only bindings against the unmodified seed."""
     manifest = json.loads((request.base/"package/muxrt_model.json").read_bytes())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
@@ -39,7 +39,7 @@ def linear_backends(request):
     for name, weights in (("cublas", set(groups)), ("cublas_terminal", terminal),
                           ("cublas_body", set(groups) - terminal)):
         if weights:
-            yield name, dict(plan, linear_providers=dict.fromkeys(sorted(weights), "cublas"))
+            yield name.replace("cublas", mode), dict(plan, linear_providers=prefix.provider_bindings(weights, mode))
 
 
 def cross_node(request):
