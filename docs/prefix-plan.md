@@ -29,6 +29,28 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Single deployment from two sources
+
+Use `--single-deployment` to keep one runnable directory while checking
+both exports. This requires a MuxRT builder with `--inspect-source`.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 128 --single-deployment --text --output "$OUT"
+"$HOST" generate "$OUT" "The capital of France is" 12
+```
+
+Checkpoint builds plan from ONNX. With existing exports pass
+`--graph PRIMARY --peer-graph PEER` to choose either format first.
+The independent importer streams the peer's live constants and checks
+the logical graph and weights against the primary plan. A mismatch
+discards staging. No second worker or weights file is published.
+The decoder-sources-v1 receipt in sources.json distinguishes this check
+from decoder-pair-v1. It records the original files, normalized peer
+identity, tools and primary package. Temporary exports and the primary
+base can still consume space during the build. For dual-frontend execution
+and independent qualification, omit `--single-deployment`.
+
 ### Optional native text completion
 
 Add `--text` when building from a checkpoint with tokenizer.json and EOS

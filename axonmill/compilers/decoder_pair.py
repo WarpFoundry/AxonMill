@@ -9,7 +9,7 @@ from . import prefix, text_assets
 from .artifacts import sha
 
 
-def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False, **options):
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False, single=False, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
@@ -29,12 +29,11 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
                         'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); '
                         'runpy.run_module("axonmill.compilers.export_decoder",run_name="__main__")',
                         root, checkpoint, exports, "--capacity", str(capacity)], check=True)
-        build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, **options)
+        build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, single=single, **options)
         if profile:
             if profile != text_assets.settings(checkpoint):
                 raise ValueError("text settings changed during export")
-            for fmt in ("onnx", "pt2"):
-                folder = pair/fmt
+            for folder in ([pair] if single else [pair/"onnx", pair/"pt2"]):
                 text_assets.install(checkpoint, folder, profile, sha(folder/"package/muxrt_model.json"))
         if keep_exports:
             exports.rename(pair/"exports")
@@ -43,7 +42,7 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
         pair.rename(output)
 
 
-def build(host, source, peer, output, *, planner, batch_size=1, max_sessions=None, max_session_mib=None, **options):
+def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None, max_session_mib=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
@@ -65,32 +64,58 @@ def build(host, source, peer, output, *, planner, batch_size=1, max_sessions=Non
         plan = json.loads(saved)
         if plan.get("generation") != "greedy":
             raise ValueError("expected a greedy decoder plan")
-        subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
-                        "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
-                        *prefix.session_args(max_sessions)], check=True)
-        prefix.verify_import(second, plan, batch_size, max_session_mib, max_sessions=max_sessions)
-        if (first/"prefix-plan.json").read_bytes() != saved:
-            raise ValueError("prefix plan changed during peer import")
-        (second/"prefix-plan.json").write_bytes(saved)
-        prefix.bind_stream(second, options.get("direct_stream"))
-        files = {}
-        for name in ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json"):
-            files[name] = sha(first/name)
-            if files[name] != sha(second/name):
-                raise ValueError(f"frontend deployment mismatch: {name}")
-        # Both import verifiers independently hashed the staged weight files.
-        files["package/weights.bin"] = plan["weights_sha256"]
-        mappings = {key: sha(root/key/"mapping.json") for key in sources}
-        if len(set(mappings.values())) != 2:
-            raise ValueError("expected distinct frontend mappings")
+        common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
+        if single:
+            checked = _check_source(host, peer, plan, root/"peer.json")
+            files = {name: sha(first/name) for name in
+                     ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json", "mapping.json")}
+            files["package/weights.bin"] = plan["weights_sha256"]
+            receipt = dict(**common, schema="decoder-sources-v1", checked=checked, files=files)
+            folder, filename = first, "sources.json"
+        else:
+            files, mappings = _stage_peer(host, peer, first, second, plan, saved, batch_size, max_sessions,
+                                          max_session_mib, options.get("direct_stream"))
+            receipt = dict(**common, schema="decoder-pair-v1", mappings=mappings, files=files)
+            folder, filename = root, "pair.json"
         if any(sha(path) != digests[key] for key, path in sources.items()):
             raise ValueError("source changed during paired import")
         if tools != dict(host_sha256=sha(host), planner_sha256=sha(planner)):
             raise ValueError("tools changed during paired import")
-        receipt = dict(**tools, schema="decoder-pair-v1", planned_from=source.suffix[1:],
-                       sources=digests, mappings=mappings, files=files)
-        (root/"pair.json").write_text(json.dumps(receipt, sort_keys=True, indent=2)+"\n")
-        root.rename(output)
+        (folder/filename).write_text(json.dumps(receipt, sort_keys=True, indent=2)+"\n")
+        folder.rename(output)
+
+
+def _stage_peer(host, peer, first, second, plan, saved, batch_size, max_sessions, max_session_mib, profile):
+    subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
+                    "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
+                    *prefix.session_args(max_sessions)], check=True)
+    prefix.verify_import(second, plan, batch_size, max_session_mib, max_sessions=max_sessions)
+    if (first/"prefix-plan.json").read_bytes() != saved:
+        raise ValueError("prefix plan changed during peer import")
+    (second/"prefix-plan.json").write_bytes(saved)
+    prefix.bind_stream(second, profile)
+    files = {}
+    for name in ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json"):
+        files[name] = sha(first/name)
+        if files[name] != sha(second/name):
+            raise ValueError(f"frontend deployment mismatch: {name}")
+    # Both import verifiers independently hashed the staged weight files.
+    files["package/weights.bin"] = plan["weights_sha256"]
+    mappings = {key: sha(first.parent/key/"mapping.json") for key in ("onnx", "pt2")}
+    if len(set(mappings.values())) != 2:
+        raise ValueError("expected distinct frontend mappings")
+    return files, mappings
+
+
+def _check_source(host, peer, plan, path):
+    """Check the independently normalized peer without staging a second weight file."""
+    subprocess.run([host.resolve(strict=True), "import", "--graph", peer, path, "--inspect-source"], check=True)
+    report = json.loads(path.read_bytes())
+    expected = dict(schema="graph-source-v1", format=peer.suffix[1:],
+                    graph_sha256=plan["graph_sha256"], weights_sha256=plan["weights_sha256"])
+    if report != expected:
+        raise ValueError("peer graph or weights differ from selected plan")
+    return report
 
 
 def verify_receipt(report):

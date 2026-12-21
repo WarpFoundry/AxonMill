@@ -17,7 +17,7 @@ class DecoderPairTests(unittest.TestCase):
             (root/name).write_text(name)
         self.dest = root/"output"
 
-    def build(self, fault=None):
+    def build(self, fault=None, *, single=False):
         def stage(folder, fmt):
             package = folder/"package"
             package.mkdir(parents=True)
@@ -29,12 +29,20 @@ class DecoderPairTests(unittest.TestCase):
         def plan(host, source, folder, **opts):
             self.assertEqual(source, self.root/"graph.pt2")
             stage(folder, "pt2")
-            data = dict(generation="greedy", weights_sha256=sha(folder/"package/weights.bin"))
+            data = dict(generation="greedy", graph_sha256="a"*64, weights_sha256=sha(folder/"package/weights.bin"))
             (folder/"prefix-plan.json").write_text(json.dumps(data))
 
         def peer(command, check):
             self.assertTrue(check)
             self.assertEqual(command[3], self.root/"graph.onnx")
+            if single:
+                self.assertEqual(command[5:], ["--inspect-source"])
+                data = dict(schema="graph-source-v1", format="onnx", graph_sha256="a"*64,
+                            weights_sha256=sha(command[4].parent/"pt2/package/weights.bin"))
+                if fault:
+                    fault(data)
+                command[4].write_text(json.dumps(data))
+                return
             self.assertEqual(command[-4:], ["--batch-size", "2", "--max-sessions", "4"])
             self.assertTrue(Path(command[6]).is_file())
             stage(command[4], "onnx")
@@ -45,9 +53,12 @@ class DecoderPairTests(unittest.TestCase):
                 patch.object(decoder_pair.prefix, "verify_import") as verify, \
                 patch.object(decoder_pair.subprocess, "run", side_effect=peer):
             decoder_pair.build(self.root/"host", self.root/"graph.pt2", self.root/"graph.onnx",
-                               self.dest, planner=self.root/"planner", greedy=True,
+                               self.dest, planner=self.root/"planner", greedy=True, single=single,
                                batch_size=2, max_sessions=4, max_session_mib=12)
             build.assert_called_once()
+            if single:
+                verify.assert_not_called()
+                return
             verify.assert_called_once()
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
@@ -89,6 +100,23 @@ class DecoderPairTests(unittest.TestCase):
                 self.assertEqual((dest/"exports/decoder.data").exists(), keep)
                 with self.assertRaises(FileExistsError):
                     run()
+
+    def test_single_deployment_checks_both_sources(self):
+        before = set(self.root.iterdir())
+        for key in ("schema", "format", "graph_sha256", "weights_sha256"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "peer graph"):
+                self.build(lambda d: d.update({key: "bad"}), single=True)
+            self.assertEqual(before, set(self.root.iterdir()))
+        self.build(single=True)
+        report = json.loads((self.dest/"sources.json").read_bytes())
+        self.assertEqual(report["schema"], "decoder-sources-v1")
+        self.assertEqual(report["planned_from"], "pt2")
+        self.assertEqual(report["checked"]["format"], "onnx")
+        self.assertEqual(set(report["sources"]), {"pt2", "onnx"})
+        for name, digest in report["files"].items():
+            self.assertEqual(sha(self.dest/name), digest)
+        self.assertEqual(list(self.dest.rglob("weights.bin")), [self.dest/"package/weights.bin"])
+        self.assertFalse((self.dest/"pair.json").exists())
 
     def test_once_and_no_overwrite(self):
         self.build()

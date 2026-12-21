@@ -32,17 +32,20 @@ def deploy(args):
         if args.stream_turns is not None or args.cpu_placement is not None:
             options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
                                             cpu_placement=args.cpu_placement or "inherit")
+        if args.single_deployment and not (args.checkpoint or args.peer_graph):
+            raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
         if args.checkpoint:
             if args.peer_graph:
                 raise ValueError("--peer-graph requires --graph")
             decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
                                          planner=Path(sys.argv[0]), capacity=args.capacity,
-                                         keep_exports=args.keep_exports, text=args.text, **options)
+                                         keep_exports=args.keep_exports, text=args.text,
+                                         single=args.single_deployment, **options)
         elif args.text or args.keep_exports or args.capacity is not None:
             raise ValueError("--text, --keep-exports and --capacity require --checkpoint")
         elif args.peer_graph:
             decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
-                               planner=Path(sys.argv[0]), **options)
+                               planner=Path(sys.argv[0]), single=args.single_deployment, **options)
         else:
             prefix.build_deployment(args.muxrt, args.graph, args.output, **options)
     else:
@@ -133,6 +136,8 @@ def main():
             prefix.plan_arguments(cmd)
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
             cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
+            cmd.add_argument("--single-deployment", action="store_true",
+                             help="check both normalized sources and publish only the primary deployment")
             cmd.add_argument("--peer-graph", type=Path,
                              help="independently import the other frontend under the selected plan")
             cmd.add_argument("--batch-size", type=int, default=1)
