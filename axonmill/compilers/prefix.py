@@ -253,7 +253,7 @@ def verify_mapping(mapping, graph_sha256, weights_sha256, *, base=False):
         raise ValueError("invalid graph mapping")
     # Legacy base graphs can lack digests. Never infer capabilities from
     # an unbound offer or treat a partial identity as a legacy package.
-    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query", "decode_graph"}:
+    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query", "decode_graph", "graph_prefill"}:
         return
     if mapping.get("graph_sha256") != graph_sha256 or mapping.get("weights_sha256") != weights_sha256:
         if base:
@@ -648,6 +648,10 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
     if providers := proposal.get("linear_providers"):
         if batch_size != 1 or any(not valid_binding(v, proposal.get("prefill_rows")) for v in providers.values()):
             raise ValueError("invalid linear provider plan")
+        if proposal.get("decode_graph") and any(
+                not isinstance(v, dict) or v.get("decode_layout") != "packed"
+                or v.get("decode") != "native" or v.get("prefill") != "cublas" for v in providers.values()):
+            raise ValueError("decode graph requires packed native decode")
         groups = linear_weights(graph["nodes"], proposal)
         if not providers.keys() <= groups.keys():
             raise ValueError("unavailable linear provider weight")

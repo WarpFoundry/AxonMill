@@ -140,8 +140,13 @@ search can offer `combined_graph` alongside `combined_contiguous`. The
 base mapping must advertise `decode_graph` with matching graph and weight
 digests. The plan requests contiguous history and native paired projections.
 The worker owns all live graph handles. No CUDA address is exported.
-Explicit linear providers, event trials and collector runs retain their
-existing search. A fixed plan can omit the field for direct execution.
+With a worker advertising both `graph_prefill` and `decode_graph`,
+`--linear-provider cublas-prefill-shared --linear-min-rows 128` can also
+test shared prefill storage with native graph decode. Use
+`--linear-provider cublas-prefill-packed` for separate weight copies.
+Neither mode delegates decode. Both can increase peak memory and fail the
+ordinary internal peak check. Other providers, event trials and collector
+runs keep their existing search. A fixed plan may omit graph replay.
 Use `--auto-tune --decode-first` to measure this candidate on both imports.
 Peak memory, reservation, first-token time and output checks still apply.
 

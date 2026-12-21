@@ -309,6 +309,28 @@ class MeasuredPlans(unittest.TestCase):
             self.assertEqual(plans["cublas_terminal"]["linear_providers"], {"head": "cublas"})
             self.assertNotIn("linear_providers", seed)
 
+    def test_replay_filters_unavailable_phase_combinations(self):
+        graph = dict(nodes=[dict(op="linear", args=["x", "w"])], constants={"w": {}})
+        seed = dict(self.seed, graph_sha256=prefix.graph_digest(graph), decode_graph=True)
+        mapping = dict(graph_sha256=seed["graph_sha256"], weights_sha256=seed["weights_sha256"],
+                       projection_layouts=dict(version=1, weights={"w": dict(paired_gate=True)}))
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"package").mkdir()
+            data = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (root/"package/muxrt_model.json").write_text(json.dumps(data))
+            req = strategies.Request(root, seed, 1, 4)
+            for mode in prefix.LINEAR_PROVIDERS:
+                for capability in ({}, dict(decode_graph=True), dict(graph_prefill=True),
+                                   dict(decode_graph=True, graph_prefill=True)):
+                    (root/"mapping.json").write_text(json.dumps(dict(mapping, **capability)))
+                    trials = dict(compete_plans.linear_backends(req, mode=mode))
+                    if len(capability)==2 and mode in ("cublas-prefill-shared", "cublas-prefill-packed"):
+                        self.assertTrue(trials[mode]["decode_graph"])
+                        self.assertEqual(trials[mode]["linear_providers"]["w"], prefix.LINEAR_PROVIDERS[mode])
+                    else:
+                        self.assertFalse(trials)
+
     def test_packed_decode_reserves_only_multirow_weights(self):
         groups = {"head": {"n3"}, "shared": {"n1", "n3"}, "unsupported": {"n0"}}
         weights = {k: dict(paired_gate=k != "unsupported") for k in groups}
@@ -390,6 +412,13 @@ class MeasuredPlans(unittest.TestCase):
                           max_sessions=1, session_mib={"$device": 1})
             with patch.object(prefix, "verify_history"):
                 prefix.verify_target(target, plan, 1)
+                target["worker_options"]["graph"]["prefix"]["decode_graph"] = True
+                if mode in ("cublas-prefill-packed", "cublas-prefill-shared"):
+                    prefix.verify_target(target, dict(plan, decode_graph=True), 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, "packed native decode"):
+                        prefix.verify_target(target, dict(plan, decode_graph=True), 1)
+                del target["worker_options"]["graph"]["prefix"]["decode_graph"]
                 for phase in phases.values():
                     node = phase["nodes"][0]
                     expected = node["op"]
