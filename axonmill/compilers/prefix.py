@@ -529,8 +529,31 @@ def verify_target(target, proposal, batch_size, max_session_mib=None):
         raise ValueError(f"session reservation {memory * batch_size} MiB exceeds budget {max_session_mib} MiB")
 
 
+def history_candidates(plan):
+    """Remove only optional physical bounds, retaining the same logical proof."""
+    baseline = {k: v for k, v in plan.items()
+                if k not in ("history_windows", "history_pages", "score_windows")}
+    yield "full", baseline
+    if baseline != plan:
+        yield "bounded", plan
+
+
+def inspected_cost(report, plan, batch_size):
+    if type(report.get("version")) is not int or report["version"] != 1:
+        raise ValueError("expected graph inspection v1")
+    target = report["manifest"]["targets"]["cuda"]
+    mapping = report["mapping"]
+    verify_target(target, plan, batch_size)
+    verify_mapping(mapping, graph_digest(target["worker_options"]["graph"]), plan["weights_sha256"])
+    size = mapping["workspace_bytes"]
+    if (type(size) is not int or size < 1
+            or (size + (1 << 20) - 1) // (1 << 20) != target["session_mib"]["$device"]):
+        raise ValueError("inconsistent workspace reservation")
+    return size
+
+
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
-                     pack_scratch=False, compact_diagnostics=False, **options):
+                     pack_scratch=False, compact_diagnostics=False, fit_history=False, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
@@ -545,28 +568,60 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             base = source
         else:
             subprocess.run([*command, str(source), str(base)], check=True)
+        if fit_history:
+            if any(options.get(k) for k in ("window_history", "ring_history", "compact_scores")):
+                raise ValueError("automatic history selection conflicts with explicit bounds")
+            options.update(ring_history=True, compact_scores=True)
         proposal = compile_plan(base, **options)
 
-        def apply(destination, *extra):
+        def apply(proposal, destination, *extra):
             plan.write_text(json.dumps(proposal, indent=2) + "\n")
             subprocess.run([*command, str(base.resolve()), str(destination), "--plan", str(plan),
                             "--batch-size", str(batch_size), *extra], check=True)
 
-        if pack_scratch or compact_diagnostics:
-            # The isolated script entry point has no package search path.
-            # Only import our own compiler helpers, never the input package.
+        def inspect(candidate):
+            report = Path(tmp)/"inspection.json"
+            apply(candidate, report, "--inspect-plan")
+            data = json.loads(report.read_bytes())
+            report.unlink()
+            return data
+
+        def prepare(candidate):
+            if not (pack_scratch or compact_diagnostics):
+                return candidate
             if not __package__:
                 import sys
                 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             from axonmill.compilers.prefix_memory import compile_inspection
-            report = Path(tmp)/"inspection.json"
-            apply(report, "--inspect-plan")
-            proposal = compile_inspection(json.loads(report.read_bytes()), proposal,
-                                          batch_size, compact_diagnostics)
-        apply(final)
+            return compile_inspection(inspect(candidate), candidate, batch_size, compact_diagnostics)
+
+        if fit_history:
+            costs = {}
+            choices = {}
+            for name, candidate in history_candidates(proposal):
+                choices[name] = prepare(candidate)
+                costs[name] = inspected_cost(inspect(choices[name]), choices[name], batch_size)
+            # Stable minimum retains full history when the native reservation ties.
+            selected = min(costs, key=costs.get)
+            proposal = choices[selected]
+            required = ((costs[selected] + (1 << 20) - 1) // (1 << 20)) * batch_size
+            if max_session_mib is not None and required > max_session_mib:
+                raise ValueError(f"session reservation {required} MiB exceeds budget {max_session_mib} MiB")
+        else:
+            proposal = prepare(proposal)
+        apply(proposal, final)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
         verify_import(final, proposal, batch_size, max_session_mib)
+        if fit_history:
+            report = dict(version=1, manifest=json.loads((final/"package/muxrt_model.json").read_bytes()),
+                          mapping=json.loads((final/"mapping.json").read_bytes()))
+            if inspected_cost(report, proposal, batch_size) != costs[selected]:
+                raise ValueError("workspace changed after inspection")
+            decision = dict(version=1, workspace_bytes=costs, selected=selected,
+                            fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
+                            weights_sha256=proposal["weights_sha256"])
+            (final/"history-choice.json").write_text(json.dumps(decision, indent=2)+"\n")
         plan.rename(final / "prefix-plan.json")
         final.rename(output)
 
@@ -576,6 +631,8 @@ def main():
     parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
     parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
     parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
+    parser.add_argument("--fit-history", action="store_true",
+                        help="compare full and proven bounded history by inspected workspace bytes")
     parser.add_argument("--pack-scratch", action="store_true",
                         help="plan scratch slots from a metadata-only inspection before publishing")
     parser.add_argument("--compact-diagnostics", action="store_true",
@@ -624,10 +681,13 @@ def main():
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
         parser.error("scratch planning requires --muxrt and greedy append")
+    if args.fit_history and not args.muxrt:
+        parser.error("--fit-history requires --muxrt")
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
                                 max_session_mib=args.max_session_mib, force_replay=args.replay,
-                                pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics, **options)
+                                fit_history=args.fit_history, pack_scratch=args.pack_scratch,
+                                compact_diagnostics=args.compact_diagnostics, **options)
     if args.max_session_mib is not None:
         parser.error("--max-session-mib requires --muxrt")
     if args.batch_size is not None:

@@ -64,6 +64,58 @@ class PrefixPlanTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed weights"):
                 prefix.verify_import(dest, expected, 2)
 
+    def test_history_selection_and_reinspection(self):
+        self.weights.write_bytes(bytes.fromhex("0000 80ff 80ff 0000"))
+        original = self.plan()
+        mib = 1 << 20
+
+        def run(argv, check):
+            proposal = json.loads(Path(argv[argv.index("--plan")+1]).read_bytes())
+            bounded = "history_windows" in proposal
+            inspect = "--inspect-plan" in argv
+            size = costs[int(bounded)] + (0 if inspect else drift)
+            dest = Path(argv[4])
+            root = dest.parent/"probe" if inspect else dest
+            def mutate(target):
+                target["session_mib"]["$device"] = (size + mib - 1)//mib
+                if bounded:
+                    target["worker_options"]["graph"]["prefix"].update(
+                        history_windows={"n0": 1}, score_windows={"n2": 1})
+            root.mkdir(exist_ok=True)
+            self.imported(root, original, mutate=mutate)
+            mapping = json.loads((root/"mapping.json").read_bytes())
+            mapping["workspace_bytes"] = size
+            (root/"mapping.json").write_text(json.dumps(mapping))
+            if inspect:
+                manifest = json.loads((root/"package/muxrt_model.json").read_bytes())
+                dest.write_text(json.dumps(dict(version=1, manifest=manifest, mapping=mapping)))
+                (root/"package").rename(root/("probe-"+str(bounded)))
+
+        with patch.object(prefix.subprocess, "run", side_effect=run):
+            drift = 0
+            for index, (costs, winner) in enumerate([((mib+1, mib), "bounded"),
+                                                      ((mib, mib), "full"), ((mib, mib+1), "full")]):
+                dest = self.root/str(index)
+                prefix.build_deployment(self.weights, self.root, dest, fit_history=True, max_session_mib=1)
+                decision = json.loads((dest/"history-choice.json").read_bytes())
+                self.assertEqual(decision["selected"], winner)
+                self.assertEqual(decision["workspace_bytes"], dict(zip(("full", "bounded"), costs)))
+            dest = self.root/"invalid"
+            drift = 1
+            with self.assertRaisesRegex(ValueError, "workspace changed"):
+                prefix.build_deployment(self.weights, self.root, dest, fit_history=True)
+            self.assertFalse(dest.exists())
+            costs = (mib+1, mib+2)
+            with self.assertRaisesRegex(ValueError, "exceeds budget"):
+                prefix.build_deployment(self.weights, self.root, dest, fit_history=True, max_session_mib=1)
+            self.assertFalse(dest.exists())
+
+    def test_history_no_bounds_and_conflicts(self):
+        plan = self.plan(forced=True)
+        self.assertEqual(list(prefix.history_candidates(plan)), [("full", plan)])
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            prefix.build_deployment(self.weights, self.root, self.root/"bad", fit_history=True, ring_history=True)
+
     def test_mapping_identity_without_pairing(self):
         plan = self.plan()
         path = self.root / "mapping.json"

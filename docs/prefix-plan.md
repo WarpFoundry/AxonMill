@@ -51,6 +51,27 @@ published deployment. For the Qwen3 0.6B example with a 512-row block,
 paired projections and a 5242880-byte diagnostic logits budget, a single
 slot required 69 MiB. A 68 MiB limit rejected the same deployment.
 
+Use `--fit-history` to select history storage offline. Pass a source graph
+or a previously imported base. Both formats use the same analysis.
+
+```sh
+python3 -I axonmill/compilers/prefix.py source.onnx deployment \
+  --muxrt /path/to/bin/muxrt --fit-history --max-session-mib 1
+```
+
+AxonMill proves mask support once and asks the installed MuxRT worker to
+inspect full history and, where proven, bounded history with compact scores
+and eligible circular pages. Shared producers retain the widest required
+span. The policy compares workspace bytes after any requested scratch
+packing. A tie keeps full history. An unproven prefix retains replay.
+The per-slot MiB ceiling is applied before multiplying by batch width.
+AxonMill rechecks the selected reservation after import and records sizes,
+identities and the fallback reason in `history-choice.json`. Explicit
+`--ring-history`, `--window-history` and `--compact-scores` select manual
+policies and cannot be combined with automatic selection. This procedure
+optimizes reserved workspace. Timing and process peak measurements remain
+separate.
+
 To build several candidates from one export, keep the unplanned base.
 The last two commands need only standard-library Python and the installed
 MuxRT graph builder. They never invoke the base package's worker or read
