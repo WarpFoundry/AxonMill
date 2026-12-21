@@ -72,7 +72,14 @@ def verify(report, *, require_stream=False, require_feedback=False):
         if ("optimizer_sha256" not in report or decoder.get("strategy_sha256") != strategy
                 or diffusion.get("strategy_sha256") != strategy):
             raise ValueError("mixed external strategies")
-    feedback = external or require_feedback or "choices" in diffusion or any(
+    pipeline = report.get("pipeline_sha256")
+    if any("pipeline_sha256" in part for part in (report, decoder, diffusion)):
+        if (external or "optimizer_sha256" not in report or type(pipeline) is not list or not pipeline
+                or decoder.get("pipeline_sha256") != pipeline or diffusion.get("pipeline_sha256") != pipeline):
+            raise ValueError("mixed or missing pipeline executables")
+        for value in pipeline:
+            digest(value)
+    feedback = bool(pipeline) or external or require_feedback or "choices" in diffusion or any(
         "choice" in row for row in decoder["imports"].values())
     if "optimizer_sha256" in report:
         identity = digest(report["optimizer_sha256"])
@@ -127,7 +134,12 @@ def verify(report, *, require_stream=False, require_feedback=False):
             last = check_pair(pair, ids, images[0], last)
         result[fmt] = dict(interleaved_pairs=len(mixed["pairs"]),
                            resident_mib=sum(w["after_mib"] for w in workers))
-        if external:
+        if pipeline:
+            names = ("original", "pipeline")
+            text = check_trials(row["choice"], "workspace_bytes", names, row["plan_sha256"])
+            image = check_trials(diffusion["choices"][fmt], "total_session_mib", names, diffusion["plan_sha256"])
+            result[fmt].update(decoder=text, denoiser=image)
+        elif external:
             text = external_trial(row["choice"], "workspace_bytes", row["plan_sha256"])
             image = external_trial(diffusion["choices"][fmt], "total_session_mib", diffusion["plan_sha256"])
             result[fmt].update(decoder=text, denoiser=image)
@@ -143,7 +155,7 @@ def compare_control(report, control):
     """Check the measured incumbent, input identity, outputs and resident footprint."""
     if report.get("optimizer_sha256") != control.get("optimizer_sha256"):
         raise ValueError("different optimizer executable")
-    if "strategy_sha256" in control or "choices" in control["diffusion"]:
+    if "pipeline_sha256" in control or "strategy_sha256" in control or "choices" in control["diffusion"]:
         raise ValueError("expected a fixed control")
     base = verify(control, require_stream=True)
     actual = verify(report, require_stream=True, require_feedback=True)

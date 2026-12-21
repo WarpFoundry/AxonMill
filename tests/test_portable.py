@@ -128,6 +128,15 @@ print(json.dumps(dict(version=1, result=plan)))
         self.assertEqual(run.returncode, 0, run.stderr)
         receipt = json.loads((self.root/"joined/plan-choice.json").read_bytes())
         self.assertEqual(receipt["total_session_mib"], {"joined": 8})
+        self.assertEqual(set(receipt["trial_sha256"]), {"joined"})
+        compare = (*args[:args.index("--propose-with")], "--pipeline", first, last,
+                   "--max-session-mib", "8", "--output", "compare")
+        self.assertIn("independent seed", self.invoke(*compare, "--feedback").stderr)
+        result = self.invoke(*compare)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        receipt = json.loads((self.root/"compare/plan-choice.json").read_bytes())
+        self.assertEqual(receipt["selected"], "original")
+        self.assertEqual(receipt["trial_sha256"]["original"], receipt["trial_sha256"]["pipeline"])
 
     def test_external_rejections(self):
         from axonmill.compilers import external, strategies

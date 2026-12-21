@@ -104,10 +104,27 @@ Use `--proposer axonmill.compilers.strategies:incumbent` with an existing
 deployable seed to include it in the measured set. With the default memory
 selector it wins exact ties if listed first. A denoiser seed must include
 its original planning options, including any matching observations.
-The search receives those results alongside other prior trials. Searches
-write the SHA-256 of each candidate plan file under trial_sha256 in
-plan-choice.json. This covers the prepared plan that the importer inspects.
+The search receives those results alongside other prior trials. Every
+inspected candidate, including static and composed proposals, gets its plan
+file SHA-256 under trial_sha256 in plan-choice.json or history-choice.json. This covers the prepared plan that the importer inspects.
 The prefix importer must support `--inspect-plan`.
+
+## Compare one pipeline with the original plan
+
+Use `--pipeline EXECUTABLE [EXECUTABLE ...]` on decoder-v1 or denoiser-v1
+to pair an ordered chain with the original seed. This comparison fixes the
+selector to the smallest reservation, breaking decoder ties by workspace
+bytes and exact ties in favor of the original. For multiple independent
+routes, custom ranking or adaptive search use `--pipeline-with` instead.
+
+For the installed mixed-service comparison, supply the same ordered list
+to the MuxRT graph suite and to verify-v1. The verifier reads each file
+without executing it. It checks ordered executable digests across workloads,
+two distinct candidate plan digests per frontend and task, measured costs
+and the deployed winner. Pass `--control fixed.json` to compare the original
+plan digest, inputs, outputs and resident usage to a separate fixed run.
+A skipped or unchanged pipeline cannot count as a two-plan comparison.
+This check does not validate the speed or accuracy of a serving engine.
 
 ## Portable optimizer executable
 

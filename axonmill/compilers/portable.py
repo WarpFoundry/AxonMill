@@ -11,6 +11,12 @@ from . import check_mixed_graphs, denoiser_plan, external, feedback, prefix, pro
 def deploy(args):
     options = external.callbacks(args)
     custom = bool(options["providers"] or options["searches"])
+    if args.pipeline:
+        if custom or args.feedback or args.select_with:
+            raise ValueError("pipeline comparison requires an independent seed and default selector")
+        route = strategies.pipeline("pipeline", *map(external.transform, args.pipeline))
+        options.update(providers=[strategies.incumbent, route])
+        custom = True
     if args.feedback:
         if custom:
             raise ValueError("choose built-in feedback or external generators")
@@ -30,6 +36,15 @@ def deploy(args):
 
 def verify(args):
     report = json.loads(args.report.read_bytes())
+    if args.pipeline:
+        hashes = []
+        for path in args.pipeline:
+            with path.open("rb") as stream:
+                hashes.append(hashlib.file_digest(stream, "sha256").hexdigest())
+        if report.get("pipeline_sha256") != hashes:
+            raise ValueError("different pipeline executables or order")
+    elif "pipeline_sha256" in report:
+        raise ValueError("pipeline report requires --pipeline")
     if args.strategy:
         with args.strategy.open("rb") as stream:
             strategy = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -56,6 +71,8 @@ def main():
         cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
         cmd.set_defaults(task=name, run=deploy)
         external.arguments(cmd)
+        cmd.add_argument("--pipeline", nargs="+", type=Path, metavar="EXECUTABLE",
+                         help="compare the seed with one ordered chain of transforms")
         for key in ("muxrt", "graph", "output"):
             cmd.add_argument("--"+key, type=Path, required=True)
         if name == "denoiser":
@@ -69,6 +86,7 @@ def main():
     mode = cmd.add_mutually_exclusive_group()
     mode.add_argument("--feedback", action="store_true")
     mode.add_argument("--strategy", type=Path)
+    mode.add_argument("--pipeline", nargs="+", type=Path)
     cmd.add_argument("--control", type=Path)
     args = parser.parse_args()
     try:

@@ -111,6 +111,23 @@ class MixedGraphs(unittest.TestCase):
         self.assertEqual(compare_control(report, base)["onnx"]["decoder"], "smaller")
         external = deepcopy(report)
         base["optimizer_sha256"] = external["optimizer_sha256"] = a
+        pipeline = deepcopy(external)
+        for section in (pipeline, pipeline["decoder"], pipeline["diffusion"]):
+            section["pipeline_sha256"] = [a, b]
+        for fmt, row in pipeline["decoder"]["imports"].items():
+            row["choice"].update(selected="pipeline", trial_sha256=dict(original=a, pipeline=b),
+                                 workspace_bytes=dict(original=5, pipeline=3))
+            pipeline["diffusion"]["choices"][fmt].update(
+                trial_sha256=dict(original=a, pipeline=b), total_session_mib=dict(original=1, pipeline=2))
+        self.assertEqual(compare_control(pipeline, base)["pt2"]["decoder"], "pipeline")
+        changed = deepcopy(pipeline)
+        changed["decoder"]["pipeline_sha256"].reverse()
+        with self.assertRaisesRegex(ValueError, "pipeline"):
+            compare_control(changed, base)
+        changed = deepcopy(pipeline)
+        changed["decoder"]["imports"]["pt2"]["choice"]["workspace_bytes"]["pipeline"] = 6
+        with self.assertRaisesRegex(ValueError, "selection"):
+            compare_control(changed, base)
         for section in (external, external["decoder"], external["diffusion"]):
             section["strategy_sha256"] = b
         for row in external["decoder"]["imports"].values():
