@@ -158,6 +158,35 @@ def replay(report, source, panel, labels, perf, *, answers=None):
         torch.backends.cuda.matmul.allow_tf32 = old
 
 
+def compare_capture(report, checkpoint, panel, exports, labels, quality, answers, receipt):
+    import torch
+    from .artifacts import sha
+    from .capture_drift import check_replacement, probe, verify_sources
+
+    rows = verify_panel(panel.read_bytes(), labels)
+    sources = quality["sources"]
+    if receipt:
+        sources = check_replacement(quality, json.loads(receipt.read_bytes()))
+        report["replacement_receipt_sha256"] = sha(receipt)
+    pt2, external = verify_sources(exports, sources)
+    model = eager_model(checkpoint, quality["identities"]["pt2"], report)
+    program = torch.export.load(pt2).module().cuda()
+    capacity = quality["capacity"]
+    winners = {"eager": [], "padded": [], "pt2": []}
+    changes = []
+    for i, row in enumerate(rows):
+        tokens = row["tokens"]
+        padded, captured, count, error = probe(model, program, tokens, capacity)
+        winners["eager"].append(int(eager_logits(model, tokens).argmax()))
+        winners["padded"].append(padded)
+        winners["pt2"].append(captured)
+        if count:
+            changes.append(dict(index=i, changed_logits=count, max_error=error))
+    stages = {name: compare_panel(labels, answers, ids) for name, ids in winners.items()}
+    report["capture"] = dict(capacity=capacity, sources=sources, external=external,
+                             stages=stages, score_differences=changes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", nargs=5, type=Path, metavar="FILE",
@@ -167,7 +196,15 @@ def main():
                         help="native last-token split scores bound to the first answers file")
     parser.add_argument("--full-panel", action="store_true",
                         help="also replay questions on which all three engines agree")
+    parser.add_argument("--exports", type=Path,
+                        help="compare the reloaded PT2 capture and checkpoint on identical padded prompts")
+    parser.add_argument("--pair-receipt", type=Path,
+                        help="check a replacement PT2 with unchanged ONNX, native manifest and weights")
     args = parser.parse_args()
+    if args.pair_receipt and not args.exports:
+        parser.error("--pair-receipt requires --exports")
+    if args.exports and not args.full_panel:
+        parser.error("--exports requires --full-panel and --replay")
     if args.full_panel and not args.replay:
         parser.error("--full-panel requires --replay")
     raw = [read_report(p) for p in args.evidence]
@@ -188,7 +225,10 @@ def main():
             for quality in (data[1], data[3]):
                 key = reference_engine(quality)
                 answers[key] = quality["answers"][key]
-        replay(report, *args.replay, data[0], data[2], answers=answers)
+        if args.exports:
+            compare_capture(report, *args.replay, args.exports, data[0], data[1], answers, args.pair_receipt)
+        else:
+            replay(report, *args.replay, data[0], data[2], answers=answers)
     print(json.dumps(report, indent=2, allow_nan=False, sort_keys=True))
 
 

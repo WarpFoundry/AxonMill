@@ -2979,3 +2979,32 @@ continuation. The replay worker can differ from the original capture and its
 digest is reported separately. A zero rival gap means the correct token tied
 the winner. A null gap means it was outside the recorded top eight.
 The diagnostic leaves the original qualification decision unchanged.
+
+## Capture fidelity on real prompts
+
+The offline decoder export preserves the original FP32 square, mean,
+epsilon, reciprocal square root and product before BF16 rounding and
+scaling. A single fused normalization can change CUDA results even
+when a CPU export probe matches exactly. The ONNX writer recognizes the
+private expression on a graph copy. Use the matching MuxRT builder for
+new PT2 files. Previously exported PT2 files remain supported.
+
+Run the source diagnostic with the original trusted exports, an audited
+checkpoint and the tokenized panel used for paired qualification.
+
+```sh
+python3 -Bm axonmill.compilers.decoder_drift "$LABELS" \
+  "$VLLM_ANSWERS" "$VLLM_PERF" "$SGLANG_ANSWERS" "$SGLANG_PERF" \
+  --full-panel --replay "$CHECKPOINT" "$PANEL" --exports "$EXPORTS"
+```
+
+The exports mode replaces the ordinary BF16/FP32 replay with three BF16
+controls. It records unrestricted greedy IDs for unpadded eager, right-padded
+eager and reloaded PT2. On the latter two it compares all vocabulary scores
+at the last real token. It verifies the ONNX source and any external
+weight file without executing an ONNX backend. To compare a new PT2
+lowering against frozen engine records, use the new export directory
+and add `--pair-receipt "$PAIR/pair.json"` from an independent paired
+import. The ONNX digest, native manifest and weights must still match.
+The diagnostic preserves the original qualification verdict. Repeat
+native and external tests independently for any new release candidate.

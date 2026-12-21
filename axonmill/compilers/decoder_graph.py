@@ -11,8 +11,11 @@ else:
 
 
 def rms(x, weight, eps):
-    # Passing weight to rms_norm changes the rounding point on BF16.
-    return weight * torch.nn.functional.rms_norm(x, [weight.numel()], None, eps)
+    # Preserve the captured reduction and rounding order on CUDA as well as CPU.
+    cast = torch.ops.aten._to_copy.default
+    data = cast(x, dtype=torch.float32)
+    unit = data * torch.rsqrt(data.pow(2).mean(-1, keepdim=True) + eps)
+    return weight * cast(unit, dtype=torch.bfloat16)
 
 
 def group_rms(x, weight, eps):
@@ -27,6 +30,32 @@ def _consumer(node, target):
     raise ValueError(f"{node.name}: expected a private edge to {target}")
 
 
+def _fold_reduction(square):
+    """Recognize our exact private FP32 chain on the logical graph copy."""
+    aten = torch.ops.aten
+    data, exponent = square.args
+    mean = _consumer(square, aten.mean.dim)
+    add = _consumer(mean, aten.add.Tensor)
+    inv = _consumer(add, aten.rsqrt.default)
+    unit = _consumer(inv, aten.mul.Tensor)
+    if len(unit.users) != 1:
+        raise ValueError("expected private RMS output")
+    cast, = unit.users
+    if (data.target != aten._to_copy.default or data.kwargs != {"dtype": torch.float32}
+            or len(data.args) != 1 or set(data.users) != {square, unit}
+            or square.kwargs or exponent != 2 or mean.args != (square, [-1], True)
+            or len(add.args) != 2 or add.args[0] is not mean or inv.args != (add,)
+            or unit.args != (data, inv) or cast.target != aten._to_copy.default
+            or cast.args != (unit,) or cast.kwargs != {"dtype": torch.bfloat16}):
+        raise ValueError("unexpected RMS reduction")
+    source, = data.args
+    cast.target = aten.rms_norm.default
+    cast.kwargs = {}
+    cast.args = (source, [source.meta["val"].shape[-1]], None, add.args[1])
+    for node in (unit, inv, add, mean, square, data):
+        cast.graph.erase_node(node)
+
+
 def logical_graph(graph):
     """Collapse only the exact exported sequence, retaining its output name."""
     aten = torch.ops.aten
@@ -39,9 +68,12 @@ def logical_graph(graph):
         return (n.target == aten.scaled_dot_product_attention.default
                 and n.args[0].meta["val"].ndim == 3)
 
-    if not any(n.target == aten.rms_norm.default or attention(n) or sdpa(n) for n in graph.nodes):
+    if not any(n.target in (aten.rms_norm.default, aten.pow.Tensor_Scalar) or attention(n) or sdpa(n) for n in graph.nodes):
         return graph
     graph = copy.deepcopy(graph)
+    for square in list(graph.nodes):
+        if square.target == aten.pow.Tensor_Scalar and square.args[0].target == aten._to_copy.default:
+            _fold_reduction(square)
     for norm in list(graph.nodes):
         if norm.target != aten.rms_norm.default:
             continue

@@ -47,7 +47,7 @@ class DecoderNorm(unittest.TestCase):
         self.assertEqual(len(params), 2)
         calls = [n for n in replay.graph.nodes if n.op == "call_function"]
         self.assertEqual([n.target for n in calls], [rms, group_rms])
-        self.assertEqual([n.name for n in calls], ["mul", "reshape_as"])
+        self.assertEqual([n.name for n in calls], ["mul_1", "reshape_as"])
         self.assertEqual(sum(n.op_type == "RMSNormalization" for n in graph.graph.node), 2)
 
     def test_shared_norm_cannot_be_folded(self):
