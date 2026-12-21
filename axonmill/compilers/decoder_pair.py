@@ -68,6 +68,9 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                 policy = json.loads((evidence/"policy.json").read_bytes())
                 receipt["tuning"] = {key: policy[key] for key in
                                      ("selected", "hardware", "max_session_mib")}
+                receipt["tuning"]["graph_sha256"] = policy["artifact"]["graph_sha256"]
+                if "protected_graph_sha256" in policy:
+                    receipt["tuning"]["protected_graph_sha256"] = policy["protected_graph_sha256"]
                 (pair/"sources.json").write_text(json.dumps(receipt, indent=2)+"\n")
             bundle(host, pair, receipt["host_sha256"])
         if keep_exports:

@@ -244,7 +244,8 @@ class DecoderPairTests(unittest.TestCase):
         def stage(host, graph, peer, pair, **options):
             (pair/"competition").mkdir(parents=True)
             (pair/"competition/trials.json").write_text("{}")
-            (pair/"competition/policy.json").write_text(json.dumps(dict(summary, scores={})))
+            (pair/"competition/policy.json").write_text(json.dumps(dict(
+                summary, scores={}, artifact=dict(graph_sha256="a"*64), protected_graph_sha256="b"*64)))
             (pair/"sources.json").write_text(json.dumps(dict(host_sha256="host")))
 
         with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair.subprocess, "run"), \
@@ -255,7 +256,7 @@ class DecoderPairTests(unittest.TestCase):
                                          measure_plans="auto", max_session_mib=128)
         self.assertFalse((self.dest/"competition").exists())
         receipt = json.loads((self.dest/"sources.json").read_bytes())
-        self.assertEqual(receipt["tuning"], summary)
+        self.assertEqual(receipt["tuning"], dict(summary, graph_sha256="a"*64, protected_graph_sha256="b"*64))
         self.assertEqual(receipt["host_sha256"], "host")
 
     def test_checked_checkpoint_publication(self):

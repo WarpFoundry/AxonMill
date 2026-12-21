@@ -136,6 +136,13 @@ reports="$PAIR/onnx/competition"
   --verify-policy "$reports/policy.json"
 ```
 
+For a tuned `--bundle-runtime` preview, read `.tuning.graph_sha256` from
+`sources.json` to protect its winner on the next build. When protection
+was enabled, `.tuning.protected_graph_sha256` records the reference for
+that build. The `.checked.graph_sha256` field identifies the logical
+source and cannot distinguish deployment plans. Use the same weights
+and stream settings for comparisons.
+
 The digest identifies a physical plan within the new measurements.
 Previous timing samples are never reused. The plan must occur exactly
 once in the candidate set and pass the current seed checks on both
