@@ -195,7 +195,7 @@ def main():
     observation = json.loads(args.observations.read_bytes()) if args.observations else None
     options = dict(views=args.channel_views, observation=observation, minimum_bytes=args.minimum_bytes,
                    scratch=args.scratch, nearest=args.nearest_views)
-    if args.muxrt or args.checkpoint or args.graph or args.proposer or args.search or args.selector or args.max_session_mib is not None:
+    if args.muxrt or args.checkpoint or args.graph or args.proposer or args.pipeline or args.search or args.selector or args.max_session_mib is not None:
         if not (args.muxrt and args.checkpoint and args.graph):
             parser.error("use --muxrt, --checkpoint and --graph together")
         return build_deployment(args.muxrt, args.base, args.checkpoint, args.graph, args.output,

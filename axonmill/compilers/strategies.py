@@ -1,6 +1,6 @@
 """Offline extension points. Only the operator can explicitly load trusted Python code."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import import_module
 from pathlib import Path
 from typing import Iterable, Protocol
@@ -77,6 +77,35 @@ def choose(rows, selector: Selector, budget):
     return winner
 
 
+class Transform(Protocol):
+    """Return the next plan, or None if this route does not apply."""
+    def __call__(self, request: Request, /) -> dict | None: ...
+
+
+def _checked_plan(request, plan):
+    if not isinstance(plan, dict) or any(plan.get(k) != request.plan[k]
+                                         for k in ("graph_sha256", "weights_sha256")):
+        raise ValueError("proposal changed source identity")
+    return deepcopy(plan)
+
+
+def pipeline(name: str, *steps: Transform) -> Proposer:
+    """Compose independent offline transforms into one competing proposal."""
+    if type(name) is not str or not name.strip() or not steps or not all(map(callable, steps)):
+        raise ValueError("expected a named pipeline with at least one transform")
+
+    def generate(request):
+        current = deepcopy(request)
+        for step in steps:
+            plan = step(current)
+            if plan is None:
+                return
+            current = replace(request, plan=_checked_plan(request, plan))
+        yield name, current.plan
+
+    return generate
+
+
 def proposals(request, providers):
     """Isolate mutable plan data between producers and preserve source identity."""
     seen = set()
@@ -84,11 +113,8 @@ def proposals(request, providers):
         for name, plan in provider(deepcopy(request)):
             if type(name) is not str or not name.strip() or name in seen:
                 raise ValueError("missing or duplicate proposal name")
-            if not isinstance(plan, dict) or any(plan.get(k) != request.plan[k]
-                                                 for k in ("graph_sha256", "weights_sha256")):
-                raise ValueError("proposal changed source identity")
             seen.add(name)
-            yield name, deepcopy(plan)
+            yield name, _checked_plan(request, plan)
 
 
 def evaluate(request, providers, searches, inspect, selector=None):
@@ -117,12 +143,15 @@ def evaluate(request, providers, searches, inspect, selector=None):
 def arguments(parser):
     parser.add_argument("--proposer", action="append", default=[], metavar="MODULE:FUNCTION",
                         help="trusted offline candidate generator, repeatable")
+    parser.add_argument("--pipeline", action="append", nargs="+", default=[], metavar="ITEM",
+                        help="NAME MODULE:FUNCTION [MODULE:FUNCTION ...], repeatable")
     parser.add_argument("--search", action="append", default=[], metavar="MODULE:FUNCTION",
                         help="trusted adaptive trial function, repeatable")
     parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
 
 
 def callbacks(args):
-    return dict(providers=[load(spec) for spec in args.proposer],
+    routes = [pipeline(name, *map(load, specs)) for name, *specs in args.pipeline]
+    return dict(providers=[load(spec) for spec in args.proposer] + routes,
                 searches=[load(spec) for spec in args.search],
                 selector=load(args.selector) if args.selector else None)

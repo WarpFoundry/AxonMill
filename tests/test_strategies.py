@@ -97,3 +97,23 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(api.evaluate(self.request, [], [search], inspect)[0], "first")
         with self.assertRaisesRegex(ValueError, "no candidates"):
             api.evaluate(self.request, [], [lambda *_: None], inspect)
+
+    def test_independent_pipelines(self):
+        def append(req):
+            req.plan["nested"].append(2)
+            return req.plan
+
+        def finish(req):
+            self.assertEqual(req.plan["nested"], [1, 2])
+            req.plan["nested"].append(3)
+            return req.plan
+
+        skip = api.pipeline("skip", append, lambda req: None, self.fail)
+        routes = [skip, api.pipeline("pair", append, finish), api.pipeline("single", append), api.incumbent]
+        plans = dict(api.proposals(self.request, routes))
+        self.assertEqual({k: v["nested"] for k, v in plans.items()},
+                         {"pair": [1, 2, 3], "single": [1, 2], "original": [1]})
+        with self.assertRaisesRegex(ValueError, "identity"):
+            list(api.pipeline("bad", lambda r: dict(r.plan, weights_sha256=""), self.fail)(self.request))
+        with self.assertRaisesRegex(ValueError, "transform"):
+            api.pipeline("empty")

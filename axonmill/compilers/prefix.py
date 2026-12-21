@@ -712,7 +712,7 @@ def main():
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
         parser.error("scratch planning requires --muxrt and greedy append")
-    if (args.proposer or args.search or args.selector) and not args.muxrt:
+    if (args.proposer or args.pipeline or args.search or args.selector) and not args.muxrt:
         parser.error("strategy selection requires --muxrt")
     if args.fit_history and not args.muxrt:
         parser.error("--fit-history requires --muxrt")

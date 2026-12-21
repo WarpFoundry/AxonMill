@@ -37,6 +37,10 @@ def proposer(path):
     return generate
 
 
+def transform(path):
+    return lambda request: invoke(path, "transform", request)
+
+
 def search(path):
     def advance(request, rows):
         trial = invoke(path, "search", request, rows)
@@ -53,11 +57,16 @@ def arguments(parser):
         parser.add_argument(f"--{role}-with", type=Path, metavar="EXECUTABLE",
                             action="store" if role == "select" else "append",
                             help="trusted offline strategy executable (JSON v1)")
+    parser.add_argument("--pipeline-with", action="append", nargs="+", default=[], metavar="ITEM",
+                        help="NAME EXECUTABLE [EXECUTABLE ...], repeatable")
     parser.add_argument("--max-session-mib", type=int)
 
 
 def callbacks(args):
-    return dict(providers=[proposer(p) for p in args.propose_with or ()],
+    from .strategies import pipeline
+    routes = [pipeline(name, *(transform(Path(p)) for p in paths))
+              for name, *paths in args.pipeline_with]
+    return dict(providers=[proposer(p) for p in args.propose_with or ()] + routes,
                 searches=[search(p) for p in args.search_with or ()],
                 selector=selector(args.select_with) if args.select_with else None,
                 max_session_mib=args.max_session_mib)

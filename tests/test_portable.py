@@ -111,6 +111,24 @@ print(json.dumps(dict(version=1, result=result)))
         self.assertEqual(receipt["selected"], "alternate")
         self.assertEqual(receipt["total_session_mib"], {"initial": 8, "alternate": 8})
 
+        first = self.program("first pass", """
+msg = json.load(sys.stdin)
+assert msg["role"] == "transform" and not msg["candidates"]
+plan = msg["request"]["plan"]
+plan["scratch"] = 42
+print(json.dumps(dict(version=1, result=plan)))
+""")
+        last = self.program("last pass", """
+plan = json.load(sys.stdin)["request"]["plan"]
+assert plan.pop("scratch") == 42
+print(json.dumps(dict(version=1, result=plan)))
+""")
+        run = self.invoke(*args[:args.index("--propose-with")], "--pipeline-with", "joined",
+                          first, last, "--max-session-mib", "8", "--output", "joined")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        receipt = json.loads((self.root/"joined/plan-choice.json").read_bytes())
+        self.assertEqual(receipt["total_session_mib"], {"joined": 8})
+
     def test_external_rejections(self):
         from axonmill.compilers import external, strategies
         req = strategies.Request(self.root, dict(graph_sha256="a", weights_sha256="b"), 1, None)

@@ -42,6 +42,32 @@ A new plan representation or a change to the graph or weights needs an
 adapter and a matching runtime contract. The current graph interfaces
 preserve input identity. No optimizer is loaded in the serving process.
 
+## Composing independent methods
+
+A route can combine several tools without requiring one tool to know about
+the others. Use `pipeline("joint", layout, schedule)` as a proposer, or pass
+`--pipeline joint team.layout:apply team.schedule:apply` after the positional
+arguments in either Python deployment command. Each Transform receives a
+Request containing the previous step's plan and returns a plan. Returning
+None skips the whole route. An exception or changed source digest stops the run.
+
+The standalone decoder and denoiser also accept repeatable executable routes.
+
+```sh
+"$OPT" decoder-v1 --muxrt "$HOST" --graph "$GRAPH" --output "$OUT" \
+  --propose-with ./control --pipeline-with joint ./layout ./schedule \
+  --pipeline-with alternative ./other --select-with ./choose
+```
+
+Each route starts with its own seed copy. Intermediate plans stay offline.
+AxonMill checks source identity after every step and submits only completed
+routes to the workload importer. The importer measures the reservation before
+selection. Include a control explicitly if every route might skip. A skipped
+route produces no observation. With no eligible candidate deployment fails.
+Use separate proposers or search when intermediate plans need measurement.
+These transforms preserve the original graph and weights. A method that
+produces new weights needs a separate artifact contract and quality checks.
+
 ## Adaptive search
 
 Both deployment commands accept repeatable `--search module:function`
@@ -242,12 +268,13 @@ Each call starts a process with no arguments and a 300 second timeout.
 Read one UTF-8 JSON object from stdin. Return one JSON object on stdout,
 send diagnostics to stderr and exit zero. The request contains version 1,
 role, and candidates (an array of Candidate fields, missing metrics are null).
-Propose and search also receive request with absolute base, plan, batch_size
+Propose, transform and search also receive request with absolute base, plan, batch_size
 and max_session_mib. Treat files as read-only.
 
 | Role | Candidates | Response result |
 | --- | --- | --- |
 | propose | Empty | Array of objects with name and plan |
+| transform | Empty | Next plan object or null to skip this route |
 | search | All inspected trials | One such object or null to stop |
 | select | Only eligible trials | Winning name |
 
