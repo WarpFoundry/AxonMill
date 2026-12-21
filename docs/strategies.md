@@ -92,9 +92,19 @@ The option requires `--auto-tune` or `--measure-plans`.
 
 Pass `--auto-tune --max-session-mib 128 --strategy-file strategies.json`
 to `decoder-v1`, or append `--auto-tune 128 --strategy-file strategies.json`
-to the installed `muxrt-build-decoder` command. This automatically retains
-the built-in plans. The file can contain any combination of the following
-three sections with at least one program.
+to the installed `muxrt-build-decoder` command. Pass the same file to
+MuxRT's `replays.benchmarks.graph_suite` with fresh builds to qualify
+multiple checkpoints. Only AxonMill reads the descriptor.
+
+The [session example](session-trials.json) needs no external programs.
+Its `trials.reserve_session` enables the same comparison as `--reserve-session`.
+The optional `trials.shared_prefill_min_rows` sets the shared cuBLAS prefill
+provider and its row threshold (integer ≥ 2). Omit the linear flags when
+using this field. The file can request either trial or both. Without
+external strategies, the candidate set matches the equivalent CLI flags.
+
+To add external programs, include any of the following sections. These
+programs run alongside built-in plans.
 
 ```json
 {

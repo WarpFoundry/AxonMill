@@ -81,7 +81,7 @@ def decoder_strategies(path):
     path = path.resolve(strict=True)
     config = json.loads(path.read_bytes())
     if (not isinstance(config, dict) or config.get("schema") != "decoder-strategies-v1"
-            or config.keys() - {"schema", "propose", "search", "pipelines"}):
+            or config.keys() - {"schema", "propose", "search", "pipelines", "trials"}):
         raise ValueError("expected decoder-strategies-v1")
 
     def programs(items):
@@ -104,6 +104,15 @@ def decoder_strategies(path):
         if not name or not items:
             raise ValueError("expected a named nonempty pipeline")
         providers.append(pipeline(name, *map(transform, programs(items))))
-    if not (providers or searches):
+    trials = config.get("trials", {})
+    if not isinstance(trials, dict) or trials.keys() - {"reserve_session", "shared_prefill_min_rows"}:
+        raise ValueError("unknown decoder trials")
+    if "reserve_session" in trials and trials["reserve_session"] is not True:
+        raise ValueError("reserve_session must be true")
+    if "shared_prefill_min_rows" in trials:
+        rows = trials["shared_prefill_min_rows"]
+        if type(rows) is not int or rows < 2:
+            raise ValueError("shared_prefill_min_rows must be an integer of at least two")
+    if not (providers or searches or trials):
         raise ValueError("empty decoder strategy configuration")
-    return providers, searches
+    return providers, searches, trials

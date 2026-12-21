@@ -202,6 +202,14 @@ print(json.dumps(dict(version=1, result=result)))
         self.assertEqual([p.__name__ for p in trials["providers"]], ["session_trials"])
         self.assertEqual(trials["linear_min_rows"], 128)
         self.assertTrue(trials["require_top_scores"])
+        descriptor = Path(__file__).resolve().parents[1]/"docs/session-trials.json"
+        configured = options("--auto-tune", "--strategy-file", str(descriptor))
+        self.assertEqual(configured, trials)
+        for invalid in ({"reserve_session": 1}, {"shared_prefill_min_rows": 1},
+                        {"shared_prefill_min_rows": "128"}, {"selector": "skip"}, []):
+            config.write_text(json.dumps(dict(schema="decoder-strategies-v1", trials=invalid)))
+            with self.assertRaises(ValueError):
+                portable.external.decoder_strategies(config)
         with_defaults = options("--auto-tune", "--reserve-session", "--include-default-plans")
         self.assertEqual([p.__name__ for p in with_defaults["providers"]], ["reserved_decode"])
         slot = options("--reserve-session")

@@ -16,10 +16,18 @@ def deploy(args):
     if getattr(args, "strategy_file", None):
         if not args.auto_tune:
             raise ValueError("--strategy-file requires --auto-tune")
-        providers, searches = external.decoder_strategies(args.strategy_file)
+        providers, searches, trials = external.decoder_strategies(args.strategy_file)
+        if trials.get("reserve_session"):
+            args.reserve_session = True
+        if "shared_prefill_min_rows" in trials:
+            if args.linear_provider is not None or args.linear_min_rows is not None:
+                raise ValueError("choose shared prefill in the strategy file or linear flags")
+            args.linear_provider = "cublas-prefill-shared"
+            args.linear_min_rows = trials["shared_prefill_min_rows"]
         options["providers"].extend(providers)
         options["searches"].extend(searches)
-        args.include_default_plans = True
+        if options["providers"] or options["searches"]:
+            args.include_default_plans = True
     custom = bool(options["providers"] or options["searches"])
     if args.pipeline:
         if custom or args.feedback or args.select_with:
@@ -268,7 +276,7 @@ def main(*, register_extra=None):
     calibration.add_argument("--dispatch-profile", type=Path,
                      help="replay a qualified hardware calibration against ordinary plans")
     cmd.add_argument("--strategy-file", type=Path,
-                     help="compare trusted decoder-strategies-v1 programs alongside automatic plans")
+                     help="compare trusted decoder-strategies-v1 programs and built-in trials")
     cmd.add_argument("--include-default-plans", action="store_true",
                      help="measure built-in plans alongside external proposals and searches")
     cmd.add_argument("--reserve-session", action="store_true",
