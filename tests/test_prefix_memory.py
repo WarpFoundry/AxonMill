@@ -43,6 +43,17 @@ class PrefixMemoryTest(unittest.TestCase):
             compile_inspection(dict(report, version=True), plan, 1)
         with self.assertRaisesRegex(ValueError, "inspection does not match"):
             compile_inspection(report, dict(plan, weights_sha256="a"*64), 1)
+        from axonmill.compilers.prefix import verify_target
+        expanded = dict(target, max_sessions=4, step_batch=dict(forward=2), open_batch=["forward"])
+        verify_target(expanded, plan, 2, 4, max_sessions=4)
+        with self.assertRaisesRegex(ValueError, "4 MiB exceeds budget"):
+            verify_target(expanded, plan, 2, 3, max_sessions=4)
+        with self.assertRaisesRegex(ValueError, "batch policy"):
+            verify_target(expanded, plan, 1, 4, max_sessions=4)
+        with self.assertRaisesRegex(ValueError, "session reservation"):
+            verify_target(expanded, plan, 2, 4)
+        with self.assertRaisesRegex(ValueError, "session capacity"):
+            verify_target(expanded, plan, 2, 4, max_sessions=1)
         phases["decode"]["nodes"].pop()
         with self.assertRaisesRegex(ValueError, "shared prefill"):
             compile_inspection(report, plan, 1)

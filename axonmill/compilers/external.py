@@ -9,6 +9,8 @@ def invoke(program, role, request=None, rows=()):
     message = dict(version=1, role=role, candidates=[asdict(row) for row in rows])
     if request is not None:
         message["request"] = dict(asdict(request), base=str(request.base.resolve(strict=True)))
+        if message["request"].get("max_sessions") is None:
+            message["request"].pop("max_sessions", None)
     try:
         proc = subprocess.run([str(program.resolve(strict=True))],
                               input=json.dumps(message, allow_nan=False).encode(),

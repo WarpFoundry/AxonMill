@@ -1980,3 +1980,25 @@ For decode it also feeds the same tokens one by one with a fresh KV cache.
 FP32 uses upcast BF16 weights. All control scores come from Transformers,
 including scores indexed by the engines' selected token IDs. These are
 diagnostics on a selected subset and cannot replace the full quality gate.
+
+## Decoder admission and execution width
+
+A streaming client can keep a session open between turns. For incremental
+greedy decoders, set the maximum number of resident sessions separately
+from the number of requests scheduled together on one step.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --graph decoder.onnx --output deployed \
+  --batch-size 2 --max-sessions 4 --feedback --max-session-mib 512
+```
+
+Both flags also work with prefix.py in deployment mode. Width defaults to
+one and ranges up to eight. Capacity defaults to width and can increase to
+64 with a matching MuxRT importer. Candidate ranking and final verification
+charge the rounded per-session reservation times capacity. The budget here
+covers session storage only. Admission also depends on runtime headroom.
+
+Strategy requests carry the explicit capacity in max_sessions. When it is
+omitted, external v1 providers receive the original request shape. Use
+batch_size for per-step decisions. Candidate session_mib is already the
+total across all reserved slots.

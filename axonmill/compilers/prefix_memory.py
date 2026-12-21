@@ -31,22 +31,23 @@ def compile_slots(folder, plan, compact=False):
     target = json.loads((folder/"package/muxrt_model.json").read_bytes())["targets"]["cuda"]
     mapping = json.loads((folder/"mapping.json").read_bytes())
     verify_weights(folder, plan)
-    return _compile(target, mapping, plan, target["max_sessions"], compact)
+    width = target.get("step_batch", {}).get("forward", 1)
+    return _compile(target, mapping, plan, width, compact, target["max_sessions"])
 
 
-def compile_inspection(report, plan, batch_size, compact=False):
+def compile_inspection(report, plan, batch_size, compact=False, *, max_sessions=None):
     if type(report.get("version")) is not int or report["version"] != 1:
         raise ValueError("expected graph inspection v1")
     target = report["manifest"]["targets"]["cuda"]
-    return _compile(target, report["mapping"], plan, batch_size, compact)
+    return _compile(target, report["mapping"], plan, batch_size, compact, max_sessions)
 
 
-def _compile(target, mapping, plan, batch_size, compact):
+def _compile(target, mapping, plan, batch_size, compact, max_sessions):
     graph = target["worker_options"]["graph"]
     if "scratch_slots" in plan or plan.get("generation") != "greedy" or plan["fallback"] is not None:
         raise ValueError("expected an unpacked incremental generation plan")
     verify_mapping(mapping, graph_digest(graph), plan["weights_sha256"])
-    verify_target(target, plan, batch_size)
+    verify_target(target, plan, batch_size, max_sessions=max_sessions)
     phases = target["execution_plan"]["tasks"]["forward"]["phases"]
     nodes = phases["prefill"]["nodes"]
     if phases["decode"]["nodes"] != nodes or "scratch_bounds" not in mapping:

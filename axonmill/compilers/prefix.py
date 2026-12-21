@@ -461,11 +461,11 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     return plan
 
 
-def verify_import(folder, proposal, batch_size, max_session_mib=None):
+def verify_import(folder, proposal, batch_size, max_session_mib=None, *, max_sessions=None):
     """Check what the installed consumer actually retained before publishing."""
     manifest = json.loads((folder / "package/muxrt_model.json").read_text())
     target = manifest["targets"]["cuda"]
-    verify_target(target, proposal, batch_size, max_session_mib)
+    verify_target(target, proposal, batch_size, max_session_mib, max_sessions=max_sessions)
     mapping = json.loads((folder / "mapping.json").read_bytes())
     verify_mapping(mapping, graph_digest(target["worker_options"]["graph"]), proposal["weights_sha256"])
     verify_weights(folder, proposal)
@@ -477,7 +477,7 @@ def verify_weights(folder, proposal):
             raise ValueError("importer changed weights")
 
 
-def verify_target(target, proposal, batch_size, max_session_mib=None):
+def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_sessions=None):
     """Validate either an inspection or the published manifest without mutating it."""
     graph = target["worker_options"]["graph"].copy()
     proof = graph.pop("prefix")
@@ -521,12 +521,18 @@ def verify_target(target, proposal, batch_size, max_session_mib=None):
         if (group["format"] != f"paged-rows-v1-16-{name}" or
                 group["dtype"] != ("i32" if name == "sample" else "bf16")):
             raise ValueError("invalid page layout")
+    sessions = session_count(batch_size, max_sessions)
     memory = target["session_mib"]["$device"]
     if (type(memory) is not int or memory < 1 or type(target["max_sessions"]) is not int or
-            target["max_sessions"] != batch_size):
+            target["max_sessions"] != sessions):
         raise ValueError("invalid session reservation")
-    if max_session_mib is not None and memory * batch_size > max_session_mib:
-        raise ValueError(f"session reservation {memory * batch_size} MiB exceeds budget {max_session_mib} MiB")
+    if max_sessions is not None or generation:
+        expected_batch = {"forward": batch_size} if batch_size > 1 else {}
+        if (json.dumps(target.get("step_batch", {})) != json.dumps(expected_batch)
+                or target.get("open_batch", []) != list(expected_batch)):
+            raise ValueError("importer changed decoder batch policy")
+    if max_session_mib is not None and memory * sessions > max_session_mib:
+        raise ValueError(f"session reservation {memory * sessions} MiB exceeds budget {max_session_mib} MiB")
 
 
 def history_candidates(plan):
@@ -552,12 +558,24 @@ def strategies():
     return api
 
 
-def inspected_cost(report, plan, batch_size):
+def session_count(batch_size, max_sessions):
+    sessions = batch_size if max_sessions is None else max_sessions
+    if (type(batch_size) is not int or not 1 <= batch_size <= 8
+            or type(sessions) is not int or not batch_size <= sessions <= 64):
+        raise ValueError("invalid batch width or session capacity")
+    return sessions
+
+
+def session_args(max_sessions):
+    return [] if max_sessions is None else ["--max-sessions", str(max_sessions)]
+
+
+def inspected_cost(report, plan, batch_size, *, max_sessions=None):
     if type(report.get("version")) is not int or report["version"] != 1:
         raise ValueError("expected graph inspection v1")
     target = report["manifest"]["targets"]["cuda"]
     mapping = report["mapping"]
-    verify_target(target, plan, batch_size)
+    verify_target(target, plan, batch_size, max_sessions=max_sessions)
     verify_mapping(mapping, graph_digest(target["worker_options"]["graph"]), plan["weights_sha256"])
     size = mapping["workspace_bytes"]
     if (type(size) is not int or size < 1
@@ -566,7 +584,7 @@ def inspected_cost(report, plan, batch_size):
     return size
 
 
-def inspect_candidates(host, base, plans, root, batch_size=1, **run_options):
+def inspect_candidates(host, base, plans, root, batch_size=1, *, max_sessions=None, **run_options):
     """Submit one ordered round of independent plans to the installed builder."""
     if not plans:
         raise ValueError("expected at least one plan")
@@ -575,7 +593,8 @@ def inspect_candidates(host, base, plans, root, batch_size=1, **run_options):
         source, result = Path(tmp)/"plans.json", Path(tmp)/"reports.json"
         source.write_text(json.dumps(plans if grouped else plans[0], allow_nan=False))
         subprocess.run([str(host), "import", "--graph", str(base), str(result), "--plan", str(source),
-                        "--batch-size", str(batch_size), "--inspect-plans" if grouped else "--inspect-plan"],
+                        "--batch-size", str(batch_size), *session_args(max_sessions),
+                        "--inspect-plans" if grouped else "--inspect-plan"],
                        check=True, **run_options)
         data = json.loads(result.read_bytes())
     reports = data if grouped else [data]
@@ -586,11 +605,12 @@ def inspect_candidates(host, base, plans, root, batch_size=1, **run_options):
 
 
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
-                     pack_scratch=False, compact_diagnostics=False, fit_history=False,
+                     max_sessions=None, pack_scratch=False, compact_diagnostics=False, fit_history=False,
                      providers=(), searches=(), selector=None, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
+    sessions = session_count(batch_size, max_sessions)
     providers = ((history_strategy,) if fit_history else ()) + tuple(providers)
     searches = tuple(searches)
     planning = bool(providers or searches)
@@ -619,10 +639,10 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         def apply(proposal, destination):
             plan.write_bytes(encode(proposal))
             subprocess.run([*command, str(base.resolve()), str(destination), "--plan", str(plan),
-                            "--batch-size", str(batch_size)], check=True)
+                            "--batch-size", str(batch_size), *session_args(max_sessions)], check=True)
 
         def inspect(plans):
-            return inspect_candidates(command[0], base, plans, tmp, batch_size)
+            return inspect_candidates(command[0], base, plans, tmp, batch_size, max_sessions=max_sessions)
 
         def prepare(plans):
             if not (pack_scratch or compact_diagnostics):
@@ -631,12 +651,12 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
                 import sys
                 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             from axonmill.compilers.prefix_memory import compile_inspection
-            return [compile_inspection(report, plan, batch_size, compact_diagnostics)
+            return [compile_inspection(report, plan, batch_size, compact_diagnostics, max_sessions=max_sessions)
                     for report, plan in zip(inspect(plans), plans, strict=True)]
 
         if planning:
             api = strategies()
-            request = api.Request(base, proposal, batch_size, max_session_mib)
+            request = api.Request(base, proposal, batch_size, max_session_mib, max_sessions)
             costs = {}
             choices = {}
 
@@ -644,10 +664,10 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
                 plans = prepare([candidate for _, candidate in items])
                 rows = []
                 for (name, _), candidate, report in zip(items, plans, inspect(plans), strict=True):
-                    size = inspected_cost(report, candidate, batch_size)
+                    size = inspected_cost(report, candidate, batch_size, max_sessions=max_sessions)
                     choices[name] = candidate
                     costs[name] = size
-                    rows.append(api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size))
+                    rows.append(api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * sessions, size))
                 return rows
 
             selected, _ = api.evaluate_groups(request, providers, searches, measure, selector)
@@ -657,11 +677,11 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         apply(proposal, final)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
-        verify_import(final, proposal, batch_size, max_session_mib)
+        verify_import(final, proposal, batch_size, max_session_mib, max_sessions=max_sessions)
         if planning:
             report = dict(version=1, manifest=json.loads((final/"package/muxrt_model.json").read_bytes()),
                           mapping=json.loads((final/"mapping.json").read_bytes()))
-            if inspected_cost(report, proposal, batch_size) != costs[selected]:
+            if inspected_cost(report, proposal, batch_size, max_sessions=max_sessions) != costs[selected]:
                 raise ValueError("workspace changed after inspection")
             decision = dict(version=1, workspace_bytes=costs, selected=selected,
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
@@ -687,6 +707,7 @@ def main():
                         help="plan scratch slots from a metadata-only inspection before publishing")
     parser.add_argument("--compact-diagnostics", action="store_true",
                         help="pack scratch and fit full-logit traces into the existing slot space")
+    parser.add_argument("--max-sessions", type=int)
     parser.add_argument("--batch-size", type=int, choices=range(1, 9))
     parser.add_argument("output", type=Path)
     fusion = parser.add_mutually_exclusive_group()
@@ -737,12 +758,15 @@ def main():
         parser.error("--fit-history requires --muxrt")
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
-                                max_session_mib=args.max_session_mib, force_replay=args.replay,
+                                max_session_mib=args.max_session_mib, max_sessions=args.max_sessions,
+                                force_replay=args.replay,
                                 **strategies().callbacks(args),
                                 fit_history=args.fit_history, pack_scratch=args.pack_scratch,
                                 compact_diagnostics=args.compact_diagnostics, **options)
     if args.max_session_mib is not None:
         parser.error("--max-session-mib requires --muxrt")
+    if args.max_sessions is not None:
+        parser.error("--max-sessions requires --muxrt")
     if args.batch_size is not None:
         parser.error("--batch-size requires --muxrt")
     plan = compile_plan(args.base, args.replay, **options)

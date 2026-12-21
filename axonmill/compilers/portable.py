@@ -24,7 +24,8 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
-        prefix.build_deployment(args.muxrt, args.graph, args.output, greedy=True, **options)
+        prefix.build_deployment(args.muxrt, args.graph, args.output, greedy=True, batch_size=args.batch_size,
+                                max_sessions=args.max_sessions, **options)
     else:
         if not custom and not args.observations:
             raise ValueError("built-in denoiser requires --observations")
@@ -88,6 +89,9 @@ def main():
                          help="compare the seed with one ordered chain of transforms")
         for key in ("muxrt", "graph", "output"):
             cmd.add_argument("--"+key, type=Path, required=True)
+        if name == "decoder":
+            cmd.add_argument("--batch-size", type=int, default=1)
+            cmd.add_argument("--max-sessions", type=int)
         if name == "denoiser":
             for key in ("base", "checkpoint"):
                 cmd.add_argument("--"+key, type=Path, required=True)

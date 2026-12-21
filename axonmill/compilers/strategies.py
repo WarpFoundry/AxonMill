@@ -14,6 +14,7 @@ class Request:
     plan: dict
     batch_size: int
     max_session_mib: int | None
+    max_sessions: int | None = None
 
 
 class Proposer(Protocol):
