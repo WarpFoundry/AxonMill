@@ -912,6 +912,29 @@ answers. With --require-parity it exits 1 if fusion changes any answer
 or if the fused score falls below the reference total. A pass applies
 only to this panel. Keep the independent decode and throughput checks.
 
+### Diagnose differing choices
+
+Collect the raw top eight logits with the same MuxRT graph_quality
+arguments and append `--diagnose answers.json`. Keep the exact answer
+file, including its original formatting. The diagnostic checks all
+positions at which any of the three configurations disagrees. It rejects
+a different deployment, runtime, order-dependent score or changed winner.
+
+```sh
+python3 -S -m axonmill.compilers.choice_differences labels.json.gz answers.json scores.json
+python3 -m axonmill.compilers.choice_differences labels.json.gz answers.json scores.json \
+  --control "$CHECKPOINT" "$PANEL"
+```
+
+The first command checks score order and token IDs, then reports each
+winner's lead over the runner-up and the competing engine's choice.
+A null rival gap means the competing token fell outside the top eight.
+The optional CUDA control verifies the local checkpoint, configuration
+and original panel, then runs a full BF16 prefix with eager attention
+and no KV reuse. Its matches describe disagreements only. Ground truth
+still comes from the frozen labels. Keep score tracing separate from ABBA
+timing. Do not use these per-question results to tune the answer selection.
+
 ### Worker changes across decoder graphs
 
 ```sh

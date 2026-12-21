@@ -54,7 +54,7 @@ def compare(reference, trace):
                 tied_leaders=sum(min(r["muxrt"]["lead"], r["vllm"]["lead"]) == 0 for r in results))
 
 
-def replay(source, data, trace, report):
+def eager_model(source, package, report):
     """Full-prefix, uncached Transformers control. Only run on the audited checkpoint."""
     import torch
     import transformers
@@ -70,32 +70,44 @@ def replay(source, data, trace, report):
         finally:
             sys.path.pop(0)
     with checkpoint_tensors(source) as (_, identity):
-        if (identity != data["identity"]["checkpoint_sha256"]
-                or digest(source/"config.json") != data["identity"]["config_sha256"]):
+        if (identity != package["checkpoint_sha256"]
+                or digest(source/"config.json") != package["config_sha256"]):
             raise ValueError("different checkpoint")
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    model = transformers.AutoModelForCausalLM.from_pretrained(
+        source, local_files_only=True, dtype=torch.bfloat16, attn_implementation="eager").eval().cuda()
+    report["control"] = dict(torch=str(torch.__version__), transformers=transformers.__version__,
+                             gpu=torch.cuda.get_device_name(), attention="eager", cache=False, dtype="bf16")
+    return model
+
+
+def eager_logits(model, prompt):
+    import torch
+
+    with torch.inference_mode():
+        tokens = torch.tensor([prompt], device="cuda")
+        scores = model(tokens, use_cache=False).logits[0, -1].float()
+        if not scores.isfinite().all():
+            raise ValueError("nonfinite checkpoint output")
+        return scores
+
+
+def replay(source, data, trace, report):
     vocab = json.loads((source/"config.json").read_text())["vocab_size"]
     lengths = list(dict.fromkeys(s["length"] for s in data["runs"][0]["samples"]))
     rng = random.Random(data["seed"])
     cases = [(n, [rng.randrange(3, vocab) for _ in range(n)]) for _ in range(10) for n in lengths]
     if hashlib.sha256(json.dumps(cases).encode()).hexdigest() != data["prompts_sha256"]:
         raise ValueError("cannot reproduce diagnostic panel")
-    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
-    model = transformers.AutoModelForCausalLM.from_pretrained(
-        source, local_files_only=True, dtype=torch.bfloat16, attn_implementation="eager").eval().cuda()
-    report["control"] = dict(torch=str(torch.__version__), transformers=transformers.__version__,
-                             gpu=torch.cuda.get_device_name(), attention="eager", cache=False, dtype="bf16")
-    with torch.inference_mode():
-        for row, result in zip(trace["rows"], report["differences"], strict=True):
-            n, prompt = cases[row["case"]]
-            if n != row["length"]:
-                raise ValueError("prompt length mismatch")
-            tokens = torch.tensor([prompt+row["prefix"]], device="cuda")
-            scores = model(tokens, use_cache=False).logits[0, -1].float()
-            if not scores.isfinite().all():
-                raise ValueError("nonfinite checkpoint output")
-            x, y = result["muxrt"]["winner"], result["vllm"]["winner"]
-            result["torch"] = dict(winner=int(scores.argmax()), muxrt_score=float(scores[x]),
-                                   vllm_score=float(scores[y]), best=float(scores.max()))
+    model = eager_model(source, data["identity"], report)
+    for row, result in zip(trace["rows"], report["differences"], strict=True):
+        n, prompt = cases[row["case"]]
+        if n != row["length"]:
+            raise ValueError("prompt length mismatch")
+        scores = eager_logits(model, prompt+row["prefix"])
+        x, y = result["muxrt"]["winner"], result["vllm"]["winner"]
+        result["torch"] = dict(winner=int(scores.argmax()), muxrt_score=float(scores[x]),
+                               vllm_score=float(scores[y]), best=float(scores.max()))
 
 
 if __name__ == "__main__":
