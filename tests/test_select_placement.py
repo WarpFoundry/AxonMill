@@ -3,7 +3,7 @@ import unittest
 
 from axonmill.compilers.select_placement import MODES, screen
 from axonmill.compilers.graph_profile import decode_gaps
-from axonmill.compilers.compare_stream_workers import paired
+from axonmill.compilers.compare_stream_workers import control_costs, paired
 
 
 class PlacementTest(unittest.TestCase):
@@ -92,6 +92,29 @@ class PlacementTest(unittest.TestCase):
                 run["samples"].pop()
             with self.subTest(field=field), self.assertRaises(ValueError):
                 paired(report, bad)
+
+    def test_profile_costs_use_only_the_control_worker(self):
+        base = dict(self.report["identity"], plan_sha256="d"*64,
+                    direct_stream=dict(turns=1, cpu_placement=MODES[0]))
+        report = dict(self.report, control=base)
+        timing = dict(span_us=10, inter_step_gap_us=1, copy_bytes=0,
+                      kernel_us=dict(projection=6, other=2), launches=dict(projection=2))
+        phases = ("prefill", "decode")
+        bindings = [dict(kernel="projection", phase=p, launches_per_request=2,
+                         kernel_us_per_request=6) for p in phases]
+        profiles = [dict(base, prompt_tokens=n, hardware="gpu", host_sha256="a"*64,
+                         decode_steps=15, verified_projections=bindings,
+                         **{p: dict(mean_request=timing) for p in phases}) for n in (16, 128, 512)]
+        costs = control_costs(report, profiles)
+        self.assertEqual(costs[512]["decode"]["gap_only_speedup_limit"], 1.25)
+        self.assertEqual(costs[16]["prefill"]["projection_fraction"], .6)
+        for key, value in (("worker_sha256", "b"*64), ("plan_sha256", "c"*64),
+                           ("direct_stream", {}), ("prompt_tokens", 128), ("decode_steps", 16),
+                           ("verified_projections", [])):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                control_costs(report, [dict(profiles[0], **{key: value}), *profiles[1:]])
+        with self.assertRaises(ValueError):
+            control_costs(report, profiles[:-1])
 
     def test_gaps(self):
         markers, events = [], []

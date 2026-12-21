@@ -2757,3 +2757,21 @@ holdout confirmation still apply. Use the same flag on `select-graph-v1`
 for offline replay. The promotion checker reads the recorded ranking
 and reproduces the selection before checking the deployment identity.
 External selectors and this built-in ranking are mutually exclusive.
+
+## Relate a worker comparison to control GPU activity
+
+Pass `--control-profiles P16 P128 P512` to
+`python3 -m axonmill.compilers.compare_stream_workers --reverse-second FORWARD REVERSE`.
+Use graph_profile with `--decode-steps 15 --verify-projections --trace-copies`
+for each prompt length on the first report's control deployment.
+The optional output contains the usual comparisons plus per-length GPU
+costs for the control. The tool checks host, worker, plan, graph, weights,
+hardware label and deployed stream. The profiler uses sequential token IDs,
+so these traces describe the same shapes with different inputs. They have
+no physical device UUID. Collect on the same device as the worker comparison.
+
+The gap-only speedup limit divides the measured phase span by summed kernel
+time, assuming unchanged serialized kernels and zero gaps. It includes gaps
+within and between steps. Copies can overlap work. Client handoff, admission
+and other work outside the measured GPU span are excluded. Treat this as a
+planning estimate. Release decisions still use the external end-to-end suite.
