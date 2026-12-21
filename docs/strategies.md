@@ -409,3 +409,57 @@ use trusted code and captures. The tool requires static shapes and a
 single immutable output. It does not copy native kernels into the graph.
 The resulting ATen operations must still fit the target importer subset.
 No Python providers are loaded during serving.
+
+## One registry for Torch and ONNX
+
+The offline [operator registry](../axonmill/compilers/operators.py) accepts
+explicit providers. A provider can register either frontend or both.
+Existing Torch providers can call the registry directly. New providers can
+use its torch and onnx methods. This source tool runs before planning.
+The portable planner and serving process do not import the registry.
+
+For ONNX, bind an exact custom domain, operation name and imported
+domain version to a reference function and a builder. The reference receives
+arrays and node attributes and returns one array. The builder receives
+the graph's standard opset version and returns an ONNX FunctionProto using
+only that opset. Use pure functions and trusted input files. For example,
+save the following in a module named my_rules.
+
+```python
+def register(registry):
+    import numpy as np
+    from onnx import helper as h
+
+    def body(version):
+        return h.make_function("demo", "Square", ["a"], ["b"],
+            [h.make_node("Mul", ["a", "a"], ["b"])],
+            [h.make_opsetid("", version)])
+
+    registry.onnx("demo", "Square", 1, np.square, body)
+```
+
+Each example directory contains serialized ONNX TensorProto files named
+input_0.pb, input_1.pb and so on in graph input order. Supply representative
+examples from the original workload. ONNX processing itself requires no Torch.
+
+```sh
+python3 -m axonmill.compilers.upgrade_onnx input.onnx standard.onnx \
+  --provider my_rules:register --example sample0 --example sample1
+muxrt import --graph standard.onnx deployment
+```
+
+The converter compares the reference and expanded values at every custom
+call and graph output for every example, including dtype and shape. It
+publishes a new file only after checking the reloaded graph. References are
+supplied by the provider. These examples cannot prove equivalence on unseen
+inputs. The initial scope covers flat, self-contained inference graphs with
+static tensor inputs, one output per custom call, no overloads or local
+functions, and operations supported by the ONNX reference evaluator.
+External initializer files and nested graphs are excluded. MuxRT still
+requires its own supported subset after expansion.
+
+Run `python3 -B -m tests.check_operator_import "$HOST"` from the AxonMill
+root with the installed MuxRT graph builder on a CUDA machine. This
+[shared provider](../tests/check_operator_import.py) checks two calls,
+nonempty BF16 weights, identical native package files and three inputs
+through both run and stream. Private kernel binaries are not carried over.

@@ -13,22 +13,12 @@ from .decoder_attention import causal_gqa, rotary
 from .decoder_graph import rms, group_rms
 from .spatial import attention
 from .strategies import load
+from .operators import OperatorRegistry
 
 
 def rules(providers):
     """Collect explicit, trusted pure single-output decompositions."""
-    entries = {}
-
-    def register(name, arguments, reference, decompose):
-        namespace, sep, op = name.partition("::")
-        if (not sep or not namespace.isidentifier() or not op.isidentifier()
-                or namespace in {"aten", "prim", "prims", "quantized"}
-                or not callable(reference) or not callable(decompose)):
-            raise ValueError(f"invalid custom operation {name}")
-        if name in entries:
-            raise ValueError(f"duplicate custom operation {name}")
-        entries[name] = arguments, reference, decompose
-
+    register = OperatorRegistry()
     for namespace, fn, args in (
         ("muxrt", rms, "Tensor x, Tensor weight, float eps"),
         ("muxrt", group_rms, "Tensor x, Tensor weight, float eps"),
@@ -37,9 +27,7 @@ def rules(providers):
         ("denoise", attention, "Tensor q, Tensor k, Tensor v"),
     ):
         register(f"{namespace}::{fn.__name__}", args, fn, fn)
-    for provider in providers:
-        provider(register)
-    return entries
+    return register.extend(providers).torch_rules
 
 
 def load_capture(source, *, entries=None, reference=False):

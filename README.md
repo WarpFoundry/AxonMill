@@ -21,6 +21,7 @@ See [offline optimization strategies](docs/strategies.md) for the proposal,
 inspection, adaptive search and selection interfaces. The existing catalog
 of quantization, pruning and kernel experiments has a separate evaluation
 workflow using RSI-evaluator. Those experiments do not define the graph API.
+See [custom Torch and ONNX operators](docs/strategies.md#one-registry-for-torch-and-onnx) for explicit pre-import decomposition rules.
 See [offline prefix planning](docs/prefix-plan.md) for the graph compiler boundary, Torch and ONNX input workflow, and independent checks.
 See [denoising step export](docs/denoiser.md) for the independent Diffusers graph adapter.
 
