@@ -1,6 +1,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
+from axonmill.compilers.prefix import graph_digest
 from axonmill.compilers.select_regions import select
 
 
@@ -97,7 +98,49 @@ def decoder():
     return report
 
 
+def scored():
+    report = decoder()
+    report.update(schema="decoder-replay-v2", vocabulary=9)
+    report["top_scores"] = {name: {panel: [[[[i, 10.-i] for i in range(8)] for _ in range(17)]
+                                            for _ in cases] for panel, cases in report["cases"].items()}
+                            for name in report["artifacts"]}
+    for row in report["runs"]:
+        row["outputs"] = [graph_digest([0]*17)]*3
+    return report
+
+
 class DecoderRegions(TestCase):
+    def test_changed_runner_up_with_identical_greedy_tokens(self):
+        report = scored()
+        policy = select(report, 3)
+        self.assertTrue(policy["require_top_scores"])
+        self.assertEqual(policy["selected"], "fast")
+        for panel, step, reason in (("screen", 0, "prefill_scores"), ("holdout", 16, "decode_scores")):
+            changed = deepcopy(report)
+            changed["top_scores"]["fast"][panel][1][step][1][1] = 9.5
+            policy = select(changed, 3)
+            self.assertEqual(policy["selected"], "original")
+            self.assertIn(reason, policy["scores"][panel]["fast"]["failures"])
+
+    def test_incomplete_or_uncorrelated_scores(self):
+        for entry in ([1, 9.], [8, float("inf")], [False, 9.], [8, 11.], [9, 10.], [8, 10.]):
+            report = scored()
+            report["top_scores"]["fast"]["screen"][0][0][0] = entry
+            with self.assertRaisesRegex(ValueError, "score"):
+                select(report, 3)
+        report = scored()
+        report["top_scores"]["fast"]["holdout"][0].pop()
+        with self.assertRaisesRegex(ValueError, "score"):
+            select(report, 3)
+        report = scored()
+        del report["top_scores"]
+        with self.assertRaisesRegex(ValueError, "score"):
+            select(report, 3)
+        other = scored()
+        other["top_scores"]["original"]["screen"][0][1][1][1] = 9.5
+        with self.assertRaisesRegex(ValueError, "control scores"):
+            select(scored(), 3, repeats=[other])
+
     def test_parity_prefers_smaller_reservation_without_relaxing_checks(self):
         report = decoder()
         report["artifacts"]["fast"]["session_mib"] = 2

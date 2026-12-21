@@ -9,7 +9,7 @@ import subprocess
 from . import competition, external, strategies
 from .compete_decoder import confirm as confirm_decoder
 from .prefix import graph_digest
-from .select_regions import stream_profile
+from .select_regions import score_argument, stream_profile
 
 
 def stage(host, bases, candidates, screen, work):
@@ -60,6 +60,7 @@ def run(args):
         partial(competition.measure_installed, decoder=args.decoder), args.max_session_mib,
         args.repeats, selector, qualify=stage, min_speedup=args.min_speedup,
         confirm=partial(confirm_decoder, scheduler=None) if args.decoder else confirm_matrix,
+        require_top_scores=args.require_top_scores,
         schema="decoder-replay-v1" if args.decoder else "static-replay-v1")
     print(json.dumps(result, indent=2))
 
@@ -71,6 +72,7 @@ def register(commands):
         cmd.add_argument("--"+name, type=Path, required=True)
     cmd.add_argument("--base", type=Path, action="append", required=True)
     cmd.add_argument("--profile", nargs=3, action="append", required=True, metavar=("NAME", "TURNS", "PLACEMENT"))
+    score_argument(cmd)
     cmd.add_argument("--decoder", action="store_true")
     cmd.add_argument("--max-session-mib", type=int, required=True)
     cmd.add_argument("--min-speedup", type=float, default=1.0)

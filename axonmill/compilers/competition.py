@@ -1,4 +1,5 @@
 """Shared measurement, identity checks and atomic graph publication."""
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -16,9 +17,9 @@ def save(path, value):
     return sha(path)
 
 
-def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False):
+def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False):
     """Request raw measurements from the same installation used to build the candidates."""
-    if (matrix and not scheduler) or (decoder and scheduler):
+    if (matrix and not scheduler) or (decoder and scheduler) or (top_scores and not decoder):
         raise ValueError("choose one graph comparison mode")
     command = [host, "import", "--graph", "--measure", "--base", folders["original"],
                "--repeats", str(repeats)]
@@ -29,6 +30,8 @@ def measure_installed(host, folders, panels, repeats, *, decoder=False, schedule
         command.extend(["--matrix-bursts" if matrix else "--bursts", scheduler])
     elif decoder:
         command.append("--decoder")
+        if top_scores:
+            command.append("--top-scores")
     with tempfile.TemporaryDirectory() as tmp:
         for key in ("screen", "holdout"):
             path = Path(tmp)/(key+".json")
@@ -49,8 +52,14 @@ def measurement(spec):
 
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
-            qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP):
+            qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP,
+            require_top_scores=False):
     check_speedup(min_speedup)
+    if require_top_scores:
+        if schema != "decoder-replay-v1":
+            raise ValueError("ranked scores require single-stream decoder plans")
+        schema = "decoder-replay-v2"
+        measure = partial(measure, top_scores=True)
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
         raise ValueError("expected a positive session budget and at least seven repetitions")
     names = [entry[0] for entry in candidates]
@@ -89,6 +98,11 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                     raise ValueError("stream competition requires observed CPU placement")
                 if profile != item.get("direct_stream"):
                     raise ValueError("different measured stream profile")
+                if require_top_scores:
+                    manifest = json.loads((package/"muxrt_model.json").read_bytes())
+                    graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+                    if report.get("vocabulary") != graph["nodes"][-1]["shape"][1]:
+                        raise ValueError("different score vocabulary")
                 check_libraries(package, item)
                 if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
                         or item["weights_sha256"] != sha(package/"weights.bin")

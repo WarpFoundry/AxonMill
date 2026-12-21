@@ -702,6 +702,22 @@ The benchmark compares a first-token request followed by a continuation
 of 16 tokens on each prompt. Screening and holdout prompts must differ
 while their ordered length profiles match.
 
+For a stricter check, pass `--require-top-scores` when comparing decoder
+plans, prefill blocks or single-session decoder stream profiles. Use the
+same flag with `select-graph-v1` during replay. It requires decoder-replay-v2
+from every run and records the requirement in the policy. Existing v1
+reports remain replayable without the flag.
+
+MuxRT runs an extra untimed generation after measurement. For each prompt
+it reports the first prediction and all 16 continuation predictions.
+The selector checks the vocabulary, ranked IDs and finite scores at each
+position, reconstructs the greedy output digest and checks control
+agreement across runs. A candidate must exactly match the control's top
+eight entries (or the whole vocabulary if smaller) on both panels.
+A difference disqualifies the candidate with `prefill_scores` or
+`decode_scores` even when the greedy sequence is unchanged. This check
+does not cover the remaining logits or establish task accuracy.
+
 The selector recomputes separate first-token and next-16 speed ratios
 from the per-input median times, using the worst ratios across both
 launch orders and any repeated runs. Each phase must at least match the

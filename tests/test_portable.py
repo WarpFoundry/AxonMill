@@ -48,6 +48,19 @@ class PortableTests(unittest.TestCase):
         report.write_bytes(gzip.compress(data)[:-5])
         self.assertIn("invalid compressed report", self.invoke(*verify).stderr)
 
+    def test_require_top_scores_rejects_token_only_reports(self):
+        from tests.test_select_regions import decoder, scored
+        report = self.root/"raw"
+        args = ["select-graph-v1", report, "--max-session-mib", "3", "--require-top-scores"]
+        report.write_text(json.dumps(decoder()))
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("expected decoder score evidence", result.stderr)
+        report.write_text(json.dumps(scored()))
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["require_top_scores"])
+
     def test_standalone_reproducible(self):
         second = self.root/"second"
         build(second)

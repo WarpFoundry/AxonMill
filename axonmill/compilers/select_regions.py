@@ -38,13 +38,42 @@ def stream_profile(turns, placement):
     return dict(turns=turns, cpu_placement=placement)
 
 
+def score_outputs(traces, vocabulary, count):
+    """Validate every ranked prediction and recover the timed greedy output hashes."""
+    if not isinstance(traces, list) or len(traces) != count:
+        raise ValueError("missing score cases")
+    outputs = []
+    for steps in traces:
+        if not isinstance(steps, list) or len(steps) != 17:
+            raise ValueError("incomplete score trajectory")
+        ids = []
+        for ranked in steps:
+            if not isinstance(ranked, list) or len(ranked) != min(8, vocabulary):
+                raise ValueError("incomplete ranked scores")
+            seen = set()
+            previous = None
+            for entry in ranked:
+                if not isinstance(entry, list) or len(entry) != 2:
+                    raise ValueError("invalid ranked score")
+                token, score = entry
+                if (type(token) is not int or not 0 <= token < vocabulary or token in seen
+                        or type(score) not in (float, int) or not math.isfinite(score)
+                        or previous is not None and (-score, token) <= previous):
+                    raise ValueError("invalid score or rank order")
+                previous = (-score, token)
+                seen.add(token)
+            ids.append(ranked[0][0])
+        outputs.append(graph_digest(ids))
+    return outputs
+
+
 def inspect(report):
     artifacts = report["artifacts"]
-    decoder = report["schema"] == "decoder-replay-v1"
+    decoder = report["schema"] in ("decoder-replay-v1", "decoder-replay-v2")
     matrix = report["schema"] == "matrix-replay-v1"
     burst = matrix or report["schema"] == "burst-replay-v1"
     phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
-    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
+    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "decoder-replay-v2", "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
         raise ValueError("incomplete graph comparison")
@@ -107,6 +136,16 @@ def inspect(report):
     ids = [digest(i) for group in cases.values() for i in group]
     if len(set(ids)) != len(ids):
         raise ValueError("overlapping inputs")
+    scored = report["schema"] == "decoder-replay-v2"
+    if scored:
+        vocab = report.get("vocabulary")
+        traces = report.get("top_scores")
+        if (type(vocab) is not int or not 1 <= vocab <= 262144 or not isinstance(traces, dict)
+                or traces.keys() != artifacts.keys()
+                or any(not isinstance(v, dict) or v.keys() != cases.keys() for v in traces.values())):
+            raise ValueError("missing or invalid decoder score evidence")
+    elif "top_scores" in report:
+        raise ValueError("unexpected score evidence")
     runs = report["runs"]
     observed = any("runtime" in row for row in runs)
     launcher = None
@@ -150,6 +189,16 @@ def inspect(report):
         scores[panel] = {}
         for name, trials in rows.items():
             failures = set()
+            if scored:
+                actual = traces[name][panel]
+                expected = traces["original"][panel]
+                outputs = score_outputs(actual, vocab, len(cases[panel]))
+                if any(row["outputs"] != outputs for row in trials):
+                    raise ValueError("ranked scores disagree with timed outputs")
+                if any(a[0] != b[0] for a, b in zip(actual, expected, strict=True)):
+                    failures.add("prefill_scores")
+                if any(a[1:] != b[1:] for a, b in zip(actual, expected, strict=True)):
+                    failures.add("decode_scores")
             tails = []
             ratios = {field: [] for field in phases}
             for control, trial in zip(original, trials, strict=True):
@@ -196,7 +245,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     check_speedup(min_speedup)
     positive(budget)
     scores = inspect(report)
-    decoder = report["schema"] == "decoder-replay-v1"
+    decoder = report["schema"] in ("decoder-replay-v1", "decoder-replay-v2")
     matrix = report["schema"] == "matrix-replay-v1"
     burst = matrix or report["schema"] == "burst-replay-v1"
     artifacts = report["artifacts"]
@@ -212,6 +261,10 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
                 or report["runs"][0].get("runtime", {}).get("launcher")
                 != other["runs"][0].get("runtime", {}).get("launcher")):
             raise ValueError("incomparable replay")
+        if report["schema"] == "decoder-replay-v2" and (
+                report["vocabulary"] != other["vocabulary"]
+                or report["top_scores"]["original"] != other["top_scores"]["original"]):
+            raise ValueError("different control scores")
         identity = graph_digest(other["runs"])
         if identity in seen:
             raise ValueError("duplicate replay")
@@ -254,6 +307,8 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
+    if report["schema"] == "decoder-replay-v2":
+        policy["require_top_scores"] = True
     if min_speedup != DEFAULT_SPEEDUP:
         policy["min_speedup"] = float(min_speedup)
     if burst:
@@ -261,7 +316,13 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     return policy
 
 
+def score_argument(parser):
+    parser.add_argument("--require-top-scores", action="store_true",
+                        help="require matching top eight scores for every single-stream decoder prediction")
+
+
 def arguments(parser):
+    score_argument(parser)
     speedup_argument(parser)
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
@@ -284,7 +345,10 @@ def read_report(path):
 def replay(args):
     data = read_report(args.report)
     repeated = [read_report(p) for p in args.repeat]
-    policy = select(json.loads(data), args.max_session_mib,
+    report = json.loads(data)
+    if args.require_top_scores and report.get("schema") != "decoder-replay-v2":
+        raise ValueError("expected decoder score evidence")
+    policy = select(report, args.max_session_mib,
                     external.selector(args.select_with) if args.select_with else strategies.speed,
                     repeats=map(json.loads, repeated), min_speedup=args.min_speedup)
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()

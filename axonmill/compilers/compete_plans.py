@@ -9,7 +9,7 @@ import tempfile
 from types import SimpleNamespace
 
 from . import prefix, strategies
-from .select_regions import DEFAULT_SPEEDUP
+from .select_regions import DEFAULT_SPEEDUP, score_argument
 from .competition import measurement, measurement_argument, publish, save
 from .compete_decoder import confirm
 from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
@@ -124,7 +124,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
-            selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP):
+            selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -150,7 +150,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                        budget, repeats, selector or strategies.speed,
                        min_speedup=min_speedup,
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget),
-                       confirm=partial(confirm, scheduler=None), schema="decoder-replay-v1",
+                       confirm=partial(confirm, scheduler=None),
+                       schema="decoder-replay-v1", require_top_scores=require_top_scores,
                        plan_trials=dict(plans=plans, workspace_bytes=costs))
 
 
@@ -162,11 +163,12 @@ if __name__ == "__main__":
     measurement_argument(parser)
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--prefill-rows", type=int, default=128)
+    score_argument(parser)
     parser.add_argument("--repeats", type=int, default=15)
     strategies.arguments(parser)
     args = parser.parse_args()
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.source, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, prefill_rows=args.prefill_rows,
-                             min_speedup=args.min_speedup,
+                             min_speedup=args.min_speedup, require_top_scores=args.require_top_scores,
                              **strategies.callbacks(args))))
