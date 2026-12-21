@@ -1,11 +1,13 @@
 """Offer implementation choices for a normalized FP32 denoiser without shipping plugin code."""
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 import subprocess
 import tempfile
 from pathlib import Path
 
+from . import strategies
 from .phase_memory import scratch_slots
 from .channel_view import spatial_views
 from .implicit_conv import candidates as implicit_conv
@@ -21,7 +23,7 @@ def compile_plan(base, views=False, observation=None, minimum_bytes=0, scratch=F
     return plan
 
 
-def _compile(package, views=False, observation=None, minimum_bytes=0, scratch=False, *, nearest=False):
+def _compile(package, views=False, observation=None, minimum_bytes=0, scratch=False, *, nearest=False, seed=False):
     source = (package/"plugin.json").read_bytes()
     descriptor = json.loads(source)
     graph = descriptor["denoiser"]
@@ -30,7 +32,7 @@ def _compile(package, views=False, observation=None, minimum_bytes=0, scratch=Fa
         raise ValueError("expected an unoptimized denoiser v1")
     if scratch and (views or nearest or minimum_bytes or observation is None):
         raise ValueError("scratch planning requires a matching unmodified phase trace")
-    if not views and not nearest and observation is None:
+    if not seed and not views and not nearest and observation is None:
         raise ValueError("choose views or supply convolution observations")
     if observation is None and minimum_bytes:
         raise ValueError("convolution threshold requires observations")
@@ -67,16 +69,10 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def build_deployment(muxrt, base, checkpoint, graph, output, **options):
-    """Import with the installed CLI and compare its result before publication."""
-    if output.exists() or output.is_symlink():
-        raise FileExistsError(output)
-    package = base/"package"
-    plan, expected = _compile(package, **options)
-    observation = options.get("observation")
-    artifacts = {name: digest(package/name) for name in ("config.json", "scheduler_config.json")}
-    artifacts["worker"] = observation["worker_sha256"] if observation is not None else digest(package/"worker")
-    artifacts["diffusion_pytorch_model.safetensors"] = plan["weights_sha256"]
+def _import(muxrt, checkpoint, graph, output, plan, descriptor, artifacts, observation):
+    expected = deepcopy(descriptor)
+    if "scratch_slots" in plan and observation is None:
+        raise ValueError("scratch proposals require a matching observation")
     logical = expected["denoiser"]
     for choice in plan["choices"]:
         logical["nodes"][choice["node"]-2]["implementation"] = choice["implementation"]
@@ -113,6 +109,65 @@ def build_deployment(muxrt, base, checkpoint, graph, output, **options):
             raise ValueError("importer changed denoiser plan")
         proposal.rename(final/"denoiser-plan.json")
         final.rename(output)
+        return manifest
+
+
+def _reservation(manifest, descriptor):
+    target = manifest["targets"]["cuda"]
+    sessions = target["max_sessions"]
+    width = descriptor.get("batch_size", 1)
+    per_slot = target["session_mib"]["$device"]
+    if (any(type(v) is not int for v in (sessions, width, per_slot))
+            or not 1 <= width <= min(sessions, 8) or sessions > 64 or per_slot < 1
+            or sessions != descriptor.get("max_sessions", max(2, width))):
+        raise ValueError("invalid denoiser session reservation")
+    return sessions * per_slot
+
+
+def build_deployment(muxrt, base, checkpoint, graph, output, *, providers=(), selector=None,
+                     max_session_mib=None, **options):
+    """Publish only a checked deployment. Retain at most one staged import."""
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    providers = tuple(providers)
+    if selector is not None and not providers:
+        raise ValueError("selection requires at least one proposal strategy")
+    if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
+        raise ValueError("expected a positive total session budget")
+    package = base/"package"
+    plan, descriptor = _compile(package, seed=bool(providers), **options)
+    observation = options.get("observation")
+    artifacts = {name: digest(package/name) for name in ("config.json", "scheduler_config.json", "worker")}
+    artifacts["diffusion_pytorch_model.safetensors"] = plan["weights_sha256"]
+
+    def stage(path, candidate):
+        return _import(muxrt, checkpoint, graph, path, candidate, descriptor, artifacts, observation)
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        if providers:
+            request = strategies.Request(base, plan, descriptor.get("batch_size", 1), max_session_mib)
+            plans, identities, rows = {}, {}, []
+            for name, candidate in strategies.proposals(request, providers):
+                with tempfile.TemporaryDirectory(dir=tmp) as trial:
+                    manifest = stage(Path(trial)/"trial", candidate)
+                    rows.append(strategies.Candidate(name, _reservation(manifest, descriptor)))
+                    identities[name] = hashlib.sha256(canonical(manifest)).hexdigest()
+                    plans[name] = candidate
+            winner = strategies.choose(rows, strategies.memory if selector is None else selector, max_session_mib)
+            plan = plans[winner]
+        final = Path(tmp)/"selected"
+        manifest = stage(final, plan)
+        if max_session_mib is not None and _reservation(manifest, descriptor) > max_session_mib:
+            raise ValueError("session reservation exceeds budget")
+        if providers:
+            if hashlib.sha256(canonical(manifest)).hexdigest() != identities[winner]:
+                raise ValueError("manifest changed after inspection")
+            receipt = dict(version=1, selected=winner, manifest_sha256=identities,
+                           total_session_mib={c.name: c.session_mib for c in rows},
+                           graph_sha256=plan["graph_sha256"], weights_sha256=plan["weights_sha256"])
+            (final/"plan-choice.json").write_bytes(canonical(receipt) + b"\n")
+        final.rename(output)
 
 
 def main():
@@ -122,6 +177,8 @@ def main():
     parser.add_argument("--muxrt", type=Path, help="publish a checked deployment directory instead of plan JSON")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--graph", type=Path)
+    parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
+    strategies.arguments(parser)
     parser.add_argument("--channel-views", action="store_true")
     parser.add_argument("--nearest-views", action="store_true")
     parser.add_argument("--observations", type=Path)
@@ -131,10 +188,11 @@ def main():
     observation = json.loads(args.observations.read_bytes()) if args.observations else None
     options = dict(views=args.channel_views, observation=observation, minimum_bytes=args.minimum_bytes,
                    scratch=args.scratch, nearest=args.nearest_views)
-    if args.muxrt or args.checkpoint or args.graph:
+    if args.muxrt or args.checkpoint or args.graph or args.proposer or args.selector or args.max_session_mib is not None:
         if not (args.muxrt and args.checkpoint and args.graph):
             parser.error("use --muxrt, --checkpoint and --graph together")
-        return build_deployment(args.muxrt, args.base, args.checkpoint, args.graph, args.output, **options)
+        return build_deployment(args.muxrt, args.base, args.checkpoint, args.graph, args.output,
+                                max_session_mib=args.max_session_mib, **strategies.callbacks(args), **options)
     plan = compile_plan(args.base, **options)
     with args.output.open("x") as stream:
         json.dump(plan, stream, indent=2)

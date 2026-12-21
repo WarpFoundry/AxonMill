@@ -12,6 +12,8 @@ Both denoiser.pt2 and denoiser.onnx contain weights. Keep these files outside Gi
 
 With seed 7 and timesteps 0, 123 and 999 the reloaded Torch export differed from the unmodified Diffusers model by at most 2.39e-6, 2.15e-6 and 1.20e-6 in absolute value. Each probe must pass torch.testing.assert_close with absolute and relative tolerances of 1e-4. The writer checks ONNX types and shapes. The optional independent CPU replay below also runs the exported file against the unmodified checkpoint. MuxRT's denoise_import replay checks both imports against the same checkpoint and native descriptor. Neither check establishes a speedup or a distributional image quality result.
 
+For multiple independent providers see [offline strategy selection](strategies.md#denoising-graphs).
+
 ## Build an implementation plan for an installed engine
 
 The installed host selects the native plugin from the trusted checkpoint.

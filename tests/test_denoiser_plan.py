@@ -63,6 +63,55 @@ class DenoiserPlanTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 build()
 
+    def test_external_plans_and_session_budget(self):
+        for name in ("config.json", "scheduler_config.json"):
+            (self.plugin.parent/name).write_bytes(b"{}")
+        output = self.root/"chosen"
+        seed = compile_plan(self.root, views=True)
+
+        def provider(request):
+            self.assertEqual(request.plan["choices"], [])
+            self.assertEqual(request.batch_size, 1)
+            yield "large", dict(seed, choices=[dict(node=2, implementation="alternate")])
+            yield "small", seed
+
+        def stage(host, checkpoint, graph, path, plan, *args):
+            self.assertFalse(any(p.exists() for p in paths))
+            paths.append(path)
+            path.mkdir()
+            size = 6 if plan == seed else 10
+            target = dict(max_sessions=2, session_mib={"$device": size})
+            return dict(targets=dict(cuda=target), changed=drift and len(paths) == 3)
+
+        def build(budget, selector=None):
+            paths.clear()
+            build_deployment(self.plugin, self.root, self.root, self.plugin, output,
+                             providers=[provider], max_session_mib=budget, selector=selector)
+
+        paths = []
+        with patch("axonmill.compilers.denoiser_plan._import", side_effect=stage):
+            drift = True
+            with self.assertRaisesRegex(ValueError, "manifest changed"):
+                build(12)
+            self.assertFalse(output.exists())
+            drift = False
+            with self.assertRaisesRegex(ValueError, "exceeds budget"):
+                build(11)
+            with self.assertRaisesRegex(ValueError, "ineligible"):
+                build(12, lambda _: "large")
+            self.assertFalse(output.exists())
+            build(12)
+            receipt = json.loads((output/"plan-choice.json").read_bytes())
+            self.assertEqual(receipt["selected"], "small")
+            self.assertEqual(receipt["total_session_mib"], {"large": 20, "small": 12})
+
+    def test_invalid_session_metadata(self):
+        from axonmill.compilers.denoiser_plan import _reservation
+        for sessions, mib in ((True, 1), (2, True), (1, 6), (3, 5), (2, -1)):
+            target = dict(max_sessions=sessions, session_mib={"$device": mib})
+            with self.assertRaises(ValueError):
+                _reservation(dict(targets=dict(cuda=target)), {})
+
     def test_bound_choices_only(self):
         plan = compile_plan(self.root, views=True)
         self.assertEqual(plan["choices"], [dict(node=2, implementation="channel_view")])

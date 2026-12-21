@@ -650,9 +650,7 @@ def main():
     parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
     parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
     parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
-    parser.add_argument("--proposer", action="append", default=[], metavar="MODULE:FUNCTION",
-                        help="trusted offline candidate generator, repeatable")
-    parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
+    strategies().arguments(parser)
     parser.add_argument("--fit-history", action="store_true",
                         help="compare full and proven bounded history by inspected workspace bytes")
     parser.add_argument("--pack-scratch", action="store_true",
@@ -710,8 +708,7 @@ def main():
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
                                 max_session_mib=args.max_session_mib, force_replay=args.replay,
-                                providers=[strategies().load(spec) for spec in args.proposer],
-                                selector=strategies().load(args.selector) if args.selector else None,
+                                **strategies().callbacks(args),
                                 fit_history=args.fit_history, pack_scratch=args.pack_scratch,
                                 compact_diagnostics=args.compact_diagnostics, **options)
     if args.max_session_mib is not None:

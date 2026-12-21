@@ -7,7 +7,7 @@ same versioned plan or deployment policy regardless of how it was chosen.
 
 [Python contracts](../axonmill/compilers/strategies.py) use the standard library.
 
-* A prefix proposer receives a private copy of the seed plan, the normalized
+* A proposer receives a private copy of the seed plan, the normalized
   base directory, batch size and optional session budget. Treat files as read
   only. Yield unique names and complete plans. Multiple providers can participate
   in one run. They may read the base graph and construct a plan independently.
@@ -65,6 +65,43 @@ python3 -m axonmill.compilers.select_batch "$REPORT" --max-session-mib 64 \
   --selector axonmill.compilers.strategies:memory > policy.json
 ```
 
-The prefix proposer interface currently targets prefix plans. Other plan
-schemas need their own inspection adapter. Batch selection accepts both
-forward and diffusion reports. Neither interface changes the online runtime.
+## Denoising graphs
+
+The [denoiser planner](denoiser.md) uses the same proposer and selector
+contracts. The base directory is a normalized deployment. Without planning
+flags the seed contains the source identities and an empty list of choices.
+Supply complete plans from trusted providers. Each candidate goes through
+an actual import with the original checkpoint and graph. AxonMill verifies
+the imported files, choices and phase contract, reads the reservation and
+removes that trial before starting another. The winning deployment must
+reproduce the full inspected manifest before publication.
+
+For example, save the following as an importable module named `experiment.py`.
+
+```python
+from axonmill.compilers.denoiser_plan import compile_plan
+
+def first(request):
+    yield "combined", compile_plan(request.base, views=True, nearest=True)
+
+def second(request):
+    yield "single", compile_plan(request.base, views=True)
+
+def last(rows):
+    return rows[-1].name
+```
+
+```sh
+"$HOST" import "$CHECKPOINT" "$BASE" --graph "$GRAPH"
+python3 -m axonmill.compilers.denoiser_plan "$BASE" "$OUT" \
+  --muxrt "$HOST" --checkpoint "$CHECKPOINT" --graph "$GRAPH" \
+  --proposer experiment:first --proposer experiment:second --max-session-mib 512
+```
+
+The memory selector compares per-slot MiB multiplied by the admission
+limit. This may differ from the batch width. Ties retain the first eligible
+plan. Denoiser imports provide no byte-level workspace measurement. Add
+`--selector experiment:last` to select the last eligible proposal. Compare
+`plan-choice.json` and `denoiser-plan.json` across runs in separate output
+directories. This checks deployment consistency only. Use a separate
+quality and performance replay before promotion.

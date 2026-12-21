@@ -78,3 +78,14 @@ def proposals(request, providers):
                 raise ValueError("proposal changed source identity")
             seen.add(name)
             yield name, deepcopy(plan)
+
+
+def arguments(parser):
+    parser.add_argument("--proposer", action="append", default=[], metavar="MODULE:FUNCTION",
+                        help="trusted offline candidate generator, repeatable")
+    parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
+
+
+def callbacks(args):
+    return dict(providers=[load(spec) for spec in args.proposer],
+                selector=load(args.selector) if args.selector else None)
