@@ -343,6 +343,36 @@ configuration separately. Executable hashes do not cover them.
 
 ## Promotion after measurement
 
+Use `promote-decoder-v2` for a BF16 decoder release with two external
+references. Use the same unmodified checkpoint and native deployment
+for both comparisons. Pass frozen answers followed by raw ABBA timing
+reports for vLLM and then SGLang. Each capture must measure both process
+orders. The tool recomputes quality, peak device memory, first-token
+latency and decode latency. A regression against either engine disqualifies
+the candidate before an external selector sees it.
+
+```sh
+"$OPTIMIZER" promote-decoder-v2 --labels "$LABELS" \
+  --candidate trial "$VLLM_ANSWERS" "$VLLM_PERF" "$SGLANG_ANSWERS" "$SGLANG_PERF" \
+  --deployment trial "$DEPLOYMENT" --output "$NEW_RELEASE"
+```
+
+Repeat the candidate and deployment arguments to compare several plans.
+The v2 command binds the two captures to the same native artifact,
+export and mapping digests, placement, generated sequences, quality
+answers and prompt panel. Each external engine has its own reference
+settings and must reproduce its own outputs. Each candidate's reported
+speedup is the minimum across both engines, prompt sizes and orders,
+including pooled measurements. A valid comparison with no eligible
+candidate returns 1 without creating an output. Invalid evidence returns
+2. Neither success nor failure modifies a running deployment.
+
+For a detailed independent audit, run
+`python -m axonmill.compilers.qualify_decoder LABELS VLLM_ANSWERS VLLM_PERF --second SGLANG_ANSWERS SGLANG_PERF --require-pass`.
+The bundled optimizer and these checks operate on local trusted evidence.
+
+### Single-reference experiments
+
 Use decoder-v1 to prepare trial directories. For a single-session BF16
 decoder, measure each independently with MuxRT graph_quality --frontends
 and graph_baseline --capture-lengths. Use trusted raw reports and the

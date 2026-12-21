@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from statistics import median
 
-from .choice_quality import native_pair, score, validate
+from .choice_quality import native_pair, reference_engine, score, validate
 from .select_prefill import measure
 
 LENGTHS = (16, 128, 512)
@@ -31,8 +31,12 @@ def check_binding(labels, quality, perf):
         raise ValueError("different workload")
     ref = quality["reference"]
     cfg = ref["runtime"]
-    if (not ref["version"] or cfg["block_size"] != 16 or cfg["blocks"]*16 < perf["capacity"]
-            or cfg["eager"] is not False or not {1, *LENGTHS}.issubset(cfg["capture_sizes"])):
+    engine = reference_engine(quality)
+    if engine != reference_engine(perf):
+        raise ValueError("different quality and timing references")
+    if (not ref["version"] or cfg["block_size"] != 16 or cfg["eager"] is not False
+            or (engine == "vllm" and (cfg["blocks"]*16 < perf["capacity"]
+                                      or not {1, *LENGTHS}.issubset(cfg["capture_sizes"])))):
         raise ValueError("unexpected reference policy")
     placements = quality.get("placements", {})
     native = [placements.get(name) for name in native_pair(quality)]
@@ -61,10 +65,11 @@ def order_metrics(native, reference, length):
 def qualify(labels, quality, perf):
     check_binding(labels, quality, perf)
     names = native_pair(quality)
-    result = score(labels, quality["answers"], names)
+    engine = reference_engine(quality)
+    result = score(labels, quality["answers"], names, engine)
     parity = "frontend_ids_equal" if names[0] == "onnx" else "fusion_ids_equal"
-    failures = [k for k in (parity, "no_score_drop_vs_vllm") if not result[k]]
-    if names[0] == "onnx" and result["changes_from"]["vllm"]["lost"]:
+    failures = [k for k in (parity, "no_score_drop_vs_"+engine) if not result[k]]
+    if names[0] == "onnx" and result["changes_from"][engine]["lost"]:
         failures.append("lost_reference_answers")
     metrics = {}
     for length in LENGTHS:
@@ -78,8 +83,8 @@ def qualify(labels, quality, perf):
                 failures.append("peak_mib")
         # measure has already validated the ABBA order, paired cases and raw times.
         a, b, c, d = perf["runs"]
-        item["by_order"] = dict(muxrt_first=order_metrics(a, b, length),
-                                vllm_first=order_metrics(d, c, length))
+        item["by_order"] = {"muxrt_first": order_metrics(a, b, length),
+                            engine+"_first": order_metrics(d, c, length)}
         metrics[str(length)] = item
         for name in ("first_speedup", "decode_speedup"):
             if item[name] < 1.0 or any(pair[name] < 1.0 for pair in item["by_order"].values()):
@@ -88,16 +93,40 @@ def qualify(labels, quality, perf):
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 
+def qualify_both(labels, quality, perf, second_quality, second_perf):
+    """Require both peers on the same dual-export deployment and workload."""
+    results = {}
+    binding = None
+    for answers, timings in ((quality, perf), (second_quality, second_perf)):
+        engine = reference_engine(answers)
+        if engine in results or native_pair(answers) != ("onnx", "pt2"):
+            raise ValueError("expected both references with dual frontend evidence")
+        results[engine] = qualify(labels, answers, timings)
+        key, _ = measure(timings, LENGTHS[0])
+        native = {k: v for k, v in key.items() if k not in ("reference", "reference_engine", "trajectories")}
+        current = (native, key["trajectories"][0], answers["identities"], answers["sources"],
+                   answers["mappings"], answers.get("placements"), answers["answers"]["onnx"],
+                   answers["answers"]["pt2"])
+        if binding is not None and binding != current:
+            raise ValueError("native deployment, outputs or workload changed across references")
+        binding = current
+    return dict(policy="decoder-two-references-v1", references=results,
+                passed=all(item["passed"] for item in results.values()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("labels", "answers", "abba"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--second", nargs=2, type=Path, metavar=("ANSWERS", "ABBA"),
+                        help="require vLLM and SGLang on an identical dual-export deployment")
     parser.add_argument("--require-pass", action="store_true")
     args = parser.parse_args()
     try:
         with gzip.open(args.labels, "rt") as f:
             labels = json.load(f)
-        result = qualify(labels, json.loads(args.answers.read_bytes()), json.loads(args.abba.read_bytes()))
+        reports = [json.loads(p.read_bytes()) for p in (args.answers, args.abba, *(args.second or []))]
+        result = (qualify_both if args.second else qualify)(labels, *reports)
     except (KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         parser.error(f"invalid evidence: {exc}")
     print(json.dumps(result, indent=2, allow_nan=False))

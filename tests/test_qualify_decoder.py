@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.qualify_decoder import qualify
+from axonmill.compilers.qualify_decoder import qualify, qualify_both
 
 
 class QualificationTest(unittest.TestCase):
@@ -31,6 +31,54 @@ class QualificationTest(unittest.TestCase):
                              runtime=None if native else dict(version="v1", runtime=dict(runtime, max_tokens=16))))
         self.perf = dict(**shared, runs=runs, identity=deepcopy(fused), generated=16, nvml_poll_ms=10,
                          seed=2901, prompts_sha256=h)
+
+    def paired(self):
+        q, p = self.quality, self.perf
+        q.update(comparison="frontends-v1", sources=dict(onnx="a"*64, pt2="b"*64),
+                 mappings=dict(onnx="c"*64, pt2="d"*64),
+                 identities={k: deepcopy(p["identity"]) for k in ("onnx", "pt2")},
+                 answers=dict(onnx=[1], pt2=[1], vllm=[1]))
+        other, timing = deepcopy(q), deepcopy(p)
+        other["reference_engine"] = timing["reference_engine"] = "sglang"
+        other["answers"]["sglang"] = other["answers"].pop("vllm")
+        cfg = other["reference"]["runtime"]
+        for key in ("blocks", "tp", "pp", "dp", "capture_sizes", "reduction"):
+            del cfg[key]
+        cfg.update(capacity=672, world_size=1, skip_tokenizer=True, stream_interval=1,
+                   bf16_reduced=False, attention="example")
+        for run in timing["runs"][1:3]:
+            run.update(engine="sglang", runtime=dict(version="v1", runtime=dict(cfg, max_tokens=16)))
+        return q, p, other, timing
+
+    def test_two_reference_promotion(self):
+        from axonmill.compilers.promotion import select
+        self.perf["identity"]["session_mib"] = 4
+        q, p, other, timing = self.paired()
+        trials = [("dual", q, p, other, timing)]
+        report = select(self.labels, trials)
+        self.assertEqual(report["selected"], "dual")
+        self.assertEqual(report["references"], ["vllm", "sglang"])
+        self.assertEqual(report["schema"], "decoder-promotion-v2")
+        for sample in timing["runs"][2]["samples"]:
+            sample["remaining_ms"] = 19
+        report = select(self.labels, trials, selector=self.fail)
+        self.assertIsNone(report["selected"])
+        self.assertIn("sglang/decode_speedup@16", report["trials"]["dual"]["failures"])
+        self.assertEqual(report["trials"]["dual"]["worst_speedup"]["decode"], 0.95)
+
+    def test_two_reference_binding(self):
+        q, p, other, timing = self.paired()
+        self.assertTrue(qualify_both(self.labels, q, p, other, timing)["passed"])
+        for left, right in ((other, p), (q, timing), (q, p)):
+            with self.assertRaises(ValueError):
+                qualify_both(self.labels, q, p, left, right)
+        timing["runs"][0]["samples"][0]["ids"][0] = 3
+        timing["runs"][3]["samples"][0]["ids"][0] = 3
+        with self.assertRaisesRegex(ValueError, "changed across"):
+            qualify_both(self.labels, q, p, other, timing)
+        other["reference"]["runtime"]["speculative"] = True
+        with self.assertRaises(ValueError):
+            qualify(self.labels, other, timing)
 
     def test_identical_frontend_deployment_and_retention(self):
         q = self.quality

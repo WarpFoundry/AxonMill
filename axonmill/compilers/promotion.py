@@ -8,7 +8,8 @@ import shutil
 import tempfile
 
 from . import external, strategies
-from .qualify_decoder import qualify
+from .choice_quality import reference_engine
+from .qualify_decoder import qualify, qualify_both
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -27,7 +28,7 @@ def comparable(quality, perf):
                                      "prompts_sha256", "tokenizer_sha256")),
             tuple(identity[k] for k in ("checkpoint_sha256", "config_sha256", "weights_sha256",
                                          "verified_parameters", "worker_sha256")),
-            quality["reference"], quality["answers"]["vllm"],
+            reference_engine(quality), quality["reference"], quality["answers"][reference_engine(quality)],
             [sample["ids"] for sample in perf["runs"][1]["samples"]],
             perf["runs"][0]["runtime"])
 
@@ -39,11 +40,18 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
     eligible = []
     results = {}
     seen = set()
-    for name, quality, perf in trials:
+    for name, quality, perf, *second in trials:
         if not name.strip() or name in results or quality.get("comparison") != "frontends-v1":
             raise ValueError("expected named dual-frontend evidence")
-        checked = qualify(labels, quality, perf)
-        key = comparable(quality, perf)
+        if second:
+            if len(second) != 2 or reference_engine(quality) != "vllm":
+                raise ValueError("expected vLLM followed by SGLang")
+            checks = qualify_both(labels, quality, perf, *second)["references"]
+            key = (comparable(quality, perf), comparable(*second))
+        else:
+            checks = {reference_engine(quality): qualify(labels, quality, perf)}
+            key = comparable(quality, perf)
+        checked = checks[reference_engine(quality)]
         if fixed is not None and fixed != key:
             raise ValueError("different workload, device, placement or reference")
         fixed = key
@@ -55,11 +63,12 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
         session = identity["session_mib"]
         if type(session) is not int or session < 1:
             raise ValueError("invalid session reservation")
-        panels = checked["by_prompt_tokens"].values()
+        panels = [panel for check in checks.values() for panel in check["by_prompt_tokens"].values()]
         floors = {phase: min(group[phase+"_speedup"] for row in panels
                              for group in (row, *row["by_order"].values()))
                   for phase in ("first", "decode")}
-        failures = list(checked["failures"])
+        failures = ([f"{engine}/{reason}" for engine, check in checks.items() for reason in check["failures"]]
+                    if second else list(checked["failures"]))
         if budget is not None and session > budget:
             failures.append("session_budget")
         results[name] = dict(manifest_sha256=manifest, session_mib=session, failures=failures,
@@ -73,7 +82,8 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
     if not results:
         raise ValueError("no candidates")
     winner = strategies.choose(eligible, selector, budget) if eligible else None
-    return dict(schema="decoder-promotion-v1", selected=winner, trials=results, max_session_mib=budget)
+    return dict(schema="decoder-promotion-v2" if len(checks) == 2 else "decoder-promotion-v1",
+                references=list(checks), selected=winner, trials=results, max_session_mib=budget)
 
 
 def publish(source, destination, identity):
@@ -112,11 +122,13 @@ def run(args):
     raw_labels = args.labels.read_bytes()
     labels = json.loads(gzip.decompress(raw_labels))
     trials, evidence = [], {}
-    for name, answers, perf in args.candidate:
-        raw = [Path(p).read_bytes() for p in (answers, perf)]
+    for name, *paths in args.candidate:
+        raw = [Path(p).read_bytes() for p in paths]
         trials.append((name, *map(json.loads, raw)))
-        evidence[name] = dict(zip(("answers_sha256", "perf_sha256"),
-                                  [hashlib.sha256(b).hexdigest() for b in raw]))
+        fields = ("answers_sha256", "perf_sha256")
+        if len(paths) == 4:
+            fields = tuple(f"{engine}_{field}" for engine in ("vllm", "sglang") for field in fields)
+        evidence[name] = dict(zip(fields, [hashlib.sha256(b).hexdigest() for b in raw], strict=True))
     folders = dict(args.deployment)
     if (len(folders) != len(args.deployment) or (folders and not args.output)
             or (args.output and set(folders) != set(evidence))):
@@ -130,7 +142,7 @@ def run(args):
                   selector_sha256=strategy)
     winner = report["selected"]
     if winner and args.output:
-        identity = next(perf["identity"] for name, _, perf in trials if name == winner)
+        identity = next(perf["identity"] for name, _, perf, *_ in trials if name == winner)
         publish(Path(folders[winner]), args.output, identity)
     print(json.dumps(report, indent=2, allow_nan=False))
     if winner is None:
@@ -138,11 +150,13 @@ def run(args):
 
 
 def register(commands):
-    cmd = commands.add_parser("promote-decoder-v1", allow_abbrev=False, help=__doc__)
-    cmd.set_defaults(run=run)
-    cmd.add_argument("--labels", type=Path, required=True)
-    cmd.add_argument("--candidate", action="append", nargs=3, required=True, metavar=("NAME", "ANSWERS", "PERF"))
-    cmd.add_argument("--max-session-mib", type=int)
-    cmd.add_argument("--select-with", type=Path)
-    cmd.add_argument("--deployment", action="append", nargs=2, default=[], metavar=("NAME", "FOLDER"))
-    cmd.add_argument("--output", type=Path)
+    for version, fields in (("v1", ("NAME", "ANSWERS", "PERF")),
+                            ("v2", ("NAME", "VLLM_ANSWERS", "VLLM_PERF", "SGLANG_ANSWERS", "SGLANG_PERF"))):
+        cmd = commands.add_parser("promote-decoder-"+version, allow_abbrev=False, help=__doc__)
+        cmd.set_defaults(run=run)
+        cmd.add_argument("--labels", type=Path, required=True)
+        cmd.add_argument("--candidate", action="append", nargs=len(fields), required=True, metavar=fields)
+        cmd.add_argument("--max-session-mib", type=int)
+        cmd.add_argument("--select-with", type=Path)
+        cmd.add_argument("--deployment", action="append", nargs=2, default=[], metavar=("NAME", "FOLDER"))
+        cmd.add_argument("--output", type=Path)

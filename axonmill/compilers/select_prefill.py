@@ -23,7 +23,8 @@ def measure(report, length):
               "worker_sha256", "graph_without_prefill_rows_sha256"):
         key[k] = identity[k]
     runs = report["runs"]
-    if [r["engine"] for r in runs] != ["muxrt", "vllm", "vllm", "muxrt"]:
+    engine = report.get("reference_engine", "vllm")
+    if engine not in ("vllm", "sglang") or [r["engine"] for r in runs] != ["muxrt", engine, engine, "muxrt"]:
         raise ValueError("expected ABBA measurements")
     for field in ("host_sha256", "sdk_sha256", "tokenizer_sha256"):
         key[field] = report.get(field)
@@ -31,6 +32,7 @@ def measure(report, length):
     if native[0] != native[1]:
         raise ValueError("native placement changed")
     key["native"] = native[0]
+    key["reference_engine"] = engine
     key["reference"] = runs[1]["runtime"]
     if runs[2]["runtime"] != key["reference"]:
         raise ValueError("reference settings changed")

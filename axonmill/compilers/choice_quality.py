@@ -14,6 +14,13 @@ def native_pair(report):
     return "onnx", "pt2"
 
 
+def reference_engine(report):
+    engine = report.get("reference_engine", "vllm")
+    if engine not in ("vllm", "sglang"):
+        raise ValueError("unknown reference engine")
+    return engine
+
+
 def validate(labels, report):
     if (report["panel_sha256"] != labels["prefix"] or report["tokenizer_sha256"] != labels["tokenizer"]
             or report["orders"] != ["forward", "reverse"]):
@@ -35,18 +42,27 @@ def validate(labels, report):
     cfg = report["reference"]["runtime"]
     policy = dict(dtype="torch.bfloat16", kv_dtype="torch.bfloat16", head_dtype="torch.bfloat16",
                   max_len=report["capacity"], max_tokens=1, temperature=0, ignore_eos=True, prefix=False,
-                  sequences=1, tp=1, pp=1, dp=1, speculative=False, quantization=None)
+                  sequences=1, speculative=False, quantization=None)
+    if reference_engine(report) == "sglang":
+        capacity = report["capacity"]
+        policy.update(world_size=1, block_size=16, stream_interval=1, skip_tokenizer=True,
+                      bf16_reduced=False, eager=False, capacity=((capacity+15)//16+2)*16)
+        if (not cfg.get("attention") or cfg.get("tied_head_equal", True) is not True
+                or any(type(cfg.get(k)) is not type(v) for k, v in policy.items())):
+            raise ValueError("SGLang runtime mismatch")
+    else:
+        policy.update(tp=1, pp=1, dp=1)
     if (any(k not in cfg or cfg[k] != v for k, v in policy.items())
-            or cfg["reduction"]["bf16_reduced"] is not False):
+            or (reference_engine(report) == "vllm" and cfg["reduction"]["bf16_reduced"] is not False)):
         raise ValueError("reference generation policy mismatch")
 
 
-def score(labels, answers, names=("plain", "fused")):
+def score(labels, answers, names=("plain", "fused"), reference="vllm"):
     control, candidate = names
     rows, letters = labels["rows"], labels["letters"]
     if not rows or len({r["id"] for r in rows}) != len(rows):
         raise ValueError("empty or duplicate questions")
-    if set(answers) != {control, candidate, "vllm"} or any(
+    if set(answers) != {control, candidate, reference} or any(
             len(v) != len(rows) or any(type(t) is not int or t < 0 for t in v) for v in answers.values()):
         raise ValueError("missing or invalid predictions")
     if (set(letters) != set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(letters)]) or
@@ -56,7 +72,7 @@ def score(labels, answers, names=("plain", "fused")):
     vocab = [letters[k] for k in sorted(letters)]
     totals = {k: dict(correct=0, invalid=0) for k in answers}
     subjects = {}
-    changes = {k: dict(lost=[], gained=[], other=[]) for k in (control, "vllm")}
+    changes = {k: dict(lost=[], gained=[], other=[]) for k in (control, reference)}
     for i, row in enumerate(rows):
         n = row["choices"]
         if (type(n) is not int or not 2 <= n <= len(vocab)
@@ -73,8 +89,8 @@ def score(labels, answers, names=("plain", "fused")):
             old, new = answers[name][i], answers[candidate][i]
             if old != new:
                 diff["lost" if old == gold else "gained" if new == gold else "other"].append(row["id"])
-    result = dict(questions=len(rows), totals=totals, correct_by_subject=subjects, changes_from=changes,
-                  no_score_drop_vs_vllm=totals[candidate]["correct"] >= totals["vllm"]["correct"])
+    result = dict(questions=len(rows), totals=totals, correct_by_subject=subjects, changes_from=changes)
+    result["no_score_drop_vs_"+reference] = totals[candidate]["correct"] >= totals[reference]["correct"]
     result["frontend_ids_equal" if control == "onnx" else "fusion_ids_equal"] = answers[control] == answers[candidate]
     return result
 
@@ -90,10 +106,11 @@ if __name__ == "__main__":
         labels = json.load(f)
     report = json.loads(args.report.read_bytes())
     validate(labels, report)
-    result = score(labels, report["answers"], native_pair(report))
+    reference = reference_engine(report)
+    result = score(labels, report["answers"], native_pair(report), reference)
     print(json.dumps(result, indent=2))
     if args.require_parity:
         identical = result.get("frontend_ids_equal", result.get("fusion_ids_equal"))
-        lost = "frontend_ids_equal" in result and result["changes_from"]["vllm"]["lost"]
-        if not identical or not result["no_score_drop_vs_vllm"] or lost:
+        lost = "frontend_ids_equal" in result and result["changes_from"][reference]["lost"]
+        if not identical or not result["no_score_drop_vs_"+reference] or lost:
             raise SystemExit(1)
