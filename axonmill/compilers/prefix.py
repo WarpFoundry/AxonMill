@@ -732,6 +732,52 @@ def prepare_memory(plans, inspect, batch_size, *, pack_scratch=False, compact_di
             for report, plan in zip(inspect(plans), plans, strict=True)]
 
 
+def prefill_candidates(seed, capacity, ring_history):
+    """Reuse one dependency proof. Recompute every width-dependent bound before packing."""
+    maximum = seed["prefill_rows"]
+    minimum = seed.get("coalesce_rows", 1)
+    widths = {maximum, minimum, 512, 384, 256, 192, 128, 96, 64, 48, 32, 16, 8, 4, 2}
+    for width in sorted(widths, reverse=True):
+        if not minimum <= width <= maximum:
+            continue
+        plan = dict(seed, prefill_rows=width)
+        if "diagnostic_rows" in seed:
+            plan["diagnostic_rows"] = min(width, seed["diagnostic_rows"])
+        if ring_history:
+            plan.pop("history_pages", None)
+            if pages := ring_pages(capacity, width, seed.get("history_windows", {})):
+                plan["history_pages"] = pages
+        yield plan
+
+
+def seed_plan(base, options, inspect, prepare, budget, batch_size=1, max_sessions=None):
+    """Select a seed block by inspected workspace, independently of timed plan selection."""
+    if options.get("prefill_rows") != "auto":
+        return compile_plan(base, **options), None
+    if type(budget) is not int or budget < 1 or not options.get("greedy") or options.get("force_replay"):
+        raise ValueError("automatic prefill requires greedy append and --max-session-mib")
+    sessions = session_count(batch_size, max_sessions)
+    seed = compile_plan(base, **dict(options, prefill_rows=512))
+    if "prefill_rows" not in seed:
+        raise ValueError("automatic prefill requires an incremental graph")
+    manifest = json.loads((base/"package/muxrt_model.json").read_bytes())
+    capacity = manifest["targets"]["cuda"]["worker_options"]["graph"]["nodes"][0]["shape"][0]
+    proposals = list(prefill_candidates(seed, capacity, options.get("ring_history")))
+    plans = prepare(proposals) if prepare else proposals
+    trials = []
+    selected = None
+    for proposal, plan, report in zip(proposals, plans, inspect(plans), strict=True):
+        size = inspected_cost(report, plan, batch_size, max_sessions=max_sessions)
+        total = ((size + (1 << 20) - 1) >> 20) * sessions
+        trials.append(dict(rows=plan["prefill_rows"], workspace_bytes=size, total_mib=total))
+        if total <= budget and selected is None:
+            selected = proposal
+    if selected is None:
+        raise ValueError("no prefill block fits the total session budget")
+    return selected, dict(schema="decoder-prefill-budget-v1", seed_rows=selected["prefill_rows"],
+                          max_session_mib=budget, sessions=sessions, trials=trials)
+
+
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
                      max_sessions=None, pack_scratch=False, compact_diagnostics=False, fit_history=False,
                      direct_stream=None,
@@ -764,7 +810,6 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             if any(options.get(k) for k in ("window_history", "ring_history", "compact_scores")):
                 raise ValueError("automatic history selection conflicts with explicit bounds")
             options.update(ring_history=True, compact_scores=True)
-        proposal = compile_plan(base, **options)
 
         def encode(proposal):
             return (json.dumps(proposal, indent=2) + "\n").encode()
@@ -781,6 +826,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             return prepare_memory(plans, inspect, batch_size, pack_scratch=pack_scratch,
                                   compact_diagnostics=compact_diagnostics, max_sessions=max_sessions)
 
+        proposal, sizing = seed_plan(base, options, inspect, prepare, max_session_mib, batch_size, max_sessions)
         if planning:
             api = strategies()
             request = api.Request(base, proposal, batch_size, max_session_mib, max_sessions)
@@ -805,17 +851,22 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
         verify_import(final, proposal, batch_size, max_session_mib, max_sessions=max_sessions)
-        if planning:
+        if planning or sizing:
+            expected = costs[selected] if planning else next(
+                trial["workspace_bytes"] for trial in sizing["trials"] if trial["rows"] == sizing["seed_rows"])
             report = dict(version=1, manifest=json.loads((final/"package/muxrt_model.json").read_bytes()),
                           mapping=json.loads((final/"mapping.json").read_bytes()))
-            if inspected_cost(report, proposal, batch_size, max_sessions=max_sessions) != costs[selected]:
+            if inspected_cost(report, proposal, batch_size, max_sessions=max_sessions) != expected:
                 raise ValueError("workspace changed after inspection")
+        if planning:
             decision = dict(version=1, workspace_bytes=costs, selected=selected,
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
                             weights_sha256=proposal["weights_sha256"])
             decision["trial_sha256"] = {k: hashlib.sha256(encode(v)).hexdigest() for k, v in choices.items()}
             receipt = "history-choice.json" if not searches and providers == (history_strategy,) else "plan-choice.json"
             (final/receipt).write_text(json.dumps(decision, indent=2)+"\n")
+        if sizing:
+            (final/"prefill-budget.json").write_text(json.dumps(sizing, indent=2)+"\n")
         if plan.read_bytes() != encode(proposal):
             raise ValueError("importer changed selected prefix plan")
         plan.rename(final / "prefix-plan.json")
@@ -858,8 +909,8 @@ def plan_arguments(parser):
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")
     parser.add_argument("--coalesce-rows", type=int,
                         help="use contiguous history and join short prompt continuations up to this length")
-    parser.add_argument("--prefill-rows", type=int, default=128,
-                        help="maximum prompt block for stable greedy plans (1..512)")
+    parser.add_argument("--prefill-rows", type=lambda s: s if s == "auto" else int(s), default=128,
+                        help="prompt block limit (1..512), or auto with --max-session-mib")
 
 
 def plan_options(args):
@@ -899,6 +950,8 @@ def main():
         parser.error("scratch planning requires --muxrt and greedy append")
     if (args.proposer or args.pipeline or args.search or args.selector) and not args.muxrt:
         parser.error("strategy selection requires --muxrt")
+    if args.prefill_rows == "auto" and not args.muxrt:
+        parser.error("automatic prefill requires --muxrt")
     if args.fit_history and not args.muxrt:
         parser.error("--fit-history requires --muxrt")
     if args.muxrt:

@@ -74,6 +74,23 @@ With `--single-deployment` only source equivalence is checked for the peer.
 Find `width-report.json` and `width-policy.json` inside the primary deployment.
 These measurements compare the engine with its own width-one baseline.
 
+### Size prefill for a session budget
+
+Add `--prefill-rows auto --max-session-mib 128` to a greedy incremental
+`decoder-v1` build to let MuxRT inspect candidate workspaces without running
+inference. AxonMill chooses the largest inspected block that fits, up to
+512 rows and the graph limit. Explicit coalescing sets a lower bound.
+Each candidate accounts for requested memory packing and ring history.
+The budget covers workspace rounded up to MiB per session times the
+session count. Allow extra device memory for weights and runtime overhead.
+If no candidate fits, the build fails. Numeric widths still default to 128.
+
+Read `prefill-budget.json` in the primary deployment for the initial choice
+and workspace estimates. With `--measure-plans`, see `prefill_budget` in
+`competition/trials.json`. Timing and strategy selection start from that
+choice. Larger blocks can reduce prompt splits at the cost of memory.
+Benchmark the resulting deployment on the intended workload before release.
+
 ### Select a decoder plan on the target GPU
 
 Add `--measure-plans SCREEN HOLDOUT` to the portable `decoder-v1` command

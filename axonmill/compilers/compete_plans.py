@@ -16,7 +16,7 @@ from . import prefix, strategies
 from .select_regions import DEFAULT_SPEEDUP, score_argument
 from .competition import measurement, measurement_argument, publish, save
 from .compete_decoder import confirm
-from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
+from .prefix import graph_digest, inspected_cost, verify_import
 
 
 def contiguous_history(request):
@@ -202,17 +202,21 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                 subprocess.run([host, "import", "--graph", source, folder], check=True, timeout=300,
                                stdout=subprocess.DEVNULL)
                 bases.append(folder)
-        seed = compile_plan(bases[0], greedy=True, prefill_rows=prefill_rows, **plan_options)
-        request = strategies.Request(bases[0], seed, 1, budget)
+        inspect = partial(prefix.inspect_candidates, host, bases[0], root=root,
+                          timeout=300, stdout=subprocess.DEVNULL)
         prepare = None
         if pack_scratch or compact_diagnostics:
-            inspect = partial(prefix.inspect_candidates, host, bases[0], root=root,
-                              timeout=300, stdout=subprocess.DEVNULL)
             prepare = partial(prefix.prepare_memory, inspect=inspect, batch_size=1,
                               pack_scratch=pack_scratch, compact_diagnostics=compact_diagnostics)
+        options = dict(plan_options, greedy=True, prefill_rows=prefill_rows)
+        seed, sizing = prefix.seed_plan(bases[0], options, inspect, prepare, budget)
+        request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
+        trials = dict(plans=plans, workspace_bytes=costs)
+        if sizing:
+            trials["prefill_budget"] = sizing
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
                        budget, repeats, selector or strategies.speed,
                        min_speedup=min_speedup,
@@ -220,7 +224,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                                        direct_stream=direct_stream),
                        confirm=partial(confirm, scheduler=None),
                        schema="decoder-replay-v1", require_top_scores=require_top_scores, check_prompts=check_prompts,
-                       plan_trials=dict(plans=plans, workspace_bytes=costs))
+                       plan_trials=trials)
 
 
 if __name__ == "__main__":

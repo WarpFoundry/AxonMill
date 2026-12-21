@@ -10,6 +10,35 @@ from axonmill.compilers.prefix import compile_plan
 
 
 class PrefixPlanTest(unittest.TestCase):
+    def test_prefill_budget(self):
+        self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
+                            dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
+        self.plan(greedy=True)
+        options = dict(greedy=True, prefill_rows="auto")
+        def prepare(plans):
+            return [dict(plan, packed=True) for plan in plans]
+        def inspect(plans):
+            self.assertTrue(all(plan["packed"] for plan in plans))
+            return [(1 << 20) + int(plan["prefill_rows"] > 128) for plan in plans]
+        with patch.object(prefix, "inspected_cost", side_effect=lambda report, *a, **kw: report):
+            seed, receipt = prefix.seed_plan(self.root, options, inspect, prepare, 5, max_sessions=3)
+            self.assertEqual(seed["prefill_rows"], 128)
+            self.assertNotIn("packed", seed)
+            self.assertEqual(receipt["trials"][0]["total_mib"], 6)
+            with self.assertRaisesRegex(ValueError, "no prefill block"):
+                prefix.seed_plan(self.root, options, inspect, prepare, 2, max_sessions=3)
+        with self.assertRaisesRegex(ValueError, "max-session-mib"):
+            prefix.seed_plan(self.root, options, None, None, None)
+
+    def test_prefill_candidate_bounds(self):
+        seed = dict(prefill_rows=192, coalesce_rows=40, diagnostic_rows=80,
+                    history_windows={"k": 16}, history_pages={"k": 99})
+        plans = list(prefix.prefill_candidates(seed, 1024, True))
+        self.assertEqual([p["prefill_rows"] for p in plans], [192, 128, 96, 64, 48, 40])
+        self.assertEqual(plans[-1]["diagnostic_rows"], 40)
+        self.assertEqual(plans[-1]["history_pages"], prefix.ring_pages(1024, 40, {"k": 16}))
+        self.assertEqual(seed["history_pages"]["k"], 99)
+
     def test_direct_stream_policy(self):
         path = self.root/"deploy.json"
         models = [dict(device="gpu", prewarm=False, path="package")]
