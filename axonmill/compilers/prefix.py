@@ -158,6 +158,32 @@ def analyze(graph, force_replay=False):
     return Prefix(axes, history, None, windows, scores)
 
 
+def parallel_linears(graph, proof, plan, packed):
+    """Pair private row projections feeding head normalization or rotation."""
+    if proof.fallback is not None:
+        return {}
+    uses = Counter(arg for node in graph.nodes for arg in node["args"])
+    readers = {n["args"][0] for n in graph.nodes if n["op"] in ("rms", "rotary")}
+    excluded = set(proof.history).union(plan.get("last_rows", ()))
+    waiting, pairs = {}, {}
+    for i, node in enumerate(graph.nodes):
+        name = f"n{i}"
+        if (node["op"] != "linear" or name in excluded or name not in readers or uses[name] != 1
+                or proof.axes[i] != "rows" or node["shape"][1] % 32):
+            continue
+        source, weight = node["args"]
+        if source in graph.constants or weight not in packed:
+            continue
+        width = graph.shapes[weight][1]
+        if width < 512 or (width % 192 and width % 256):
+            continue
+        if source in waiting:
+            pairs[waiting.pop(source)] = name
+        else:
+            waiting[source] = name
+    return pairs
+
+
 def find_residual_rms(graph, proof, plan):
     """An adjacent sum may also feed later additions through a second output."""
     if proof.fallback is not None:
@@ -239,7 +265,7 @@ def pairing_weights(mapping, constants):
     """Use the checked capability snapshot without reopening the package."""
     offer = mapping.get("projection_layouts")
     if offer is None:
-        warnings.warn("base lacks projection capabilities, skipping paired gates. Rebuild it to enable pairing.")
+        warnings.warn("base lacks projection capabilities, skipping projection pairing. Rebuild it to enable pairing.")
         return set()
     if (not isinstance(offer, dict) or type(offer.get("version")) is not int or offer["version"] != 1
             or not isinstance(offer.get("weights"), dict)):
@@ -314,7 +340,7 @@ def ring_pages(capacity, block, windows):
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
-                 window_history=False, ring_history=False, compact_scores=False):
+                 window_history=False, ring_history=False, compact_scores=False, parallel_linear=False):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -409,6 +435,11 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
                 if suffix := terminal_rows(graph, proof, terminal_projections):
                     plan["last_rows"] = suffix
+    if parallel_linear:
+        if not greedy or not fuse or force_replay:
+            raise ValueError("parallel linear requires greedy fusion without forced replay")
+        if pairs := parallel_linears(graph, proof, plan, pairing_weights(mapping, constants)):
+            plan["parallel_linear"] = pairs
     if fuse_residual_rms:
         if not greedy or not fuse or force_replay:
             raise ValueError("residual RMS requires greedy fusion without forced replay")
@@ -459,6 +490,14 @@ def verify_target(target, proposal, batch_size, max_session_mib=None):
             json.dumps(expected, sort_keys=True) or
             graph_digest(graph) != proposal["graph_sha256"]):
         raise ValueError("importer changed graph or prefix policy")
+    if pairs := proposal.get("parallel_linear"):
+        phases = target["execution_plan"]["tasks"]["forward"]["phases"]
+        if batch_size != 1 or not {"prefill", "decode"} <= phases.keys():
+            raise ValueError("invalid parallel linear execution phases")
+        for phase in phases.values():
+            ops = {n["id"]: n["op"] for n in phase["nodes"]}
+            if any(ops.get(dst) != f"parallel_linear.{dst[1:]}" or peer in ops for dst, peer in pairs.items()):
+                raise ValueError("importer changed parallel linear bindings")
     states = target["execution_plan"]["states"]
     groups = target.get("state_spec", {}).get("groups", [])
     history = set(proposal["history"])
@@ -547,6 +586,8 @@ def main():
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
                         help="offer a candidate with shared-input gated linear projections")
+    parser.add_argument("--parallel-linear", action="store_true",
+                        help="offer independent projections of one activation as a single plan node")
     parser.add_argument("--fuse-residual-rms", action="store_true",
                         help="offer dual-output residual addition and RMS normalization")
     parser.add_argument("--fuse-rms-rotary", action="store_true",
@@ -571,10 +612,12 @@ def main():
     args = parser.parse_args()
     if args.fuse_rms_rotary and args.no_fusion:
         parser.error("--fuse-rms-rotary conflicts with --no-fusion")
+    if args.parallel_linear and (args.batch_size or 1) != 1:
+        parser.error("parallel linear requires batch size one")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
         parser.error("residual RMS requires batch size one")
     options = dict(compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
-                   fuse_residual_rms=args.fuse_residual_rms,
+                   fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,
                    fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
                    terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
                    all_logits=args.all_logits, pair_projections=args.pair_projections,

@@ -445,7 +445,7 @@ class PrefixPlanTest(unittest.TestCase):
             ("linear", ["n0", "w1"]), ("mul", ["n3", "n2"])]]
         self.assertNotIn("paired_gates", self.plan())
         mapping = self.root / "mapping.json"
-        with self.assertWarnsRegex(UserWarning, "skipping paired gates"):
+        with self.assertWarnsRegex(UserWarning, "skipping projection pairing"):
             self.assertNotIn("paired_gates", compile_plan(self.root, pair_projections=True))
 
         def paired(available=("w0", "w1"), **kwargs):

@@ -29,7 +29,7 @@ def prompt_blocks(tokens, limit, width=16):
 EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
                  "paired_prompt": (8, 12, 16)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
-                                   "gated_projection", "split_gate"}
+                                   "gated_projection", "split_gate", "parallel_projection"}
 
 
 def projection_symbol(op):
@@ -40,6 +40,10 @@ def projection_symbol(op):
         raise ValueError("expected a single-stream projection binding")
     layout = str(packed).lower()
     rows = "muxrt::cuda::projection::ContiguousRows"
+    if name == "parallel_projection":
+        if not packed or "parallel_columns" not in op:
+            raise ValueError("missing parallel binding")
+        return f"{name}<{op['tiles']}>"
     if name in EIGHT_OUTPUTS:
         single = name == "narrow_projection"
         if name == "paired_prompt" and (type(op["rows"]) is not int or op["rows"] < 96):
@@ -93,6 +97,34 @@ def check_omission(operators, expected):
         raise ValueError("unexpected prompt projection omission")
 
 
+def projection_bindings(op, parallel, count):
+    if not parallel:
+        if "projection_planes" in op:
+            raise ValueError("unexpected parallel projection")
+        return [op]
+    widths, planes = op.get("parallel_columns"), op.get("projection_planes")
+    if (not isinstance(widths, list) or len(widths) != 2
+            or any(type(n) is not int or n <= 0 or n % 32 for n in widths)
+            or op["columns"] != sum(widths) or op["rows"] != count
+            or "projection_kernel" in op or not isinstance(planes, list)
+            or any(p["packed"] is not True for p in planes)):
+        raise ValueError("invalid parallel projection layout")
+    k, sm = op["input_columns"], op["multiprocessors"]
+    if len(planes) == 1:
+        p = planes[0]
+        if (count != 1 or p["projection_kernel"] != "parallel_projection"
+                or p["columns"] != sum(widths) or type(sm) is not int or sm <= 0
+                or type(k) is not int or k < 512 or (k % 256 and k % 192)
+                or type(p["tiles"]) is not int
+                or any(n//16 > (3 if k < 768 else 2)*sm or
+                       p["tiles"] != (36 if k == 576 and n//8 <= 4*sm else 4) for n in widths)):
+            raise ValueError("invalid joint projection launch")
+    elif [p["columns"] for p in planes] != widths or any(
+            p["projection_kernel"] == "parallel_projection" for p in planes):
+        raise ValueError("invalid split projection launches")
+    return [dict(p, rows=count, input_columns=k, node=op["node"], parallel_columns=widths) for p in planes]
+
+
 def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
     schedule = []
     expected = ["prefill"]*len(blocks) + ["decode"]*decode
@@ -101,15 +133,17 @@ def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
     for step, count in zip(trace, blocks+[1]*decode, strict=True):
         operators = step["resources"]["operators"]
         order = [node["id"] for node in phases[step["phase"]]["nodes"]
-                 if node["op"].split(".")[0] in ("linear", "gated")]
-        records = [op for op in operators if "projection_kernel" in op]
+                 if node["op"].split(".")[0] in ("linear", "gated", "parallel_linear")]
+        parallel = {n["id"] for n in phases[step["phase"]]["nodes"] if n["op"].startswith("parallel_linear.")}
+        records = [op for op in operators if "projection_kernel" in op or "projection_planes" in op]
         omit = skip_prompt_logits and len(schedule) < len(blocks)-1
         check_omission(operators, order[-1] if omit and order else None)
         if (not order or operators[0]["rows"] != count
                 or [f"n{op['node']}" for op in records] != (order[:-1] if omit else order)):
             raise ValueError("missing or reordered projection bindings")
         schedule.append([(projection_symbol(op), op["rows"], op["input_columns"], op["columns"], op["node"])
-                         for op in records])
+                         for record in records
+                         for op in projection_bindings(record, f"n{record['node']}" in parallel, count)])
     return schedule
 
 

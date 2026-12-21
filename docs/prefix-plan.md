@@ -1752,3 +1752,23 @@ both reference sequences before and after the fault. The same host must
 continue advancing dispatch turns. Only fresh requests are verified.
 Recovery duration includes the observation calls, backoff, reload and
 both new responses. Exclude this interval from speed comparisons.
+
+## Paired branches from one activation
+
+Run `python -S -m axonmill.compilers.prefix BASE PLAN --greedy --parallel-linear`
+for an optional single-stream candidate. Use a fresh PLAN path. Compare it
+with the same command without the final flag. Both Torch export and ONNX
+use the same normalized graph and capability snapshot.
+
+The `parallel_linear` map points from the earlier linear to the later linear.
+The branches must have the same activation, private results consumed by RMS
+or rotary, and compatible packed weights. State, replay and terminal suffix
+outputs are excluded. The original weight bytes stay separate. After import,
+verify that both phases expose the first node as a joint operation and omit
+the second. No optimizer process participates in inference.
+
+MuxRT may issue two launches for a single operation. The profiler checks
+the widths and launch order of both planes against CUPTI. A joint launch
+requires one row, compatible eight-output grids and equal reduction depths
+on the actual device. Measure both prompt and decode phases before selecting
+the candidate. Physical node count alone cannot predict either latency.
