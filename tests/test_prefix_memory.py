@@ -9,8 +9,8 @@ from axonmill.compilers.prefix_memory import compile_inspection, layout
 class PrefixMemoryTest(unittest.TestCase):
     def setUp(self):
         self.nodes = [dict(id="a", inputs=[]), dict(id="b", inputs=["a"]),
-                      dict(id="kv", inputs=["b"], write="kv"),
-                      dict(id="logits", inputs=["b", "kv"]),
+                      dict(id="n0", inputs=["b"], write="n0"),
+                      dict(id="logits", inputs=["b", "n0"]),
                       dict(id="sample", inputs=["logits"], write="sample")]
         self.bounds = dict(a=1024, b=256, logits=4096)
         self.plan = dict(last_logits="logits", prefill_rows=16)
@@ -21,12 +21,13 @@ class PrefixMemoryTest(unittest.TestCase):
 
         graph = dict(nodes=[dict(shape=[16, 128])])
         plan = dict(self.plan, version=1, graph_sha256=digest(graph), weights_sha256="b"*64,
-                    history=["kv"], axes=["rows"], generation="greedy", fallback=None)
+                    history=["n0"], axes=["rows"], generation="greedy", fallback=None)
         graph.update(generation="greedy", prefix=dict(self.plan, axes=["rows"], fallback=None, page_rows=16))
         phases = {key: dict(nodes=deepcopy(self.nodes)) for key in ("prefill", "decode")}
-        groups = [dict(format="paged-rows-v1-16-kv", dtype="bf16"),
-                  dict(format="paged-rows-v1-16-sample", dtype="i32")]
-        execution = dict(states=dict(kv=dict(group=0), sample=dict(group=1)),
+        common = dict(kind="recurrent", layers=1, bytes_per_token=0)
+        groups = [dict(common, format="paged-rows-v1-16-n0", dtype="bf16", bytes_per_seq=4104),
+                  dict(common, format="paged-rows-v1-16-sample", dtype="i32", bytes_per_seq=72)]
+        execution = dict(states=dict(n0=dict(group=0, recovery="replay"), sample=dict(group=1, recovery="replay")),
                          tasks=dict(forward=dict(phases=phases)))
         target = dict(worker_options=dict(graph=graph), execution_plan=execution,
                       state_spec=dict(groups=groups), session_mib={"$device": 1}, max_sessions=1)
@@ -37,6 +38,11 @@ class PrefixMemoryTest(unittest.TestCase):
         self.assertEqual(compile_inspection(report, plan, 1, True),
                          dict(plan, scratch_slots=[0, 1, 0], diagnostic_rows=4))
         self.assertEqual(report, saved)
+        for bad in (64, 72.0, 136):
+            groups[1]["bytes_per_seq"] = bad
+            with self.assertRaisesRegex(ValueError, "page reservation"):
+                compile_inspection(report, plan, 1)
+        groups[1]["bytes_per_seq"] = 72
         with self.assertRaisesRegex(ValueError, "session reservation"):
             compile_inspection(report, plan, 2)
         with self.assertRaisesRegex(ValueError, "inspection v1"):
@@ -71,7 +77,7 @@ class PrefixMemoryTest(unittest.TestCase):
         self.assertNotIn("scratch_slots", self.plan)
 
     def test_no_persistent_or_unknown_slots(self):
-        for bad in (dict(kv=256), dict(missing=256), dict(a=-1), dict(b=True)):
+        for bad in (dict(n0=256), dict(missing=256), dict(a=-1), dict(b=True)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 layout(self.nodes, dict(self.bounds, **bad), self.plan)
         with self.assertRaisesRegex(ValueError, "bound mismatch"):

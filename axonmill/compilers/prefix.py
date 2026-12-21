@@ -477,6 +477,59 @@ def verify_weights(folder, proposal):
             raise ValueError("importer changed weights")
 
 
+def verify_history(target, graph, proposal):
+    """Match each state group to its physical page payload and logical directory."""
+    states = target["execution_plan"]["states"]
+    groups = target.get("state_spec", {}).get("groups", [])
+    history = set(proposal["history"])
+    if proposal.get("generation"):
+        history.add("sample")
+    if set(states) != history or len(groups) != len(history):
+        raise ValueError("importer changed state ownership")
+    rings = proposal.get("history_pages", {})
+    if rings:
+        windows = proposal.get("history_windows", {})
+        capacity = graph["nodes"][0]["shape"][0]
+        allowed = ring_pages(capacity, proposal.get("prefill_rows", 1), windows)
+        if any(k not in proposal["history"] or slots != allowed.get(k) for k, slots in rings.items()):
+            raise ValueError("invalid ring reservation")
+    seen = set()
+    for name, state in states.items():
+        index = state["group"]
+        if type(index) is not int or not 0 <= index < len(groups) or index in seen:
+            raise ValueError("invalid page group")
+        seen.add(index)
+        group = groups[index]
+        if (group["format"] != f"paged-rows-v1-16-{name}" or
+                group["dtype"] != ("i32" if name == "sample" else "bf16") or
+                group.get("kind") != "recurrent" or type(group.get("layers")) is not int or
+                group["layers"] != 1 or type(group.get("bytes_per_token")) is not int or
+                group["bytes_per_token"] != 0):
+            raise ValueError("invalid page layout")
+        # The logical directory always covers capacity, even for a ring.
+        # bytes_per_seq describes payload and directory before arena alignment.
+        if name == "sample":
+            rows, row_bytes = graph["nodes"][0]["shape"][0], 4
+        else:
+            if not name.startswith("n") or not name[1:].isascii() or not name[1:].isdigit():
+                raise ValueError("invalid history producer")
+            node = int(name[1:])
+            if name != f"n{node}" or node >= len(graph["nodes"]):
+                raise ValueError("invalid history producer")
+            rows, features = graph["nodes"][node]["shape"]
+            if proposal["axes"][node] == "keys":
+                rows, features = features, rows
+            row_bytes = 2*features
+        pages = (rows+15)//16
+        slots = rings.get(name, pages)
+        if (type(slots) is not int or not 1 <= slots <= pages or
+                type(group.get("bytes_per_seq")) is not int or
+                group["bytes_per_seq"] != row_bytes*16*slots + 8*pages or
+                state.get("recovery") != "replay"):
+            kind = "ring" if name in rings else "page"
+            raise ValueError(f"importer changed {kind} reservation or recovery")
+
+
 def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_sessions=None):
     """Validate either an inspection or the published manifest without mutating it."""
     graph = target["worker_options"]["graph"].copy()
@@ -498,29 +551,7 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
             ops = {n["id"]: n["op"] for n in phase["nodes"]}
             if any(ops.get(dst) != f"parallel_linear.{dst[1:]}" or peer in ops for dst, peer in pairs.items()):
                 raise ValueError("importer changed parallel linear bindings")
-    states = target["execution_plan"]["states"]
-    groups = target.get("state_spec", {}).get("groups", [])
-    history = set(proposal["history"])
-    if generation:
-        history.add("sample")
-    if set(states) != history or len(groups) != len(history):
-        raise ValueError("importer changed state ownership")
-    seen = set()
-    for name, state in states.items():
-        index = state["group"]
-        if type(index) is not int or not 0 <= index < len(groups) or index in seen:
-            raise ValueError("invalid page group")
-        seen.add(index)
-        group = groups[index]
-        if name in proposal.get("history_pages", {}):
-            rows, features = graph["nodes"][int(name[1:])]["shape"]
-            slots = proposal["history_pages"][name]
-            expected_bytes = 2*features*16*slots + 8*((rows+15)//16)
-            if group.get("bytes_per_seq") != expected_bytes or state.get("recovery") != "replay":
-                raise ValueError("importer changed ring reservation or recovery")
-        if (group["format"] != f"paged-rows-v1-16-{name}" or
-                group["dtype"] != ("i32" if name == "sample" else "bf16")):
-            raise ValueError("invalid page layout")
+    verify_history(target, graph, proposal)
     sessions = session_count(batch_size, max_sessions)
     memory = target["session_mib"]["$device"]
     if (type(memory) is not int or memory < 1 or type(target["max_sessions"]) is not int or

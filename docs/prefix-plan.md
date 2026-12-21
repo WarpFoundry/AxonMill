@@ -212,8 +212,15 @@ ceil((B + W − 1) / 16) + R + (R − 1) slots. This covers the previous
 transaction, a contiguous write and unused tail slots at wraparound.
 Emit `history_pages` only for producers where this beats full capacity.
 The logical directory still covers every position. MuxRT recomputes the
-bound before allocation. AxonMill checks the imported state size and
-replay recovery before publishing.
+bound before allocation. Before publication AxonMill independently checks
+the claimed ring size against the window and maximum block, then verifies
+the imported group and replay recovery for every history, including
+full-length KV and the sampled token IDs. Each group declares one layer,
+zero per-token bytes and a per-sequence payload of 16 rows per physical
+slot plus eight directory bytes per logical page. BF16 rows use two bytes
+per feature. A sampled ID uses four bytes. These fields exclude allocator
+padding. Rebuild legacy fixtures missing the per-sequence or recovery
+fields before using the deployment verifier.
 
 Run MuxRT's `replays.benchmarks.graph_ring` with a matching rebuilt worker.
 The synthetic 513-row BF16 graph used 6 payload slots instead of 33 and

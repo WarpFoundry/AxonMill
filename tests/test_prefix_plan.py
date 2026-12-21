@@ -28,8 +28,12 @@ class PrefixPlanTest(unittest.TestCase):
         (dest / "package").mkdir()
         (dest / "package/weights.bin").write_bytes(self.weights.read_bytes())
         proof = dict(axes=expected["axes"], key_views={"n1": "n0"}, fallback=None, page_rows=16)
-        states = {k: dict(group=i) for i, k in enumerate(("n0", "n5"))}
-        groups = [dict(dtype="bf16", format=f"paged-rows-v1-16-{k}") for k in states]
+        states = {k: dict(group=i, recovery="replay") for i, k in enumerate(("n0", "n5"))}
+        groups = []
+        for k in states:
+            rows, cols = self.ir["nodes"][int(k[1:])]["shape"]
+            groups.append(dict(dtype="bf16", format=f"paged-rows-v1-16-{k}", kind="recurrent", layers=1,
+                               bytes_per_token=0, bytes_per_seq=((rows+15)//16)*(32*cols+8)))
         target = dict(worker_options=dict(graph=dict(self.ir, prefix=proof)),
                       execution_plan=dict(states=states), state_spec=dict(groups=groups),
                       max_sessions=width, session_mib={"$device": 5})
@@ -53,6 +57,9 @@ class PrefixPlanTest(unittest.TestCase):
                     (lambda t: t["execution_plan"]["states"].pop("n0"), "state ownership"),
                     (lambda t: t["execution_plan"]["states"]["n5"].update(group=0), "page group"),
                     (lambda t: t["state_spec"]["groups"][0].update(dtype="i32"), "page layout"),
+                    (lambda t: t["execution_plan"]["states"]["n0"].update(recovery="copy"), "page reservation"),
+                    (lambda t: t["state_spec"]["groups"][0].update(bytes_per_seq=64), "page reservation"),
+                    (lambda t: t["state_spec"]["groups"][1].update(layers=True), "page layout"),
                     (lambda t: t.update(max_sessions=1), "session reservation"),
                     (None, "10 MiB exceeds budget 9 MiB")):
                 with self.assertRaisesRegex(ValueError, reason):
@@ -455,6 +462,12 @@ class PrefixPlanTest(unittest.TestCase):
             self.imported(dest, plan, mutate=configure)
             if i == 0:
                 prefix.verify_import(dest, plan, 1)
+                forged = dict(plan, history_pages={"n0": 3})
+                target = json.loads((dest/"package/muxrt_model.json").read_text())["targets"]["cuda"]
+                target["worker_options"]["graph"]["prefix"]["history_pages"]["n0"] = 3
+                target["state_spec"]["groups"][0]["bytes_per_seq"] += 16*n*2
+                with self.assertRaisesRegex(ValueError, "invalid ring reservation"):
+                    prefix.verify_target(target, forged, 1)
             else:
                 with self.assertRaisesRegex(ValueError, "ring reservation or recovery"):
                     prefix.verify_import(dest, plan, 1)
