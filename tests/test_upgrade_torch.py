@@ -46,6 +46,10 @@ torch.testing.assert_close(program.module()(x, w), expected.reshape_as(x), atol=
         def correct(register):
             register("demo::square", "Tensor x", torch.square, lambda x: x * x)
 
+        def masked(register):
+            # Only the call boundary exposes this error. The consumer is ReLU.
+            register("demo::square", "Tensor x", torch.square, lambda x: torch.where(x == 0, -1., x*x))
+
         def incorrect(register):
             register("demo::square", "Tensor x", torch.square, lambda x: x + x)
 
@@ -67,6 +71,8 @@ torch.export.save(torch.export.export(Model(), (x,)), sys.argv[1])
                 upgrade(source, dest, providers=[correct, incorrect])
             with self.assertRaises(AssertionError):
                 upgrade(source, dest, providers=[incorrect])
+            with self.assertRaises(AssertionError):
+                upgrade(source, dest, providers=[masked])
             self.assertFalse(dest.exists())
             report = upgrade(source, dest, providers=[correct])
             self.assertEqual(report["replaced"], {"demo.square.default": 1})

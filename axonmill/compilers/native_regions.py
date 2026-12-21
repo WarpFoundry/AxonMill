@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from .operators import checked_rows
 from .prefix import graph_digest
 from .regions import discover
 from .strategies import load
@@ -40,9 +41,7 @@ def row_coverage(graph, examples):
         if not isinstance(values, list) or len(values) % width or not low <= len(values)//width <= high:
             raise ValueError("example outside graph row range")
         sizes.add(len(values)//width)
-    if not {low, high} <= sizes or (high-low > 1 and len(sizes) < 3):
-        raise ValueError("expected both row bounds and an interior example when available")
-    return sorted(sizes)
+    return checked_rows((low, high), sizes)
 
 
 def offer(base, library, regions, *, providers=()):

@@ -34,3 +34,19 @@ class OperatorRegistry:
         for provider in providers:
             provider(self)
         return self
+
+
+def row_bounds(bounds):
+    if (len(bounds) != 2 or any(type(n) is not int for n in bounds)
+            or not 1 <= bounds[0] < bounds[1] <= 262144):
+        raise ValueError("invalid matrix row bounds")
+    return tuple(bounds)
+
+
+def checked_rows(bounds, sizes):
+    low, high = row_bounds(bounds)
+    rows = set(sizes)
+    if (not {low, high} <= rows or min(rows) < low or max(rows) > high
+            or len(rows) < min(3, high-low+1)):
+        raise ValueError("expected both row bounds and an interior example when available")
+    return sorted(rows)

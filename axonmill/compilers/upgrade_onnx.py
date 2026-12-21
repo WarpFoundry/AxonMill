@@ -12,7 +12,7 @@ from onnx import checker, helper, inliner, numpy_helper
 from onnx.reference import ReferenceEvaluator
 from onnx.reference.op_run import OpRun
 
-from .operators import OperatorRegistry
+from .operators import OperatorRegistry, checked_rows, row_bounds
 from .strategies import load
 
 
@@ -29,7 +29,20 @@ def _flat(nodes):
         yield node
 
 
-def _examples(graph, folders):
+def _matrix(graph):
+    if len(graph.input) != 1 or len(graph.output) != 1:
+        raise ValueError("expected a single matrix input and output")
+    axis = None
+    for value in (graph.input[0], graph.output[0]):
+        typ = value.type.tensor_type
+        dims = typ.shape.dim
+        if (typ.elem_type != onnx.TensorProto.BFLOAT16 or len(dims) != 2 or not dims[0].dim_param
+                or dims[1].dim_value < 1 or axis is not None and dims[0].dim_param != axis):
+            raise ValueError("expected BF16 matrices with one shared symbolic row dimension")
+        axis = dims[0].dim_param
+
+
+def _examples(graph, folders, bounds):
     if not folders or not graph.input:
         raise ValueError("provide at least one input example")
     for folder in folders:
@@ -38,7 +51,12 @@ def _examples(graph, folders):
             tensor = onnx.load_tensor(folder / f"input_{i}.pb")
             array = numpy_helper.to_array(tensor)
             typ = spec.type.tensor_type
-            if (tensor.data_type != typ.elem_type or not typ.HasField("shape")
+            if bounds:
+                low, high = bounds
+                if (tensor.data_type != typ.elem_type or array.ndim != 2 or not low <= array.shape[0] <= high
+                        or array.shape[1] != typ.shape.dim[1].dim_value):
+                    raise ValueError("invalid dynamic matrix example")
+            elif (tensor.data_type != typ.elem_type or not typ.HasField("shape")
                     or any(not d.HasField("dim_value") for d in typ.shape.dim)
                     or array.shape != tuple(d.dim_value for d in typ.shape.dim)):
                 raise ValueError(f"bad example shape or dtype for {spec.name}")
@@ -46,7 +64,7 @@ def _examples(graph, folders):
         yield feeds
 
 
-def upgrade(source, destination, *, providers, examples):
+def upgrade(source, destination, *, providers, examples, row_range=None):
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     entries = OperatorRegistry().extend(providers).onnx_rules
@@ -54,6 +72,12 @@ def upgrade(source, destination, *, providers, examples):
     if (model.functions or model.training_info or model.graph.sparse_initializer
             or any(t.external_data for t in model.graph.initializer)):
         raise ValueError("expected self-contained inference graph without local functions")
+    key_name = "muxrt.graph.row_range"
+    if any(entry.key == key_name for entry in model.metadata_props):
+        raise ValueError("custom source already declares a row contract")
+    if row_range is not None:
+        row_range = row_bounds(row_range)
+        _matrix(model.graph)
     versions = {op.domain: op.version for op in model.opset_import}
     if len(versions) != len(model.opset_import) or "" not in versions:
         raise ValueError("missing or ambiguous opset")
@@ -96,21 +120,31 @@ def upgrade(source, destination, *, providers, examples):
         raise ValueError("unresolved custom operations")
     del expanded.opset_import[:]
     expanded.opset_import.append(helper.make_opsetid("", standard))
+    if row_range:
+        expanded.metadata_props.add(key=key_name, value=json.dumps(row_range))
+        _matrix(expanded.graph)
     checker.check_model(expanded, full_check=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as work:
         path = Path(work)/"standard.onnx"
         onnx.save(expanded, path)
         final = ReferenceEvaluator(onnx.load(path))
         count = 0
-        for feeds in _examples(model.graph, tuple(examples)):
+        sizes = set()
+        for feeds in _examples(model.graph, tuple(examples), row_range):
             expected = original.run(outputs, {k: v.copy() for k, v in feeds.items()})
             actual = final.run(outputs, feeds)
             for name, a, b in zip(outputs, actual, expected, strict=True):
                 np.testing.assert_array_equal(a, b, strict=True, err_msg=f"mismatch at {name}")
+            if row_range:
+                rows = next(iter(feeds.values())).shape[0]
+                if actual[0].shape != (rows, model.graph.output[0].type.tensor_type.shape.dim[1].dim_value):
+                    raise ValueError("unexpected matrix output shape")
+                sizes.add(rows)
             count += 1
+        extra = dict(checked_rows=checked_rows(row_range, sizes)) if row_range else {}
         os.link(path, destination)
     return dict(replaced={f"{d}::{n}@{v}": count for (d, n, v), count in calls.items()},
-                examples=count, example_equal=True)
+                examples=count, example_equal=True, **extra)
 
 
 if __name__ == "__main__":
@@ -119,6 +153,7 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--provider", action="append", required=True, metavar="MODULE:FUNCTION")
     parser.add_argument("--example", action="append", required=True, type=Path)
+    parser.add_argument("--row-range", nargs=2, type=int)
     args = parser.parse_args()
     print(json.dumps(upgrade(args.source, args.destination, providers=map(load, args.provider),
-                             examples=args.example), indent=2))
+                             examples=args.example, row_range=args.row_range), indent=2))

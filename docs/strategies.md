@@ -405,8 +405,8 @@ registrations and compares the reloaded output against the supplied
 reference on the saved example with zero tolerances before publishing.
 The reference must faithfully implement the original operator. The check
 does not independently establish that fact or cover other inputs. Only
-use trusted code and captures. The tool requires static shapes and a
-single immutable output. It does not copy native kernels into the graph.
+use trusted code and captures. Static migration requires a single immutable output. For a symbolic row
+axis, use the bounded migration procedure below. It does not copy native kernels into the graph.
 The resulting ATen operations must still fit the target importer subset.
 No Python providers are loaded during serving.
 
@@ -453,7 +453,7 @@ call and graph output for every example, including dtype and shape. It
 publishes a new file only after checking the reloaded graph. References are
 supplied by the provider. These examples cannot prove equivalence on unseen
 inputs. The initial scope covers flat, self-contained inference graphs with
-static tensor inputs, one output per custom call, no overloads or local
+static or bounded matrix inputs, one output per custom call, no overloads or local
 functions, and operations supported by the ONNX reference evaluator.
 External initializer files and nested graphs are excluded. MuxRT still
 requires its own supported subset after expansion.
@@ -758,3 +758,42 @@ iteration limit and single-step and multi-step outputs. The receipt records
 with the MuxRT graph operator fixture to exercise both export formats.
 This fixture starts from a recognized graph and inserts a trusted region.
 An unknown source operator still needs a frontend mapping or decomposition.
+
+### Bounded migration of custom matrix calls
+
+Both upgrade tools accept `--row-range MIN MAX` for a BF16 input and
+output sharing one symbolic leading dimension. Each has a fixed column
+count. Provide examples at both endpoints and one interior size when
+available. The returned `checked_rows` lists the actual sample sizes.
+The checks cover the supplied references and inputs only.
+
+For Torch, the saved positional example counts toward coverage and must
+be within the requested interval. Additional examples are individual
+tensors saved with torch.save. The tool checks the reference against
+the decomposition at the call boundary before export and checks the
+reloaded program's final outputs. It rejects bounds wider than the
+original export. For ONNX, provide a directory per example as above.
+The standard ONNX model carries a metadata entry `muxrt.graph.row_range`
+whose value is a JSON array of two inclusive integer bounds. The MuxRT
+matrix builder accepts the same interval or a narrower one. Other readers
+may ignore this metadata. Avoid stripping it before import.
+
+For the fixture with a saved three-row Torch example, run the following
+from AxonMill. Replace the fixture provider with trusted rules for your
+source when adapting these commands.
+
+```sh
+python -m axonmill.compilers.upgrade_torch input.pt2 standard.pt2 \
+  --provider tests.check_operator_import:register --row-range 1 8 \
+  --example 1/x.pt --example 8/x.pt
+python -m axonmill.compilers.upgrade_onnx input.onnx standard.onnx \
+  --provider tests.check_operator_import:register --row-range 1 8 \
+  --example 1 --example 3 --example 8
+muxrt import --graph standard.pt2 torch-deploy --row-range 1 8
+muxrt import --graph standard.onnx onnx-deploy --row-range 1 8
+```
+
+Run `python -Bm tests.check_dynamic_operator HOST LIBRARY` to generate
+the fixture in a temporary directory, migrate both graphs, reject wider
+imports, apply a separate native region provider and compare both CUDA
+implementations against PyTorch across repeated requests.
