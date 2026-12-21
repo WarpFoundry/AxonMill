@@ -1158,6 +1158,7 @@ python3 -I axonmill/compilers/prefix.py base optimized --muxrt "$HOST" \
 
 Use `--pack-scratch` alone to retain the original diagnostic block size.
 Both choices require greedy append. The importer uses `--inspect-plan`
+or [grouped inspection](strategies.md#retain-a-control-when-exploring-alternatives)
 to read the base and return a v1 manifest and mapping without staging
 a second weight file for the trial. AxonMill checks the graph, proposal,
 batch size, state groups and bounds. The final import rechecks all weights

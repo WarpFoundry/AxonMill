@@ -3,6 +3,7 @@ import json
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from importlib import import_module
+from itertools import islice
 from pathlib import Path
 from typing import Iterable, Protocol
 
@@ -120,23 +121,38 @@ def proposals(request, providers):
 
 def evaluate(request, providers, searches, inspect, selector=None):
     """Share checked trials across static and feedback-driven strategies."""
+    def single(items):
+        return [inspect(*items[0])]
+    return evaluate_groups(request, providers, searches, single, selector, width=1)
+
+
+def evaluate_groups(request, providers, searches, inspect, selector=None, *, width=8):
+    """Batch independent proposals while preserving sequential search feedback."""
+    if type(width) is not int or width < 1:
+        raise ValueError("expected positive inspection width")
     rows = []
+    seen = set()
 
-    def adaptive(search):
-        def generate(seed):
-            while True:
-                trial = search(deepcopy(seed), tuple(rows))
-                if trial is None:
-                    return
-                yield trial
-        return generate
-
-    sources = (*providers, *(adaptive(search) for search in searches))
-    for name, plan in proposals(request, sources):
-        row = inspect(name, plan)
-        if not isinstance(row, Candidate) or row.name != name:
+    def check(items):
+        names = [name for name, _ in items]
+        if seen.intersection(names):
+            raise ValueError("duplicate proposal name")
+        seen.update(names)
+        results = tuple(inspect(items))
+        if len(results) != len(items) or any(not isinstance(row, Candidate) or row.name != name
+                                              for name, row in zip(names, results)):
             raise ValueError("inspection does not match proposal")
-        rows.append(row)
+        rows.extend(results)
+
+    static = proposals(request, providers)
+    while group := tuple(islice(static, width)):
+        check(group)
+    for search in searches:
+        while True:
+            trial = search(deepcopy(request), tuple(rows))
+            if trial is None:
+                break
+            check(tuple(proposals(request, [lambda _: [trial]])))
     winner = choose(rows, memory if selector is None else selector, request.max_session_mib)
     return winner, tuple(rows)
 

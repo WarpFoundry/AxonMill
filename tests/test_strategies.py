@@ -88,6 +88,29 @@ class StrategyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "match proposal"):
             api.evaluate(self.request, [baseline], [], lambda *_: api.Candidate("other", 1))
 
+    def test_grouped_observations_precede_each_search(self):
+        rounds = []
+
+        def static(req):
+            for name in ("a", "b", "c"):
+                yield name, req.plan
+
+        def inspect(items):
+            rounds.append([key for key, _ in items])
+            return [api.Candidate(key, 1) for key, _ in items]
+
+        def search(req, rows):
+            self.assertEqual([row.name for row in rows], list("abcde"[:len(rows)]))
+            if len(rows) < 5:
+                return "abcde"[len(rows)], req.plan
+
+        chosen, rows = api.evaluate_groups(self.request, [static], [search], inspect, width=2)
+        self.assertEqual(chosen, "a")
+        self.assertEqual(rounds, [["a", "b"], ["c"], ["d"], ["e"]])
+        for bad in (rows[:2], rows[2::-1], rows):
+            with self.assertRaisesRegex(ValueError, "match proposal"):
+                api.evaluate_groups(self.request, [static], [], lambda items: bad)
+
     def test_search_only_and_stop(self):
         def search(req, rows):
             if not rows:

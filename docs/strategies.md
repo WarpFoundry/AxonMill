@@ -107,7 +107,31 @@ its original planning options, including any matching observations.
 The search receives those results alongside other prior trials. Every
 inspected candidate, including static and composed proposals, gets its plan
 file SHA-256 under trial_sha256 in plan-choice.json or history-choice.json. This covers the prepared plan that the importer inspects.
-The prefix importer must support `--inspect-plan`.
+The prefix importer must support `--inspect-plan` for individual trials and
+`--inspect-plans` for independent alternatives. The prefix planner groups up
+to eight static proposals per round by default. The Python helper
+`strategies.evaluate_groups` accepts a different width. This limits the
+number of simultaneous inspection reports without limiting the search.
+Each adaptive step receives all previous observations before proposing its
+next trial. Scratch packing uses two rounds, first for bounds and then for
+the prepared plans. Each round checks all individual proposals against the
+returned graph, state layout and workspace. The winner gets a separate
+publication check. Other planners can still inspect one proposal at a time.
+
+To exercise the installed protocol on matching unplanned ONNX and Torch
+decoder base packages, run the following from this repository. Use a
+greedy-compatible graph with at least 32 positions supporting batch size
+two and the fixed token prompt [1, 8, 15].
+
+```sh
+python3 -Bm tests.check_plan_groups "$HOST" "$ONNX_BASE" "$TORCH_BASE"
+```
+
+The replay compares full reports across both launch orders, rejects an
+invalid middle proposal, then combines four packed alternatives with a
+feedback trial. It compares native generated IDs with the default plan on
+each import. Timers cover only the five inspection requests or their grouped
+equivalent, including process startup and JSON I/O.
 
 ## Compare one pipeline with the original plan
 

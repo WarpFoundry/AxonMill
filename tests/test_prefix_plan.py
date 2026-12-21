@@ -71,10 +71,19 @@ class PrefixPlanTest(unittest.TestCase):
 
         def run(argv, check):
             proposal = json.loads(Path(argv[argv.index("--plan")+1]).read_bytes())
-            bounded = "history_windows" in proposal
-            inspect = "--inspect-plan" in argv
-            size = costs[int(bounded)] + (0 if inspect else drift)
             dest = Path(argv[4])
+            if "--inspect-plans" in argv:
+                self.assertEqual(len(proposal), 2)
+                reports = [simulate(item, dest, True) for item in proposal]
+                dest.write_text(json.dumps(reports))
+            elif "--inspect-plan" in argv:
+                dest.write_text(json.dumps(simulate(proposal, dest, True)))
+            else:
+                simulate(proposal, dest, False)
+
+        def simulate(proposal, dest, inspect):
+            bounded = "history_windows" in proposal
+            size = costs[int(bounded)] + (0 if inspect else drift)
             root = dest.parent/"probe" if inspect else dest
             def mutate(target):
                 target["session_mib"]["$device"] = (size + mib - 1)//mib
@@ -88,15 +97,17 @@ class PrefixPlanTest(unittest.TestCase):
             (root/"mapping.json").write_text(json.dumps(mapping))
             if inspect:
                 manifest = json.loads((root/"package/muxrt_model.json").read_bytes())
-                dest.write_text(json.dumps(dict(version=1, manifest=manifest, mapping=mapping)))
                 (root/"package").rename(root/("probe-"+str(bounded)))
+                return dict(version=1, manifest=manifest, mapping=mapping)
 
-        with patch.object(prefix.subprocess, "run", side_effect=run):
+        with patch.object(prefix.subprocess, "run", side_effect=run) as calls:
             drift = 0
             for index, (costs, winner) in enumerate([((mib+1, mib), "bounded"),
                                                       ((mib, mib), "full"), ((mib, mib+1), "full")]):
                 dest = self.root/str(index)
                 prefix.build_deployment(self.weights, self.root, dest, fit_history=True, max_session_mib=1)
+                self.assertEqual(calls.call_count, 2*(index+1))
+                self.assertIn("--inspect-plans", calls.call_args_list[-2].args[0])
                 decision = json.loads((dest/"history-choice.json").read_bytes())
                 self.assertEqual(decision["selected"], winner)
                 self.assertEqual(decision["workspace_bytes"], dict(zip(("full", "bounded"), costs)))

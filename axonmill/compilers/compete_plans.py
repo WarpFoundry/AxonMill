@@ -53,13 +53,8 @@ def cross_node(request):
 
 
 def inspect_group(host, base, plans, root):
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
-        source, result = Path(tmp)/"plans.json", Path(tmp)/"reports.json"
-        save(source, plans)
-        subprocess.run([host, "import", "--graph", base, result, "--plan", source, "--inspect-plans"],
-                       check=True, timeout=300, stdout=subprocess.DEVNULL)
-        reports = json.loads(result.read_bytes())
-        return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
+    reports = prefix.inspect_candidates(host, base, plans, root, timeout=300, stdout=subprocess.DEVNULL)
+    return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
 
 
 def explore(request, providers, searches, inspect):

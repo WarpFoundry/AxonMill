@@ -566,6 +566,25 @@ def inspected_cost(report, plan, batch_size):
     return size
 
 
+def inspect_candidates(host, base, plans, root, batch_size=1, **run_options):
+    """Submit one ordered round of independent plans to the installed builder."""
+    if not plans:
+        raise ValueError("expected at least one plan")
+    grouped = len(plans) > 1
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        source, result = Path(tmp)/"plans.json", Path(tmp)/"reports.json"
+        source.write_text(json.dumps(plans if grouped else plans[0], allow_nan=False))
+        subprocess.run([str(host), "import", "--graph", str(base), str(result), "--plan", str(source),
+                        "--batch-size", str(batch_size), "--inspect-plans" if grouped else "--inspect-plan"],
+                       check=True, **run_options)
+        data = json.loads(result.read_bytes())
+    reports = data if grouped else [data]
+    if (not isinstance(reports, list) or len(reports) != len(plans)
+            or not all(isinstance(r, dict) for r in reports)):
+        raise ValueError("incomplete prefix inspections")
+    return reports
+
+
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
                      pack_scratch=False, compact_diagnostics=False, fit_history=False,
                      providers=(), searches=(), selector=None, **options):
@@ -597,26 +616,23 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         def encode(proposal):
             return (json.dumps(proposal, indent=2) + "\n").encode()
 
-        def apply(proposal, destination, *extra):
+        def apply(proposal, destination):
             plan.write_bytes(encode(proposal))
             subprocess.run([*command, str(base.resolve()), str(destination), "--plan", str(plan),
-                            "--batch-size", str(batch_size), *extra], check=True)
+                            "--batch-size", str(batch_size)], check=True)
 
-        def inspect(candidate):
-            report = Path(tmp)/"inspection.json"
-            apply(candidate, report, "--inspect-plan")
-            data = json.loads(report.read_bytes())
-            report.unlink()
-            return data
+        def inspect(plans):
+            return inspect_candidates(command[0], base, plans, tmp, batch_size)
 
-        def prepare(candidate):
+        def prepare(plans):
             if not (pack_scratch or compact_diagnostics):
-                return candidate
+                return plans
             if not __package__:
                 import sys
                 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             from axonmill.compilers.prefix_memory import compile_inspection
-            return compile_inspection(inspect(candidate), candidate, batch_size, compact_diagnostics)
+            return [compile_inspection(report, plan, batch_size, compact_diagnostics)
+                    for report, plan in zip(inspect(plans), plans, strict=True)]
 
         if planning:
             api = strategies()
@@ -624,16 +640,20 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             costs = {}
             choices = {}
 
-            def measure(name, candidate):
-                choices[name] = prepare(candidate)
-                size = inspected_cost(inspect(choices[name]), choices[name], batch_size)
-                costs[name] = size
-                return api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size)
+            def measure(items):
+                plans = prepare([candidate for _, candidate in items])
+                rows = []
+                for (name, _), candidate, report in zip(items, plans, inspect(plans), strict=True):
+                    size = inspected_cost(report, candidate, batch_size)
+                    choices[name] = candidate
+                    costs[name] = size
+                    rows.append(api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size))
+                return rows
 
-            selected, _ = api.evaluate(request, providers, searches, measure, selector)
+            selected, _ = api.evaluate_groups(request, providers, searches, measure, selector)
             proposal = choices[selected]
         else:
-            proposal = prepare(proposal)
+            proposal, = prepare([proposal])
         apply(proposal, final)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
