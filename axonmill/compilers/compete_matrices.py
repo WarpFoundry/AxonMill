@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from . import strategies
+from .select_regions import DEFAULT_SPEEDUP
 from .competition import measurement, measurement_argument, publish
 from .strategies import bind_scheduler
 from .native_regions import replay
@@ -54,7 +55,7 @@ def confirm(host, staged, panel, expected):
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, widths, bounds, scheduler,
-            *, max_iterations=None, builder=build, selector=strategies.speed):
+            *, max_iterations=None, builder=build, selector=strategies.speed, min_speedup=DEFAULT_SPEEDUP):
     if max_iterations is not None and (type(max_iterations) is not int or not 2 <= max_iterations < 2**32):
         raise ValueError("invalid iteration bound")
     if (len(widths) < 2 or widths[0] != 1 or len(set(widths)) != len(widths)
@@ -65,6 +66,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, widths, bou
     candidates = [("width"+str(n), n) for n in widths[1:]]
     return publish(host, sources, candidates, output, panels, partial(measure, scheduler=scheduler, matrix=True),
                    budget, repeats, selector, schema="matrix-replay-v1", scheduler=scheduler,
+                   min_speedup=min_speedup,
                    qualify=partial(qualify, bounds=bounds, scheduler=scheduler, builder=builder,
                                    max_iterations=max_iterations), confirm=confirm)
 
@@ -87,6 +89,7 @@ if __name__ == "__main__":
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.source, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, args.widths, args.row_range, args.scheduler,
+                             min_speedup=args.min_speedup,
                              max_iterations=args.max_iterations,
                              builder=strategies.load(args.builder) if args.builder else build,
                              selector=strategies.load(args.selector) if args.selector else strategies.speed)))

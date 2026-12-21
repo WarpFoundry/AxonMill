@@ -600,6 +600,21 @@ weights, optional shared library and session budget before returning its
 deploy.json path. Policies and raw measurements must come from trusted
 sources. A device or binary change requires new measurements.
 
+## Offline replacement threshold
+
+The graph competitions and select-graph-v1 accept `--min-speedup FACTOR`.
+The default 1.03 retains the earlier offline replacement policy. Use 1 for
+parity, for example to prefer a smaller reservation at equal speed. The
+default ranking breaks equal speed ties by smaller session reservation.
+An external selector receives only eligible screening candidates.
+The factor must be finite and at least 1. It applies after aggregating
+both orders and all repeats. For decoding the same phase must meet it
+in screening and holdout, with no slowdown allowed in either phase.
+Output, memory and burst tail checks still apply. Nondefault thresholds
+are recorded in the policy. Pass the same value to --verify-policy.
+A comparison between internal plans cannot qualify an external engine
+baseline.
+
 ## Select incremental decoder deployments
 
 The same select_regions CLI accepts decoder-replay-v1 reports from the
@@ -612,8 +627,7 @@ while their ordered length profiles match.
 The selector recomputes separate first-token and next-16 speed ratios
 from the per-input median times, using the worst ratios across both
 launch orders and any repeated runs. Each phase must at least match the
-control. One consistent phase must reach 1.03 in both panels for this
-replacement experiment. The geometric mean ranks candidates only after
+control. By default one consistent phase must reach 1.03 in both panels. The geometric mean ranks candidates only after
 the individual phase checks. Output digests must agree, and neither
 sampled peak memory nor session reservation may grow. External selectors
 receive first_speedup and decode_speedup for eligible screening results.

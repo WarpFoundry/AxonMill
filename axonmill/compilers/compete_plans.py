@@ -9,6 +9,7 @@ import tempfile
 from types import SimpleNamespace
 
 from . import prefix, strategies
+from .select_regions import DEFAULT_SPEEDUP
 from .competition import measurement, measurement_argument, publish, save
 from .compete_decoder import confirm
 from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
@@ -128,7 +129,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
-            selector=None, prefill_rows=128):
+            selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -152,6 +153,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
                        budget, repeats, selector or strategies.speed,
+                       min_speedup=min_speedup,
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget),
                        confirm=partial(confirm, scheduler=None), schema="decoder-replay-v1",
                        plan_trials=dict(plans=plans, workspace_bytes=costs))
@@ -171,4 +173,5 @@ if __name__ == "__main__":
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.source, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, prefill_rows=args.prefill_rows,
+                             min_speedup=args.min_speedup,
                              **strategies.callbacks(args))))

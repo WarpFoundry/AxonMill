@@ -98,6 +98,28 @@ def decoder():
 
 
 class DecoderRegions(TestCase):
+    def test_parity_prefers_smaller_reservation_without_relaxing_checks(self):
+        report = decoder()
+        report["artifacts"]["fast"]["session_mib"] = 2
+        for row in report["runs"]:
+            if row["name"] != "original":
+                row["first_ns"] = [[100]*7 for _ in range(3)]
+        self.assertEqual(select(report, 3)["selected"], "original")
+        policy = select(report, 3, min_speedup=1)
+        self.assertEqual((policy["selected"], policy["min_speedup"]), ("fast", 1.0))
+        for change in (dict(next16_ns=[[101]*7]*3), dict(peak_bytes=51), dict(outputs=["0"*64]*3)):
+            changed = deepcopy(report)
+            changed["runs"][10].update(change)
+            self.assertEqual(select(changed, 3, min_speedup=1)["selected"], "original")
+
+    def test_custom_threshold_for_all_panels(self):
+        for report in (decoder(), fixture()):
+            self.assertEqual(select(report, 3, min_speedup=1.12)["selected"], "original")
+            self.assertEqual(select(report, 3, min_speedup=1.1)["selected"], "fast")
+            for bad in (True, 0.99, float("nan"), float("inf"), "1"):
+                with self.assertRaisesRegex(ValueError, "speedup"):
+                    select(report, 3, min_speedup=bad)
+
     def test_phase_floors(self):
         report = decoder()
         policy = select(report, 3)

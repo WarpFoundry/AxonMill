@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import zlib
 import json
+import math
 from pathlib import Path
 from statistics import median
 
@@ -12,6 +13,9 @@ from . import burst_metrics, external, strategies
 from .prefix import graph_digest
 from .artifacts import library_files
 from .select_batch import digest
+
+
+DEFAULT_SPEEDUP = 1.03
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -135,7 +139,7 @@ def inspect(report):
             if not burst and artifacts[name]["session_mib"] > base["session_mib"]:
                 failures.add("reservation")
             floors = [min(ratios[field]) for field in phases]
-            if name != "original" and (min(floors) < 1 or max(floors) < 1.03):
+            if min(floors) < 1:
                 failures.add("latency")
             if burst and min(tails) < 1:
                 failures.add("p95")
@@ -148,7 +152,18 @@ def inspect(report):
     return scores
 
 
-def select(report, budget, selector=strategies.speed, *, repeats=()):
+def speedup_argument(parser):
+    parser.add_argument("--min-speedup", type=float, default=DEFAULT_SPEEDUP,
+                        help="offline replacement threshold, 1 for parity (default %(default)s)")
+
+
+def check_speedup(value):
+    if type(value) not in (int, float) or not 1 <= value < math.inf:
+        raise ValueError("minimum speedup must be finite and at least 1")
+
+
+def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup=DEFAULT_SPEEDUP):
+    check_speedup(min_speedup)
     positive(budget)
     scores = inspect(report)
     decoder = report["schema"] == "decoder-replay-v1"
@@ -179,8 +194,12 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
                 for field in score.keys() - {"failures"}:
                     score[field] = min(score[field], new[field])
                 score["failures"] = sorted(set(score["failures"] + new["failures"]))
-                if decoder and name != "original" and max(score["first_speedup"], score["decode_speedup"]) < 1.03:
-                    score["failures"] = sorted(set(score["failures"]) | {"latency"})
+    # Apply replacement policy once, after combining all independent replays.
+    for rows in scores.values():
+        for name, score in rows.items():
+            gain = max(score["first_speedup"], score["decode_speedup"]) if decoder else score["speedup"]
+            if name != "original" and gain < min_speedup:
+                score["failures"] = sorted(set(score["failures"]) | {"latency"})
     if decoder:
         # Rank after applying independent phase floors. Never let one phase
         # compensate for a regression or alternate the winning phase across panels.
@@ -189,7 +208,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
             for row in (first, second):
                 row["speedup"] = (row["first_speedup"] * row["decode_speedup"]) ** .5
             if (name != "original" and not first["failures"] and not second["failures"]
-                    and max(min(first[k], second[k]) for k in ("first_speedup", "decode_speedup")) < 1.03):
+                    and max(min(first[k], second[k]) for k in ("first_speedup", "decode_speedup")) < min_speedup):
                 second["failures"].append("inconsistent_phase")
     candidate = DecoderCandidate if decoder else strategies.Candidate
     if burst:
@@ -203,12 +222,15 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
     policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
+    if min_speedup != DEFAULT_SPEEDUP:
+        policy["min_speedup"] = float(min_speedup)
     if burst:
         policy.update(schema="graph-matrix-v1" if matrix else "graph-burst-v1", scheduler=report["scheduler"])
     return policy
 
 
 def arguments(parser):
+    speedup_argument(parser)
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--select-with", type=Path)
@@ -232,7 +254,7 @@ def replay(args):
     repeated = [read_report(p) for p in args.repeat]
     policy = select(json.loads(data), args.max_session_mib,
                     external.selector(args.select_with) if args.select_with else strategies.speed,
-                    repeats=map(json.loads, repeated))
+                    repeats=map(json.loads, repeated), min_speedup=args.min_speedup)
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()
     if repeated:
         policy["repeat_sha256"] = [hashlib.sha256(row).hexdigest() for row in repeated]

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 
 from . import strategies
+from .select_regions import DEFAULT_SPEEDUP
 from .competition import measurement, measurement_argument, publish
 from .strategies import bind_scheduler
 from .prefix import build_deployment, graph_digest
@@ -55,7 +56,7 @@ def confirm(host, staged, rows, expected, *, scheduler):
 
 
 def compete(host, bases, output, panels, measure, budget, repeats, choices, *,
-            scheduler=None, prefill_rows=32, selector=strategies.speed, builder=build_deployment):
+            scheduler=None, prefill_rows=32, selector=strategies.speed, builder=build_deployment, min_speedup=DEFAULT_SPEEDUP):
     if scheduler is not None and (scheduler not in ("interactive", "interactive-resident",
                                                       "interactive-measured", "round-robin")
                                   or type(prefill_rows) is not int or not 1 <= prefill_rows <= 512):
@@ -70,6 +71,7 @@ def compete(host, bases, output, panels, measure, budget, repeats, choices, *,
 
     return publish(host, bases, plans[1:], output, panels,
                    partial(measure, decoder=not scheduler, scheduler=scheduler), budget, repeats, selector,
+                   min_speedup=min_speedup,
                    qualify=partial(qualify, control=plans[0], builder=builder, scheduler=scheduler),
                    confirm=partial(confirm, scheduler=scheduler),
                    schema="burst-replay-v1" if scheduler else "decoder-replay-v1", scheduler=scheduler)
@@ -96,6 +98,7 @@ if __name__ == "__main__":
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.base, args.output, panels, measurement(args.measure),
                              args.max_session_mib, args.repeats, args.blocks or args.widths,
+                             min_speedup=args.min_speedup,
                              scheduler=args.scheduler, prefill_rows=32 if args.prefill_rows is None else args.prefill_rows,
                              builder=strategies.load(args.builder) if args.builder else build_deployment,
                              selector=strategies.load(args.selector) if args.selector else strategies.speed)))

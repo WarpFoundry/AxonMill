@@ -36,6 +36,8 @@ class PortableTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["report_sha256"], hashlib.sha256(data).hexdigest())
         policy.write_text(result.stdout)
         verify = (*args, "--verify-policy", policy)
+        self.assertIn("differs", self.invoke(*verify, "--min-speedup", "1").stderr)
+        self.assertIn("at least 1", self.invoke(*args, "--min-speedup", "0.99").stderr)
         report.write_bytes(data)
         self.assertEqual(self.invoke(*verify).returncode, 0)
         report.write_bytes(data + b" ")

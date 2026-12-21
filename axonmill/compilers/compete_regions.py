@@ -8,6 +8,7 @@ import subprocess
 from . import strategies
 from .native_regions import build, replay
 from .prefix import graph_digest
+from .select_regions import DEFAULT_SPEEDUP
 from .competition import measurement, measurement_argument, publish
 
 
@@ -40,12 +41,13 @@ def qualify(host, bases, candidates, screen, work):
     return groups, rejected
 
 
-def compete(host, bases, candidates, output, panels, measure, budget, repeats, selector=strategies.speed):
+def compete(host, bases, candidates, output, panels, measure, budget, repeats, selector=strategies.speed, *, min_speedup=DEFAULT_SPEEDUP):
     def confirm(host, staged, rows, expected):
         if replay(host, staged, rows) != replay(host, bases[0], rows):
             raise ValueError("published deployment differs from control")
 
     return publish(host, bases, candidates, output, panels, measure, budget, repeats, selector,
+                   min_speedup=min_speedup,
                    qualify=qualify, confirm=confirm, schema="static-replay-v1")
 
 
@@ -65,4 +67,5 @@ if __name__ == "__main__":
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.base, candidates, args.output, panels,
                              measurement(args.measure), args.max_session_mib, args.repeats,
-                             strategies.load(args.selector) if args.selector else strategies.speed)))
+                             min_speedup=args.min_speedup,
+                             selector=strategies.load(args.selector) if args.selector else strategies.speed)))

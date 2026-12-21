@@ -8,7 +8,7 @@ import tempfile
 
 from .artifacts import check_libraries, library_files, sha
 from .prefix import graph_digest
-from .select_regions import select
+from .select_regions import DEFAULT_SPEEDUP, check_speedup, select, speedup_argument
 
 
 def save(path, value):
@@ -38,6 +38,7 @@ def measure_installed(host, folders, panels, repeats, *, decoder=False, schedule
 
 
 def measurement_argument(parser):
+    speedup_argument(parser)
     parser.add_argument("--measure", metavar="MODULE:FUNCTION",
                         help="override the installed MuxRT measurement command with a trusted local callback")
 
@@ -48,7 +49,8 @@ def measurement(spec):
 
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
-            qualify, confirm, schema, scheduler=None, plan_trials=None):
+            qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP):
+    check_speedup(min_speedup)
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
         raise ValueError("expected a positive session budget and at least seven repetitions")
     names = [entry[0] for entry in candidates]
@@ -89,7 +91,7 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                     raise ValueError("unexpected measured artifact")
             hashes.append(save(evidence/f"run-{i}.json", report))
             reports.append(report)
-        policy = select(reports[0], budget, selector, repeats=reports[1:])
+        policy = select(reports[0], budget, selector, repeats=reports[1:], min_speedup=min_speedup)
         policy.update(report_sha256=hashes[0], repeat_sha256=hashes[1:])
         save(evidence/"policy.json", policy)
         save(evidence/"rejected.json", rejected)
