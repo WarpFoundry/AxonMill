@@ -1793,11 +1793,20 @@ verify that both phases expose the first node as a joint operation and omit
 the second. No optimizer process participates in inference.
 
 MuxRT may issue two launches for a single operation. The profiler checks
-the widths and launch order of both planes against CUPTI. A joint launch
-requires compatible eight-output grids and equal reduction depths on the
-actual device. For multi-row prompts both branches must also qualify for
+the widths and launch order of both planes against CUPTI. When both
+weights use the eight-output layout, a joint launch requires compatible
+grids and equal reduction depths on the actual device. For multi-row prompts both branches must also qualify for
 eight-row tiles. At 96 rows the joint kernel moves from one warp per block
 to two. Larger grids that require a block projection stay separate.
+
+A mixed launch keeps one standard packed weight and one eight-output
+weight. Both widths must be multiples of 32. For input width K of at
+least 768 divisible by 256, the smaller output has at most two 16-column
+panels per SM and the larger has more than two and at most four. Either
+plane may come first. With fewer than 96 rows and both grids eligible
+for eight-row tiles, expect `mixed_projection<true>` for one row and
+`mixed_projection<false>` otherwise. The template flag selects the
+single-row path. Other shapes can still issue two launches.
 
 Use the same plan on both workers with `compare_workers --activity OLD NEW`.
 Collect both activity reports with the same profiler version and

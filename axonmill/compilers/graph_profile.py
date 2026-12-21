@@ -28,7 +28,7 @@ def prompt_blocks(tokens, limit, width=16):
 
 EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
                  "paired_prompt": (8, 12, 16)}
-PARALLEL = {"parallel_projection", "parallel_prompt"}
+PARALLEL = {"parallel_projection", "parallel_prompt", "mixed_projection"}
 PROJECTIONS = set(EIGHT_OUTPUTS) | PARALLEL | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
 
@@ -44,6 +44,8 @@ def projection_symbol(op):
     if name in PARALLEL:
         if not packed or "parallel_columns" not in op:
             raise ValueError("missing parallel binding")
+        if name == "mixed_projection":
+            return f"{name}<{str(op['rows'] == 1).lower()}>"
         if name == "parallel_prompt":
             return f"{name}<{op['tiles']},{2 if op['rows'] >= 96 else 1}>"
         return f"{name}<{op['tiles']}>"
@@ -129,11 +131,17 @@ def projection_bindings(op, parallel, count):
     if len(planes) == 1:
         p = planes[0]
         expected = "parallel_projection" if count == 1 else "parallel_prompt"
-        if (type(count) is not int or count < 1 or p["projection_kernel"] != expected
-                or p["columns"] != sum(widths) or type(sm) is not int or sm <= 0
-                or type(k) is not int or k < 512 or (k % 256 and k % 192)
-                or type(p["tiles"]) is not int
-                or any(p["tiles"] != joint_depth(count, k, n, sm) for n in widths)):
+        if (type(count) is not int or count < 1 or p["columns"] != sum(widths)
+                or type(sm) is not int or sm <= 0 or type(k) is not int or k < 512 or (k % 256 and k % 192)):
+            raise ValueError("invalid joint projection launch")
+        if p["projection_kernel"] == "mixed_projection":
+            small, large = sorted(widths)
+            if (count >= 96 or k < 768 or k % 256 or "tiles" in p or "groups" in p
+                    or not small//16 <= 2*sm < large//16 <= 4*sm
+                    or (count >= 32 and ((count+31)//32)*(large//32) >= 256)):
+                raise ValueError("invalid mixed projection grid")
+        elif (p["projection_kernel"] != expected or type(p.get("tiles")) is not int
+              or any(p["tiles"] != joint_depth(count, k, n, sm) for n in widths)):
             raise ValueError("invalid joint projection launch")
     elif [p["columns"] for p in planes] != widths or any(
             p["projection_kernel"] in PARALLEL for p in planes):

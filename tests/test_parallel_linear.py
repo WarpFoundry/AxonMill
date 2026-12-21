@@ -75,3 +75,21 @@ class ParallelLinearTest(TestCase):
                      [left, dict(right, launches_per_request=1)], [dict(joint, parallel_columns=[384, 384])]):
             with self.assertRaises(ValueError):
                 projection_changes(dict(verified_projections=rows), trial)
+
+    def test_mixed_layout_dispatch(self):
+        def symbol(rows, widths, sm=36, k=1024):
+            plane = dict(projection_kernel="mixed_projection", packed=True, columns=sum(widths))
+            op = dict(node=2, rows=rows, columns=sum(widths), input_columns=k, parallel_columns=widths,
+                      projection_planes=[plane], multiprocessors=sm)
+            phases = {"prefill": dict(nodes=[dict(id="n2", op="parallel_linear.2")])}
+            trace = [dict(phase="prefill", resources=dict(operators=[op]))]
+            return binding_schedule(trace, phases, [rows], 0)[0][0][0]
+
+        for widths in ([1024, 2048], [2048, 1024]):
+            self.assertEqual(symbol(1, widths), "mixed_projection<true>")
+            self.assertEqual(symbol(95, widths), "mixed_projection<false>")
+            for rows, sm, k in ((96, 36, 1024), (1, 16, 1024), (1, 64, 1024), (1, 36, 960)):
+                with self.assertRaises(ValueError):
+                    symbol(rows, widths, sm, k)
+        with self.assertRaises(ValueError):
+            symbol(95, [1024, 4096], 72)
