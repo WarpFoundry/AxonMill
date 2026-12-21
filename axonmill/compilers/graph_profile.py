@@ -26,7 +26,7 @@ def prompt_blocks(tokens, limit, width=16):
     return blocks
 
 
-EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
+EIGHT_OUTPUTS = {"narrow_projection": (4, 8, 12, 16, 32, 36), "narrow_prompt": (12, 16, 24, 32), "narrow_block": (4, 8),
                  "paired_prompt": (8, 12, 16)}
 PROJECTIONS = set(EIGHT_OUTPUTS) | {"projection", "block_projection", "tiled_projection",
                                    "gated_projection", "split_gate"}
@@ -54,7 +54,9 @@ def projection_symbol(op):
             raise ValueError("invalid eight-output projection width")
         # Older workers use eight tiles as the alternate decode kernel.
         if name != "narrow_block" and count != 4:
-            if count in (24, 32):
+            if single and count in (32, 36):
+                valid = k == 16*count
+            elif count in (24, 32):
                 valid = op["rows"] < 32 and k % (16*count) == 0 and (count == 24 or k % 384 != 0)
             elif name == "paired_prompt":
                 valid = k % (16*count) == 0 and (count != 8 or (k >= 1024 and k % 256 == 0 and k % 192 != 0))
@@ -491,6 +493,17 @@ def check_paired_choice(op, count, index):
             raise ValueError("inconsistent paired prompt depth")
 
 
+def decode_depths(op):
+    """Mirror the single-row CUDA candidate order for the reported device."""
+    k = op["input_columns"]
+    if k == 512:
+        return (4, 16, 32)
+    sm = op.get("multiprocessors")
+    if k != 576 or type(sm) is not int or sm < 1:
+        raise ValueError("invalid decode device or reduction width")
+    return (36, 12, 4) if op["columns"]//8 <= 4*sm else (4, 12, 36)
+
+
 def projection_choices(trace, *, records=False):
     """Audit the worker's decisions without reading any private cache format."""
     choices = {}
@@ -520,6 +533,10 @@ def projection_choices(trace, *, records=False):
             if (op["projection_kernel"] == "paired_prompt" and op["tiles"] == 8
                     and item["status"] != "restored"):
                 raise ValueError("uncalibrated paired prompt depth")
+            if (op["projection_kernel"] == "narrow_projection" and item["status"] == "miss"
+                    and (op["tiles"] in (32, 36) or ("multiprocessors" in op and key[1] in (512, 576)))
+                    and op["tiles"] != decode_depths(op)[0]):
+                raise ValueError("uncalibrated decode load depth")
             if deep and item["status"] != "restored":
                 raise ValueError("uncalibrated short prompt depth")
             if item["status"] == "restored":
@@ -531,6 +548,14 @@ def projection_choices(trace, *, records=False):
                 if short and (op["projection_kernel"] != "narrow_prompt" or len(times) != 2
                               or index != int(deep)):
                     raise ValueError("inconsistent short prompt timing")
+                if op["projection_kernel"] == "narrow_projection":
+                    k = op["input_columns"]
+                    # Two-choice workers predate complete reductions.
+                    if len(times) == 3 and k in (512, 576):
+                        if op["tiles"] != decode_depths(op)[index]:
+                            raise ValueError("inconsistent decode load depth")
+                    elif len(times) != 2 or op["tiles"] in (32, 36):
+                        raise ValueError("invalid decode candidate count")
                 if key[4] and key[0] >= 96:
                     check_paired_choice(op, len(times), index)
                 if prompt_gate and len(times) != 3:

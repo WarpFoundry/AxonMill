@@ -982,6 +982,16 @@ actual channel count. The four-tile single-row kernel and the deeper
 12- or 16-tile alternatives share the same weight bytes. Older 8-tile
 traces remain valid only for the original widths.
 
+For a one-row projection, depth 32 requires exactly 512 inputs and depth
+36 requires exactly 576. Each spans the complete reduction. A 512-input
+worker offers depths 4, 16 and 32 in that order. Only a restored timing
+record can select 32. For 576 inputs the candidate depths are 36, 12
+and 4 when the grid has at most four eight-output warps per SM. Larger
+grids use 4, 12 and 36. Use the reported multiprocessor count to
+validate the candidate index and median count before comparing a restored
+kernel with CUPTI. Legacy two-choice records remain readable for their
+original kernels. Recalibrate when the worker hash changes.
+
 For a short prompt or a final block of 2 through 31 rows, a worker may
 offer a second load depth on sparse grids. The profiler accepts 24 tiles
 for a complete group of 384 input channels or 32 tiles for multiples of

@@ -341,6 +341,30 @@ class ActivityTest(unittest.TestCase):
         trace = [dict(resources=dict(operators=[op, regular, block, prompt]))]
         self.assertEqual(len(projection_choices(trace)), 4)
 
+    def test_decode_reduction_depth(self):
+        def audit(op):
+            return projection_choices([dict(resources=dict(operators=[op]))])
+        for k, depths in ((512, (4, 16, 32)), (576, (36, 12, 4))):
+            op = dict(rows=1, input_columns=k, columns=192, packed=True, selection="restored", multiprocessors=36,
+                      projection_kernel="narrow_projection", tiles=k//16, candidate=0, medians_ms=[1, 2, 3])
+            for i, tile in enumerate(depths):
+                times = [1 if j == i else 2 for j in range(3)]
+                choice, = audit(dict(op, tiles=tile, candidate=i, medians_ms=times))
+                self.assertEqual(choice["kernel"], f"narrow_projection<{tile}>")
+            self.assertEqual(len(audit(dict(op, tiles=4, medians_ms=[1, 2]))), 1)
+            for bad in (dict(candidate=1), dict(input_columns=2*k), dict(medians_ms=[1, 2]),
+                        dict(tiles=4, candidate=1), dict(medians_ms=[1, 2, 3, 4])):
+                with self.assertRaises(ValueError):
+                    audit(dict(op, **bad))
+
+        self.assertEqual(len(audit(dict(op, columns=1152, selection="miss"))), 1)
+        self.assertEqual(len(audit(dict(op, columns=1184, tiles=4, selection="miss"))), 1)
+        self.assertEqual(len(audit(dict(op, columns=1184, candidate=2, medians_ms=[3, 2, 1]))), 1)
+        for bad in (dict(input_columns=512, tiles=32), dict(columns=1184),
+                    dict(columns=1152, multiprocessors=35), dict(multiprocessors=True)):
+            with self.assertRaises(ValueError):
+                audit(dict(op, selection="miss", **bad))
+
     def test_paired_load_depth_requires_matching_calibration(self):
         op = dict(rows=128, input_columns=1536, columns=576, packed=True, selection="restored",
                   projection_kernel="paired_prompt", tiles=12, candidate=0, medians_ms=[0.013, 0.02, 0.014])
