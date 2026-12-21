@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 import unittest
 
@@ -49,6 +50,27 @@ class CalibrationTests(unittest.TestCase):
                     self.assertLessEqual(len(ids) + 17, capacity)
                     self.assertNotIn(ids, seen)
                     seen.add(ids)
+
+    def test_terminal_variant_rebuilds_fusions_and_keeps_history(self):
+        def node(op, *args):
+            return dict(op=op, args=list(args), shape=[640, 512])
+
+        graph = SimpleNamespace(constants={"w": {}, "scale": {}}, shapes={"w": [512, 512]}, nodes=[
+            node("embedding"), node("linear", "n0", "w"), node("add", "n0", "n1"),
+            node("rms", "n2", "scale"), node("linear", "n3", "w"),
+            node("add", "n2", "n4"), node("rms", "n5", "scale"), node("linear", "n6", "w")])
+        proof = prefix.Prefix(["rows"]*8, {"n1"}, None, {}, {})
+        seed = dict(last_logits="n7", last_rows=["n5", "n6"], residual_rms={"n3": "n2"})
+        trial = compete_plans.terminal_variant(graph, proof, seed, set())
+        self.assertEqual(trial, dict(last_logits="n7", last_rows=["n2", "n3", "n4", "n5", "n6"]))
+        self.assertIn("residual_rms", seed)
+        self.assertIsNone(compete_plans.terminal_variant(graph, proof, trial, set()))
+        self.assertIsNone(compete_plans.terminal_variant(graph, proof, {}, set()))
+        graph.nodes[3]["op"] = "native"
+        self.assertEqual(compete_plans.terminal_variant(graph, proof, seed, set())["last_rows"],
+                         ["n4", "n5", "n6"])
+        proof = prefix.Prefix(proof.axes, proof.history, "replay", {}, {})
+        self.assertIsNone(compete_plans.terminal_variant(graph, proof, seed, set()))
 
     def test_blocked_prefill_preserves_the_history_and_external_calls(self):
         nodes = [dict(op="embedding", shape=[640, 64]), dict(op="linear"),

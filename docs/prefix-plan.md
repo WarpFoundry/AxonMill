@@ -104,6 +104,15 @@ An explicit numeric block size, custom strategies, windowed history or a
 request for all logits excludes this extra search. Existing fixed plans
 keep their original behavior.
 
+With automatic sizing and automatic panels the built-in fusion strategy
+also tries [terminal projections](#optional-terminal-projections) when
+the final-row proof can reach farther back through the graph. It rebuilds
+parallel projections and residual normalization around the new boundary.
+The ordinary combined plan stays eligible. Both paged and contiguous
+variants run on the original inputs with the same top-eight score checks.
+No extra plan is added for a graph with no eligible extension. An explicit
+`--terminal-projections` already includes the wider suffix in the seed.
+
 The default timing panels use distinct token sequences with three lengths
 up to 512, reserving 17 tokens for generation. They require at least 20
 positions and two vocabulary entries. The primary deployment records the

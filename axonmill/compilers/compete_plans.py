@@ -72,6 +72,25 @@ def blocked_prefill(plan, nodes, longest):
     return None
 
 
+def terminal_variant(graph, proof, plan, packed):
+    """Rebuild fusions against the extended final-row dependency boundary."""
+    if "last_logits" not in plan or proof.fallback is not None:
+        return None
+    suffix = prefix.terminal_rows(graph, proof, projections=True)
+    if len(suffix) <= len(plan.get("last_rows", ())):
+        return None
+    trial = dict(plan, last_rows=suffix)
+    # Pairing two outputs or exposing a residual across this boundary
+    # would mix one-row outputs with full prompt buffers.
+    trial.pop("parallel_linear", None)
+    trial.pop("residual_rms", None)
+    if pairs := prefix.parallel_linears(graph, proof, trial, packed):
+        trial["parallel_linear"] = pairs
+    if residuals := prefix.find_residual_rms(graph, proof, trial):
+        trial["residual_rms"] = residuals
+    return trial
+
+
 def cross_node(request, *, timed_prompt=None):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
@@ -100,6 +119,8 @@ def cross_node(request, *, timed_prompt=None):
         combined["residual_rms"] = residuals
     yield "combined", combined
     if timed_prompt is not None:
+        if trial := terminal_variant(graph, proof, combined, packed):
+            yield "terminal", trial
         longest = timed_prompt
         if timed_prompt == "auto":
             panels = calibration_panels(data)
