@@ -463,3 +463,40 @@ root with the installed MuxRT graph builder on a CUDA machine. This
 [shared provider](../tests/check_operator_import.py) checks two calls,
 nonempty BF16 weights, identical native package files and three inputs
 through both run and stream. Private kernel binaries are not carried over.
+
+## Native CUDA regions
+
+A provider with an existing kernel can replace one or more regions after
+normalization. The [offline adapter](../axonmill/compilers/native_regions.py)
+uses an installed MuxRT graph builder. Supply a trusted base from the same
+installation, a trusted shared object built against operator_abi.h, regions
+and a nonempty array of forward request inputs. Both the importer and the
+worker execute library code. Only use reviewed binaries.
+
+```sh
+python3 -B -m axonmill.compilers.native_regions --muxrt "$HOST" --base "$BASE" \
+  --library "$LIB" --regions regions.json --examples examples.json --output "$OUT"
+```
+
+The regions file lists normalized nodes in topological order. The last
+node supplies the single output, including its shape. List every distinct
+external operand once in the order the kernel expects, including any
+weights. Intermediate results must have no outside consumers. For example,
+the first region in the [paired test](../tests/check_native_regions.py) is
+
+```json
+[{"operation":"demo.square","nodes":["n1","n2"],"inputs":["n0"]}]
+```
+
+The adapter binds the offer to the graph, weights and library. It checks
+that the candidate uses the same worker and weights, replays original and
+candidate with stream --reuse, and requires identical final outputs on
+the supplied inputs before publishing. native-check.json records the
+examples and output digests. A passing example check does not guarantee
+intermediate equality, general accuracy or speed. Keep the original
+deployment for broader comparisons.
+
+The initial ABI accepts one static BF16 matrix forward request per session
+with one session, canonical dense operands and no private workspace.
+The caller supplies an equivalent reference region. The tool cannot
+infer kernel semantics or import an unknown custom domain on its own.
