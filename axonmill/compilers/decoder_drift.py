@@ -158,10 +158,10 @@ def replay(report, source, panel, labels, perf, *, answers=None):
         torch.backends.cuda.matmul.allow_tf32 = old
 
 
-def compare_capture(report, checkpoint, panel, exports, labels, quality, answers, receipt):
+def compare_capture(report, checkpoint, panel, exports, labels, quality, answers, receipt, forward_trace=None):
     import torch
     from .artifacts import sha
-    from .capture_drift import check_replacement, probe, verify_sources
+    from .capture_drift import check_replacement, forward_winners, probe, verify_sources
 
     rows = verify_panel(panel.read_bytes(), labels)
     sources = quality["sources"]
@@ -169,6 +169,14 @@ def compare_capture(report, checkpoint, panel, exports, labels, quality, answers
         sources = check_replacement(quality, json.loads(receipt.read_bytes()))
         report["replacement_receipt_sha256"] = sha(receipt)
     pt2, external = verify_sources(exports, sources)
+    if forward_trace:
+        raw = read_report(forward_trace)
+        trace = json.loads(raw)
+        native = forward_winners(trace, quality, sources, [r["tokens"] for r in rows])
+        answers = dict(answers, native_forward=native)
+        report["native_forward"] = dict(trace_sha256=hashlib.sha256(raw).hexdigest(),
+                                        worker=trace["worker"], manifest=trace["manifest"],
+                                        **compare_panel(labels, answers, native))
     model = eager_model(checkpoint, quality["identities"]["pt2"], report)
     program = torch.export.load(pt2).module().cuda()
     capacity = quality["capacity"]
@@ -198,9 +206,13 @@ def main():
                         help="also replay questions on which all three engines agree")
     parser.add_argument("--exports", type=Path,
                         help="compare the reloaded PT2 capture and checkpoint on identical padded prompts")
+    parser.add_argument("--forward-trace", type=Path,
+                        help="compare both native full imports with padded capture and incremental answers")
     parser.add_argument("--pair-receipt", type=Path,
                         help="check a replacement PT2 with unchanged ONNX, native manifest and weights")
     args = parser.parse_args()
+    if args.forward_trace and not args.exports:
+        parser.error("--forward-trace requires --exports")
     if args.pair_receipt and not args.exports:
         parser.error("--pair-receipt requires --exports")
     if args.exports and not args.full_panel:
@@ -226,7 +238,7 @@ def main():
                 key = reference_engine(quality)
                 answers[key] = quality["answers"][key]
         if args.exports:
-            compare_capture(report, *args.replay, args.exports, data[0], data[1], answers, args.pair_receipt)
+            compare_capture(report, *args.replay, args.exports, data[0], data[1], answers, args.pair_receipt, args.forward_trace)
         else:
             replay(report, *args.replay, data[0], data[2], answers=answers)
     print(json.dumps(report, indent=2, allow_nan=False, sort_keys=True))

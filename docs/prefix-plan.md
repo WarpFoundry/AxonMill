@@ -3018,3 +3018,14 @@ and add `--pair-receipt "$PAIR/pair.json"` from an independent paired
 import. The ONNX digest, native manifest and weights must still match.
 The diagnostic preserves the original qualification verdict. Repeat
 native and external tests independently for any new release candidate.
+
+Add `--forward-trace "$TRACE"` to the exports command for a native
+full-shape control. Generate the trace with MuxRT's
+`replays.benchmarks.graph_forward_scores` from the same export directory.
+The diagnostic checks the original panel, last real positions, source
+hashes, host and weight audit. The native worker may differ from the
+qualified one. Its digest is recorded separately. Compare
+`capture.stages.pt2.engines.native_forward.different` with
+`native_forward.engines.muxrt.different` to distinguish a difference
+already present on the full graph from one introduced by incremental
+execution. These counts cover first-token winners only.
