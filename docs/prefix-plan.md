@@ -1677,3 +1677,28 @@ The existing prefix analysis then handles terminal logits. A transpose of
 live keys still goes through the keys rule and retains the producer's
 history. Rebuild the proposal from the imported package when normalization
 changes the graph digest. Never transfer node numbers from the source file.
+
+### Warm service comparisons
+
+Use the same two original scalar decoders and prompt length as the resident
+experiment. MuxRT runs one host per panel. Both placements use the same
+worker executable. One accepts two named models, the other accepts two
+tasks on the grouped model. Supply both independent ABBA captures for a
+repeatability check.
+
+```sh
+python -S -m axonmill.compilers.service_pair plain.json.gz reduced.json.gz live.json.gz --first first.json.gz
+```
+
+The old trials provide isolated IDs for every measured response. Their
+timings are excluded. The two server captures must match on hardware,
+host, resolved manifests, binaries, weights, task order, reservations and
+workload. If the first predates normalized graph hashes, the second can
+supply them only under this exact match. The summary records that join.
+
+A memory saving requires the larger grouped process reading to beat the
+smaller summed separate reading in every adjacent comparison. Both
+snapshots are warm, outside the timing window. The speed flag requires
+better throughput, pair median and nearest-rank p95 in every direction
+with no increase in either task's median request, first dispatch or
+remaining dispatch time. Neither flag authorizes a runtime policy.
