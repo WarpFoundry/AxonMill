@@ -76,7 +76,25 @@ def record(scores, tokens):
                 scores={k: float(scores[v]) for k, v in tokens.items()})
 
 
-def replay(report, source, panel, labels, perf):
+def compare_panel(labels, answers, control):
+    """Compare full-vocabulary winners without restricting predictions to letters."""
+    gold = [labels["letters"][row["answer"]] for row in labels["rows"]]
+
+    def correct(ids):
+        return {i for i, (token, expected) in enumerate(zip(ids, gold, strict=True))
+                if token == expected}
+
+    hits = correct(control)
+    engines = {}
+    for name, ids in answers.items():
+        actual = correct(ids)
+        engines[name] = dict(correct=len(actual), missed_by_control=sorted(actual - hits),
+                             missed_by_engine=sorted(hits - actual),
+                             different=sum(a != b for a, b in zip(ids, control, strict=True)))
+    return dict(ids=control, correct=len(hits), engines=engines)
+
+
+def replay(report, source, panel, labels, perf, *, answers=None):
     import torch
 
     rows = verify_panel(panel.read_bytes(), labels)
@@ -90,11 +108,20 @@ def replay(report, source, panel, labels, perf):
         for precision in report["control"]["precision"]:
             if precision == "fp32_from_bf16":
                 model.float()
-            for row in report["choices"] + report["generations"]:
-                if "index" in row:
-                    prompt = rows[row["index"]]["tokens"]
-                else:
-                    prompt = cases[row["case"]][1] + row["prefix"]
+            disputed = {row["index"]: row for row in report["choices"]}
+            indices = disputed if answers is None else range(len(rows))
+            winners = []
+            for i in indices:
+                logits = eager_logits(model, rows[i]["tokens"])
+                if i in disputed:
+                    item = disputed[i]
+                    item[precision] = record(logits, item["tokens"])
+                if answers is not None:
+                    winners.append(int(logits.argmax()))
+            if answers is not None:
+                report.setdefault("full_panel", {})[precision] = compare_panel(labels, answers, winners)
+            for row in report["generations"]:
+                prompt = cases[row["case"]][1] + row["prefix"]
                 row[precision] = record(eager_logits(model, prompt), row["tokens"])
                 if row.get("step"):
                     cached = cached_logits(model, prompt[:row["length"]], row["prefix"])
@@ -108,13 +135,23 @@ def main():
     parser.add_argument("evidence", nargs=5, type=Path, metavar="FILE",
                         help="labels, answers and ABBA per peer (vLLM and SGLang)")
     parser.add_argument("--replay", nargs=2, type=Path, metavar=("CHECKPOINT", "PANEL"))
+    parser.add_argument("--full-panel", action="store_true",
+                        help="also replay questions on which all three engines agree")
     args = parser.parse_args()
+    if args.full_panel and not args.replay:
+        parser.error("--full-panel requires --replay")
     raw = [read_report(p) for p in args.evidence]
     data = [json.loads(x) for x in raw]
     report = diagnose(*data)
     report["inputs_sha256"] = [hashlib.sha256(x).hexdigest() for x in raw]
     if args.replay:
-        replay(report, *args.replay, data[0], data[2])
+        answers = None
+        if args.full_panel:
+            answers = {"muxrt": data[1]["answers"]["onnx"]}
+            for quality in (data[1], data[3]):
+                key = reference_engine(quality)
+                answers[key] = quality["answers"][key]
+        replay(report, *args.replay, data[0], data[2], answers=answers)
     print(json.dumps(report, indent=2, allow_nan=False, sort_keys=True))
 
 

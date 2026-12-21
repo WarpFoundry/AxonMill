@@ -2468,6 +2468,15 @@ FP32 uses upcast BF16 weights. All control scores come from Transformers,
 including scores indexed by the engines' selected token IDs. These are
 diagnostics on a selected subset and cannot replace the full quality gate.
 
+Add `--full-panel` to the replay command to include every question, even
+when all three engines returned the same token. For each precision,
+`full_panel` stores the control's unrestricted greedy token IDs in panel
+order. Each engine entry counts different IDs, including differences
+between two wrong answers. Zero-based `missed_by_engine` lists questions
+the control alone got right relative to that engine. `missed_by_control`
+lists the reverse. Both lists compare the same questions and preserve
+the original reference verdict. FP32 replay is diagnostic only.
+
 ## Decoder admission and execution width
 
 A streaming client can keep a session open between turns. For incremental

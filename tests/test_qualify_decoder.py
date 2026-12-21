@@ -101,6 +101,22 @@ class QualificationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "frontend divergence"):
             diagnose(self.labels, q, p, other, timing)
 
+    def test_full_panel_counts_shared_misses_and_unrestricted_tokens(self):
+        from axonmill.compilers.decoder_drift import compare_panel
+        labels = dict(letters=dict(A=1, B=2), rows=[dict(answer=c) for c in "ABA"])
+        engines = dict(muxrt=[1, 77, 2], vllm=[1, 77, 2], sglang=[1, 77, 1])
+        control = [88, 2, 99]
+        result = compare_panel(labels, engines, control)
+        self.assertEqual(result["correct"], 1)
+        self.assertEqual(result["ids"], control)
+        self.assertEqual(result["engines"]["muxrt"], dict(
+            correct=1, missed_by_control=[0], missed_by_engine=[1], different=3))
+        self.assertEqual(result["engines"]["sglang"]["missed_by_control"], [0, 2])
+        with self.assertRaises(ValueError):
+            compare_panel(labels, engines, control[:-1])
+        with self.assertRaises(ValueError):
+            compare_panel(labels, dict(muxrt=[1]), control)
+
     def test_replay_binds_question_order_and_bytes(self):
         import hashlib
         from axonmill.compilers.decoder_drift import verify_panel
