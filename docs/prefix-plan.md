@@ -629,6 +629,37 @@ check in replays/evidence/graph-checkpoint/plan-binding.json. On the
 528-position BF16 export both inputs produced identical plans, native
 deployments and 16 generated IDs for a 512-token prompt.
 
+### Screening two resident decoder graphs
+
+MuxRT's native resident replay alternates a single prefill and individual
+decode turns between two independent packages on one CUDA device.
+The first run keeps the sum of both fixed grants. The second deducts
+one 192 MiB context allowance from the shared process only. Both keep
+the original per-model session budgets and driver headroom. Read
+raw JSON or gzip-compressed JSON in this order.
+
+```sh
+python -S -m axonmill.compilers.resident_graphs plain.json reduced.json
+```
+
+The auditor verifies the package and probe identities, order and count
+of serial turns, active pool backing, worker memory readings, matching
+reference IDs and the remaining output after each cancellation. Each
+run uses separate/shared/shared/separate process order. The summary
+compares adjacent trials in both directions. Throughput counts the
+first generated ID and all feedback IDs for both requests divided by
+total timed pair duration. The nearest-rank p95 uses pair completion
+times. Phase times sum the individual RPC durations per model before
+taking the median. They exclude time spent serving the other model.
+
+The speed flag requires better pair median, p95 and throughput in
+both directions at both grant sizes, with no increase in either
+model's median phase times. The memory flag requires lower summed
+driver readings in both reduced-grant comparisons. These are screening
+signals only. A live host must own admission, device reservations and
+the joint lifetime before enabling a shared process. An individual
+session failure does not imply isolation from a process or GPU failure.
+
 ### Separating SDK session switches from a worker change
 
 MuxRT graph_layouts with `--isolate-switches` completes the normal ABBA
