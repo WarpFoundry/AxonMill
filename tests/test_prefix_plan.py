@@ -110,6 +110,31 @@ class PrefixPlanTest(unittest.TestCase):
         (dest / "mapping.json").write_text(json.dumps(mapping))
         (dest / "package/muxrt_model.json").write_text(json.dumps(dict(targets=dict(cuda=target))))
 
+    def test_direct_and_window_history_reservations(self):
+        graph = dict(nodes=[dict(shape=[17, 3]), dict(shape=[5, 17])])
+        plan = dict(history=["n0", "n1"], axes=["rows", "keys"], contiguous_history=True,
+                    history_windows={"n1": 4}, generation="greedy")
+        names = ["n0", "n1", "sample"]
+        states = {key: dict(group=i, recovery="replay") for i, key in enumerate(names)}
+        groups = [dict(format=f"{layout}-rows-v1-16-{key}", dtype="i32" if key == "sample" else "bf16",
+                       kind="recurrent", layers=1, bytes_per_token=0, bytes_per_seq=size)
+                  for key, layout, size in zip(names, ["direct", "paged", "direct"], [102, 336, 68])]
+        target = dict(execution_plan=dict(states=states), state_spec=dict(groups=groups))
+        prefix.verify_history(target, graph, plan)
+        with self.assertRaisesRegex(ValueError, "unexpected direct"):
+            prefix.verify_history(target, graph, dict(plan, contiguous_history=False))
+        groups[0]["bytes_per_seq"] += 1
+        with self.assertRaisesRegex(ValueError, "reservation"):
+            prefix.verify_history(target, graph, plan)
+        groups[0].update(format="paged-rows-v1-16-n0", bytes_per_seq=208)
+        with self.assertRaisesRegex(ValueError, "inconsistent direct"):
+            prefix.verify_history(target, graph, plan)
+        groups[2].update(format="paged-rows-v1-16-sample", bytes_per_seq=144)
+        prefix.verify_history(target, graph, plan)
+        groups[1].update(format="direct-rows-v1-16-n1", bytes_per_seq=170)
+        with self.assertRaisesRegex(ValueError, "unexpected direct"):
+            prefix.verify_history(target, graph, plan)
+
     def test_batched_dual_output_phase_verification(self):
         for kind in ("parallel_linear", "residual_rms"):
             dest = self.root / kind

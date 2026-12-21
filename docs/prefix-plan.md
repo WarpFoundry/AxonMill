@@ -113,6 +113,13 @@ variants run on the original inputs with the same top-eight score checks.
 No extra plan is added for a graph with no eligible extension. An explicit
 `--terminal-projections` already includes the wider suffix in the seed.
 
+For contiguous history, MuxRT reports full histories and token feedback as
+`direct-rows-v1-16-<name>`. The reservation equals capacity times row bytes
+before arena alignment. Windowed histories still use paged storage. The
+verifier also accepts older workers that report all full histories as padded
+pages. Keep each package with its worker and repeat qualification when
+rebuilding with a different physical layout.
+
 The default timing panels use distinct token sequences with three lengths
 up to 512, reserving 17 tokens for generation. They require at least 20
 positions and two vocabulary entries. The primary deployment records the

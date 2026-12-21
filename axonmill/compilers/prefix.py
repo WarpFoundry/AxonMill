@@ -564,7 +564,7 @@ def verify_weights(folder, proposal, *, weight_hash=None):
 
 
 def verify_history(target, graph, proposal):
-    """Match each state group to its physical page payload and logical directory."""
+    """Check direct row extents and paged payloads against the selected history policy."""
     states = target["execution_plan"]["states"]
     groups = target.get("state_spec", {}).get("groups", [])
     history = set(proposal["history"])
@@ -579,6 +579,9 @@ def verify_history(target, graph, proposal):
         allowed = ring_pages(capacity, proposal.get("prefill_rows", 1), windows)
         if any(k not in proposal["history"] or slots != allowed.get(k) for k, slots in rings.items()):
             raise ValueError("invalid ring reservation")
+    # Older workers described direct leases as fully padded paged groups.
+    # Accept that complete legacy layout, never a mixture for full histories.
+    direct_format = None
     seen = set()
     for name, state in states.items():
         index = state["group"]
@@ -586,14 +589,20 @@ def verify_history(target, graph, proposal):
             raise ValueError("invalid page group")
         seen.add(index)
         group = groups[index]
-        if (group["format"] != f"paged-rows-v1-16-{name}" or
+        direct = group["format"] == f"direct-rows-v1-16-{name}"
+        if proposal.get("contiguous_history") and name not in proposal.get("history_windows", {}):
+            if direct_format is not None and direct_format != direct:
+                raise ValueError("inconsistent direct history layout")
+            direct_format = direct
+        elif direct:
+            raise ValueError("unexpected direct history layout")
+        if (not direct and group["format"] != f"paged-rows-v1-16-{name}" or
                 group["dtype"] != ("i32" if name == "sample" else "bf16") or
                 group.get("kind") != "recurrent" or type(group.get("layers")) is not int or
                 group["layers"] != 1 or type(group.get("bytes_per_token")) is not int or
                 group["bytes_per_token"] != 0):
             raise ValueError("invalid page layout")
-        # The logical directory always covers capacity, even for a ring.
-        # bytes_per_seq describes payload and directory before arena alignment.
+        # Only paged groups have a directory. Arena alignment is charged separately.
         if name == "sample":
             rows, row_bytes = graph["nodes"][0]["shape"][0], 4
         else:
@@ -610,7 +619,7 @@ def verify_history(target, graph, proposal):
         slots = rings.get(name, pages)
         if (type(slots) is not int or not 1 <= slots <= pages or
                 type(group.get("bytes_per_seq")) is not int or
-                group["bytes_per_seq"] != row_bytes*16*slots + 8*pages or
+                group["bytes_per_seq"] != (rows*row_bytes if direct else row_bytes*16*slots + 8*pages) or
                 state.get("recovery") != "replay"):
             kind = "ring" if name in rings else "page"
             raise ValueError(f"importer changed {kind} reservation or recovery")
