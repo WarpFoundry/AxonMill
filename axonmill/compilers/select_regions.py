@@ -47,8 +47,8 @@ def inspect(report):
             digest(item["graph_sha256"])
             if matrix:
                 digest(item["deployment_sha256"])
-                if item["row_range"] != base["row_range"]:
-                    raise ValueError("different matrix row limits")
+                if item["row_range"] != base["row_range"] or item.get("max_iterations") != base.get("max_iterations"):
+                    raise ValueError("different matrix row or iteration limits")
             key = burst_metrics.width(item, base)
         elif decoder:
             if "library_sha256" in item:

@@ -739,3 +739,22 @@ libraries. For native replacement on an already grouped base,
 native_regions preserves the width, row limits and scheduler and checks
 outputs on a reused stream. Use tests.check_matrix_batch with the
 MuxRT graph_operator fixture to verify mixed execution on CUDA.
+
+### Iterated forward graphs
+
+Use `compete_matrices --max-iterations N` when the deployment explicitly feeds
+its only BF16 output back to the same input for a bounded number of steps.
+For each panel group, supply an `iterations` array aligned with `matrices`.
+Both panels must cover one and multiple steps with identical profiles and
+disjoint data. The builder receives the optional keyword `max_iterations`
+only for this mode. Builders can vary execution strategy within these bounds.
+Selection checks the iteration limit and compares full request times, including
+all steps. Individual replay checks the grouped outputs before publication.
+
+A region provider may replace a closed subgraph inside a step. It need not
+implement iteration or batching. The native verifier checks the state layout,
+iteration limit and single-step and multi-step outputs. The receipt records
+`checked_iterations`. Run `python -m tests.check_iterations HOST LIBRARY`
+with the MuxRT graph operator fixture to exercise both export formats.
+This fixture starts from a recognized graph and inserts a trusted region.
+An unknown source operator still needs a frontend mapping or decomposition.

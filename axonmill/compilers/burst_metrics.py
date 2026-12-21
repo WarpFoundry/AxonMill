@@ -17,6 +17,10 @@ def validate(report):
     if not profiles or any(len(group) != len(profiles) for group in report["cases"].values()):
         raise ValueError("missing burst profiles")
     matrix = report["schema"] == "matrix-replay-v1"
+    turns = set()
+    limit = report["artifacts"]["original"].get("max_iterations") if matrix else None
+    if limit is not None and (type(limit) is not int or not 2 <= limit < 2**32):
+        raise ValueError("invalid matrix iteration bound")
     if matrix:
         low, high = report["artifacts"]["original"]["row_range"]
         if type(low) is not int or type(high) is not int or not 1 <= low < high <= 262144:
@@ -29,11 +33,21 @@ def validate(report):
                 or any(type(n) is not int or n < 1 for n in lengths)):
             raise ValueError("invalid burst profile")
         if matrix:
-            if (set(item) != {"lengths"} or len(set(lengths)) < 2
+            fields = {"lengths"}
+            if limit:
+                fields.add("iterations")
+                counts = item.get("iterations")
+                if (not isinstance(counts, list) or len(counts) != len(lengths)
+                        or any(type(n) is not int or not 1 <= n <= limit for n in counts)):
+                    raise ValueError("invalid iteration counts")
+                turns.update(counts)
+            if (set(item) != fields or len(set(lengths)) < 2
                     or min(lengths) < low or max(lengths) > high):
                 raise ValueError("invalid matrix profile")
             covered.update(lengths)
         shapes.add((count, tuple(lengths)))
+    if limit and (1 not in turns or len(turns) < 2):
+        raise ValueError("missing iteration coverage")
     if matrix and (not {low, high} <= covered or len(covered) < min(3, high-low+1)):
         raise ValueError("missing matrix boundary or interior")
     if len(shapes) < 2:

@@ -67,3 +67,14 @@ class DynamicCoverage(TestCase):
                 row_coverage(graph, cases(*bad))
         self.assertEqual(row_coverage(dict(graph, row_range=[4, 5]), cases(12, 15)), [4, 5])
         self.assertIsNone(row_coverage({}, []))
+
+
+class IterationCoverage(TestCase):
+    def test_requires_single_and_repeated_steps(self):
+        from axonmill.compilers.native_regions import iteration_coverage
+
+        graph = dict(max_iterations=5)
+        self.assertEqual(iteration_coverage(graph, [dict(iterations=i) for i in (5, 1, 3)]), [1, 3, 5])
+        for counts in ([1], [2, 3], [1, True], [1, 0], [1, 6], [1, None]):
+            with self.assertRaises(ValueError):
+                iteration_coverage(graph, [dict(iterations=i) for i in counts])

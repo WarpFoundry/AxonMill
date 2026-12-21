@@ -12,21 +12,25 @@ from .native_regions import replay
 from .prefix import graph_digest
 
 
-def build(host, source, folder, *, bounds, width):
+def build(host, source, folder, *, bounds, width, max_iterations=None):
+    extra = ["--max-iterations", str(max_iterations)] if max_iterations is not None else []
     subprocess.run([host, "import", "--graph", source, folder, "--row-range", *map(str, bounds),
-                    "--batch-size", str(width)], check=True, stdout=subprocess.DEVNULL, timeout=300)
+                    "--batch-size", str(width), *extra], check=True, stdout=subprocess.DEVNULL, timeout=300)
 
 
-def qualify(host, bases, candidates, screen, work, *, bounds, scheduler, builder):
+def qualify(host, bases, candidates, screen, work, *, bounds, scheduler, builder, max_iterations):
+    options = dict(max_iterations=max_iterations) if max_iterations is not None else {}
     groups = []
     for i, source in enumerate(bases):
         group = {}
         for name, width in [("original", 1), *candidates]:
             folder = work/str(i)/name
-            builder(host, source, folder, bounds=bounds, width=width)
+            builder(host, source, folder, bounds=bounds, width=width, **options)
             manifest = json.loads((folder/"package/muxrt_model.json").read_bytes())
             target = manifest["targets"]["cuda"]
-            if target["max_sessions"] != width or target["worker_options"]["graph"]["row_range"] != list(bounds):
+            graph = target["worker_options"]["graph"]
+            if (target["max_sessions"] != width or graph["row_range"] != list(bounds)
+                    or graph.get("max_iterations") != max_iterations):
                 raise ValueError("builder changed matrix width or bounds")
             bind_scheduler(folder, scheduler)
             group[name] = folder
@@ -35,7 +39,13 @@ def qualify(host, bases, candidates, screen, work, *, bounds, scheduler, builder
 
 
 def confirm(host, staged, panel, expected):
-    cases = [dict(values=x) for group in panel for x in group["matrices"]]
+    cases = []
+    for group in panel:
+        for i, values in enumerate(group["matrices"]):
+            request = dict(values=values)
+            if "iterations" in group:
+                request["iterations"] = group["iterations"][i]
+            cases.append(request)
     outputs = iter(json.loads(replay(host, staged, cases)))
     for case, digest in zip(panel, expected, strict=True):
         actual = {str(i): next(outputs) for i in range(len(case["matrices"]))}
@@ -44,7 +54,9 @@ def confirm(host, staged, panel, expected):
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, widths, bounds, scheduler,
-            *, builder=build, selector=strategies.speed):
+            *, max_iterations=None, builder=build, selector=strategies.speed):
+    if max_iterations is not None and (type(max_iterations) is not int or not 2 <= max_iterations < 2**32):
+        raise ValueError("invalid iteration bound")
     if (len(widths) < 2 or widths[0] != 1 or len(set(widths)) != len(widths)
             or any(type(n) is not int or not 1 <= n <= 8 for n in widths)
             or len(bounds) != 2 or any(type(n) is not int for n in bounds)
@@ -53,7 +65,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, widths, bou
     candidates = [("width"+str(n), n) for n in widths[1:]]
     return publish(host, sources, candidates, output, panels, partial(measure, scheduler=scheduler, matrix=True),
                    budget, repeats, selector, schema="matrix-replay-v1", scheduler=scheduler,
-                   qualify=partial(qualify, bounds=bounds, scheduler=scheduler, builder=builder), confirm=confirm)
+                   qualify=partial(qualify, bounds=bounds, scheduler=scheduler, builder=builder,
+                                   max_iterations=max_iterations), confirm=confirm)
 
 
 if __name__ == "__main__":
@@ -68,10 +81,12 @@ if __name__ == "__main__":
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--repeats", type=int, default=15)
     parser.add_argument("--row-range", type=int, nargs=2, required=True)
+    parser.add_argument("--max-iterations", type=int)
     parser.add_argument("--widths", type=int, nargs="+", required=True)
     args = parser.parse_args()
     panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
     print(json.dumps(compete(args.muxrt, args.source, args.output, panels, strategies.load(args.measure),
                              args.max_session_mib, args.repeats, args.widths, args.row_range, args.scheduler,
+                             max_iterations=args.max_iterations,
                              builder=strategies.load(args.builder) if args.builder else build,
                              selector=strategies.load(args.selector) if args.selector else strategies.speed)))
