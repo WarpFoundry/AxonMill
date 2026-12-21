@@ -1173,6 +1173,12 @@ the launch setting on a single worker.
 python3 -Bm axonmill.compilers.compare_stream_workers onnx-vs.json pt2-vs.json
 ```
 
+For an ABBA run on ONNX and a BAAB run on Torch, exchange the two
+deployment arguments for the Torch capture and add `--reverse-second`
+to the comparison command. Each report must match its declared order.
+Both results use the ONNX report's control as the numerator for latency
+ratios and report peak memory as candidate minus control.
+
 The offline comparison checks the two worker identities, order, CPU
 affinity, turn limits, cases and generated IDs. It reports control time
 divided by candidate time in each order. Values above one favor the

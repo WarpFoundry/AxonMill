@@ -55,6 +55,17 @@ class PlacementTest(unittest.TestCase):
             for sample in row["samples"]:
                 sample["remaining_ms"] = 2 if i in (1, 2) else 4
         self.assertEqual(paired(report, deepcopy(report))[0]["minimum_speedup"]["decode"], 2)
+        swapped = deepcopy(report)
+        swapped["control"], swapped["identity"] = swapped["identity"], swapped["control"]
+        swapped["runs"] = [swapped["runs"][i] for i in (1, 0, 3, 2)]
+        self.assertEqual(paired(report, swapped, reverse_second=True), paired(report, report))
+        with self.assertRaises(ValueError):
+            paired(report, swapped)
+        with self.assertRaises(ValueError):
+            paired(report, report, reverse_second=True)
+        swapped["runs"][0]["worker_sha256"] = control["worker_sha256"]
+        with self.assertRaisesRegex(ValueError, "reversed worker runs"):
+            paired(report, swapped, reverse_second=True)
         bound = deepcopy(report)
         bound["device_sha256"] = "c"*64
         for key in ("identity", "control"):
