@@ -99,11 +99,24 @@ def terminal_variant(graph, proof, plan, packed, *, terminal_query=False):
 
 def decode_graph(plan, mapping):
     """Keep the direct sibling and require an explicit worker capability."""
-    if (mapping.get("decode_graph") is True and plan.get("parallel_linear")
+    if "parallel_linear" in plan:
+        if not plan["parallel_linear"]:
+            return None
+    elif mapping.get("unpaired_decode_graph") is not True:
+        return None
+    if (mapping.get("decode_graph") is True
             and plan.get("prefill_rows") and plan.get("generation") == "greedy"
             and plan.get("fallback") is None and "history_windows" not in plan
             and "linear_providers" not in plan):
         return dict(plan, contiguous_history=True, decode_graph=True)
+
+
+def seed_graph(request):
+    """Replay the seed as-is when the operator disables graph fusions."""
+    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    plan = request.plan
+    prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
+    return decode_graph(plan, mapping)
 
 
 def cross_node(request, *, timed_prompt=None, allow_replay=False):

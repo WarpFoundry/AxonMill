@@ -91,16 +91,19 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     custom = [p for p in providers if p is not strategies.incumbent]
     providers = []
     if include_default_plans or not (custom or searches):
+        replay = (direct_stream and direct_stream["turns"] > 1
+                  and plan_options.get("linear_provider") in (None, "cublas-prefill-packed", "cublas-prefill-shared")
+                  and not plan_options.get("event_trials") and not plan_options.get("collector"))
         if plan_options.get("fuse", True):
             proposer = compete_plans.cross_node
-            if (direct_stream and direct_stream["turns"] > 1
-                    and plan_options.get("linear_provider") in (None, "cublas-prefill-packed", "cublas-prefill-shared")
-                    and not plan_options.get("event_trials") and not plan_options.get("collector")):
+            if replay:
                 proposer = partial(proposer, allow_replay=True)
             if plan_options.get("prefill_rows") == "auto" and panels == "auto":
                 proposer = partial(proposer, timed_prompt="auto")
             providers.append(strategies.variants(proposer, "contiguous",
                                                  compete_plans.contiguous_history))
+        elif replay:
+            providers.append(strategies.pipeline("seed_graph", compete_plans.seed_graph))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     providers.extend(custom)
     if mode := plan_options.pop("linear_provider", None):

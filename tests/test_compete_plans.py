@@ -440,6 +440,15 @@ class MeasuredPlans(unittest.TestCase):
         self.assertEqual(compete_plans.decode_graph(plan, offer),
                          dict(plan, decode_graph=True, contiguous_history=True))
         self.assertNotIn("decode_graph", plan)
+        independent = dict(self.seed, prefill_rows=128)
+        for flag in (None, False, 1):
+            self.assertIsNone(compete_plans.decode_graph(independent, dict(offer, unpaired_decode_graph=flag)))
+        capable = dict(offer, unpaired_decode_graph=True)
+        self.assertEqual(compete_plans.decode_graph(independent, capable),
+                         dict(independent, contiguous_history=True, decode_graph=True))
+        self.assertIsNone(compete_plans.decode_graph(dict(independent, parallel_linear={}), capable))
+        with self.assertRaisesRegex(ValueError, "mapping digests"):
+            prefix.verify_mapping({"unpaired_decode_graph": True}, "g", "w", base=True)
 
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)

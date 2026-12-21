@@ -138,7 +138,12 @@ panels cannot establish task accuracy or parity with external engines.
 With a direct stream of two or more turns, the default paired decoder
 search can offer `combined_graph` alongside `combined_contiguous`. The
 base mapping must advertise `decode_graph` with matching graph and weight
-digests. The plan requests contiguous history and native paired projections.
+digests. The plan requests contiguous history. Workers offering
+`unpaired_decode_graph` alongside `decode_graph` also allow replay when
+the graph has no eligible projection pairs. With `--no-fusion` the same
+search can test `seed_graph` against the direct contiguous seed without
+rewriting operator boundaries. Older workers retain the paired-only path.
+When pairing is available the default search keeps it enabled.
 The worker owns all live graph handles. No CUDA address is exported.
 With a worker advertising both `graph_prefill` and `decode_graph`,
 `--linear-provider cublas-prefill-shared --linear-min-rows 128` can also

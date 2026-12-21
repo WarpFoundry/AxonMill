@@ -128,6 +128,25 @@ class DecoderPairTests(unittest.TestCase):
         self.assertEqual((folder/"package/weights.bin").stat().st_nlink, 1)
         self.assertEqual(json.loads((folder/"width-policy.json").read_text())["batch_size"], 2)
 
+    def test_replay_without_fusions_checks_worker_and_direct_stream(self):
+        from axonmill.compilers import compete_plans, strategies
+        identity = dict(graph_sha256="a"*64, weights_sha256="b"*64)
+        req = strategies.Request(self.root, dict(identity, generation="greedy", fallback=None, prefill_rows=64), 1, 512)
+
+        def choices(turns, **offer):
+            (self.root/"mapping.json").write_text(json.dumps(dict(identity, decode_graph=True, **offer)))
+            with patch.object(compete_plans, "compete") as run:
+                decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512,
+                                      fuse=False, direct_stream={"turns": turns})
+                return dict(strategies.proposals(req, run.call_args.kwargs["providers"]))
+
+        self.assertEqual(set(choices(16)), {"contiguous"})
+        self.assertEqual(set(choices(1, unpaired_decode_graph=True)), {"contiguous"})
+        plans = choices(16, unpaired_decode_graph=True)
+        self.assertEqual(plans["seed_graph"], dict(plans["contiguous"], decode_graph=True))
+        with self.assertRaisesRegex(ValueError, "mapping digests"):
+            choices(16, unpaired_decode_graph=True, weights_sha256="c"*64)
+
     def test_backend_measurement_keeps_native_rewrites_and_layouts(self):
         from axonmill.compilers import compete_plans, strategies
 
