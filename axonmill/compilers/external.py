@@ -1,0 +1,63 @@
+"""Explicit trusted executable adapters for the offline strategy interfaces."""
+from dataclasses import asdict
+import json
+from pathlib import Path
+import subprocess
+
+
+def invoke(program, role, request=None, rows=()):
+    message = dict(version=1, role=role, candidates=[asdict(row) for row in rows])
+    if request is not None:
+        message["request"] = dict(asdict(request), base=str(request.base.resolve(strict=True)))
+    try:
+        proc = subprocess.run([str(program.resolve(strict=True))],
+                              input=json.dumps(message, allow_nan=False).encode(),
+                              stdout=subprocess.PIPE, timeout=300, check=True)
+    except subprocess.SubprocessError as exc:
+        raise ValueError(f"{role} failed: {exc}") from exc
+    response = json.loads(proc.stdout)
+    if (type(response) is not dict or set(response) != {"version", "result"}
+            or type(response["version"]) is not int or response["version"] != 1):
+        raise ValueError("expected strategy v1 response")
+    return response["result"]
+
+
+def unpack(trial):
+    if type(trial) is not dict or set(trial) != {"name", "plan"}:
+        raise ValueError("expected named plan")
+    return trial["name"], trial["plan"]
+
+
+def proposer(path):
+    def generate(request):
+        trials = invoke(path, "propose", request)
+        if type(trials) is not list:
+            raise ValueError("expected proposal array")
+        return map(unpack, trials)
+    return generate
+
+
+def search(path):
+    def advance(request, rows):
+        trial = invoke(path, "search", request, rows)
+        return None if trial is None else unpack(trial)
+    return advance
+
+
+def selector(path):
+    return lambda eligible: invoke(path, "select", rows=eligible)
+
+
+def arguments(parser):
+    for role in ("propose", "search", "select"):
+        parser.add_argument(f"--{role}-with", type=Path, metavar="EXECUTABLE",
+                            action="store" if role == "select" else "append",
+                            help="trusted offline strategy executable (JSON v1)")
+    parser.add_argument("--max-session-mib", type=int)
+
+
+def callbacks(args):
+    return dict(providers=[proposer(p) for p in args.propose_with or ()],
+                searches=[search(p) for p in args.search_with or ()],
+                selector=selector(args.select_with) if args.select_with else None,
+                max_session_mib=args.max_session_mib)

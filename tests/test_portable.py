@@ -54,3 +54,69 @@ class PortableTests(unittest.TestCase):
         data["decoder"]["planner_sha256"] = identity
         (self.root/"report").write_text(json.dumps(data))
         self.assertIn("mixed optimizer", self.invoke("verify-v1", "report").stderr)
+
+    def program(self, name, source):
+        path = self.root/name
+        path.write_text("#!/usr/bin/env python3\nimport sys, json\n" + source)
+        path.chmod(0o700)
+        return path
+
+    def test_external_pipeline_without_internal_heuristics(self):
+        package = self.root/"package"
+        package.mkdir()
+        for name in ("config.json", "scheduler_config.json", "worker", "diffusion_pytorch_model.safetensors"):
+            (package/name).write_bytes(b"{}")
+        descriptor = dict(tasks=["diffuse"], denoiser=dict(version=1, nodes=[]))
+        (package/"plugin.json").write_text(json.dumps(descriptor))
+        host = self.program("test host", """
+from pathlib import Path
+import shutil
+out = Path(sys.argv[3])
+dest = out/"package"
+shutil.copytree(Path(sys.argv[2])/"package", dest)
+task = dict(entry="denoise", phases=dict(denoise=dict(nodes=[dict(write="latent")])))
+target = dict(native_worker="worker", execution_plan=dict(tasks=dict(diffuse=task)),
+              max_sessions=2, session_mib={"$device": 4})
+manifest = dict(files=sorted(p.name for p in dest.iterdir()), targets=dict(cuda=target), tasks=["diffuse"])
+(dest/"muxrt_model.json").write_text(json.dumps(manifest))
+deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
+(out/"deploy.json").write_text(json.dumps(deploy))
+""")
+        policy = self.program("offline method", """
+msg = json.load(sys.stdin)
+assert msg["version"] == 1
+rows = msg["candidates"]
+if msg["role"] == "select":
+    assert "request" not in msg and len(rows) == 2
+    result = rows[-1]["name"]
+else:
+    req = msg["request"]
+    assert req["max_session_mib"] == 8 and req["plan"]["choices"] == []
+    if msg["role"] == "propose":
+        result = [dict(name="initial", plan=req["plan"])]
+    else:
+        assert rows[0]["session_mib"] == 8
+        result = dict(name="alternate", plan=req["plan"]) if len(rows) == 1 else None
+print(json.dumps(dict(version=1, result=result)))
+""")
+        args = ("denoiser-v1", "--base", ".", "--checkpoint", ".", "--graph", "package/plugin.json",
+                "--muxrt", host, "--propose-with", policy, "--search-with", policy,
+                "--max-session-mib", "8", "--output", "out")
+        invalid = self.program("invalid", 'print(json.dumps(dict(version=1, result="unknown")))')
+        self.assertIn("ineligible", self.invoke(*args, "--select-with", invalid).stderr)
+        self.assertFalse((self.root/"out").exists())
+        result = self.invoke(*args, "--select-with", policy)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        receipt = json.loads((self.root/"out/plan-choice.json").read_bytes())
+        self.assertEqual(receipt["selected"], "alternate")
+        self.assertEqual(receipt["total_session_mib"], {"initial": 8, "alternate": 8})
+
+    def test_external_rejections(self):
+        from axonmill.compilers import external, strategies
+        req = strategies.Request(self.root, dict(graph_sha256="a", weights_sha256="b"), 1, None)
+        for value in [dict(version=True, result=[]), dict(version=2, result=[]),
+                      dict(version=1, result=[dict(name="x", plan={}, session_mib=0)]),
+                      dict(version=1, result=[dict(name="x", plan=dict(req.plan, weights_sha256="c"))])]:
+            bad = self.program("bad", f"print(json.dumps({value!r}))")
+            with self.assertRaises(ValueError):
+                list(strategies.proposals(req, [external.proposer(bad)]))

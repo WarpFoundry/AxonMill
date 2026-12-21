@@ -5,21 +5,27 @@ import json
 from pathlib import Path
 import sys
 
-from . import check_mixed_graphs, denoiser_plan, feedback, prefix, strategies
+from . import check_mixed_graphs, denoiser_plan, external, feedback, prefix, strategies
 
 
 def deploy(args):
-    options = {}
+    options = external.callbacks(args)
+    custom = bool(options["providers"] or options["searches"])
     if args.feedback:
+        if custom:
+            raise ValueError("choose built-in feedback or external generators")
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
         prefix.build_deployment(args.muxrt, args.graph, args.output, greedy=True, **options)
     else:
+        if not custom and not args.observations:
+            raise ValueError("built-in denoiser requires --observations")
+        if args.observations:
+            options.update(views=True, observation=json.loads(args.observations.read_bytes()),
+                           minimum_bytes=4194304)
         denoiser_plan.build_deployment(
-            args.muxrt, args.base, args.checkpoint, args.graph, args.output,
-            views=True, observation=json.loads(args.observations.read_bytes()),
-            minimum_bytes=4194304, **options)
+            args.muxrt, args.base, args.checkpoint, args.graph, args.output, **options)
 
 
 def verify(args):
@@ -41,11 +47,13 @@ def main():
     for name in ("decoder", "denoiser"):
         cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
         cmd.set_defaults(task=name, run=deploy)
+        external.arguments(cmd)
         for key in ("muxrt", "graph", "output"):
             cmd.add_argument("--"+key, type=Path, required=True)
         if name == "denoiser":
-            for key in ("base", "checkpoint", "observations"):
+            for key in ("base", "checkpoint"):
                 cmd.add_argument("--"+key, type=Path, required=True)
+            cmd.add_argument("--observations", type=Path)
         cmd.add_argument("--feedback", action="store_true")
     cmd = commands.add_parser("verify-v1", allow_abbrev=False)
     cmd.set_defaults(run=verify)

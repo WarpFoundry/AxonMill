@@ -97,7 +97,7 @@ The output is an executable Python zip archive. It runs in isolated mode
 with the standard library. Only the named offline modules are bundled.
 The MuxRT importer separately needs the source framework on its Python
 path. The optimizer is never installed in the native serving process.
-Rebuild after changing a strategy. The report identifies the whole file
+Rebuild after changing a bundled strategy. The report identifies the whole file
 by SHA-256. Use the original executable for verify-v1. Reproducibility
 across Python or zlib versions is not guaranteed.
 
@@ -108,9 +108,8 @@ across Python or zlib versions is not guaranteed.
 ```
 
 These commands expose a fixed and an adaptive integration profile.
-For custom callbacks use the Python contracts or provide a different
-trusted executable implementing the same three commands. The graph
-and checkpoint do not specify a module to load.
+To replace individual steps, use the [external protocol](#external-strategy-protocol)
+or Python callbacks. The graph and checkpoint cannot choose an executable.
 
 The [example policies](../axonmill/compilers/feedback.py) exercise the
 public API. They are integration fixtures. Other searchers may use their
@@ -216,3 +215,56 @@ plan. Denoiser imports provide no byte-level workspace measurement. Add
 `plan-choice.json` and `denoiser-plan.json` across runs in separate output
 directories. This checks deployment consistency only. Use a separate
 quality and performance replay before promotion.
+
+## External strategy protocol
+
+Both portable deployment commands accept trusted executable paths. This
+allows independent rule engines, measured search, or a client for an agent
+to evolve separately from AxonMill and MuxRT. The goal is to compare methods
+under the same importer, memory limit and release tests. The built-in
+heuristics are examples. Add new methods without changing the serving ABI.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --graph "$GRAPH" --output "$OUT" \
+  --propose-with "$RULES" --search-with "$SEARCH" --select-with "$POLICY" \
+  --max-session-mib 512
+```
+
+Proposers and searches are independently repeatable. External generators
+replace built-in generation and cannot accompany --feedback. A selector alone
+can customize --feedback. The default selector minimizes reservation. External
+denoiser generators can omit --observations to start from a neutral plan.
+Scratch proposals still require a trace. The decoder uses a greedy seed.
+Generators can ignore seed choices and read the normalized base directly.
+All plans must fit the existing workload ABI and preserve source digests.
+
+Each call starts a process with no arguments and a 300 second timeout.
+Read one UTF-8 JSON object from stdin. Return one JSON object on stdout,
+send diagnostics to stderr and exit zero. The request contains version 1,
+role, and candidates (an array of Candidate fields, missing metrics are null).
+Propose and search also receive request with absolute base, plan, batch_size
+and max_session_mib. Treat files as read-only.
+
+| Role | Candidates | Response result |
+| --- | --- | --- |
+| propose | Empty | Array of objects with name and plan |
+| search | All inspected trials | One such object or null to stop |
+| select | Only eligible trials | Winning name |
+
+For example, an executable proposer retaining the seed can be written as
+
+```python
+#!/usr/bin/env python3
+import json, sys
+message = json.load(sys.stdin)
+assert message["version"] == 1 and message["role"] == "propose"
+trial = dict(name="seed", plan=message["request"]["plan"])
+print(json.dumps(dict(version=1, result=[trial])))
+```
+
+Searchers must terminate. Processes run with operator privileges and are
+not sandboxed. Record executable digests and configuration alongside the
+experiment. The zip archive digest covers only bundled code. An external
+method cannot submit its own timing or reservation as a trial. Inspection
+and re-import remain mandatory. Publication alone gives no performance or
+quality guarantee.
