@@ -698,7 +698,7 @@ def projection_choices(trace, *, records=False):
     return list(choices.values())
 
 
-def calibrate(command, env, job):
+def calibrate(command, env, job, *, observe=None):
     """Run isolated trials, then restart in read-only mode to check coverage."""
     def run(mode, count, trace=False):
         child = dict(env, MUXRT_GRAPH_TUNING=mode)
@@ -719,6 +719,11 @@ def calibrate(command, env, job):
         probe = run("reuse", 1, True)[0]
         if probe["ok"]["token_ids"] != reference:
             raise ValueError("restoring projection timings changed generation")
+        if observe is not None:
+            result = observe(probe["trace"])
+            if result is not None:
+                return result
+            continue
         choices = projection_choices(probe["trace"])
         if all(item["status"] == "restored" for item in choices):
             return reference

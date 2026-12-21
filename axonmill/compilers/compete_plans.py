@@ -5,6 +5,7 @@ from copy import deepcopy
 from functools import partial
 import errno
 import json
+import math
 import os
 import stat
 from pathlib import Path
@@ -278,6 +279,46 @@ def collect_calibration(command):
     return dict(qualification=dict(accepted=False, reason="overlapping kernel intervals"), attempts=2)
 
 
+def event_proposals(trace):
+    """Read worker-owned dispatch keys. Timings nominate trials, never qualify them."""
+    observed = {}
+    sm = None
+    for step in trace:
+        for op in step["resources"]["operators"]:
+            if "selection" not in op or op["rows"] != 1:
+                continue
+            if op["selection"] == "miss":
+                return None
+            if op["selection"] != "restored" or "dispatch_key" not in op:
+                raise ValueError("event trials require worker dispatch keys")
+            key = op["dispatch_key"]
+            shape = json.loads(key)
+            count, times, index = op["multiprocessors"], op["medians_ms"], op["candidate"]
+            if (not isinstance(shape, list) or len(shape) != 5 or shape[1] != 1
+                    or type(count) is not int or count <= 0 or sm not in (None, count)
+                    or not isinstance(times, list) or len(times) not in (2, 3)
+                    or any(type(t) not in (float, int) or not math.isfinite(t) or t <= 0 for t in times)
+                    or type(index) is not int or not 0 <= index < len(times)):
+                raise ValueError("invalid decoder event record")
+            sm = count
+            record = dict(medians_ms=times, candidate=index)
+            if observed.setdefault(key, record) != record:
+                raise ValueError("inconsistent decoder event records")
+    choices = {key: r["candidate"] for key, r in observed.items()
+               if r["candidate"] and r["medians_ms"][r["candidate"]] < 0.95*r["medians_ms"][0]}
+    return dict(multiprocessors=sm, observed=observed, choices=choices)
+
+
+def collect_events(host, folder, cache, rows):
+    from . import graph_profile
+    env = dict(os.environ, MUXRT_CACHE=str(cache.resolve()))
+    for key in ("PYTHONPATH", "MUXRT_MEASURE_WORKER_STEPS", "CUDA_INJECTION64_PATH",
+                "AXONMILL_ACTIVITY", "MUXRT_GRAPH_TUNING_SCOPE", "MUXRT_TURN_TRACE"):
+        env.pop(key, None)
+    job = dict(model="graph", task="forward", input=dict(token_ids=list(range(rows)), max_new_tokens=16))
+    return graph_profile.calibrate([host, "run", folder/"deploy.json"], env, job, observe=event_proposals)
+
+
 def calibrate_native(host, base, stream, plans, inspect, collector, root, budget):
     name = calibration_parent(plans, inspect(list(plans.values())))
     plan = plans[name]
@@ -293,6 +334,8 @@ def calibrate_native(host, base, stream, plans, inspect, collector, root, budget
         embedding = graph["nodes"][0]
         vocabulary = graph["constants"][embedding["args"][0]]["shape"][0]
         rows = min(plan["prefill_rows"], embedding["shape"][0] - 15, vocabulary)
+        if collector is None:
+            return name, collect_events(host, folder, Path(tmp)/"cache", rows)
         report = collect_calibration([str(host), str(folder), str(collector), "--prompt-tokens", str(rows),
                                         "--decode-steps", "15", "--calibrate-projections", str(Path(tmp)/"cache"),
                                         "--filter-regressions"])
@@ -349,6 +392,11 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
             break
     else:
         raise ValueError("dispatch profile does not match any candidate graph")
+    return inspect_dispatch(plans, name, policy, costs, inspect,
+                            dict(qualified=True, parent=name, hardware=profile["hardware"]))
+
+
+def inspect_dispatch(plans, name, policy, costs, inspect, result):
     trials = list(dispatch_trials(plans, name, policy))
     if any(key in plans for key, _, _ in trials):
         raise ValueError("duplicate calibrated plan")
@@ -359,7 +407,6 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
     for key, parent, candidate in trials:
         plans[key] = candidate
         costs[key] = costs[parent]
-    result = dict(qualified=True, parent=name, hardware=profile["hardware"])
     if len(trials) > 1:
         result["combined"] = {key: parent for key, parent, _ in trials[1:]}
     return result
@@ -368,7 +415,7 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
-            dispatch_profile=None, collector=None, paired_output=None, protect_graph=None, **plan_options):
+            dispatch_profile=None, collector=None, event_trials=False, paired_output=None, protect_graph=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if paired_output is not None:
@@ -406,7 +453,16 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)
-        dispatch = None
+        dispatch = events = None
+        if event_trials:
+            if not automatic or dispatch_profile is not None or collector is not None:
+                raise ValueError("event trials require automatic panels without another calibration")
+            parent, events = calibrate_native(host, bases[0], direct_stream, plans, inspect, None, root, budget)
+            events["parent"] = parent
+            if events["choices"]:
+                policy = dict(version=1, multiprocessors=events["multiprocessors"], choices=events["choices"])
+                inspect_dispatch(plans, parent, policy, costs, inspect, events)
+            require_top_scores = True
         if collector is not None:
             if not automatic or dispatch_profile is not None:
                 raise ValueError("live calibration requires automatic panels without a saved profile")
@@ -417,6 +473,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
             require_top_scores = True
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
         trials = dict(plans=plans, workspace_bytes=costs)
+        if events is not None:
+            trials["event_trials"] = events
         if dispatch:
             trials["dispatch_profile"] = dispatch
         if automatic:

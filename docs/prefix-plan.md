@@ -2781,6 +2781,25 @@ uncalibrated plan. Timing, score agreement and peak memory still determine
 eligibility. See `dispatch_profile.combined` in the trial report for the
 source plan of each combined candidate.
 
+### Propose decode schedules without a profiling library
+
+Use `decoder-v1 --auto-tune --max-session-mib 128 --event-trials` with
+a MuxRT graph worker that reports `dispatch_key` on restored timings.
+This option is exclusive with `--calibrate-with` and `--dispatch-profile`.
+It uses the same native parent selection and isolated timing cache as
+the collector path below. A restarted worker must reproduce the baseline
+token IDs. Only single-row choices with a measured median more than
+5% faster than their default are proposed. Conflicting observations or
+an incompatible timing protocol stop the build. With no eligible change,
+the ordinary plans still compete.
+
+The `event_trials` entry in `competition/trials.json` records the parent,
+observed medians and proposed choices. These observations cannot be
+replayed as a qualified CUPTI profile. MuxRT checks the keys, device
+and workspace. The optimizer compares full schedules on both imports
+with output and top-score checks before selecting a deployment.
+No timing cache is required by the installed worker.
+
 ### Calibrate during an automatic build
 
 With a trusted CUDA 13 CUPTI collector built as in the kernel timing

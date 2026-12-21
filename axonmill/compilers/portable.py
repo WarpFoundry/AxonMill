@@ -65,6 +65,10 @@ def build_decoder(args, options, custom):
             raise ValueError("choose width measurement alone without a fixed batch or direct stream")
         decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
         options["measure_widths"] = args.measure_widths
+    if args.event_trials:
+        if not args.auto_tune:
+            raise ValueError("--event-trials requires --auto-tune")
+        options["event_trials"] = True
     if args.calibrate_with:
         if not args.auto_tune:
             raise ValueError("--calibrate-with requires --auto-tune")
@@ -221,6 +225,8 @@ def main(*, register_extra=None):
     cmd.set_defaults(prefill_rows=None)
     select_regions.ranking_option(cmd)
     calibration = cmd.add_mutually_exclusive_group()
+    calibration.add_argument("--event-trials", action="store_true",
+                             help="propose decode plans from native event timings without a CUPTI collector")
     calibration.add_argument("--calibrate-with", type=Path, metavar="COLLECTOR",
                              help="profile a native plan with a trusted CUPTI collector before auto-tuning")
     calibration.add_argument("--dispatch-profile", type=Path,

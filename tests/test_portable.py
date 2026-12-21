@@ -172,6 +172,8 @@ class PortableTests(unittest.TestCase):
         protected = options("--auto-tune", "--protect-graph", "e"*64)
         self.assertEqual(protected["protect_graph"], "e"*64)
         self.assertTrue(protected["require_top_scores"])
+        self.assertTrue(options("--auto-tune", "--event-trials")["event_trials"])
+        self.assertNotIn("event_trials", options("--auto-tune"))
         ranked = options("--auto-tune", "--decode-first", "--calibrate-with", "collector.so")
         self.assertIs(ranked["selector"], portable.select_regions.decode_first)
         self.assertEqual(ranked["collector"], Path("collector.so"))

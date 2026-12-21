@@ -12,6 +12,34 @@ from axonmill.compilers.compete_plans import contiguous_history, explore, share_
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_event_trials_deduplicate_and_filter_worker_keys(self):
+        key = '["packed",1,512,768,true]'
+        first = dict(rows=1, selection="restored", candidate=1, medians_ms=[1, .90],
+                     dispatch_key=key, multiprocessors=36)
+        other = dict(first, dispatch_key='["packed",1,512,768,false]', medians_ms=[1, .96])
+
+        def observe(*ops):
+            return compete_plans.event_proposals([dict(resources=dict(operators=ops))])
+
+        result = observe({}, first, other, first, dict(rows=512, selection="miss"))
+        self.assertEqual(result["choices"], {key: 1})
+        self.assertEqual(len(result["observed"]), 2)
+        self.assertIsNone(observe(first, dict(other, selection="miss")))
+        self.assertEqual(observe(other)["choices"], {})
+        self.assertEqual(observe({})["choices"], {})
+        for invalid in (dict(candidate=2), dict(candidate=True), dict(medians_ms=[1, float("nan")]),
+                        dict(selection="fixed"), dict(multiprocessors=99), dict(medians_ms=[1, .8]),
+                        dict(dispatch_key='["packed",2,512,768,true]')):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                observe(first, dict(first, **invalid))
+
+    def test_event_probe_rejects_changed_output(self):
+        from axonmill.compilers import graph_profile
+        replies = [json.dumps(dict(ok=dict(token_ids=[i]), trace=[])) for i in (1, 2)]
+        with patch.object(graph_profile.subprocess, "check_output", side_effect=replies):
+            with self.assertRaisesRegex(ValueError, "changed generation"):
+                graph_profile.calibrate([], {}, {}, observe=compete_plans.event_proposals)
+
     def test_profile_only_shortest_native_schedule(self):
         def report(n):
             phases = dict(decode=dict(nodes=[{}]*n))
