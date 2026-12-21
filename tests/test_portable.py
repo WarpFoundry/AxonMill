@@ -1,3 +1,4 @@
+from copy import deepcopy
 import gzip
 import hashlib
 import json
@@ -70,6 +71,19 @@ class PortableTests(unittest.TestCase):
                 data[key]["planner_sha256"] = digest
             (self.root/"report").write_text(json.dumps(data))
         write(identity)
+        decoder = deepcopy(data["decoder"])
+        decoder["host_sha256"] = "a"*64
+        def replay():
+            (self.root/"decoder").write_text(json.dumps(decoder))
+            return self.invoke("verify-decoder-v1", "decoder")
+        decoder["imports"]["pt2"]["plan_sha256"] = "b"*64
+        self.assertNotEqual(replay().returncode, 0)
+        decoder["matching_artifacts"]["plan_sha256"] = False
+        self.assertEqual(json.loads(replay().stdout)["token_ids"], [1, 2])
+        decoder["imports"]["pt2"]["weights_sha256"] = "b"*64
+        self.assertIn("different weights", replay().stderr)
+        decoder["matching_artifacts"]["weights_sha256"] = False
+        self.assertIn("different weights", replay().stderr)
         self.assertEqual(self.invoke("verify-v1", "report").returncode, 0)
         self.assertNotEqual(self.invoke("verify-v1", "report", "--feedback").returncode, 0)
         write("b"*64)

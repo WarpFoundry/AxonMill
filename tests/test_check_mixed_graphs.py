@@ -14,9 +14,10 @@ def fixture():
     mixed = dict(device_sha256=h, hardware="gpu", decoder_manifest_sha256=h, diffusion_manifest_sha256=h, released=True,
                  pairs=pairs, image_input=dict(seed=123, steps=7),
                  workers=[dict(before_mib=20, after_mib=20), dict(before_mib=10, after_mib=9)])
-    row = dict(mixed=mixed, manifest_sha256=h, worker_sha256=h, outputs=dict(first=ids, repeat=ids.copy()))
+    row = dict(mixed=mixed, source_sha256=h, weights_sha256=h, plan_sha256=h, manifest_sha256=h, worker_sha256=h, outputs=dict(first=ids, repeat=ids.copy()))
     return dict(diffusion=dict(rgb_sha256=rgb, manifests=dict(onnx=h, pt2=h)),
-                decoder=dict(inputs=dict(first=inputs, repeat=deepcopy(inputs)),
+                decoder=dict(matching_artifacts=dict(weights_sha256=True, plan_sha256=True, manifest_sha256=True),
+                             inputs=dict(first=inputs, repeat=deepcopy(inputs)),
                              imports=dict(onnx=row, pt2=deepcopy(row))))
 
 

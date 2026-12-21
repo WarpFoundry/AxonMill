@@ -144,6 +144,16 @@ Rebuild after changing a bundled strategy. The report identifies the whole file
 by SHA-256. Use the original executable for verify-v1. Reproducibility
 across Python or zlib versions is not guaranteed.
 
+For a decoder-only report from MuxRT's graph_release, run the same executable
+with `verify-decoder-v1 smoke.json`. Repeat the original strategy option
+(`--feedback`, `--strategy FILE` or `--pipeline FILE ...`) when applicable.
+This command checks the two imports, deployed weight identity, repeated
+outputs, both streaming boundaries and any selected plan. Use a prompt and
+generation of at least two tokens each. Plans and manifests can differ between
+frontends. The report must describe those differences accurately. The check
+covers the same serialized weight layout and does not establish numerical
+equivalence across repacked weights. Use verify-v1 for mixed service reports.
+
 ```sh
 "$OPTIMIZER" decoder-v1 --muxrt "$HOST" --graph "$GRAPH" --output "$OUT" --feedback
 "$OPTIMIZER" denoiser-v1 --muxrt "$HOST" --graph "$DENOISER" --output "$IMAGE_OUT" \

@@ -52,13 +52,18 @@ def verify(args):
             raise ValueError("report did not use this external strategy")
     elif "strategy_sha256" in report:
         raise ValueError("external report requires --strategy")
-    if args.control:
+    if args.command == "verify-decoder-v1":
+        check_mixed_graphs.digest(report["host_sha256"])
+        result = check_mixed_graphs.verify_decoder(
+            report, require_stream=True, feedback=bool(args.strategy or args.feedback or args.pipeline))
+    elif args.control:
         result = check_mixed_graphs.compare_control(report, json.loads(args.control.read_bytes()))
     else:
         result = check_mixed_graphs.verify(report, require_stream=True, require_feedback=args.feedback)
     with Path(sys.argv[0]).open("rb") as stream:
         identity = hashlib.file_digest(stream, "sha256").hexdigest()
-    if report.get("optimizer_sha256") != identity:
+    field = "planner_sha256" if args.command == "verify-decoder-v1" else "optimizer_sha256"
+    if report.get(field) != identity:
         raise ValueError("report did not use this optimizer executable")
     print(json.dumps(result, indent=2))
 
@@ -83,14 +88,16 @@ def main():
                 cmd.add_argument("--"+key, type=Path, required=True)
             cmd.add_argument("--observations", type=Path)
         cmd.add_argument("--feedback", action="store_true")
-    cmd = commands.add_parser("verify-v1", allow_abbrev=False)
-    cmd.set_defaults(run=verify)
-    cmd.add_argument("report", type=Path)
-    mode = cmd.add_mutually_exclusive_group()
-    mode.add_argument("--feedback", action="store_true")
-    mode.add_argument("--strategy", type=Path)
-    mode.add_argument("--pipeline", nargs="+", type=Path)
-    cmd.add_argument("--control", type=Path)
+    for name in ("verify-v1", "verify-decoder-v1"):
+        cmd = commands.add_parser(name, allow_abbrev=False)
+        cmd.set_defaults(run=verify)
+        cmd.add_argument("report", type=Path)
+        mode = cmd.add_mutually_exclusive_group()
+        mode.add_argument("--feedback", action="store_true")
+        mode.add_argument("--strategy", type=Path)
+        mode.add_argument("--pipeline", nargs="+", type=Path)
+        if name == "verify-v1":
+            cmd.add_argument("--control", type=Path)
     args = parser.parse_args()
     try:
         args.run(args)

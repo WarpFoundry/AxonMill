@@ -59,13 +59,66 @@ def external_trial(choice, metric, deployed):
     return winner
 
 
+def selection(choice, metric, deployed, alternative, *, pipeline, external):
+    if external:
+        return external_trial(choice, metric, deployed)
+    return check_trials(choice, metric, ("original", "pipeline" if pipeline else alternative), deployed)
+
+
+def verify_decoder(decoder, *, require_stream=False, feedback=False):
+    imports = decoder["imports"]
+    if set(imports) != {"onnx", "pt2"}:
+        raise ValueError("missing graph frontend")
+    keys = ("weights_sha256", "plan_sha256", "manifest_sha256")
+    matches = {key: digest(imports["pt2"].get(key)) == digest(imports["onnx"].get(key)) for key in keys}
+    if (not matches["weights_sha256"] or decoder.get("matching_artifacts") != matches
+            or any(type(v) is not bool for v in decoder["matching_artifacts"].values())):
+        raise ValueError("different weights or inconsistent artifact comparison")
+    check_stream = require_stream or any("stream" in r for r in imports.values())
+    reference = None
+    selected = {}
+    for fmt, row in imports.items():
+        digest(row["source_sha256"])
+        if "choice" in row and row["choice"].get("weights_sha256") != row["weights_sha256"]:
+            raise ValueError("choice does not match deployed weights")
+        if feedback:
+            selected[fmt] = selection(row["choice"], "workspace_bytes", row["plan_sha256"], "smaller",
+                                      pipeline="pipeline_sha256" in decoder, external="strategy_sha256" in decoder)
+        elif "choice" in row:
+            raise ValueError("specify the decoder strategy")
+        ids = row["outputs"]["first"]
+        identity = (digest(row["worker_sha256"]), ids)
+        if reference is not None and reference != identity:
+            raise ValueError("mismatched worker or isolated decoder result")
+        reference = identity
+        if (not isinstance(ids, list) or len(ids) != positive(decoder["inputs"]["first"]["max_new_tokens"])
+                or any(type(i) is not int or i < 0 for i in ids)
+                or json.dumps(ids) != json.dumps(row["outputs"]["repeat"])
+                or json.dumps(decoder["inputs"]["first"], sort_keys=True)
+                != json.dumps(decoder["inputs"]["repeat"], sort_keys=True)):
+            raise ValueError("unexpected control or input")
+        if check_stream:
+            prompt = decoder["inputs"]["first"]["token_ids"]
+            if (not isinstance(prompt, list) or not prompt or any(type(x) is not int or x < 0 for x in prompt)
+                    or (require_stream and min(len(ids), len(prompt)) < 2)):
+                raise ValueError("incomplete streaming panel")
+            final = dict(ok=dict(token_ids=ids))
+            expected = []
+            if len(ids) > 1:
+                expected.extend([dict(partial=dict(position=len(prompt), token_ids=ids[:1])), final])
+            if len(prompt) > 1:
+                expected.extend([dict(partial=dict(accepted_tokens=1)), final])
+            expected.append(final)
+            if json.dumps(row.get("stream"), sort_keys=True) != json.dumps(expected, sort_keys=True):
+                raise ValueError("unexpected stream boundary, output or order")
+    return dict(token_ids=ids, weights_sha256=imports["onnx"]["weights_sha256"], selected=selected)
+
+
 def verify(report, *, require_stream=False, require_feedback=False):
     decoder, diffusion = report["decoder"], report["diffusion"]
     images = [digest(x) for x in diffusion["rgb_sha256"]]
     if len(images) != 5 or len(set(images)) != 4 or images[0] != images[-1]:
         raise ValueError("invalid isolated diffusion controls")
-    if set(decoder["imports"]) != {"onnx", "pt2"}:
-        raise ValueError("missing graph frontend")
     external = "strategy_sha256" in report
     if external or "strategy_sha256" in decoder or "strategy_sha256" in diffusion:
         strategy = digest(report.get("strategy_sha256"))
@@ -91,38 +144,20 @@ def verify(report, *, require_stream=False, require_feedback=False):
     if feedback:
         if set(diffusion["choices"]) != {"onnx", "pt2"}:
             raise ValueError("missing denoiser trials")
-    check_stream = require_stream or any("stream" in r for r in decoder["imports"].values())
+    text = verify_decoder(decoder, require_stream=require_stream, feedback=feedback)
+    ids = text["token_ids"]
     hardware = None
     result = {}
     for fmt, row in decoder["imports"].items():
         mixed = row["mixed"]
-        identity = (digest(mixed["device_sha256"]), mixed["hardware"], digest(row["worker_sha256"]),
-                    row["outputs"]["first"])
+        identity = (digest(mixed["device_sha256"]), mixed["hardware"])
         if not identity[1] or (hardware is not None and identity != hardware):
-            raise ValueError("mismatched device, worker or isolated decoder result")
+            raise ValueError("mismatched device")
         hardware = identity
-        ids = identity[-1]
-        if (not isinstance(ids, list) or len(ids) != positive(decoder["inputs"]["first"]["max_new_tokens"])
-                or any(type(i) is not int or i < 0 for i in ids) or ids != row["outputs"]["repeat"]
-                or decoder["inputs"]["first"] != decoder["inputs"]["repeat"]
-                or digest(mixed["decoder_manifest_sha256"]) != digest(row["manifest_sha256"])
+        if (digest(mixed["decoder_manifest_sha256"]) != row["manifest_sha256"]
                 or digest(mixed["diffusion_manifest_sha256"]) != digest(diffusion["manifests"][fmt])
                 or mixed["image_input"] != dict(seed=123, steps=7)):
-            raise ValueError("unexpected control, package or input")
-        if check_stream:
-            prompt = decoder["inputs"]["first"]["token_ids"]
-            if (not isinstance(prompt, list) or not prompt or any(type(x) is not int or x < 0 for x in prompt)
-                    or (require_stream and min(len(ids), len(prompt)) < 2)):
-                raise ValueError("incomplete streaming panel")
-            final = dict(ok=dict(token_ids=ids))
-            expected = []
-            if len(ids) > 1:
-                expected.extend([dict(partial=dict(position=len(prompt), token_ids=ids[:1])), final])
-            if len(prompt) > 1:
-                expected.extend([dict(partial=dict(accepted_tokens=1)), final])
-            expected.append(final)
-            if json.dumps(row.get("stream"), sort_keys=True) != json.dumps(expected, sort_keys=True):
-                raise ValueError("unexpected stream boundary, output or order")
+            raise ValueError("unexpected package or input")
         workers = mixed["workers"]
         if (mixed["released"] is not True or len(workers) != 2
                 or any(positive(w["after_mib"]) > positive(w["before_mib"]) for w in workers)):
@@ -134,20 +169,10 @@ def verify(report, *, require_stream=False, require_feedback=False):
             last = check_pair(pair, ids, images[0], last)
         result[fmt] = dict(interleaved_pairs=len(mixed["pairs"]),
                            resident_mib=sum(w["after_mib"] for w in workers))
-        if pipeline:
-            names = ("original", "pipeline")
-            text = check_trials(row["choice"], "workspace_bytes", names, row["plan_sha256"])
-            image = check_trials(diffusion["choices"][fmt], "total_session_mib", names, diffusion["plan_sha256"])
-            result[fmt].update(decoder=text, denoiser=image)
-        elif external:
-            text = external_trial(row["choice"], "workspace_bytes", row["plan_sha256"])
-            image = external_trial(diffusion["choices"][fmt], "total_session_mib", diffusion["plan_sha256"])
-            result[fmt].update(decoder=text, denoiser=image)
-        elif feedback:
-            text = check_trials(row["choice"], "workspace_bytes", ("original", "smaller"), row["plan_sha256"])
-            image = check_trials(diffusion["choices"][fmt], "total_session_mib", ("original", "combined"),
-                                 diffusion["plan_sha256"])
-            result[fmt].update(decoder=text, denoiser=image)
+        if feedback:
+            image = selection(diffusion["choices"][fmt], "total_session_mib", diffusion["plan_sha256"],
+                              "combined", pipeline=pipeline, external=external)
+            result[fmt].update(decoder=text["selected"][fmt], denoiser=image)
     return result
 
 
