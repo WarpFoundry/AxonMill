@@ -78,7 +78,14 @@ These measurements compare the engine with its own width-one baseline.
 
 Add `--measure-plans SCREEN HOLDOUT` to the portable `decoder-v1` command
 with `--checkpoint` or a Torch and ONNX graph pair. Use a matching MuxRT
-builder that supports plan comparisons at a fixed direct stream profile.
+builder with `--stage-plans` and a fixed direct stream profile. Each
+frontend stages its ordered alternatives in one import call. MuxRT shares
+a private weight copy across trials when hard links are available.
+AxonMill checks each candidate before pooling identical weights across
+the two imports. A link outside a trial group fails verification.
+Keep the trial files immutable. Only the selected deployment survives
+cleanup. Older builders still support individual imports without
+`--measure-plans`.
 
 ```bash
 "$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \

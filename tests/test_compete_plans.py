@@ -25,6 +25,24 @@ class StagedWeights(unittest.TestCase):
         share_verified_weights(self.pool, folder, hashlib.sha256(data).hexdigest())
         return path
 
+    def test_shared_trials_must_be_private_to_the_group(self):
+        digest = hashlib.sha256(b"abc").hexdigest()
+        entries = [(self.work/name, digest) for name in ("a", "b")]
+        a, b = [folder/"package/weights.bin" for folder, _ in entries]
+        for path in (a, b):
+            path.parent.mkdir(parents=True)
+        a.write_bytes(b"abc")
+        b.hardlink_to(a)
+        external = self.work/"external"
+        external.hardlink_to(a)
+        with self.assertRaisesRegex(ValueError, "private"):
+            compete_plans.share_group(self.pool, entries)
+        self.assertFalse(self.pool)
+        external.unlink()
+        compete_plans.share_group(self.pool, entries)
+        self.assertEqual(self.pool[digest], a)
+        self.assertTrue(b.samefile(a))
+
     def test_identical_candidates_share_until_cleanup(self):
         control = self.stage("control", b"abc")
         other = self.stage("other", b"abd")
@@ -50,7 +68,11 @@ class StagedWeights(unittest.TestCase):
         plans = dict(original=proposal, alternative=proposal)
 
         def importer(command, **kwargs):
-            folder = command[4]
+            self.assertIn("--stage-plans", command)
+            for index in range(2):
+                stage(command[4]/str(index))
+
+        def stage(folder):
             (folder/"package").mkdir(parents=True)
             (folder/"mapping.json").write_text('{"workspace_bytes": 12}')
             data = b"abc" if folder.name == "0" else b"bad"

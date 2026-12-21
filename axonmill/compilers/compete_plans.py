@@ -1,5 +1,6 @@
 """Measure complete incremental plans from independent offline providers."""
 import argparse
+from collections import Counter
 from copy import deepcopy
 from functools import partial
 import errno
@@ -124,13 +125,25 @@ def explore(request, providers, searches, inspect):
 
 
 def share_verified_weights(pool, folder, digest):
-    """Only pool private importer outputs after verify_import checked the bytes."""
-    path = folder/"package/weights.bin"
-    info = path.lstat()
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+    share_group(pool, [(folder, digest)])
+
+
+def share_group(pool, entries):
+    """Only pool verified files whose links all belong to this trial group."""
+    files = [(folder/"package/weights.bin", digest) for folder, digest in entries]
+    stats = [path.lstat() for path, _ in files]
+    counts = Counter((f.st_dev, f.st_ino) for f in stats)
+    if any(not stat.S_ISREG(f.st_mode) or f.st_nlink != counts[f.st_dev, f.st_ino] for f in stats):
         raise ValueError("expected private candidate weights")
+    for path, digest in files:
+        _share(pool, path, digest)
+
+
+def _share(pool, path, digest):
     if digest not in pool:
         pool[digest] = path
+        return
+    if path.samefile(pool[digest]):
         return
     link = path.with_suffix(".shared")
     try:
@@ -145,21 +158,21 @@ def share_verified_weights(pool, folder, digest):
 def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget, direct_stream=None):
     groups = []
     pool = {}
+    names = ["original", *(row[0] for row in candidates)]
+    path = work/"plans.json"
+    save(path, [plans[name] for name in names])
     for i, base in enumerate(bases):
-        group = {}
-        for j, name in enumerate(["original", *(row[0] for row in candidates)]):
-            folder = work/str(i)/str(j)
-            folder.parent.mkdir(exist_ok=True)
-            path = folder.with_suffix(".json")
-            save(path, plans[name])
-            subprocess.run([host, "import", "--graph", base, folder, "--plan", path],
-                           check=True, timeout=300, stdout=subprocess.DEVNULL)
+        root = work/str(i)
+        subprocess.run([host, "import", "--graph", base, root, "--plan", path, "--stage-plans"],
+                       check=True, timeout=300*len(names), stdout=subprocess.DEVNULL)
+        group = {name: root/str(j) for j, name in enumerate(names)}
+        # Only aliases within this trial group may enter the private pool.
+        for name, folder in group.items():
             verify_import(folder, plans[name], 1, budget)
             if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
                 raise ValueError("workspace changed since inspection")
             prefix.bind_stream(folder, direct_stream)
-            share_verified_weights(pool, folder, plans[name]["weights_sha256"])
-            group[name] = folder
+        share_group(pool, [(folder, plans[name]["weights_sha256"]) for name, folder in group.items()])
         groups.append(group)
     return groups, rejected
 
