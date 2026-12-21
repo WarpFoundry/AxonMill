@@ -56,9 +56,25 @@ class PrefixPlanTest(unittest.TestCase):
             with self.subTest(turns=turns, cpu=cpu), self.assertRaisesRegex(ValueError, "profile"):
                 prefix.build_deployment(None, None, None, greedy=True,
                                         direct_stream=dict(turns=turns, cpu_placement=cpu))
-        for opts in (dict(greedy=True, max_sessions=2), dict(greedy=False)):
-            with self.assertRaisesRegex(ValueError, "single-session"):
-                prefix.build_deployment(None, None, None, direct_stream=prefix.stream_profile(1, "pair"), **opts)
+        with self.assertRaisesRegex(ValueError, "greedy"):
+            prefix.build_deployment(None, None, None, direct_stream=prefix.stream_profile(1, "pair"), greedy=False)
+
+    def test_direct_sdk_limit_is_independent_of_admission(self):
+        dest = self.root/"shared"
+        profile = prefix.stream_profile(16, "inherit")
+        def stage(cmd, check):
+            self.assertEqual(cmd[-4:], ["--batch-size", "2", "--max-sessions", "3"])
+            folder = Path(cmd[4])
+            folder.mkdir()
+            (folder/"deploy.json").write_text(json.dumps(dict(
+                models=[dict(path="package", device="gpu", prewarm=False)])))
+        with patch.object(prefix, "seed_plan", return_value=({}, None)), \
+                patch.object(prefix.subprocess, "run", side_effect=stage), \
+                patch.object(prefix, "verify_import") as verify:
+            prefix.build_deployment(self.weights, self.root, dest, batch_size=2, max_sessions=3,
+                                    greedy=True, direct_stream=profile)
+        self.assertEqual(verify.call_args.kwargs["max_sessions"], 3)
+        self.assertEqual(json.loads((dest/"deploy.json").read_bytes())["direct_stream"], profile)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

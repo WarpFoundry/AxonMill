@@ -797,8 +797,8 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         raise ValueError("expected a positive total session budget")
     sessions = session_count(batch_size, max_sessions)
     if direct_stream is not None:
-        if sessions != 1 or not options.get("greedy"):
-            raise ValueError("direct stream profile requires a single-session decoder")
+        if not options.get("greedy"):
+            raise ValueError("direct stream profile requires a greedy decoder")
         direct_stream = stream_profile(direct_stream["turns"], direct_stream["cpu_placement"])
     providers = ((history_strategy,) if fit_history else ()) + tuple(providers)
     searches = tuple(searches)
