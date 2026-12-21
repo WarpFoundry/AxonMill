@@ -110,6 +110,48 @@ def scored():
 
 
 class DecoderRegions(TestCase):
+    def test_protected_decoder_rechecks_each_order_length_and_import(self):
+        report = scored()
+        protected = report["artifacts"]["slow"]["graph_sha256"]
+        repeat = deepcopy(report)
+        repeat["runs"][0]["warmup_ns"] += 1
+
+        def replay():
+            return select(report, 3, repeats=[repeat], min_speedup=1, protect_graph=protected)
+
+        policy = replay()
+        self.assertEqual(policy["protected_graph_sha256"], protected)
+        self.assertEqual(policy["selected"], "fast")
+        # A small regression on only the second capture passes the seed.
+        for panel in ("holdout", "screen"):
+            trial = [r for r in repeat["runs"] if r["panel"] == panel and r["name"] == "fast"][-1]
+            trial["first_ns"][1] = [100]*7
+            policy = replay()
+            self.assertEqual(policy["screened"], "fast" if panel == "holdout" else "slow")
+            self.assertEqual(policy["selected"], "slow")
+            self.assertIn("protected_first@8", policy["scores"][panel]["fast"]["failures"])
+            trial["first_ns"][1] = [90]*7
+        for table in (report, repeat):
+            table["artifacts"]["slow"]["session_mib"] = 2
+            for row in table["runs"]:
+                if row["name"] == "slow":
+                    row["next16_ns"][0] = [99]*7
+                    row["peak_bytes"] = 49
+        self.assertEqual(replay()["scores"]["screen"]["fast"]["failures"],
+                         ["protected_decode@3", "protected_peak", "protected_reservation"])
+        repeat["top_scores"]["slow"]["holdout"][0][0][-1][-1] -= .01
+        with self.assertRaisesRegex(ValueError, "failed seed"):
+            replay()
+
+    def test_protection_requires_ranked_reports_and_measured_graph(self):
+        report = scored()
+        repeat = deepcopy(report)
+        repeat["runs"][0]["warmup_ns"] += 1
+        with self.assertRaisesRegex(ValueError, "repeated ranked"):
+            select(report, 3, protect_graph="a"*64)
+        with self.assertRaisesRegex(ValueError, "one measured"):
+            select(report, 3, repeats=[repeat], protect_graph="f"*64)
+
     def test_decode_priority_preserves_phase_and_holdout_checks(self):
         report = decoder()
         for row in report["runs"]:

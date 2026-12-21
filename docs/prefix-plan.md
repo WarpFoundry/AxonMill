@@ -121,6 +121,32 @@ Pass `--measure-plans screen.json holdout.json` to use representative input
 instead. Add `--check-prompts` for independent first-token checks. Timing
 panels cannot establish task accuracy or parity with external engines.
 
+### Protect a measured decoder plan
+
+To keep a previously selected graph eligible during a new competition,
+supply its physical graph digest on both build and replay. For example,
+
+```sh
+graph=$(jq -er .artifact.graph_sha256 "$PREVIOUS/onnx/competition/policy.json")
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --auto-tune --capacity 640 --max-session-mib 128 --protect-graph "$graph" --output "$PAIR"
+reports="$PAIR/onnx/competition"
+"$OPTIMIZER" select-graph-v1 "$reports/run-0.json" --repeat "$reports/run-1.json" \
+  --max-session-mib 128 --min-speedup 1 --require-top-scores --protect-graph "$graph" \
+  --verify-policy "$reports/policy.json"
+```
+
+The digest identifies a physical plan within the new measurements.
+Previous timing samples are never reused. The plan must occur exactly
+once in the candidate set and pass the current seed checks on both
+panels. Protection requires ranked scores and repeated reports.
+A replacement must also keep both phase medians at or below the
+protected plan for every case, launch order and import. It cannot grow
+the session reservation or observed peak. Ranking uses the screening
+panel. A failed holdout returns the protected plan. A missing or invalid
+protected plan stops publication. Unprotected competitions retain
+their original seed fallback.
+
 ### Bundle the runtime
 
 Use a trusted extracted Linux decoder-runtime and matching decoder-builder.

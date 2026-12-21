@@ -352,7 +352,7 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
-            dispatch_profile=None, collector=None, paired_output=None, **plan_options):
+            dispatch_profile=None, collector=None, paired_output=None, protect_graph=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if paired_output is not None:
@@ -427,7 +427,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                                        direct_stream=direct_stream),
                        confirm=partial(confirm, scheduler=None),
                        schema="decoder-replay-v1", require_top_scores=require_top_scores, check_prompts=check_prompts,
-                       plan_trials=trials)
+                       plan_trials=trials, protect_graph=protect_graph)
 
 
 if __name__ == "__main__":

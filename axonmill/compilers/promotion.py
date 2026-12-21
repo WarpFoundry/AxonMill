@@ -216,7 +216,7 @@ def verify_selection(directory, quality, perf, labels_digest):
     first, repeat = [read_report(directory/f"run-{i}.json.gz") for i in (0, 1)]
     selector = decode_first if build["selection"].get("ranking") == "decode-first" else strategies.speed
     policy = replay_policy(first, [repeat], build["selection"]["max_session_mib"], min_speedup=1.0,
-                           selector=selector)
+                           selector=selector, protect_graph=build["selection"].get("protected_graph_sha256"))
     if policy != build["selection"] or policy["schema"] != "graph-decoder-v1":
         raise ValueError("cannot reproduce internal decoder choice")
     run = json.loads(first)

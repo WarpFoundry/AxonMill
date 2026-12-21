@@ -57,7 +57,7 @@ def measurement(spec):
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
             qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP,
-            require_top_scores=False, check_prompts=None, retain_repeats=None):
+            require_top_scores=False, check_prompts=None, retain_repeats=None, protect_graph=None):
     check_speedup(min_speedup)
     if check_prompts is not None:
         require_top_scores = True
@@ -121,7 +121,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                     raise ValueError("unexpected measured artifact")
             hashes.append(save(evidence/f"run-{i}.json", report))
             reports.append(report)
-        policy = select(reports[0], budget, selector, repeats=reports[1:], min_speedup=min_speedup)
+        policy = select(reports[0], budget, selector, repeats=reports[1:], min_speedup=min_speedup,
+                        protect_graph=protect_graph)
         policy.update(report_sha256=hashes[0], repeat_sha256=hashes[1:])
         save(evidence/"policy.json", policy)
         save(evidence/"rejected.json", rejected)

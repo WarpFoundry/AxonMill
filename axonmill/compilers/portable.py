@@ -26,6 +26,10 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
+        if args.protect_graph is not None:
+            if not (args.auto_tune or args.measure_plans):
+                raise ValueError("--protect-graph requires measured decoder plans")
+            options.update(protect_graph=args.protect_graph, require_top_scores=True)
         if args.decode_first:
             if args.select_with or not (args.auto_tune or args.measure_plans):
                 raise ValueError("--decode-first requires measured plans without --select-with")

@@ -35,6 +35,8 @@ def decode_first(candidates):
 
 
 def ranking_option(parser):
+    parser.add_argument("--protect-graph", metavar="SHA256", type=digest,
+                        help="require parity with this remeasured decoder graph on both imports")
     parser.add_argument("--decode-first", action="store_true",
                         help="rank eligible decoder plans by minimum continuation speedup, then first token")
 
@@ -268,7 +270,43 @@ def check_speedup(value):
         raise ValueError("minimum speedup must be finite and at least 1")
 
 
-def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup=DEFAULT_SPEEDUP):
+def guard_decoder(reports, scores, graph):
+    """Keep the existing seed checks and compare each challenger with the incumbent."""
+    artifacts = reports[0]["artifacts"]
+    if len(reports) < 2 or reports[0]["schema"] not in RANKED:
+        raise ValueError("protected graph requires repeated ranked decoder reports")
+    matches = [k for k, item in artifacts.items() if item["graph_sha256"] == digest(graph)]
+    if len(matches) != 1:
+        raise ValueError("expected one measured protected graph")
+    incumbent, = matches
+    for panel, results in scores.items():
+        if results[incumbent]["failures"]:
+            raise ValueError("protected graph failed seed checks")
+        for report in reports:
+            # inspect() verified order, case alignment, samples and artifacts.
+            runs = {name: [] for name in artifacts}
+            for row in report["runs"]:
+                if row["panel"] == panel:
+                    runs[row["name"]].append(row)
+            reference = runs[incumbent]
+            for name, result in results.items():
+                failures = set(result["failures"])
+                if artifacts[name]["session_mib"] > artifacts[incumbent]["session_mib"]:
+                    failures.add("protected_reservation")
+                for base, trial in zip(reference, runs[name], strict=True):
+                    if trial["peak_bytes"] > base["peak_bytes"]:
+                        failures.add("protected_peak")
+                    for field, phase in (("first_ns", "first"), ("next16_ns", "decode")):
+                        for length, before, after in zip(report["prompt_lengths"], base[field],
+                                                         trial[field], strict=True):
+                            if median(after) > median(before):
+                                failures.add(f"protected_{phase}@{length}")
+                result["failures"] = sorted(failures)
+    return incumbent
+
+
+def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup=DEFAULT_SPEEDUP,
+           protect_graph=None):
     check_speedup(min_speedup)
     positive(budget)
     scores = inspect(report)
@@ -277,6 +315,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     burst = matrix or report["schema"] == "burst-replay-v1"
     artifacts = report["artifacts"]
     seen = {graph_digest(report["runs"])}
+    repeats = tuple(repeats)
     for other in repeats:
         current = inspect(other)
         fields = ("schema", "hardware", "device_sha256", "host_sha256", "cases", "artifacts", "repeats")
@@ -326,18 +365,23 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
             if (name != "original" and not first["failures"] and not second["failures"]
                     and max(min(first[k], second[k]) for k in ("first_speedup", "decode_speedup")) < min_speedup):
                 second["failures"].append("inconsistent_phase")
+    fallback = "original"
+    if protect_graph is not None:
+        fallback = guard_decoder((report, *repeats), scores, protect_graph)
     candidate = DecoderCandidate if decoder else strategies.Candidate
     if burst:
         candidate = burst_metrics.BurstCandidate
     eligible = [candidate(name, artifacts[name]["session_mib"], **{k: v for k, v in row.items() if k != "failures"})
                 for name, row in scores["screen"].items() if not row["failures"]]
     chosen = strategies.choose(eligible, selector, budget)
-    winner = chosen if not scores["holdout"][chosen]["failures"] else "original"
+    winner = chosen if not scores["holdout"][chosen]["failures"] else fallback
     if artifacts[winner]["session_mib"] > budget:
         raise ValueError("no confirmed deployment within budget")
     policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
+    if protect_graph is not None:
+        policy["protected_graph_sha256"] = protect_graph
     if selector is decode_first:
         policy["ranking"] = "decode-first"
     if report["schema"] in RANKED:
@@ -380,12 +424,13 @@ def read_report(path):
 
 
 def replay_policy(data, repeated, budget, *, selector=strategies.speed, min_speedup=DEFAULT_SPEEDUP,
-                  require_top_scores=False):
+                  require_top_scores=False, protect_graph=None):
     """Recompute a selection from the original uncompressed measurement bytes."""
     report = json.loads(data)
     if require_top_scores and report.get("schema") not in RANKED:
         raise ValueError("expected decoder score evidence")
-    policy = select(report, budget, selector, repeats=map(json.loads, repeated), min_speedup=min_speedup)
+    policy = select(report, budget, selector, repeats=map(json.loads, repeated), min_speedup=min_speedup,
+                    protect_graph=protect_graph)
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()
     if repeated:
         policy["repeat_sha256"] = [hashlib.sha256(row).hexdigest() for row in repeated]
@@ -398,7 +443,7 @@ def replay(args):
     selector = decode_first if args.decode_first else strategies.speed
     policy = replay_policy(read_report(args.report), [read_report(p) for p in args.repeat],
                            args.max_session_mib, min_speedup=args.min_speedup,
-                           require_top_scores=args.require_top_scores,
+                           require_top_scores=args.require_top_scores, protect_graph=args.protect_graph,
                            selector=external.selector(args.select_with) if args.select_with else selector)
     if args.check_prompts:
         prompts = json.loads(args.check_prompts.read_bytes())
