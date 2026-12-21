@@ -109,6 +109,25 @@ class MixedGraphs(unittest.TestCase):
                                 total_session_mib=dict(original=1, combined=2))
         report["diffusion"].update(choices=choices, feedback_sha256=a, strategies_sha256=b, plan_sha256=a)
         self.assertEqual(compare_control(report, base)["onnx"]["decoder"], "smaller")
+        external = deepcopy(report)
+        base["optimizer_sha256"] = external["optimizer_sha256"] = a
+        for section in (external, external["decoder"], external["diffusion"]):
+            section["strategy_sha256"] = b
+        for row in external["decoder"]["imports"].values():
+            row["choice"].update(selected="third", trial_sha256={"first": a, "second": "c"*64, "third": b},
+                                  workspace_bytes={"first": 5, "second": 2, "third": 3})
+        self.assertEqual(compare_control(external, base)["pt2"]["decoder"], "third")
+        for key, bad in (("trial_sha256", {"first": a, "second": b, "third": b}),
+                         ("trial_sha256", {"first": "d"*64, "second": "c"*64, "third": b}),
+                         ("selected", "first"), ("workspace_bytes", {"first": 5, "second": 0, "third": 3})):
+            changed = deepcopy(external)
+            changed["decoder"]["imports"]["onnx"]["choice"][key] = bad
+            with self.assertRaises(ValueError):
+                compare_control(changed, base)
+        external["diffusion"]["strategy_sha256"] = a
+        with self.assertRaisesRegex(ValueError, "mixed external"):
+            compare_control(external, base)
+        report["optimizer_sha256"] = a
         for path, value in [(("archives", "host"), b), (("diffusion", "canonical_plan_sha256"), b),
                             (("decoder", "imports", "pt2", "source_sha256"), a),
                             (("decoder", "imports", "onnx", "mixed", "workers", 1, "after_mib"), 10)]:

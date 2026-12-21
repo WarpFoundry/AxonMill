@@ -30,6 +30,13 @@ def deploy(args):
 
 def verify(args):
     report = json.loads(args.report.read_bytes())
+    if args.strategy:
+        with args.strategy.open("rb") as stream:
+            strategy = hashlib.file_digest(stream, "sha256").hexdigest()
+        if report.get("strategy_sha256") != strategy:
+            raise ValueError("report did not use this external strategy")
+    elif "strategy_sha256" in report:
+        raise ValueError("external report requires --strategy")
     if args.control:
         result = check_mixed_graphs.compare_control(report, json.loads(args.control.read_bytes()))
     else:
@@ -58,7 +65,9 @@ def main():
     cmd = commands.add_parser("verify-v1", allow_abbrev=False)
     cmd.set_defaults(run=verify)
     cmd.add_argument("report", type=Path)
-    cmd.add_argument("--feedback", action="store_true")
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--feedback", action="store_true")
+    mode.add_argument("--strategy", type=Path)
     cmd.add_argument("--control", type=Path)
     args = parser.parse_args()
     try:

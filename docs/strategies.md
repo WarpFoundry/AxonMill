@@ -270,3 +270,29 @@ and re-import remain mandatory. Publication alone gives no performance or
 quality guarantee.
 
 See the [installed two-frontend smoke check](../evidence/external-strategies/README.md) for a complete three-role executable and verified selection receipts.
+
+### Mixed service qualification
+
+Use the [standalone example](../evidence/external-mixed/strategy.py) with
+the installed MuxRT graph suite. This fixture proposes a seed and evaluates
+up to two more candidates per workload. It ranks by session reservation
+then workspace. It is not a recommended deployment policy.
+
+```sh
+strategy="$PWD/evidence/external-mixed/strategy.py"
+cd "$MUXRT"
+suite=.github/scripts/smoke-graph-suite.sh
+"$suite" "$VERSION" "$DIST" "$OPTIMIZER" "$EXPORTS" "$CHECKPOINT" > "$OUT/fixed.json"
+"$suite" "$VERSION" "$DIST" "$OPTIMIZER" "$EXPORTS" "$CHECKPOINT" --strategy "$strategy" > "$OUT/external.json"
+"$OPTIMIZER" verify-v1 "$OUT/external.json" --strategy "$strategy" --control "$OUT/fixed.json"
+```
+
+For this comparison one executable handles all three roles. The verifier
+hashes it without executing it. The external comparison requires at least
+two distinct plans per workload, including the fixed control identified
+by digest. It checks the selected plan against the deployment, validates
+streaming and mixed outputs, and rejects an increase in resident memory.
+It does not assume a specific ranking objective or reproduce the policy.
+Built-in feedback regression tests separately check their expected trial
+names and minimum-cost selection. Archive any external dependencies and
+configuration separately. Executable hashes do not cover them.

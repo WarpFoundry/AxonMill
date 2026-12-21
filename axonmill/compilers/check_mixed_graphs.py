@@ -44,6 +44,21 @@ def check_trials(choice, metric, names, deployed):
     return winner
 
 
+def external_trial(choice, metric, deployed):
+    """Check a caller-selected plan without imposing a particular ranking rule."""
+    costs, plans = choice[metric], choice["trial_sha256"]
+    winner = choice["selected"]
+    if (type(choice["version"]) is not int or choice["version"] != 1
+            or len(plans) < 2 or set(costs) != set(plans)
+            or any(not name.strip() for name in plans)
+            or len({digest(d) for d in plans.values()}) != len(plans)
+            or winner not in plans or plans[winner] != digest(deployed)):
+        raise ValueError("invalid external trials or deployed plan")
+    for value in costs.values():
+        positive(value)
+    return winner
+
+
 def verify(report, *, require_stream=False, require_feedback=False):
     decoder, diffusion = report["decoder"], report["diffusion"]
     images = [digest(x) for x in diffusion["rgb_sha256"]]
@@ -51,7 +66,13 @@ def verify(report, *, require_stream=False, require_feedback=False):
         raise ValueError("invalid isolated diffusion controls")
     if set(decoder["imports"]) != {"onnx", "pt2"}:
         raise ValueError("missing graph frontend")
-    feedback = require_feedback or "choices" in diffusion or any(
+    external = "strategy_sha256" in report
+    if external or "strategy_sha256" in decoder or "strategy_sha256" in diffusion:
+        strategy = digest(report.get("strategy_sha256"))
+        if ("optimizer_sha256" not in report or decoder.get("strategy_sha256") != strategy
+                or diffusion.get("strategy_sha256") != strategy):
+            raise ValueError("mixed external strategies")
+    feedback = external or require_feedback or "choices" in diffusion or any(
         "choice" in row for row in decoder["imports"].values())
     if "optimizer_sha256" in report:
         identity = digest(report["optimizer_sha256"])
@@ -106,7 +127,11 @@ def verify(report, *, require_stream=False, require_feedback=False):
             last = check_pair(pair, ids, images[0], last)
         result[fmt] = dict(interleaved_pairs=len(mixed["pairs"]),
                            resident_mib=sum(w["after_mib"] for w in workers))
-        if feedback:
+        if external:
+            text = external_trial(row["choice"], "workspace_bytes", row["plan_sha256"])
+            image = external_trial(diffusion["choices"][fmt], "total_session_mib", diffusion["plan_sha256"])
+            result[fmt].update(decoder=text, denoiser=image)
+        elif feedback:
             text = check_trials(row["choice"], "workspace_bytes", ("original", "smaller"), row["plan_sha256"])
             image = check_trials(diffusion["choices"][fmt], "total_session_mib", ("original", "combined"),
                                  diffusion["plan_sha256"])
@@ -118,6 +143,8 @@ def compare_control(report, control):
     """Check the measured incumbent, input identity, outputs and resident footprint."""
     if report.get("optimizer_sha256") != control.get("optimizer_sha256"):
         raise ValueError("different optimizer executable")
+    if "strategy_sha256" in control or "choices" in control["diffusion"]:
+        raise ValueError("expected a fixed control")
     base = verify(control, require_stream=True)
     actual = verify(report, require_stream=True, require_feedback=True)
     for left, right, keys in (
@@ -132,12 +159,18 @@ def compare_control(report, control):
         new = report["decoder"]["imports"][fmt]
         choice = new["choice"]
         image = report["diffusion"]["choices"][fmt]
+        def includes_seed(receipt, expected):
+            plans = receipt["trial_sha256"]
+            if "strategy_sha256" in report:
+                return digest(expected) in plans.values()
+            return plans["original"] == digest(expected)
+
         if (any(old[k] != new[k] for k in ("source_sha256", "weights_sha256", "worker_sha256", "outputs"))
                 or old["mixed"]["device_sha256"] != new["mixed"]["device_sha256"]
                 or old["mixed"]["hardware"] != new["mixed"]["hardware"]
                 or choice["weights_sha256"] != new["weights_sha256"]
-                or choice["trial_sha256"]["original"] != digest(old["plan_sha256"])
-                or image["trial_sha256"]["original"] != digest(control["diffusion"]["canonical_plan_sha256"])):
+                or not includes_seed(choice, old["plan_sha256"])
+                or not includes_seed(image, control["diffusion"]["canonical_plan_sha256"])):
             raise ValueError("wrong incumbent, device, decoder input or output")
         if actual[fmt]["resident_mib"] > base[fmt]["resident_mib"]:
             raise ValueError("mixed resident memory exceeds fixed control")

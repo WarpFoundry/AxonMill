@@ -120,3 +120,14 @@ print(json.dumps(dict(version=1, result=result)))
             bad = self.program("bad", f"print(json.dumps({value!r}))")
             with self.assertRaises(ValueError):
                 list(strategies.proposals(req, [external.proposer(bad)]))
+
+    def test_external_report_requires_matching_program(self):
+        policy = self.root/"strategy"
+        policy.write_bytes(b"expected")
+        report = self.root/"report"
+        report.write_text(json.dumps(dict(strategy_sha256=hashlib.sha256(policy.read_bytes()).hexdigest())))
+        self.assertIn("requires --strategy", self.invoke("verify-v1", report).stderr)
+        policy.write_bytes(b"other")
+        result = self.invoke("verify-v1", report, "--strategy", policy)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not use this external strategy", result.stderr)
