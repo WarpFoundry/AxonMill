@@ -1211,6 +1211,28 @@ cannot predict sustained occupancy under other traffic.
 
 ## Temporary slot placement cost
 
+For phases of at most 4096 nodes, each temporary has an integer mask
+covering its producer through its last reader, inclusive. The planner tests
+each slot with bitwise intersection and reserves it with union. Reuse the
+masks across all four orderings. The cutoff bounds the raw mask payload
+to 2 MiB for a fully transient phase, plus Python object overhead.
+
+[CPU samples](../evidence/phase-memory-masks.json) compare the interval
+implementation at d085a6f with masks on CPU 3, Python 3.12. Use the
+inputs below plus the 454-node SmolLM2 ONNX prefill graph. Alternate
+baseline-first and candidate-first for two warmup and twenty measured
+pairs, averaging 30 pack_bounds calls per side with perf_counter_ns.
+Exclude file reads. Compare every return to the baseline including slot
+IDs. All four placements matched in every call.
+
+| Phase | Interval median (ms) | Mask median (ms) |
+|---|---:|---:|
+| SmolLM2 Torch, 394 nodes | 0.638 | 0.461 |
+| Qwen3, 368 nodes | 0.633 | 0.445 |
+| DDPM CIFAR-10 joint, 214 nodes | 0.516 | 0.349 |
+| SmolLM2 ONNX, 454 nodes | 0.811 | 0.580 |
+
+Larger phases retain the ordered interval implementation.
 Each slot stores disjoint inclusive lifetimes ordered by producer index.
 For each candidate, binary search finds its insertion point. Only the
 previous and next lifetimes can overlap it. The final reader still needs

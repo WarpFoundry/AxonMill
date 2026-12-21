@@ -1,3 +1,4 @@
+import random
 import unittest
 
 from axonmill.compilers.phase_memory import analyze, pack_bounds, scratch_slots
@@ -46,6 +47,18 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(scratch_slots(trace), [0, 1, 2, 0])
         self.nodes[1]["write"] = "state"
         self.assertEqual(scratch_slots(trace), [0, 1, 0])
+
+    def test_masks_and_large_interval_search_agree(self):
+        rng = random.Random(42)
+        for count in (1, 31, 32, 63, 64, 256):
+            nodes = [dict(id=i, inputs=rng.choices(range(i), k=rng.randrange(5)) if i else [])
+                     for i in range(count)]
+            sizes = {i: rng.randrange(1, 65537) for i in range(count) if i % 3}
+            # Extra non-scratch nodes do not consume any of the original outputs.
+            nodes.extend(dict(id=i, inputs=[]) for i in range(count, 4096))
+            masked = pack_bounds(nodes, sizes)
+            nodes.append(dict(id=4096, inputs=[]))
+            self.assertEqual(pack_bounds(nodes, sizes), masked)
 
     def test_unsorted_lifetimes_and_inclusive_boundaries(self):
         # The large endpoints enter the first bin before smaller inner

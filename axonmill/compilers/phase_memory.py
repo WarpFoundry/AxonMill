@@ -131,29 +131,45 @@ def pack_bounds(nodes, sizes):
     spans = [(i, last[node["id"]], (sizes[node["id"]] + 255) // 256)
              for i, node in enumerate(nodes) if node["id"] in sizes]
 
+    # One bit per node includes the final reader. Bound the cost of storing
+    # one mask per temporary. Very large traces retain the interval search.
+    masks = {start: ((1 << (end-start+1))-1) << start for start, end, _ in spans} if len(nodes) <= 4096 else None
+
     def pack(order):
         bins = []
         capacities = []
         assignments = {}
         for start, end, size in order:
-            for slot, intervals in enumerate(bins):
-                # Intervals in one slot are ordered and disjoint. Only the
-                # immediate neighbours can intersect this inclusive lifetime.
-                at = bisect_left(intervals, (start,))
-                if at and intervals[at-1][1] >= start:
-                    continue
-                if at == len(intervals) or end < intervals[at][0]:
-                    break
+            if masks is not None:
+                mask = masks[start]
+                for slot, used in enumerate(bins):
+                    if not used & mask:
+                        break
+                else:
+                    slot = len(bins)
+                    bins.append(0)
+                    capacities.append(0)
+                bins[slot] |= mask
             else:
-                slot = len(bins)
-                bins.append([])
-                capacities.append(0)
-                at = 0
-            bins[slot].insert(at, (start, end))
+                slot = insert_interval(bins, start, end)
+                if slot == len(capacities):
+                    capacities.append(0)
             capacities[slot] = max(capacities[slot], size)
             assignments[start] = slot
         dense = {}
         return sum(capacities) * 256, [dense.setdefault(assignments[i], len(dense)) for i, _, _ in spans]
+
+    def insert_interval(bins, start, end):
+        for slot, intervals in enumerate(bins):
+            # Only adjacent intervals can intersect this inclusive lifetime.
+            at = bisect_left(intervals, (start,))
+            if at and intervals[at-1][1] >= start:
+                continue
+            if at == len(intervals) or end < intervals[at][0]:
+                intervals.insert(at, (start, end))
+                return slot
+        bins.append([(start, end)])
+        return len(bins)-1
 
     return min(pack(sorted(spans, key=key)) for key in (
         lambda x: (-x[2], x[0]), lambda x: (-x[2], -x[0]),
