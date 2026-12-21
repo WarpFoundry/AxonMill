@@ -410,6 +410,10 @@ def page_schedule(target, blocks, decode, mode):
     return calls
 
 
+class OverlappingKernels(ValueError):
+    """The trace cannot be attributed to a single serial schedule."""
+
+
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
               prefill_attention=None, skip_prompt_logits=False, page_maps=None, copies=None):
     if min(repeats, decode, prefill) < 1:
@@ -441,7 +445,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     start = None
     for begin, end, name, params in sorted(events):
         if begin < previous:
-            raise ValueError("expected non-overlapping kernel intervals")
+            raise OverlappingKernels("expected non-overlapping kernel intervals")
         idle = begin - previous
         previous = end
         if partial and name != "argmax_token":
@@ -869,7 +873,7 @@ def check_shortlist(choices, expected):
             raise ValueError("retained record changed")
 
 
-def main():
+def collect(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("host", "package", "collector"):
         parser.add_argument(key, type=Path)
@@ -894,7 +898,7 @@ def main():
                         help="measure eligible choices, restart, then profile the restored bindings")
     tuning.add_argument("--reuse-projections", type=Path, metavar="CACHE",
                         help="profile cached choices without measuring missing entries")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     cache = args.calibrate_projections or args.reuse_projections
     if not 5 <= args.minimum_gain < 100 or (args.minimum_gain != 5 and not args.calibrate_projections):
         parser.error("--minimum-gain requires calibration and a percentage from 5 through 99")
@@ -932,7 +936,11 @@ def main():
                 release.rename(cache)
     else:
         report = profile(args, parser, cache)
-    print(json.dumps(report, indent=2))
+    return report
+
+
+def main():
+    print(json.dumps(collect(), indent=2))
 
 
 def file_sha(path):

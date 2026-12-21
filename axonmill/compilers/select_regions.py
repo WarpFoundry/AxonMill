@@ -27,6 +27,18 @@ class DecoderCandidate(strategies.Candidate):
     decode_speedup: float
 
 
+def decode_first(candidates):
+    """Rank screened plans by their weakest continuation speedup."""
+    if not all(isinstance(c, DecoderCandidate) for c in candidates):
+        raise ValueError("decode-first requires single-stream decoder measurements")
+    return max(candidates, key=lambda c: (c.decode_speedup, c.first_speedup, -c.session_mib)).name
+
+
+def ranking_option(parser):
+    parser.add_argument("--decode-first", action="store_true",
+                        help="rank eligible decoder plans by minimum continuation speedup, then first token")
+
+
 def positive(n):
     if type(n) is not int or n < 1:
         raise ValueError("invalid count, timing or memory sample")
@@ -326,6 +338,8 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
     policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
+    if selector is decode_first:
+        policy["ranking"] = "decode-first"
     if report["schema"] in RANKED:
         policy["require_top_scores"] = True
     if min_speedup != DEFAULT_SPEEDUP:
@@ -343,6 +357,7 @@ def score_argument(parser):
 
 
 def arguments(parser):
+    ranking_option(parser)
     score_argument(parser)
     speedup_argument(parser)
     parser.add_argument("report", type=Path)
@@ -378,10 +393,13 @@ def replay_policy(data, repeated, budget, *, selector=strategies.speed, min_spee
 
 
 def replay(args):
+    if args.decode_first and args.select_with:
+        raise ValueError("choose one decoder selector")
+    selector = decode_first if args.decode_first else strategies.speed
     policy = replay_policy(read_report(args.report), [read_report(p) for p in args.repeat],
                            args.max_session_mib, min_speedup=args.min_speedup,
                            require_top_scores=args.require_top_scores,
-                           selector=external.selector(args.select_with) if args.select_with else strategies.speed)
+                           selector=external.selector(args.select_with) if args.select_with else selector)
     if args.check_prompts:
         prompts = json.loads(args.check_prompts.read_bytes())
         if (not isinstance(prompts, list) or not prompts

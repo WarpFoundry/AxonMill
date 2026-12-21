@@ -26,6 +26,10 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
+        if args.decode_first:
+            if args.select_with or not (args.auto_tune or args.measure_plans):
+                raise ValueError("--decode-first requires measured plans without --select-with")
+            options["selector"] = select_regions.decode_first
         if args.include_default_plans:
             if not (args.auto_tune or args.measure_plans):
                 raise ValueError("--include-default-plans requires --auto-tune or --measure-plans")
@@ -55,6 +59,10 @@ def deploy(args):
                 raise ValueError("choose width measurement alone without a fixed batch or direct stream")
             decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
             options["measure_widths"] = args.measure_widths
+        if args.calibrate_with:
+            if not args.auto_tune:
+                raise ValueError("--calibrate-with requires --auto-tune")
+            options["collector"] = args.calibrate_with
         if args.dispatch_profile:
             if not (args.measure_plans or args.auto_tune):
                 raise ValueError("--dispatch-profile requires measured plans")
@@ -204,7 +212,11 @@ def main(*, decoder_only=False):
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
             cmd.set_defaults(prefill_rows=None)
-            cmd.add_argument("--dispatch-profile", type=Path,
+            select_regions.ranking_option(cmd)
+            calibration = cmd.add_mutually_exclusive_group()
+            calibration.add_argument("--calibrate-with", type=Path, metavar="COLLECTOR",
+                                     help="profile a native plan with a trusted CUPTI collector before auto-tuning")
+            calibration.add_argument("--dispatch-profile", type=Path,
                              help="replay a qualified hardware calibration against ordinary plans")
             cmd.add_argument("--include-default-plans", action="store_true",
                              help="measure built-in plans alongside external proposals and searches")

@@ -11,6 +11,30 @@ from axonmill.compilers.compete_plans import contiguous_history, explore, share_
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_profile_only_shortest_native_schedule(self):
+        def report(n):
+            phases = dict(decode=dict(nodes=[{}]*n))
+            target = dict(execution_plan=dict(tasks=dict(forward=dict(phases=phases))))
+            return dict(manifest=dict(targets=dict(cuda=target)))
+        seed = dict(prefill_rows=128)
+        plans = dict(original=seed, combined=seed, blocked=dict(prefill_rows=64),
+                     direct=dict(seed, contiguous_history=True), delegated=dict(seed, linear_providers={"w": "cublas"}))
+        rows = list(map(report, [8, 5, 5, 5, 4]))
+        self.assertEqual(compete_plans.calibration_parent(plans, rows), "direct")
+
+    def test_overlapping_trace_is_discarded_and_other_errors_propagate(self):
+        from axonmill.compilers import graph_profile
+        overlap = graph_profile.OverlappingKernels("overlap")
+        with patch.object(graph_profile, "collect", side_effect=[overlap, dict(ok=True)]):
+            self.assertEqual(compete_plans.collect_calibration([]), dict(ok=True, attempts=2))
+        with patch.object(graph_profile, "collect", side_effect=overlap) as collect:
+            result = compete_plans.collect_calibration([])
+            self.assertFalse(result["qualification"]["accepted"])
+            self.assertEqual(collect.call_count, 2)
+        with patch.object(graph_profile, "collect", side_effect=ValueError("wrong tokens")):
+            with self.assertRaisesRegex(ValueError, "wrong tokens"):
+                compete_plans.collect_calibration([])
+
     def test_prompts_cover_multiple_lengths_and_fit_graph(self):
         for capacity, vocab, lengths in [(20, 2, [1, 2, 3]), (640, 512, [16, 128, 512])]:
             graph = dict(nodes=[dict(shape=[capacity, vocab])])

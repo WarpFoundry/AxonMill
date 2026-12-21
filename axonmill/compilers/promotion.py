@@ -9,7 +9,7 @@ import tempfile
 
 from .placement import check_placement
 from .runtime_bundle import bundle
-from .select_regions import read_report, replay_policy, stream_profile
+from .select_regions import decode_first, read_report, replay_policy, stream_profile
 from . import external, strategies, text_assets
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify, qualify_both
@@ -214,7 +214,9 @@ def verify_selection(directory, quality, perf, labels_digest):
     raw = (directory/"build.json").read_bytes()
     build = json.loads(raw)
     first, repeat = [read_report(directory/f"run-{i}.json.gz") for i in (0, 1)]
-    policy = replay_policy(first, [repeat], build["selection"]["max_session_mib"], min_speedup=1.0)
+    selector = decode_first if build["selection"].get("ranking") == "decode-first" else strategies.speed
+    policy = replay_policy(first, [repeat], build["selection"]["max_session_mib"], min_speedup=1.0,
+                           selector=selector)
     if policy != build["selection"] or policy["schema"] != "graph-decoder-v1":
         raise ValueError("cannot reproduce internal decoder choice")
     run = json.loads(first)

@@ -2,7 +2,7 @@ from copy import deepcopy
 from unittest import TestCase
 
 from axonmill.compilers.prefix import graph_digest
-from axonmill.compilers.select_regions import select
+from axonmill.compilers.select_regions import decode_first, select
 
 
 def fixture():
@@ -110,6 +110,23 @@ def scored():
 
 
 class DecoderRegions(TestCase):
+    def test_decode_priority_preserves_phase_and_holdout_checks(self):
+        report = decoder()
+        for row in report["runs"]:
+            if row["name"] == "slow":
+                row["next16_ns"] = [[95]*7 for _ in range(3)]
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        policy = select(report, 3, decode_first)
+        self.assertEqual((policy["ranking"], policy["selected"]), ("decode-first", "slow"))
+        trial = next(row for row in report["runs"] if row["name"] == "slow" and row["panel"] == "holdout")
+        trial["first_ns"][0] = [101]*7
+        self.assertEqual(select(report, 3, decode_first)["selected"], "original")
+        trial["first_ns"][0] = [99]*7
+        trial["peak_bytes"] += 1
+        self.assertEqual(select(report, 3, decode_first)["selected"], "original")
+        with self.assertRaisesRegex(ValueError, "single-stream"):
+            select(fixture(), 3, decode_first)
+
     def test_first_token_panel_filters_fast_plan_and_binds_repeats(self):
         report = scored()
         report.update(schema="decoder-replay-v3", check_cases=["1"*64, "2"*64],

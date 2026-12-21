@@ -231,6 +231,53 @@ def calibration_panels(graph):
             for name, offset in (("screen", 1), ("holdout", 1 + vocab // 2))}
 
 
+def calibration_parent(plans, reports):
+    """Profile the shortest native decode schedule, before any timed selection."""
+    candidates = {}
+    for (name, plan), report in zip(plans.items(), reports, strict=True):
+        if "linear_providers" in plan or "linear_dispatch" in plan:
+            continue
+        phases = report["manifest"]["targets"]["cuda"]["execution_plan"]["tasks"]["forward"]["phases"]
+        candidates[name] = (len(phases["decode"]["nodes"]), -plan["prefill_rows"],
+                            not plan.get("contiguous_history", False))
+    if not candidates:
+        raise ValueError("calibration requires a native decoder plan")
+    return min(candidates, key=candidates.get)
+
+
+def collect_calibration(command):
+    """Retry an ambiguous trace once. Never derive dispatch from overlapping events."""
+    from . import graph_profile
+    for attempt in range(2):
+        try:
+            report = graph_profile.collect(command)
+        except graph_profile.OverlappingKernels:
+            continue
+        return dict(report, attempts=attempt+1)
+    return dict(qualification=dict(accepted=False, reason="overlapping kernel intervals"), attempts=2)
+
+
+def calibrate_native(host, base, stream, plans, inspect, collector, root, budget):
+    name = calibration_parent(plans, inspect(list(plans.values())))
+    plan = plans[name]
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        folder = Path(tmp)/"profile"
+        path = Path(tmp)/"plan.json"
+        save(path, plan)
+        subprocess.run([host, "import", "--graph", base, folder, "--plan", path],
+                       check=True, stdout=subprocess.DEVNULL, timeout=300)
+        verify_import(folder, plan, 1, budget)
+        prefix.bind_stream(folder, stream)
+        graph = json.loads((folder/"package/muxrt_model.json").read_bytes())["targets"]["cuda"]["worker_options"]["graph"]
+        embedding = graph["nodes"][0]
+        vocabulary = graph["constants"][embedding["args"][0]]["shape"][0]
+        rows = min(plan["prefill_rows"], embedding["shape"][0] - 15, vocabulary)
+        report = collect_calibration([str(host), str(folder), str(collector), "--prompt-tokens", str(rows),
+                                        "--decode-steps", "15", "--calibrate-projections", str(Path(tmp)/"cache"),
+                                        "--filter-regressions"])
+    return name, report
+
+
 def dispatch_trials(plans, parent, policy):
     """Transfer only single-row choices to otherwise identical packed decode plans."""
     seed = plans[parent]
@@ -284,7 +331,7 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
-            dispatch_profile=None, paired_output=None, **plan_options):
+            dispatch_profile=None, collector=None, paired_output=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if paired_output is not None:
@@ -323,6 +370,11 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)
         dispatch = None
+        if collector is not None:
+            if not automatic or dispatch_profile is not None:
+                raise ValueError("live calibration requires automatic panels without a saved profile")
+            parent, dispatch_profile = calibrate_native(host, bases[0], direct_stream, plans, inspect,
+                                                        collector, root, budget)
         if dispatch_profile is not None:
             dispatch = add_dispatch(dispatch_profile, host, bases[0], direct_stream, plans, costs, inspect)
             require_top_scores = True
@@ -332,6 +384,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
             trials["dispatch_profile"] = dispatch
         if automatic:
             trials["calibration_panels"] = panels
+        if collector is not None:
+            trials["calibration"] = dict(parent=parent, report=dispatch_profile)
         if sizing:
             trials["prefill_budget"] = sizing
         def retain_peer(repeats):

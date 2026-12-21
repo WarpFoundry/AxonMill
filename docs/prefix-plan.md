@@ -2711,3 +2711,33 @@ both imports. The workspace must stay identical to the corresponding
 prefill plan. Timing, score agreement and peak memory still determine
 eligibility. See `dispatch_profile.combined` in the trial report for the
 source plan of each combined candidate.
+
+### Calibrate during an automatic build
+
+With a trusted CUDA 13 CUPTI collector built as in the kernel timing
+section, add the following options to a dual-import decoder build.
+
+```sh
+--auto-tune --max-session-mib 128 --calibrate-with "$COLLECTOR" --decode-first
+```
+
+The optimizer asks MuxRT to inspect the eligible schedules. It profiles
+one native plan with the fewest decode nodes, preferring a larger prefill
+block and then contiguous history on ties. This heuristic limits profiling
+cost. Every ordinary candidate remains in the timed comparison. The probe
+uses a prompt bounded by the block size, vocabulary and remaining capacity
+for 15 decode steps. The temporary deployment and timing cache are removed
+before the full comparison. If kernel intervals overlap, the optimizer
+discards the ambiguous recording and makes one fresh attempt. A second
+overlap skips the calibrated alternatives. Other errors still stop the
+build. The trial file records the parent, attempts and calibration result.
+Use either live calibration or a saved dispatch profile.
+
+The optional `--decode-first` ranking compares the worst continuation
+speedup across prompt lengths, launch orders and both imports on the
+screening panel. First-token speedup and smaller session reservations
+break ties. Output agreement, memory checks, phase floors and independent
+holdout confirmation still apply. Use the same flag on `select-graph-v1`
+for offline replay. The promotion checker reads the recorded ranking
+and reproduces the selection before checking the deployment identity.
+External selectors and this built-in ranking are mutually exclusive.
