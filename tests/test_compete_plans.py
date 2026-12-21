@@ -450,6 +450,19 @@ class MeasuredPlans(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             prefix.verify_mapping({"unpaired_decode_graph": True}, "g", "w", base=True)
 
+    def test_fast_decode_uses_only_checked_replay_or_original(self):
+        request = SimpleNamespace(plan=self.seed)
+        trial = dict(self.seed, contiguous_history=True, decode_graph=True)
+        with patch.object(compete_plans, "cross_node") as propose:
+            propose.return_value = [("combined", dict(self.seed, fused=True))]
+            self.assertEqual(list(compete_plans.fast_decode(request)), [("original", self.seed)])
+            propose.assert_called_once_with(request, allow_replay=True)
+            propose.return_value.append(("combined_graph", trial))
+            self.assertEqual(list(compete_plans.fast_decode(request)), [("combined_graph", trial)])
+            propose.side_effect = ValueError("invalid mapping")
+            with self.assertRaisesRegex(ValueError, "invalid mapping"):
+                list(compete_plans.fast_decode(request))
+
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)
         choices, rejected, costs = explore(self.request, [provider], [], lambda plans: [1024]*len(plans))

@@ -126,6 +126,10 @@ class PortableTests(unittest.TestCase):
     def test_checkpoint_mode_requires_explicit_capacity_and_local_input(self):
         command = ("decoder-v1", "--muxrt", "host", "--output", "dest")
         for args, message in (
+                (("--checkpoint", ".", "--fast-decode", "--auto-tune"), "fixed single-session"),
+                (("--checkpoint", ".", "--fast-decode", "--stream-turns", "1"), "fixed single-session"),
+                (("--checkpoint", ".", "--fast-decode", "--no-fusion"), "fixed single-session"),
+                (("--checkpoint", ".", "--fast-decode", "--max-sessions", "2"), "fixed single-session"),
                 (("--checkpoint", "."), "positive --capacity"),
                 (("--checkpoint", ".", "--include-default-plans"), "requires --auto-tune"),
                 (("--checkpoint", ".", "--auto-tune"), "single session"),
@@ -167,6 +171,12 @@ class PortableTests(unittest.TestCase):
                 portable.main()
                 return build.call_args.kwargs
 
+        fast = options("--fast-decode")
+        self.assertEqual(fast["prefill_rows"], 512)
+        self.assertEqual(fast["direct_stream"]["turns"], 16)
+        self.assertTrue(fast["compact_diagnostics"])
+        self.assertEqual([p.__name__ for p in fast["providers"]], ["fast_decode"])
+        self.assertNotIn("measure_plans", fast)
         fixed = options()
         self.assertEqual(fixed["prefill_rows"], 128)
         self.assertNotIn("measure_plans", fixed)

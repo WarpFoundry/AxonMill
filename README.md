@@ -31,8 +31,8 @@ From the repository root, run the graph optimizer directly.
 ```sh
 python3 -m axonmill decoder-v1 --help
 python3 -m axonmill decoder-v1 --muxrt /path/to/bin/muxrt \
-  --checkpoint /path/to/checkpoint --capacity 640 --prefill-rows 512 \
-  --stream-turns 16 --audit-weights --output ./pair
+  --checkpoint /path/to/checkpoint --capacity 640 --fast-decode \
+  --audit-weights --output ./pair
 ```
 
 Install the matching MuxRT builder alongside the host for import. The source
@@ -44,7 +44,7 @@ if the checkout will change. Existing catalog and experiment commands still work
 
 For hardware-guided planning on one GPU, use
 [`--auto-tune --max-session-mib 128`](docs/prefix-plan.md#automatic-decoder-tuning)
-in place of the explicit prefill and stream options. Adjust the session
+in place of `--fast-decode`. Adjust the session
 workspace budget for the checkpoint and device.
 
 For a ready-to-run directory with native text generation, [bundle the runtime](docs/prefix-plan.md#bundle-the-runtime) with the checkpoint.

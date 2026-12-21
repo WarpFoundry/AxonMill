@@ -133,6 +133,18 @@ Pass `--measure-plans screen.json holdout.json` to use representative input
 instead. Add `--check-prompts` for independent first-token checks. Timing
 panels cannot establish task accuracy or parity with external engines.
 
+### Fixed single-session preview
+
+Pass `--fast-decode` to `decoder-v1` to use the same combined CUDA graph
+proposal as the measured search, with no timing trials. Defaults are 512
+prefill rows and 16 direct turns. The optimizer packs scratch lifetimes
+and limits diagnostic rows. It keeps the seed if the worker or graph
+does not offer replay. An invalid identity or a failed import still aborts
+the build. Inspect `plan-choice.json` in the deployment to distinguish
+`combined_graph` from `original`. This receipt describes a fixed choice.
+Use `--auto-tune` instead to compare candidates on the target device.
+Omit both options to use the ordinary seed and manual plan flags.
+
 ### Compare stepwise CUDA Graph updates
 
 With a direct stream of two or more turns, the default paired decoder

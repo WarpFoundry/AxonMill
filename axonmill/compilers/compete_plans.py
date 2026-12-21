@@ -164,6 +164,15 @@ def cross_node(request, *, timed_prompt=None, allow_replay=False):
             yield "blocked", trial
 
 
+def fast_decode(request):
+    """Use the same combined plan as tuning, without claiming measured selection."""
+    for name, plan in cross_node(request, allow_replay=True):
+        if name == "combined_graph":
+            yield name, plan
+            return
+    yield "original", request.plan
+
+
 def inspect_group(host, base, plans, root):
     reports = prefix.inspect_candidates(host, base, plans, root, timeout=300, stdout=subprocess.DEVNULL)
     return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]

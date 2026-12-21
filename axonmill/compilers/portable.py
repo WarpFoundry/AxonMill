@@ -28,6 +28,20 @@ def deploy(args):
 
 
 def build_decoder(args, options, custom):
+    if args.fast_decode:
+        from .compete_plans import fast_decode
+        if (custom or args.select_with or args.auto_tune or args.measure_plans or args.measure_widths
+                or args.batch_size != 1 or args.max_sessions not in (None, 1)
+                or args.stream_turns == 1 or args.no_fusion or args.linear_provider
+                or args.fit_history or args.window_history or args.ring_history
+                or args.diagnostic_logits_bytes is not None or args.prefill_rows == "auto"):
+            raise ValueError("--fast-decode requires a fixed single-session native decoder with fusion")
+        options["providers"] = [fast_decode]
+        if args.prefill_rows is None:
+            args.prefill_rows = 512
+        if args.stream_turns is None:
+            args.stream_turns = 16
+        args.compact_diagnostics = True
     if args.protect_graph is not None:
         if not (args.auto_tune or args.measure_plans):
             raise ValueError("--protect-graph requires measured decoder plans")
@@ -239,6 +253,8 @@ def main(*, register_extra=None):
                      help="replay a qualified hardware calibration against ordinary plans")
     cmd.add_argument("--include-default-plans", action="store_true",
                      help="measure built-in plans alongside external proposals and searches")
+    cmd.add_argument("--fast-decode", action="store_true",
+                     help="prefer a fixed combined graph on capable workers without timing trials")
     cmd.add_argument("--auto-tune", action="store_true",
                      help="size workspace and measure paired plans on generated prompts with --max-session-mib")
     cmd.add_argument("--width-workloads", type=Path,
