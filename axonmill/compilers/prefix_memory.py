@@ -50,7 +50,16 @@ def _compile(target, mapping, plan, batch_size, compact, max_sessions):
     verify_target(target, plan, batch_size, max_sessions=max_sessions)
     phases = target["execution_plan"]["tasks"]["forward"]["phases"]
     nodes = phases["prefill"]["nodes"]
-    if phases["decode"]["nodes"] != nodes or "scratch_bounds" not in mapping:
+    # verify_target already checked both implementations. Only the provider
+    # may differ, and it must leave every edge and state binding unchanged.
+    def liveness(phase):
+        return [dict(node, op=node["op"].removeprefix("cublas_"))
+                if node["op"].startswith("cublas_linear.") else node for node in phase]
+
+    decode = phases["decode"]["nodes"]
+    if decode != nodes and plan.get("linear_providers"):
+        decode, nodes = liveness(decode), liveness(nodes)
+    if decode != nodes or "scratch_bounds" not in mapping:
         raise ValueError("expected shared prefill and decode inspection bounds")
     bounds = mapping["scratch_bounds"]
     if set(bounds) != {n["id"] for n in nodes if "write" not in n}:

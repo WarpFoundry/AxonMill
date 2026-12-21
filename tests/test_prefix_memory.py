@@ -38,6 +38,21 @@ class PrefixMemoryTest(unittest.TestCase):
         self.assertEqual(compile_inspection(report, plan, 1, True),
                          dict(plan, scratch_slots=[0, 1, 0], diagnostic_rows=4))
         self.assertEqual(report, saved)
+        # Providers may differ across phases only after their individual
+        # bindings have been checked by verify_target.
+        from unittest.mock import patch
+        variant = deepcopy(report)
+        stages = variant["manifest"]["targets"]["cuda"]["execution_plan"]["tasks"]["forward"]["phases"]
+        for phase in stages.values():
+            for node in phase["nodes"]:
+                node["op"] = "linear.0"
+        stages["prefill"]["nodes"][0]["op"] = "cublas_linear.0"
+        with patch("axonmill.compilers.prefix_memory.verify_target"):
+            bound = dict(plan, linear_providers={"w0": {"prefill": "cublas", "decode": "native"}})
+            self.assertEqual(compile_inspection(variant, bound, 1, True)["diagnostic_rows"], 4)
+            stages["decode"]["nodes"][1]["inputs"] = []
+            with self.assertRaisesRegex(ValueError, "shared prefill"):
+                compile_inspection(variant, bound, 1, True)
         for bad in (64, 72.0, 136):
             groups[1]["bytes_per_seq"] = bad
             with self.assertRaisesRegex(ValueError, "page reservation"):

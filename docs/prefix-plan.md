@@ -106,14 +106,33 @@ without publishing. Omit the measurement option for a fixed build.
 
 This path measures both imports on one GPU with one session. Both use
 the same worker, stream policy and weights. It requires a positive
-session budget and cannot combine with automatic history selection,
-scratch packing or compact diagnostics. Each plan runs in both orders,
+session budget and cannot combine with automatic history selection.
+Each plan runs in both orders,
 seven samples per case after warmup. Check first token and next 16
 tokens separately at every length. A change in output IDs, higher
 measured peak, larger session reservation or a slower phase rejects the
 alternative. The selected package must also pass uninterrupted generation.
 These comparisons against the initial plan do not replace external
 accuracy and performance qualification.
+
+#### Fit measured plans to a session budget
+
+Add `--compact-diagnostics` to pack temporary buffers and limit the
+number of full-vocabulary rows produced at once in diagnostic mode.
+For example, use the command above with `--max-session-mib 83` and
+`--compact-diagnostics` for the tested Qwen3-0.6B checkpoint.
+Production prefill still processes up to 512 rows. Both export paths
+must accept the same final plan. To preserve the full diagnostic block,
+use `--pack-scratch` alone. Neither option changes model precision.
+
+The optimizer computes live ranges separately after each graph rewrite,
+including feedback proposals. It inspects the packed plans again before
+budget filtering, so the control and alternatives all use their final
+reservations. Prefill and decode can use different validated linear
+providers when they have the same data and state dependencies. Supply
+unpacked proposals when requesting automatic scratch placement. The
+reported reservation covers one session. Weights, runtime and driver
+allocations contribute separately to the process peak.
 
 Find the raw reports and decision under `competition/` in the primary
 deployment. To replay the decision with the built-in selector run

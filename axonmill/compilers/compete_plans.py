@@ -77,13 +77,19 @@ def inspect_group(host, base, plans, root):
     return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
 
 
-def explore(request, providers, searches, inspect):
+def explore(request, providers, searches, inspect, *, prepare=None):
     """Group independent proposals, then let adaptive strategies observe workspace costs."""
     choices, seen, rejected, costs = {}, {}, {}, {}
     observations = []
 
     def check(items):
         pending = {}
+        if prepare:
+            rows = list(items)
+            if not rows:
+                return
+            plans = prepare([plan for _, plan in rows])
+            items = zip((name for name, _ in rows), plans, strict=True)
         for name, plan in items:
             if name in choices or name in rejected:
                 raise ValueError("duplicate trial name")
@@ -179,7 +185,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
-            direct_stream=None, **plan_options):
+            direct_stream=None, pack_scratch=False, compact_diagnostics=False, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -198,8 +204,14 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                 bases.append(folder)
         seed = compile_plan(bases[0], greedy=True, prefill_rows=prefill_rows, **plan_options)
         request = strategies.Request(bases[0], seed, 1, budget)
+        prepare = None
+        if pack_scratch or compact_diagnostics:
+            inspect = partial(prefix.inspect_candidates, host, bases[0], root=root,
+                              timeout=300, stdout=subprocess.DEVNULL)
+            prepare = partial(prefix.prepare_memory, inspect=inspect, batch_size=1,
+                              pack_scratch=pack_scratch, compact_diagnostics=compact_diagnostics)
         plans, rejected, costs = explore(request, providers, searches,
-                                         partial(inspect_group, host, bases[0], root=root))
+                                         partial(inspect_group, host, bases[0], root=root), prepare=prepare)
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
                        budget, repeats, selector or strategies.speed,

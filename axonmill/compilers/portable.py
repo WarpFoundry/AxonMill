@@ -44,9 +44,8 @@ def deploy(args):
                 raise ValueError("--measure-plans requires --checkpoint or --peer-graph")
             if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
                 raise ValueError("measured plans require a single session and --max-session-mib")
-            for key in ("fit_history", "pack_scratch", "compact_diagnostics"):
-                if options.pop(key):
-                    raise ValueError("measured plans cannot use automatic workspace rewrites")
+            if options.pop("fit_history"):
+                raise ValueError("measured plans cannot use automatic history selection")
             options["measure_plans"] = {key: json.loads(path.read_bytes()) for key, path in
                                         zip(("screen", "holdout"), args.measure_plans, strict=True)}
         if args.bundle_runtime and not args.checkpoint:

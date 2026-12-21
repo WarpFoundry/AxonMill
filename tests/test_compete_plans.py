@@ -160,6 +160,29 @@ class MeasuredPlans(unittest.TestCase):
             request = strategies.Request(Path("."), dict(self.seed, **change), 1, 4)
             self.assertEqual(list(provider(request)), [])
 
+    def test_pack_each_proposal_before_budget_filter_and_feedback(self):
+        rounds = []
+
+        def prepare(plans):
+            rounds.append([p["prefill_rows"] for p in plans])
+            return [dict(p, scratch_slots=[0], diagnostic_rows=2) for p in plans]
+
+        def inspect(plans):
+            return [p["diagnostic_rows"] << 20 for p in plans]
+
+        def search(req, rows):
+            self.assertTrue(all(r.session_mib == 2 for r in rows))
+            self.assertNotIn("scratch_slots", req.plan)
+            if len(rows) == 2:
+                return "followup", dict(req.plan, prefill_rows=8)
+
+        half = strategies.pipeline("half", lambda r: dict(r.plan, prefill_rows=32))
+        plans, rejected, costs = explore(self.request, [half], [search], inspect, prepare=prepare)
+        self.assertEqual(rounds, [[64, 32], [8]])
+        self.assertEqual(costs, dict.fromkeys(("original", "half", "followup"), 2 << 20))
+        self.assertTrue(all(p["scratch_slots"] == [0] for p in plans.values()))
+        self.assertFalse(rejected)
+
     def test_independent_transforms_and_feedback(self):
         groups = []
 

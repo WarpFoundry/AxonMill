@@ -711,6 +711,19 @@ def bind_stream(folder, profile):
     path.write_text(json.dumps(dict(expected, direct_stream=profile))+"\n")
 
 
+def prepare_memory(plans, inspect, batch_size, *, pack_scratch=False, compact_diagnostics=False,
+                   max_sessions=None):
+    """Pack the live ranges of each rewritten graph before final budget admission."""
+    if not (pack_scratch or compact_diagnostics):
+        return plans
+    if not __package__:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from axonmill.compilers.prefix_memory import compile_inspection
+    return [compile_inspection(report, plan, batch_size, compact_diagnostics, max_sessions=max_sessions)
+            for report, plan in zip(inspect(plans), plans, strict=True)]
+
+
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
                      max_sessions=None, pack_scratch=False, compact_diagnostics=False, fit_history=False,
                      direct_stream=None,
@@ -757,14 +770,8 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             return inspect_candidates(command[0], base, plans, tmp, batch_size, max_sessions=max_sessions)
 
         def prepare(plans):
-            if not (pack_scratch or compact_diagnostics):
-                return plans
-            if not __package__:
-                import sys
-                sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-            from axonmill.compilers.prefix_memory import compile_inspection
-            return [compile_inspection(report, plan, batch_size, compact_diagnostics, max_sessions=max_sessions)
-                    for report, plan in zip(inspect(plans), plans, strict=True)]
+            return prepare_memory(plans, inspect, batch_size, pack_scratch=pack_scratch,
+                                  compact_diagnostics=compact_diagnostics, max_sessions=max_sessions)
 
         if planning:
             api = strategies()
