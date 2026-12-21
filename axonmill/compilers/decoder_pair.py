@@ -93,7 +93,8 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
         providers.append(partial(compete_plans.linear_backends, mode=mode))
     if not providers and not searches:
         if plan_options.get("fuse", True):
-            providers.append(compete_plans.cross_node)
+            providers.append(strategies.variants(compete_plans.cross_node, "contiguous",
+                                                 compete_plans.contiguous_history))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,
                           providers=providers, searches=searches, selector=selector, min_speedup=1.0,

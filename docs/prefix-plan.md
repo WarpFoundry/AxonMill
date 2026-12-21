@@ -98,7 +98,9 @@ only `token_ids`. Supply disjoint prompts and matching length sequences
 with at least two lengths. Leave room for 16 additional positions.
 Use representative traffic. The screen chooses a plan and the holdout
 can veto it. The control comes from the supplied plan flags. Defaults
-also try cross-node rewrites and contiguous history. External proposals,
+try the seed, paired and combined rewrites with both paged and contiguous
+history. Each plan competes independently. The device reservation and
+output checks apply to every combination before selection. External proposals,
 pipelines or feedback searches replace the built-in alternatives. The
 control always participates. Duplicate and over-budget alternatives are
 removed before timing. With no eligible alternative the command fails

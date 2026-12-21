@@ -25,6 +25,28 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(plans["second"]["nested"], [1])
         self.assertEqual(self.request.plan["nested"], [1])
 
+    def test_transform_each_proposal_independently(self):
+        def source(req):
+            yield "a", req.plan
+            yield "b", dict(req.plan, skip=True)
+
+        def change(req):
+            req.plan["nested"].append(2)
+            return None if req.plan.get("skip") else req.plan
+
+        candidates = api.variants(source, "direct", change)
+        plans = dict(api.proposals(self.request, [candidates]))
+        self.assertEqual(list(plans), ["a", "a_direct", "b"])
+        self.assertEqual(plans["a_direct"]["nested"], [1, 2])
+        self.assertEqual(plans["a"]["nested"], [1])
+        self.assertEqual(plans["b"]["nested"], [1])
+        self.assertEqual(self.request.plan["nested"], [1])
+        forged = api.variants(source, "bad", lambda r: dict(r.plan, graph_sha256="0"*64))
+        with self.assertRaisesRegex(ValueError, "identity"):
+            list(api.proposals(self.request, [forged]))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            list(api.proposals(self.request, [candidates, lambda r: [("a_direct", r.plan)]]))
+
     def test_bad_proposals(self):
         for key in ("graph_sha256", "weights_sha256"):
             def bad(req):

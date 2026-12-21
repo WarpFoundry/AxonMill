@@ -109,6 +109,22 @@ def pipeline(name: str, *steps: Transform) -> Proposer:
     return generate
 
 
+def variants(provider: Proposer, suffix: str, transform: Transform) -> Proposer:
+    """Keep each input proposal and offer one independently transformed sibling."""
+    if not callable(provider) or type(suffix) is not str or not suffix.strip() or not callable(transform):
+        raise ValueError("expected a proposer and a named transform")
+
+    def generate(request):
+        for name, plan in proposals(request, [provider]):
+            branch = replace(request, plan=deepcopy(plan))
+            yield name, plan
+            changed = transform(branch)
+            if changed is not None:
+                yield name + "_" + suffix, _checked_plan(request, changed)
+
+    return generate
+
+
 def proposals(request, providers):
     """Isolate mutable plan data between producers and preserve source identity."""
     seen = set()

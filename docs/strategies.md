@@ -133,6 +133,15 @@ feedback trial. It compares native generated IDs with the default plan on
 each import. Timers cover only the five inspection requests or their grouped
 equivalent, including process startup and JSON I/O.
 
+## Compare a transform across existing candidates
+
+Use `strategies.variants(provider, "direct", transform)` as a proposer.
+For each plan named P it emits P unchanged, then P_direct if the transform
+applies. The transform receives a private copy of that plan and must keep
+the original graph and weights. Return None for an unsupported layout.
+The decoder uses this to evaluate contiguous history on each graph rewrite.
+The existing budget, deduplication and timing checks still decide admission.
+
 ## Compare one pipeline with the original plan
 
 Use `--pipeline EXECUTABLE [EXECUTABLE ...]` on decoder-v1 or denoiser-v1
