@@ -1,11 +1,21 @@
 # AxonMill
 
-For joint release with MuxRT, verify both graph frontends through native
-execution and compare each supported workload with its general-purpose
-engine. Equal performance passes if quality and memory checks pass.
-The [decoder check](docs/prefix-plan.md) evaluates first-token and decode
-speed separately at each length. Optional search and candidate promotion
-policies below apply only to offline experiments.
+The current release target is **autoregressive inference on one NVIDIA GPU**.
+Qualify BF16 before evaluating FP4. Use both Torch export and ONNX for
+the same checkpoint. Keep diffusion and mixed-service experiments outside
+this milestone.
+
+AxonMill proposes and evaluates plans offline. MuxRT executes them and
+owns live scheduling, KV state and continuation. Verify that incremental
+generation matches fresh-prefix execution and test concurrent sessions
+before comparing against vLLM and SGLang. Match weights, precision,
+pruning, sampling, speculation and prefix reuse across engines.
+
+Use the [decoder check](docs/prefix-plan.md) and `promote-decoder-v2`
+for the external comparison. Require no accuracy loss, first-token and
+decode parity at every tested length in each launch order, and passing
+memory checks. An internal speedup or a passing mixed-service report
+alone cannot qualify a decoder.
 
 AxonMill is an offline optimization framework. A graph rewrite, a fixed
 policy, a feedback-driven search or an external optimizer can produce
