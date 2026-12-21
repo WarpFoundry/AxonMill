@@ -2183,6 +2183,23 @@ with production row counts. Full diagnostics expand the suffix and cannot
 validate production arithmetic on their own. A smaller row count alone
 does not qualify a candidate for deployment.
 
+### Final causal query
+
+When the base mapping advertises `terminal_query` and the automatic
+projection walk reaches a causal attention result, AxonMill can extend
+the suffix by one query. The result must have only final-row demand, with
+no history of its own. Both key and value inputs must remain history
+writers. The walk stops here so that the query and KV producers keep the
+full prompt block. MuxRT independently checks the suffix and uses each
+request's last appended position, including for mixed-length batches.
+
+Automatic tuning keeps the ordinary candidates and compares
+`terminal_query` and its contiguous variant on both imports where
+eligible. Older mappings omit this capability and keep the previous
+search. Selection still checks output IDs, top scores, memory and both
+timed phases. This changes prefill work only. Every decode turn was
+already a single query.
+
 ## Batched paged attention activity
 
 For a multi-session incremental greedy deployment, collect activity and

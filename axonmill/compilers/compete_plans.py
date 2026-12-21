@@ -73,11 +73,11 @@ def blocked_prefill(plan, nodes, longest):
     return None
 
 
-def terminal_variant(graph, proof, plan, packed):
+def terminal_variant(graph, proof, plan, packed, *, terminal_query=False):
     """Rebuild fusions against the extended final-row dependency boundary."""
     if "last_logits" not in plan or proof.fallback is not None:
         return None
-    suffix = prefix.terminal_rows(graph, proof, projections=True)
+    suffix = prefix.terminal_rows(graph, proof, projections=True, terminal_query=terminal_query)
     if len(suffix) <= len(plan.get("last_rows", ())):
         return None
     trial = dict(plan, last_rows=suffix)
@@ -122,6 +122,11 @@ def cross_node(request, *, timed_prompt=None):
     if timed_prompt is not None:
         if trial := terminal_variant(graph, proof, combined, packed):
             yield "terminal", trial
+        if mapping.get("terminal_query") is True:
+            # Retain the ordinary terminal plan for independent numerical
+            # and timing checks on both graph imports.
+            if narrowed := terminal_variant(graph, proof, trial or combined, packed, terminal_query=True):
+                yield "terminal_query", narrowed
         longest = timed_prompt
         if timed_prompt == "auto":
             panels = calibration_panels(data)

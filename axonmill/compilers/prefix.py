@@ -253,7 +253,7 @@ def verify_mapping(mapping, graph_sha256, weights_sha256, *, base=False):
         raise ValueError("invalid graph mapping")
     # Legacy base graphs can lack digests. Never infer capabilities from
     # an unbound offer or treat a partial identity as a legacy package.
-    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts"}:
+    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query"}:
         return
     if mapping.get("graph_sha256") != graph_sha256 or mapping.get("weights_sha256") != weights_sha256:
         if base:
@@ -309,7 +309,7 @@ def prompt_tail(nodes, history):
     return start if start < len(nodes) - 1 else None
 
 
-def terminal_rows(graph, proof, projections=False):
+def terminal_rows(graph, proof, projections=False, *, terminal_query=False):
     """Walk backwards over a contiguous suffix whose consumers need only the final row."""
     allowed = {"add", "rms"}
     if projections:
@@ -319,6 +319,13 @@ def terminal_rows(graph, proof, projections=False):
     for i in reversed(range(len(graph.nodes)-1)):
         node = graph.nodes[i]
         name = f"n{i}"
+        if terminal_query and node["op"] == "causal_gqa":
+            # Only the query result can shrink. The full K/V append must
+            # remain outside the suffix, even when the query is also a key.
+            if (name in demanded and name not in proof.history and proof.axes[i] == "rows"
+                    and len(node["args"]) == 3 and all(k in proof.history for k in node["args"][1:])):
+                selected.append(name)
+            break
         if (node["op"] not in allowed or proof.axes[i] != "rows"
                 or name in proof.history or name not in demanded
                 or (node["op"] in ("add", "mul") and any(a in graph.constants for a in node["args"]))):

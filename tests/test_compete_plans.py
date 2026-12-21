@@ -79,6 +79,27 @@ class CalibrationTests(unittest.TestCase):
                     self.assertNotIn(ids, seen)
                     seen.add(ids)
 
+    def test_terminal_query_stops_at_the_attention_and_keeps_both_histories(self):
+        def node(op, *args):
+            return dict(op=op, args=list(args), shape=[64, 512])
+        graph = SimpleNamespace(constants={"w": {}}, shapes={"w": [512, 512]}, nodes=[
+            node("embedding"), node("linear", "n0", "w"), node("linear", "n0", "w"),
+            node("linear", "n0", "w"), node("causal_gqa", "n3", "n1", "n2"),
+            node("add", "n0", "n4"), node("linear", "n5", "w")])
+        seed = dict(last_logits="n6", last_rows=["n5"])
+        def trial(history, enabled=True):
+            proof = prefix.Prefix(["rows"]*7, history, None, {}, {})
+            return compete_plans.terminal_variant(graph, proof, seed, set(), terminal_query=enabled)
+        history = {"n1", "n2"}
+        self.assertIsNone(trial(history, False))
+        self.assertEqual(trial(history), dict(seed, last_rows=["n4", "n5"]))
+        self.assertIsNone(trial(history | {"n4"}))
+        self.assertIsNone(trial({"n1"}))
+        graph.nodes[5]["args"] = ["n0", "n3"]
+        self.assertIsNone(trial(history))
+        with self.assertRaisesRegex(ValueError, "mapping digests"):
+            prefix.verify_mapping({"terminal_query": True}, "graph", "weights", base=True)
+
     def test_terminal_variant_rebuilds_fusions_and_keeps_history(self):
         def node(op, *args):
             return dict(op=op, args=list(args), shape=[640, 512])
