@@ -5,6 +5,15 @@ Qualify BF16 before evaluating FP4. Use both Torch export and ONNX for
 the same checkpoint. Keep diffusion and mixed-service experiments outside
 this milestone.
 
+**BF16 release status (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
+reproduced the plan choices for both Torch Export and ONNX. Neither
+checkpoint passed external qualification. Decode trailed both peers at
+every tested length. Some first-token and answer checks also failed.
+Prioritize whole-graph strategies that reduce decode time across both
+checkpoints. Keep the external quality, latency and memory checks in place.
+The paired report is in MuxRT under
+`replays/evidence/graph-checkpoint/direct-history-suite/`.
+
 AxonMill proposes and evaluates plans offline. MuxRT executes them and
 owns live scheduling, KV state and continuation. Verify that incremental
 generation matches fresh-prefix execution and test concurrent sessions
