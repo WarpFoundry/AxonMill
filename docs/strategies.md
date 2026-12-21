@@ -169,7 +169,13 @@ by SHA-256. Use the original executable for verify-v1. Reproducibility
 across Python or zlib versions is not guaranteed.
 
 For a decoder-only report from MuxRT's graph_release, run the same executable
-with `verify-decoder-v1 smoke.json`. Repeat the original strategy option
+with `verify-decoder-v1 smoke.json --require-prefix-replay`. This requires
+both frontends to record the result of replaying the prompt plus each
+generated prefix as a fresh one-token request. The step index starts at
+one for the second generated token. The verifier rejects missing, extra,
+reordered or mismatched replies. Omit the flag for historical reports
+without these records. If either frontend includes records, both are
+checked even without the flag. Repeat the original strategy option
 (`--feedback`, `--strategy FILE` or `--pipeline FILE ...`) when applicable.
 This command checks the two imports, deployed weight identity, repeated
 outputs, both streaming boundaries and any selected plan. Use a prompt and

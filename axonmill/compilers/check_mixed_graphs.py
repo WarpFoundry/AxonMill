@@ -67,7 +67,7 @@ def selection(choice, metric, deployed, alternative, *, pipeline, external):
     return check_trials(choice, metric, ("original", "pipeline" if pipeline else alternative), deployed)
 
 
-def verify_decoder(decoder, *, require_stream=False, feedback=False):
+def verify_decoder(decoder, *, require_stream=False, feedback=False, require_prefix_replay=False):
     imports = decoder["imports"]
     if set(imports) != {"onnx", "pt2"}:
         raise ValueError("missing graph frontend")
@@ -76,7 +76,8 @@ def verify_decoder(decoder, *, require_stream=False, feedback=False):
     if (not matches["weights_sha256"] or decoder.get("matching_artifacts") != matches
             or any(type(v) is not bool for v in decoder["matching_artifacts"].values())):
         raise ValueError("different weights or inconsistent artifact comparison")
-    check_stream = require_stream or any("stream" in r for r in imports.values())
+    replay = require_prefix_replay or any("prefix_replay" in r for r in imports.values())
+    check_stream = replay or require_stream or any("stream" in r for r in imports.values())
     reference = None
     selected = {}
     for fmt, row in imports.items():
@@ -104,6 +105,11 @@ def verify_decoder(decoder, *, require_stream=False, feedback=False):
             if (not isinstance(prompt, list) or not prompt or any(type(x) is not int or x < 0 for x in prompt)
                     or (require_stream and min(len(ids), len(prompt)) < 2)):
                 raise ValueError("incomplete streaming panel")
+            if replay:
+                steps = [dict(step=i, reply=dict(ok=dict(token_ids=[ids[i]]))) for i in range(1, len(ids))]
+                if ((require_prefix_replay and not steps)
+                        or json.dumps(row.get("prefix_replay"), sort_keys=True) != json.dumps(steps, sort_keys=True)):
+                    raise ValueError("missing or inconsistent prefix replay")
             final = dict(ok=dict(token_ids=ids))
             expected = []
             if len(ids) > 1:

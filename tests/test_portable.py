@@ -88,13 +88,23 @@ class PortableTests(unittest.TestCase):
         write(identity)
         decoder = deepcopy(data["decoder"])
         decoder["host_sha256"] = "a"*64
-        def replay():
+        def replay(*options):
             (self.root/"decoder").write_text(json.dumps(decoder))
-            return self.invoke("verify-decoder-v1", "decoder")
+            return self.invoke("verify-decoder-v1", "decoder", *options)
         decoder["imports"]["pt2"]["plan_sha256"] = "b"*64
         self.assertNotEqual(replay().returncode, 0)
         decoder["matching_artifacts"]["plan_sha256"] = False
         self.assertEqual(json.loads(replay().stdout)["token_ids"], [1, 2])
+        flag = "--require-prefix-replay"
+        self.assertIn("prefix replay", replay(flag).stderr)
+        receipt = dict(step=1, reply=dict(ok=dict(token_ids=[2])))
+        decoder["imports"]["pt2"]["prefix_replay"] = [receipt]
+        self.assertIn("prefix replay", replay().stderr)
+        decoder["imports"]["onnx"]["prefix_replay"] = [deepcopy(receipt)]
+        self.assertEqual(replay(flag).returncode, 0)
+        receipt["reply"]["ok"]["token_ids"] = [3]
+        self.assertIn("prefix replay", replay(flag).stderr)
+        receipt["reply"]["ok"]["token_ids"] = [2]
         decoder["imports"]["pt2"]["weights_sha256"] = "b"*64
         self.assertIn("different weights", replay().stderr)
         decoder["matching_artifacts"]["weights_sha256"] = False

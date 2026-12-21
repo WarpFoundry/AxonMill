@@ -58,7 +58,8 @@ def verify(args):
     if args.command == "verify-decoder-v1":
         check_mixed_graphs.digest(report["host_sha256"])
         result = check_mixed_graphs.verify_decoder(
-            report, require_stream=True, feedback=bool(args.strategy or args.feedback or args.pipeline))
+            report, require_stream=True, require_prefix_replay=args.require_prefix_replay,
+            feedback=bool(args.strategy or args.feedback or args.pipeline))
     elif args.control:
         result = check_mixed_graphs.compare_control(report, json.loads(args.control.read_bytes()))
     else:
@@ -100,6 +101,8 @@ def main():
         mode.add_argument("--feedback", action="store_true")
         mode.add_argument("--strategy", type=Path)
         mode.add_argument("--pipeline", nargs="+", type=Path)
+        if name == "verify-decoder-v1":
+            cmd.add_argument("--require-prefix-replay", action="store_true")
         if name == "verify-v1":
             cmd.add_argument("--control", type=Path)
             cmd.add_argument("--runtime-archive", type=Path)
