@@ -24,7 +24,7 @@ class Measured(strategies.Candidate):
 def comparable(quality, perf):
     """Hold the workload and reference fixed, allowing different native plans."""
     identity = perf["identity"]
-    return (tuple(perf[k] for k in ("hardware", "host_sha256", "sdk_sha256", "capacity",
+    return (perf.get("device_sha256"), tuple(perf[k] for k in ("hardware", "host_sha256", "sdk_sha256", "capacity",
                                      "prompts_sha256", "tokenizer_sha256")),
             tuple(identity[k] for k in ("checkpoint_sha256", "config_sha256", "weights_sha256",
                                          "verified_parameters", "worker_sha256")),
@@ -89,8 +89,29 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
                 references=list(checks), selected=winner, trials=results, max_session_mib=budget)
 
 
-def publish(source, destination, identity):
+def deployment_policy(perf, report):
+    """Translate externally qualified evidence into the runtime selection contract."""
+    identity = perf["identity"]
+    if "device_sha256" not in perf or "plan_sha256" not in identity:
+        raise ValueError("publication requires a new capture with device and physical plan identities")
+    winner = report["selected"]
+    if not winner or report["trials"][winner]["failures"]:
+        raise ValueError("cannot publish a rejected candidate")
+    trial = report["trials"][winner]
+    if any(identity[key] != trial[key] for key in ("manifest_sha256", "session_mib")):
+        raise ValueError("different measured winner")
+    artifact = {key: identity[key] for key in
+                ("manifest_sha256", "worker_sha256", "weights_sha256", "session_mib")}
+    artifact["graph_sha256"] = identity["plan_sha256"]
+    return dict(schema="graph-decoder-v1", selected=winner, artifact=artifact,
+                hardware=perf["hardware"], host_sha256=perf["host_sha256"],
+                device_sha256=perf["device_sha256"], measured_runtime=perf["runs"][0].get("runtime"),
+                max_session_mib=report["max_session_mib"] or identity["session_mib"])
+
+
+def publish(source, destination, policy):
     """Copy only runtime files, checking the staged bytes before publication."""
+    identity = policy["artifact"]
     deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
     actual = json.loads((source/"deploy.json").read_bytes())
     if json.dumps(actual, sort_keys=True) != json.dumps(deploy, sort_keys=True):
@@ -118,7 +139,10 @@ def publish(source, destination, identity):
                 or target["session_mib"]["$device"] != identity["session_mib"]):
             raise ValueError("unexpected deployment contract")
         (root/"deploy.json").write_text(json.dumps(deploy)+"\n")
+        data = (json.dumps(policy, indent=2, allow_nan=False)+"\n").encode()
+        (root/"policy.json").write_bytes(data)
         root.rename(destination)
+        return hashlib.sha256(data).hexdigest()
 
 
 def run(args):
@@ -145,8 +169,9 @@ def run(args):
                   selector_sha256=strategy)
     winner = report["selected"]
     if winner and args.output:
-        identity = next(perf["identity"] for name, _, perf, *_ in trials if name == winner)
-        publish(Path(folders[winner]), args.output, identity)
+        measured = next(perf for name, _, perf, *_ in trials if name == winner)
+        policy = deployment_policy(measured, report)
+        report["policy_sha256"] = publish(Path(folders[winner]), args.output, policy)
     print(json.dumps(report, indent=2, allow_nan=False))
     if winner is None:
         raise SystemExit(1)

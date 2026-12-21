@@ -20,6 +20,14 @@ def check_binding(labels, quality, perf):
                                                 "sdk_sha256", "tokenizer_sha256"))):
         raise ValueError("different deployment or environment")
     hashes = [perf[k+"_sha256"] for k in ("host", "sdk", "tokenizer", "prompts")]
+    # Legacy evidence can still be replayed, but a new capture must bind
+    # the physical plan and device together in both timing and quality.
+    if ("device_sha256" in perf or "device_sha256" in quality
+            or any("plan_sha256" in item for item in quality["identities"].values())):
+        if perf.get("device_sha256") != quality.get("device_sha256"):
+            raise ValueError("different measured devices")
+        hashes.append(perf.get("device_sha256"))
+        hashes.extend(item.get("plan_sha256") for item in quality["identities"].values())
     hashes.append(quality["panel_sha256"])
     for package in quality["identities"].values():
         hashes.extend(package[k+"_sha256"] for k in ("checkpoint", "config", "worker", "weights",

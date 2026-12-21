@@ -371,6 +371,29 @@ For a detailed independent audit, run
 `python -m axonmill.compilers.qualify_decoder LABELS VLLM_ANSWERS VLLM_PERF --second SGLANG_ANSWERS SGLANG_PERF --require-pass`.
 The bundled optimizer and these checks operate on local trusted evidence.
 
+### Check a release on the serving host
+
+New timing and quality captures include a CUDA device identifier digest
+and a normalized physical plan digest. They must agree across both
+references, both frontends and all captures of that candidate. Older
+reports can still be audited without an output directory. A new release
+requires both identities. Recollect measurements when they are absent.
+
+On successful publication, the optimizer writes `policy.json` alongside
+`deploy.json` and records its SHA-256 in the promotion report. Check the
+policy on the intended host before serving, using the actual available
+session budget in MiB.
+
+```sh
+"$HOST" import --graph --select "$NEW_RELEASE/policy.json" "$NEW_RELEASE" \
+  --max-session-mib "$SESSION_MIB"
+```
+
+Selection checks the physical GPU, driver, host, package and reservation.
+It returns the verified deployment path. It does not configure launch
+settings. Reproduce the recorded `measured_runtime` placement and stream
+turn count separately. This check assumes trusted reports and policies.
+
 ### Single-reference experiments
 
 Use decoder-v1 to prepare trial directories. For a single-session BF16
@@ -391,7 +414,7 @@ Omit both --deployment and --output to audit archived reports only.
 Exit 0 means a winner, 1 means no qualified candidate, and 2 indicates
 invalid input. Always check the exit status. Use a new output path.
 A failed comparison never replaces the running deployment. The output
-contains only the native package and deployment file. The optimizer
+contains the native package, deployment file and measured policy. The optimizer
 rechecks the staged worker, weights and manifest against the measured
 digests before publishing. Reports are local evidence, not signatures.
 

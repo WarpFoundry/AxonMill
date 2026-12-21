@@ -66,6 +66,33 @@ class QualificationTest(unittest.TestCase):
         self.assertIn("sglang/decode_speedup@16", report["trials"]["dual"]["failures"])
         self.assertEqual(report["trials"]["dual"]["worst_speedup"]["decode"], 0.95)
 
+    def test_device_and_physical_plan_are_bound_across_references(self):
+        from axonmill.compilers.promotion import deployment_policy, select
+        self.perf["identity"].update(session_mib=4, plan_sha256="f"*64)
+        q, p, other, timing = self.paired()
+        for item in (q, p, other, timing):
+            item["device_sha256"] = "b"*64
+        report = select(self.labels, [("dual", q, p, other, timing)], budget=9)
+        policy = deployment_policy(p, report)
+        self.assertEqual(policy["max_session_mib"], 9)
+        self.assertEqual(policy["artifact"]["graph_sha256"], "f"*64)
+        self.assertEqual(policy["device_sha256"], "b"*64)
+        with self.assertRaisesRegex(ValueError, "different measured winner"):
+            deployment_policy(dict(p, identity=dict(p["identity"], manifest_sha256="0"*64)), report)
+        with self.assertRaisesRegex(ValueError, "rejected"):
+            deployment_policy(p, dict(report, selected=None))
+        for pair in ((q,), (q, p), (other, timing)):
+            for item in pair:
+                item["device_sha256"] = "e"*64
+            with self.assertRaises(ValueError):
+                qualify_both(self.labels, q, p, other, timing)
+            for item in pair:
+                item["device_sha256"] = "b"*64
+        for item in (q, p, other, timing):
+            item.pop("device_sha256")
+        with self.assertRaisesRegex(ValueError, "invalid digest"):
+            qualify_both(self.labels, q, p, other, timing)
+
     def test_two_reference_binding(self):
         q, p, other, timing = self.paired()
         self.assertTrue(qualify_both(self.labels, q, p, other, timing)["passed"])

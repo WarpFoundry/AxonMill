@@ -28,6 +28,8 @@ def measure(report, length):
         raise ValueError("expected ABBA measurements")
     for field in ("host_sha256", "sdk_sha256", "tokenizer_sha256"):
         key[field] = report.get(field)
+    if "device_sha256" in report:
+        key["device_sha256"] = report["device_sha256"]
     native = [r.get("runtime") for r in (runs[0], runs[3])]
     if native[0] != native[1]:
         raise ValueError("native placement changed")
