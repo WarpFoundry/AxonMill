@@ -100,6 +100,42 @@ class CalibrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             prefix.verify_mapping({"terminal_query": True}, "graph", "weights", base=True)
 
+    def test_prefill_choices_compose_with_checked_decoder_replay(self):
+        def node(op, *args):
+            return dict(op=op, args=list(args), shape=[640, 512])
+
+        graph = dict(constants={"w": {"shape": [512, 512]}}, nodes=[
+            node("embedding", "w"), node("linear", "n0", "w"), node("linear", "n0", "w"),
+            node("linear", "n0", "w"), node("causal_gqa", "n3", "n1", "n2"),
+            node("linear", "n4", "w"), node("add", "n0", "n5"), node("linear", "n6", "w")])
+        ids = dict(graph_sha256=prefix.graph_digest(graph), weights_sha256="a"*64)
+        seed = dict(ids, axes=["rows"]*8, history=["n1", "n2"], generation="greedy",
+                    fallback=None, prefill_rows=512, last_logits="n7", last_rows=["n6"])
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base/"package").mkdir()
+            manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (base/"package/muxrt_model.json").write_text(json.dumps(manifest))
+            request = strategies.Request(base, seed, 1, 128)
+
+            def proposals(supported=True, allow=True, timed="auto"):
+                mapping = dict(ids, projection_layouts=dict(version=1, weights={}), terminal_query=True,
+                               decode_graph=True, unpaired_decode_graph=supported)
+                (base/"mapping.json").write_text(json.dumps(mapping))
+                return dict(compete_plans.cross_node(request, timed_prompt=timed, allow_replay=allow))
+
+            controls = proposals(allow=False)
+            self.assertEqual(controls, proposals(supported=False))
+            choices = proposals()
+            for name in ("combined", "terminal", "terminal_query", "blocked"):
+                self.assertEqual(choices[name], controls[name])
+                self.assertEqual(choices[name+"_graph"], dict(controls[name], contiguous_history=True,
+                                                             decode_graph=True))
+            self.assertEqual(choices["blocked_graph"]["prefill_rows"], 256)
+            self.assertEqual(choices["terminal_query_graph"]["last_rows"][0], "n4")
+            self.assertEqual(set(proposals(timed=None)), {"paired", "combined", "combined_graph"})
+            self.assertNotIn("decode_graph", seed)
+
     def test_terminal_variant_rebuilds_fusions_and_keeps_history(self):
         def node(op, *args):
             return dict(op=op, args=list(args), shape=[640, 512])

@@ -145,23 +145,31 @@ def cross_node(request, *, timed_prompt=None, allow_replay=False):
         combined["parallel_linear"] = pairs
     if residuals := prefix.find_residual_rms(graph, proof, combined):
         combined["residual_rms"] = residuals
+    if timed_prompt == "auto":
+        panels = calibration_panels(data)
+        timed_prompt = min(max(len(p["token_ids"]) for p in rows) for rows in panels.values())
+    for name, layout in prefill_variants(graph, proof, combined, packed, mapping, timed_prompt):
+        yield name, layout
+        # Recheck the rewritten layout. A narrowed suffix can change the
+        # available projection pairs, and a shorter block changes scratch.
+        if allow_replay and (replay := decode_graph(layout, mapping)):
+            yield name + "_graph", replay
+
+
+def prefill_variants(graph, proof, combined, packed, mapping, timed_prompt):
+    """Keep prompt planning independent of the decoder execution backend."""
     yield "combined", combined
-    if allow_replay and (trial := decode_graph(combined, mapping)):
-        yield "combined_graph", trial
-    if timed_prompt is not None:
-        if trial := terminal_variant(graph, proof, combined, packed):
-            yield "terminal", trial
-        if mapping.get("terminal_query") is True:
-            # Retain the ordinary terminal plan for independent numerical
-            # and timing checks on both graph imports.
-            if narrowed := terminal_variant(graph, proof, trial or combined, packed, terminal_query=True):
-                yield "terminal_query", narrowed
-        longest = timed_prompt
-        if timed_prompt == "auto":
-            panels = calibration_panels(data)
-            longest = min(max(len(p["token_ids"]) for p in rows) for rows in panels.values())
-        if trial := blocked_prefill(combined, graph.nodes, longest):
-            yield "blocked", trial
+    if timed_prompt is None:
+        return
+    if trial := terminal_variant(graph, proof, combined, packed):
+        yield "terminal", trial
+    if mapping.get("terminal_query") is True:
+        # Retain the ordinary terminal plan for independent numerical
+        # and timing checks on both graph imports.
+        if narrowed := terminal_variant(graph, proof, trial or combined, packed, terminal_query=True):
+            yield "terminal_query", narrowed
+    if trial := blocked_prefill(combined, graph.nodes, timed_prompt):
+        yield "blocked", trial
 
 
 def fast_decode(request):

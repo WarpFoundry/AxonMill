@@ -156,6 +156,16 @@ the graph has no eligible projection pairs. With `--no-fusion` the same
 search can test `seed_graph` against the direct contiguous seed without
 rewriting operator boundaries. Older workers retain the paired-only path.
 When pairing is available the default search keeps it enabled.
+
+With automatic prefill sizing and generated timing panels, the search
+can also offer `terminal_graph`, `terminal_query_graph` and `blocked_graph`.
+Each has the same prompt layout as its direct counterpart. The optimizer
+rechecks replay eligibility after each rewrite, then computes temporary
+storage and inspects the resulting plan independently. This keeps the
+decoder backend comparable when evaluating different prompt strategies.
+The fixed preview still uses the combined plan. Supplying a fixed
+`--prefill-rows` skips the automatic prompt alternatives.
+
 The worker owns all live graph handles. No CUDA address is exported.
 With a worker advertising both `graph_prefill` and `decode_graph`,
 `--linear-provider cublas-prefill-shared --linear-min-rows 128` can also
@@ -2267,7 +2277,7 @@ full prompt block. MuxRT independently checks the suffix and uses each
 request's last appended position, including for mixed-length batches.
 
 Automatic tuning keeps the ordinary candidates and compares
-`terminal_query` and its contiguous variant on both imports where
+`terminal_query`, its contiguous variant and its replay variant where
 eligible. Older mappings omit this capability and keep the previous
 search. Selection still checks output IDs, top scores, memory and both
 timed phases. This changes prefill work only. Every decode turn was
