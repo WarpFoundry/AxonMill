@@ -101,6 +101,26 @@ class QualificationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "frontend divergence"):
             diagnose(self.labels, q, p, other, timing)
 
+    def test_split_trace_binds_scores_and_keeps_changed_winners(self):
+        from axonmill.compilers.decoder_drift import split_drift
+        q, *_ = self.paired()
+        top = [[i, 8-i] for i in range(1, 9)]
+        top[1][1] = top[0][1]
+        split = [[2, 8], top[0], *top[2:]]
+        trace = dict(answers_sha256="c"*64, panel_sha256=q["panel_sha256"],
+                     identity=dict(q["identities"]["onnx"], worker_sha256="e"*64),
+                     host_sha256="a"*64, rows=[dict(length=17, whole=top, split=split)])
+        result = split_drift(self.labels, q, trace, "c"*64)
+        for field in ("ties", "winner_changes", "top8_changes"):
+            self.assertEqual(result[field], [0])
+        for bad in (dict(trace, answers_sha256="b"*64), dict(trace, rows=[]),
+                    dict(trace, identity=dict(trace["identity"], weights_sha256="e"*64))):
+            with self.assertRaises(ValueError):
+                split_drift(self.labels, q, bad, "c"*64)
+        trace["rows"][0]["whole"] = split
+        with self.assertRaisesRegex(ValueError, "greedy output"):
+            split_drift(self.labels, q, trace, "c"*64)
+
     def test_full_panel_counts_shared_misses_and_unrestricted_tokens(self):
         from axonmill.compilers.decoder_drift import compare_panel
         labels = dict(letters=dict(A=1, B=2), rows=[dict(answer=c) for c in "ABA"])

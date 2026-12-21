@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify_both
-from .score_differences import diagnostic_cases, eager_logits, eager_model
+from .score_differences import diagnostic_cases, eager_logits, eager_model, margin
 from .select_regions import read_report
 
 
@@ -41,6 +41,34 @@ def diagnose(labels, q, p, q2, p2):
             generations.append(dict(case=sample["case"], length=sample["length"], **diff))
     return dict(qualification_passed=decision["passed"], choices=choices, generations=generations,
                 questions=len(labels["rows"]), cases=len(p["runs"][0]["samples"]))
+
+
+def split_drift(labels, quality, trace, answers_digest):
+    """Separate prompt segmentation changes from disagreements with peers."""
+    expected = quality["identities"]["onnx"]
+    if (trace["answers_sha256"] != answers_digest or trace["panel_sha256"] != labels["prefix"]
+            or trace["identity"] != dict(expected, worker_sha256=trace["identity"]["worker_sha256"])):
+        raise ValueError("different split replay inputs")
+    changed, winners, ties, missed = [], [], [], []
+    for i, (row, token, sample) in enumerate(zip(labels["rows"], quality["answers"]["onnx"],
+                                                  trace["rows"], strict=True)):
+        whole, split = sample["whole"], sample["split"]
+        if len(whole) != 8 or len(split) != 8 or not 2 <= sample["length"] < quality["capacity"]:
+            raise ValueError("incomplete split replay")
+        gold = labels["letters"][row["answer"]]
+        initial = margin(whole, token, gold)
+        resumed = margin(split, split[0][0], gold)
+        if not initial["lead"]:
+            ties.append(i)
+        if whole != split:
+            changed.append(i)
+        if resumed["winner"] != token:
+            winners.append(i)
+        if token != gold:
+            missed.append(dict(index=i, whole=initial, split=resumed))
+    return dict(rows=len(trace["rows"]), top8_changes=changed, winner_changes=winners,
+                ties=ties, misses=missed, worker_sha256=trace["identity"]["worker_sha256"],
+                host_sha256=trace["host_sha256"])
 
 
 def verify_panel(raw, labels):
@@ -135,6 +163,8 @@ def main():
     parser.add_argument("evidence", nargs=5, type=Path, metavar="FILE",
                         help="labels, answers and ABBA per peer (vLLM and SGLang)")
     parser.add_argument("--replay", nargs=2, type=Path, metavar=("CHECKPOINT", "PANEL"))
+    parser.add_argument("--split-trace", type=Path,
+                        help="native last-token split scores bound to the first answers file")
     parser.add_argument("--full-panel", action="store_true",
                         help="also replay questions on which all three engines agree")
     args = parser.parse_args()
@@ -144,6 +174,13 @@ def main():
     data = [json.loads(x) for x in raw]
     report = diagnose(*data)
     report["inputs_sha256"] = [hashlib.sha256(x).hexdigest() for x in raw]
+    if args.split_trace:
+        trace = read_report(args.split_trace)
+        split = split_drift(data[0], data[1], json.loads(trace),
+                            hashlib.sha256(args.evidence[1].read_bytes()).hexdigest())
+        losses = {row["index"] for row in report["choices"] if row["lost"]}
+        split["peer_losses"] = [r for r in split.pop("misses") if r["index"] in losses]
+        report["split_replay"] = dict(split, trace_sha256=hashlib.sha256(trace).hexdigest())
     if args.replay:
         answers = None
         if args.full_panel:

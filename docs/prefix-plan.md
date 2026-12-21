@@ -2889,3 +2889,14 @@ time, assuming unchanged serialized kernels and zero gaps. It includes gaps
 within and between steps. Copies can overlap work. Client handoff, admission
 and other work outside the measured GPU span are excluded. Treat this as a
 planning estimate. Release decisions still use the external end-to-end suite.
+
+### Inspect prompt segmentation on a frozen panel
+
+For a dual-reference capture, pass the MuxRT graph_choice_replay report to
+`python3 -m axonmill.compilers.decoder_drift LABELS VLLM_ANSWERS VLLM_PERF SGLANG_ANSWERS SGLANG_PERF --split-trace TRACE`.
+Keep the first answers file byte-identical to the input used during tracing.
+This compares the ranked native scores with and without a final-token prompt
+continuation. The replay worker can differ from the original capture and its
+digest is reported separately. A zero rival gap means the correct token tied
+the winner. A null gap means it was outside the recorded top eight.
+The diagnostic leaves the original qualification decision unchanged.
