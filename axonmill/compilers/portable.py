@@ -35,7 +35,16 @@ def deploy(args):
 
 
 def build_decoder(args, options, custom):
-    if args.fast_decode or args.reserve_session:
+    if args.reserve_session and args.auto_tune:
+        from .compete_plans import reserved_decode, session_trials
+        if (args.fast_decode or args.no_fusion or args.stream_turns == 1
+                or args.event_trials or args.calibrate_with or args.fit_history
+                or args.window_history or args.ring_history
+                or args.linear_provider not in (None, "cublas-prefill-packed", "cublas-prefill-shared")):
+            raise ValueError("reserved session trials require native replay with fusion")
+        # The default cross-node search already offers the dynamic sibling.
+        options["providers"].append(reserved_decode if args.include_default_plans else session_trials)
+    elif args.fast_decode or args.reserve_session:
         from .compete_plans import fast_decode, reserved_decode
         if (custom or args.select_with or args.auto_tune or args.measure_plans or args.measure_widths
                 or args.batch_size != 1 or args.max_sessions not in (None, 1)
@@ -263,7 +272,7 @@ def main(*, register_extra=None):
     cmd.add_argument("--include-default-plans", action="store_true",
                      help="measure built-in plans alongside external proposals and searches")
     cmd.add_argument("--reserve-session", action="store_true",
-                     help="require fast decode with a single workspace allocated at load time")
+                     help="reserve a replay workspace at load, or compare both storage policies with --auto-tune")
     cmd.add_argument("--fast-decode", action="store_true",
                      help="prefer a fixed combined graph on capable workers without timing trials")
     cmd.add_argument("--auto-tune", action="store_true",

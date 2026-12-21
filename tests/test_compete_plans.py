@@ -516,6 +516,9 @@ class MeasuredPlans(unittest.TestCase):
                 propose.return_value = [("combined_graph", trial)]
                 self.assertEqual(list(compete_plans.reserved_decode(request)),
                                  [("combined_graph_reserved", dict(trial, reserved_session=True))])
+                self.assertEqual(list(compete_plans.session_trials(request)), [
+                    ("combined_graph", trial),
+                    ("combined_graph_reserved", dict(trial, reserved_session=True))])
                 self.assertNotIn("reserved_session", trial)
 
     def test_direct_layout_is_an_optional_transform(self):

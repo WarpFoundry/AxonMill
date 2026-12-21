@@ -197,6 +197,13 @@ print(json.dumps(dict(version=1, result=result)))
             config.write_text(json.dumps(bad))
             with self.assertRaises(ValueError):
                 portable.external.decoder_strategies(config)
+        trials = options("--auto-tune", "--reserve-session", "--linear-provider",
+                         "cublas-prefill-shared", "--linear-min-rows", "128")
+        self.assertEqual([p.__name__ for p in trials["providers"]], ["session_trials"])
+        self.assertEqual(trials["linear_min_rows"], 128)
+        self.assertTrue(trials["require_top_scores"])
+        with_defaults = options("--auto-tune", "--reserve-session", "--include-default-plans")
+        self.assertEqual([p.__name__ for p in with_defaults["providers"]], ["reserved_decode"])
         slot = options("--reserve-session")
         self.assertEqual([p.__name__ for p in slot["providers"]], ["reserved_decode"])
         fast = options("--fast-decode")

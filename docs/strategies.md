@@ -122,8 +122,17 @@ Use `decoder-v1 --reserve-session` for a fixed fast build with
 one physical plan field and verifies that the importer preserves it.
 The CUDA worker owns the allocation and lifetime. The same option on
 `muxrt-build-decoder` also requests a weight audit and standalone runtime.
-Do not combine it with measured search. Memory savings depend on allocator
-granularity and device capacity. Check latency separately before adoption.
+With `--auto-tune --max-session-mib 128 --reserve-session` compare the
+original, combined replay and reserved replay plans on both graph imports.
+Add `--linear-provider cublas-prefill-shared --linear-min-rows 128` to also
+test shared prompt storage for each eligible layout. This uses the existing
+provider expansion and keeps native decode. Each trial has its own physical
+plan digest and retains its measured peak. Pass `--protect-graph` with the
+previous physical digest to guard that plan or `--include-default-plans`
+to include the wider graph search. Reserved session trials require fusion
+and multiple stream turns and exclude dispatch calibration. The selected
+plan may use dynamic storage. Only the fixed build requires the reserved
+plan to win.
 
 ## Adaptive search
 

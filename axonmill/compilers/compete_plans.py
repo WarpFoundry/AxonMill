@@ -192,6 +192,15 @@ def reserved_decode(request):
         yield name + "_reserved", dict(plan, reserved_session=True)
 
 
+def session_trials(request):
+    """Measure identical replay plans with dynamic and preallocated storage."""
+    for name, reserved in reserved_decode(request):
+        dynamic = reserved.copy()
+        del dynamic["reserved_session"]
+        yield name.removesuffix("_reserved"), dynamic
+        yield name, reserved
+
+
 def inspect_group(host, base, plans, root):
     reports = prefix.inspect_candidates(host, base, plans, root, timeout=300, stdout=subprocess.DEVNULL)
     return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
