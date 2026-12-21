@@ -1,0 +1,63 @@
+import unittest
+from pathlib import Path
+
+from axonmill.compilers import strategies as api
+from axonmill.compilers.select_batch import screen
+from tests.test_select_batch import report
+
+
+class StrategyTests(unittest.TestCase):
+    def setUp(self):
+        self.request = api.Request(Path("."), dict(graph_sha256="a"*64, weights_sha256="b"*64,
+                                                  nested=[1]), 1, 4)
+
+    def test_isolated_producers(self):
+        def first(req):
+            req.plan["nested"].append(2)
+            yield "first", req.plan
+            req.plan.clear()
+
+        def second(req):
+            yield "second", req.plan
+
+        plans = dict(api.proposals(self.request, [first, second]))
+        self.assertEqual(plans["first"]["nested"], [1, 2])
+        self.assertEqual(plans["second"]["nested"], [1])
+        self.assertEqual(self.request.plan["nested"], [1])
+
+    def test_bad_proposals(self):
+        for key in ("graph_sha256", "weights_sha256"):
+            def bad(req):
+                yield "alternate", dict(req.plan, **{key: "f"*64})
+
+            with self.assertRaisesRegex(ValueError, "identity"):
+                list(api.proposals(self.request, [bad]))
+        def same(req):
+            yield "same", req.plan
+
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            list(api.proposals(self.request, [same, same]))
+
+    def test_two_objectives_same_input(self):
+        data = report()
+        self.assertEqual(screen(data, 16)["batch_size"], 4)
+        memory = api.load("axonmill.compilers.strategies:memory")
+        self.assertEqual(screen(data, 16, selector=memory)["batch_size"], 1)
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            screen(data, 8, selector=lambda rows: "4")
+        data["trials"][0]["burst_ms"][2] = [80]*3
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            screen(data, 16, selector=lambda rows: "4")
+
+    def test_missing_metrics_and_bad_callbacks(self):
+        rows = [api.Candidate("x", 4, 50)]
+        with self.assertRaisesRegex(ValueError, "paired"):
+            api.choose(rows, api.speed, None)
+        for result in (None, True, 0, [], "other"):
+            with self.assertRaises(ValueError):
+                api.choose(rows, lambda _: result, None)
+        with self.assertRaisesRegex(ValueError, "exceeds budget"):
+            api.choose(rows, api.memory, 3)
+        for spec in ("", "os.path", "sys:path", "./bad.py:run"):
+            with self.assertRaises(ValueError):
+                api.load(spec)

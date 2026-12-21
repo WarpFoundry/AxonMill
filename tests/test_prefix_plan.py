@@ -110,6 +110,21 @@ class PrefixPlanTest(unittest.TestCase):
                 prefix.build_deployment(self.weights, self.root, dest, fit_history=True, max_session_mib=1)
             self.assertFalse(dest.exists())
 
+    def test_failed_external_proposal_cannot_publish(self):
+        self.plan()
+        dest = self.root/"rejected"
+
+        def wrong_source(request):
+            yield "alternate", dict(request.plan, weights_sha256="f"*64)
+
+        with patch.object(prefix.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "identity"):
+                prefix.build_deployment(self.weights, self.root, dest, providers=[wrong_source])
+            with self.assertRaisesRegex(ValueError, "requires"):
+                prefix.build_deployment(self.weights, self.root, dest, selector=lambda _: "missing")
+            run.assert_not_called()
+        self.assertFalse(dest.exists())
+
     def test_history_no_bounds_and_conflicts(self):
         plan = self.plan(forced=True)
         self.assertEqual(list(prefix.history_candidates(plan)), [("full", plan)])

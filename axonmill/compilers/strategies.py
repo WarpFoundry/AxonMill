@@ -1,0 +1,80 @@
+"""Offline extension points. Only the operator can explicitly load trusted Python code."""
+from copy import deepcopy
+from dataclasses import dataclass
+from importlib import import_module
+from pathlib import Path
+from typing import Iterable, Protocol
+
+
+@dataclass(frozen=True)
+class Request:
+    base: Path
+    plan: dict
+    batch_size: int
+    max_session_mib: int | None
+
+
+class Proposer(Protocol):
+    def __call__(self, request: Request, /) -> Iterable[tuple[str, dict]]: ...
+
+
+@dataclass(frozen=True)
+class Candidate:
+    name: str
+    session_mib: int  # total across all sessions
+    workspace_bytes: int | None = None  # per session, before rounding
+    speedup: float | None = None  # worst paired panel
+
+
+class Selector(Protocol):
+    def __call__(self, candidates: tuple[Candidate, ...], /) -> str: ...
+
+
+def memory(candidates):
+    return min(candidates, key=lambda c: (c.session_mib, c.workspace_bytes or 0)).name
+
+
+def speed(candidates):
+    if any(c.speedup is None for c in candidates):
+        raise ValueError("speed selection requires paired measurements")
+    return max(candidates, key=lambda c: (c.speedup, -c.session_mib)).name
+
+
+def load(spec):
+    """No autodiscovery or imports from graph metadata."""
+    module, _, name = spec.partition(":")
+    if not name.isidentifier() or not all(s.isidentifier() for s in module.split(".")):
+        raise ValueError("expected trusted module:function")
+    fn = getattr(import_module(module), name)
+    if not callable(fn):
+        raise ValueError("strategy is not callable")
+    return fn
+
+
+def choose(rows, selector: Selector, budget):
+    allowed = {}
+    for row in rows:
+        if row.name in allowed:
+            raise ValueError("duplicate candidate")
+        allowed[row.name] = row
+    eligible = tuple(c for c in allowed.values() if budget is None or c.session_mib <= budget)
+    if not eligible:
+        raise ValueError("no candidates or every reservation exceeds budget")
+    winner = selector(eligible)
+    if type(winner) is not str or winner not in {c.name for c in eligible}:
+        raise ValueError("selector returned an ineligible candidate")
+    return winner
+
+
+def proposals(request, providers):
+    """Isolate mutable plan data between producers and preserve source identity."""
+    seen = set()
+    for provider in providers:
+        for name, plan in provider(deepcopy(request)):
+            if type(name) is not str or not name.strip() or name in seen:
+                raise ValueError("missing or duplicate proposal name")
+            if not isinstance(plan, dict) or any(plan.get(k) != request.plan[k]
+                                                 for k in ("graph_sha256", "weights_sha256")):
+                raise ValueError("proposal changed source identity")
+            seen.add(name)
+            yield name, deepcopy(plan)

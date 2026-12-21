@@ -538,6 +538,20 @@ def history_candidates(plan):
         yield "bounded", plan
 
 
+def history_strategy(request):
+    return history_candidates(request.plan)
+
+
+def strategies():
+    if not __package__:
+        import sys
+        root = str(Path(__file__).resolve().parents[2])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+    from axonmill.compilers import strategies as api
+    return api
+
+
 def inspected_cost(report, plan, batch_size):
     if type(report.get("version")) is not int or report["version"] != 1:
         raise ValueError("expected graph inspection v1")
@@ -553,10 +567,14 @@ def inspected_cost(report, plan, batch_size):
 
 
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
-                     pack_scratch=False, compact_diagnostics=False, fit_history=False, **options):
+                     pack_scratch=False, compact_diagnostics=False, fit_history=False,
+                     providers=(), selector=None, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
+    providers = ((history_strategy,) if fit_history else ()) + tuple(providers)
+    if selector is not None and not providers:
+        raise ValueError("selection requires at least one proposal strategy")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -595,25 +613,25 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             from axonmill.compilers.prefix_memory import compile_inspection
             return compile_inspection(inspect(candidate), candidate, batch_size, compact_diagnostics)
 
-        if fit_history:
+        if providers:
+            api = strategies()
+            request = api.Request(base, proposal, batch_size, max_session_mib)
             costs = {}
             choices = {}
-            for name, candidate in history_candidates(proposal):
+            for name, candidate in api.proposals(request, providers):
                 choices[name] = prepare(candidate)
                 costs[name] = inspected_cost(inspect(choices[name]), choices[name], batch_size)
-            # Stable minimum retains full history when the native reservation ties.
-            selected = min(costs, key=costs.get)
+            rows = [api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size)
+                    for name, size in costs.items()]
+            selected = api.choose(rows, api.memory if selector is None else selector, max_session_mib)
             proposal = choices[selected]
-            required = ((costs[selected] + (1 << 20) - 1) // (1 << 20)) * batch_size
-            if max_session_mib is not None and required > max_session_mib:
-                raise ValueError(f"session reservation {required} MiB exceeds budget {max_session_mib} MiB")
         else:
             proposal = prepare(proposal)
         apply(proposal, final)
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
         verify_import(final, proposal, batch_size, max_session_mib)
-        if fit_history:
+        if providers:
             report = dict(version=1, manifest=json.loads((final/"package/muxrt_model.json").read_bytes()),
                           mapping=json.loads((final/"mapping.json").read_bytes()))
             if inspected_cost(report, proposal, batch_size) != costs[selected]:
@@ -621,7 +639,8 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             decision = dict(version=1, workspace_bytes=costs, selected=selected,
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
                             weights_sha256=proposal["weights_sha256"])
-            (final/"history-choice.json").write_text(json.dumps(decision, indent=2)+"\n")
+            receipt = "history-choice.json" if providers == (history_strategy,) else "plan-choice.json"
+            (final/receipt).write_text(json.dumps(decision, indent=2)+"\n")
         plan.rename(final / "prefix-plan.json")
         final.rename(output)
 
@@ -631,6 +650,9 @@ def main():
     parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
     parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
     parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
+    parser.add_argument("--proposer", action="append", default=[], metavar="MODULE:FUNCTION",
+                        help="trusted offline candidate generator, repeatable")
+    parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
     parser.add_argument("--fit-history", action="store_true",
                         help="compare full and proven bounded history by inspected workspace bytes")
     parser.add_argument("--pack-scratch", action="store_true",
@@ -681,11 +703,15 @@ def main():
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
         parser.error("scratch planning requires --muxrt and greedy append")
+    if (args.proposer or args.selector) and not args.muxrt:
+        parser.error("strategy selection requires --muxrt")
     if args.fit_history and not args.muxrt:
         parser.error("--fit-history requires --muxrt")
     if args.muxrt:
         return build_deployment(args.muxrt, args.base, args.output, args.batch_size or 1,
                                 max_session_mib=args.max_session_mib, force_replay=args.replay,
+                                providers=[strategies().load(spec) for spec in args.proposer],
+                                selector=strategies().load(args.selector) if args.selector else None,
                                 fit_history=args.fit_history, pack_scratch=args.pack_scratch,
                                 compact_diagnostics=args.compact_diagnostics, **options)
     if args.max_session_mib is not None:

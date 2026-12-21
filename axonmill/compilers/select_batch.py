@@ -5,6 +5,13 @@ import math
 from pathlib import Path
 from statistics import median
 
+if __package__:
+    from . import strategies
+else:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from axonmill.compilers import strategies
+
 DENOISER_MIN_SPEEDUP = 1.03
 
 
@@ -76,7 +83,7 @@ def paired_scores(trials, n, diffusion):
     return scores
 
 
-def screen(report, budget, *, require_shared=()):
+def screen(report, budget, *, require_shared=(), selector=strategies.speed):
     task = report.get("task", "forward")
     if task not in ("forward", "diffuse"):
         raise ValueError("unknown batch task")
@@ -133,10 +140,10 @@ def screen(report, budget, *, require_shared=()):
                           or any("binding_widths" in t for t in report["trials"])):
         verify_bindings(report)
     scores = paired_scores(report["trials"], n, diffusion)
-    eligible = [i for i, w in enumerate(widths) if i in covered and w*memory <= budget]
-    best = max(eligible, key=lambda i: (scores[i], -widths[i]))
-    if diffusion and scores[best] < DENOISER_MIN_SPEEDUP:
-        best = 0
+    rows = [strategies.Candidate(str(w), (sessions if diffusion else w)*memory, speedup=scores[i])
+            for i, w in enumerate(widths) if i in covered and
+            (not i or scores[i] >= (DENOISER_MIN_SPEEDUP if diffusion else 1.0))]
+    best = widths.index(int(strategies.choose(rows, selector, budget)))
     policy = dict(schema="graph-batch-v1", batch_size=widths[best],
                 max_session_mib=budget, total_session_mib=memory*widths[best],
                 worst_median_speedup=scores[best], hardware=report["hardware"],
@@ -154,7 +161,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
+    parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
     parser.add_argument("--require-shared", nargs="+", default=[],
                         help="operators (e.g. decode.rms or group_norm) that must reach the proposed width at every node")
     args = parser.parse_args()
-    print(json.dumps(screen(json.loads(args.report.read_bytes()), args.max_session_mib, require_shared=args.require_shared), indent=2))
+    print(json.dumps(screen(json.loads(args.report.read_bytes()), args.max_session_mib, require_shared=args.require_shared,
+                            selector=strategies.load(args.selector) if args.selector else strategies.speed), indent=2))
