@@ -256,7 +256,8 @@ These commands expose a fixed and an adaptive integration profile.
 To replace individual steps, use the [external protocol](#external-strategy-protocol)
 or Python callbacks. The graph and checkpoint cannot choose an executable.
 
-The [example policies](../axonmill/compilers/feedback.py) exercise the
+The [decoder search](../axonmill/compilers/feedback.py) and the full build’s
+[optional commands](../axonmill/compilers/mixed_commands.py) exercise the
 public API. They are integration fixtures. Other searchers may use their
 own candidate sets and selectors. In the MuxRT checkout run the same
 installed graph suite twice with matching archives and standard exports.

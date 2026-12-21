@@ -4,7 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-DENOISER_MODULES = ("check_mixed_graphs", "channel_view", "denoiser_plan", "implicit_conv")
+DENOISER_MODULES = ("mixed_commands", "check_mixed_graphs", "channel_view", "denoiser_plan", "implicit_conv")
 DECODER_MODULES = ("check_weights", "text_assets", "decoder_attention", "decoder_graph", "forward_graph", "export_decoder", "standard_onnx",
            "decoder_pair", "runtime_bundle", "artifacts", "competition", "compete_plans", "compete_streams", "compete_decoder", "burst_metrics", "select_regions",
            "check_decoder", "external", "feedback",
@@ -20,7 +20,12 @@ def build(output, *, decoder_only=False):
         def add(name, data):
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
 
-        add("__main__.py", "from axonmill.compilers.portable import main\nmain(decoder_only={})\n".format(decoder_only))
+        entry = "from axonmill.compilers.portable import main\n"
+        if decoder_only:
+            entry += "main()\n"
+        else:
+            entry += "from axonmill.compilers.mixed_commands import register\nmain(register_extra=register)\n"
+        add("__main__.py", entry)
         add("axonmill/__init__.py", "")
         add("axonmill/compilers/__init__.py", "")
         modules = DECODER_MODULES if decoder_only else DECODER_MODULES + DENOISER_MODULES

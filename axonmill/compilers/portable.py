@@ -23,109 +23,108 @@ def deploy(args):
     if args.feedback:
         if custom:
             raise ValueError("choose built-in feedback or external generators")
-        search = feedback.decoder if args.task == "decoder" else feedback.denoiser
-        options.update(providers=[strategies.incumbent], searches=[search])
-    if args.task == "decoder":
-        if args.protect_graph is not None:
-            if not (args.auto_tune or args.measure_plans):
-                raise ValueError("--protect-graph requires measured decoder plans")
-            options.update(protect_graph=args.protect_graph, require_top_scores=True)
-        if args.decode_first:
-            if args.select_with or not (args.auto_tune or args.measure_plans):
-                raise ValueError("--decode-first requires measured plans without --select-with")
-            options["selector"] = select_regions.decode_first
-        if args.include_default_plans:
-            if not (args.auto_tune or args.measure_plans):
-                raise ValueError("--include-default-plans requires --auto-tune or --measure-plans")
-            options["include_default_plans"] = True
-        if args.auto_tune:
-            if args.measure_widths or args.fit_history:
-                raise ValueError("--auto-tune already selects plans and session memory")
-            if args.prefill_rows is None:
-                args.prefill_rows = "auto"
-            if args.stream_turns is None:
-                args.stream_turns = 16
-            if not args.pack_scratch and args.diagnostic_logits_bytes is None:
-                args.compact_diagnostics = True
-            options["require_top_scores"] = True
+        options.update(providers=[strategies.incumbent], searches=[args.search])
+    args.propose(args, options, custom)
+
+
+def build_decoder(args, options, custom):
+    if args.protect_graph is not None:
+        if not (args.auto_tune or args.measure_plans):
+            raise ValueError("--protect-graph requires measured decoder plans")
+        options.update(protect_graph=args.protect_graph, require_top_scores=True)
+    if args.decode_first:
+        if args.select_with or not (args.auto_tune or args.measure_plans):
+            raise ValueError("--decode-first requires measured plans without --select-with")
+        options["selector"] = select_regions.decode_first
+    if args.include_default_plans:
+        if not (args.auto_tune or args.measure_plans):
+            raise ValueError("--include-default-plans requires --auto-tune or --measure-plans")
+        options["include_default_plans"] = True
+    if args.auto_tune:
+        if args.measure_widths or args.fit_history:
+            raise ValueError("--auto-tune already selects plans and session memory")
         if args.prefill_rows is None:
-            args.prefill_rows = 128
-        options.update(prefix.plan_options(args), greedy=True, batch_size=args.batch_size,
-                       max_sessions=args.max_sessions, fit_history=args.fit_history,
-                       pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics)
-        if args.stream_turns is not None or args.cpu_placement is not None:
-            options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
-                                            cpu_placement=args.cpu_placement or "inherit")
-        if args.measure_widths:
-            if not (args.checkpoint or args.peer_graph):
-                raise ValueError("--measure-widths requires --checkpoint or --peer-graph")
-            if args.measure_plans or args.batch_size != 1 or options.get("direct_stream"):
-                raise ValueError("choose width measurement alone without a fixed batch or direct stream")
-            decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
-            options["measure_widths"] = args.measure_widths
-        if args.calibrate_with:
-            if not args.auto_tune:
-                raise ValueError("--calibrate-with requires --auto-tune")
-            options["collector"] = args.calibrate_with
-        if args.dispatch_profile:
-            if not (args.measure_plans or args.auto_tune):
-                raise ValueError("--dispatch-profile requires measured plans")
-            options["dispatch_profile"] = json.loads(args.dispatch_profile.read_bytes())
-        if args.check_prompts:
-            if not (args.measure_plans or args.auto_tune):
-                raise ValueError("--check-prompts requires --measure-plans or --auto-tune")
-            cases = json.loads(args.check_prompts.read_bytes())
-            if not isinstance(cases, list) or not cases:
-                raise ValueError("expected a nonempty array of check prompts")
-            options["check_prompts"] = cases
-        if args.measure_plans or args.auto_tune:
-            if not (args.checkpoint or args.peer_graph):
-                raise ValueError("plan measurement requires --checkpoint or --peer-graph")
-            if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
-                raise ValueError("measured plans require a single session and --max-session-mib")
-            if options.pop("fit_history"):
-                raise ValueError("measured plans cannot use automatic history selection")
-            options["measure_plans"] = "auto" if not args.measure_plans else {
-                key: json.loads(path.read_bytes()) for key, path in
-                zip(("screen", "holdout"), args.measure_plans, strict=True)}
-        if args.bundle_runtime and not args.checkpoint:
-            raise ValueError("--bundle-runtime requires --checkpoint")
-        if args.single_deployment and not (args.checkpoint or args.peer_graph):
-            raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
-        if args.attention and not args.checkpoint:
-            raise ValueError("--attention requires --checkpoint")
-        if args.checkpoint:
-            if args.peer_graph:
-                raise ValueError("--peer-graph requires --graph")
-            decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
-                                         planner=Path(sys.argv[0]), capacity=args.capacity, attention=args.attention,
-                                         keep_exports=args.keep_exports, text=args.text,
-                                         bundle_runtime=args.bundle_runtime, single=args.single_deployment,
-                                         audit_weights=args.audit_weights, **options)
-        elif args.audit_weights or args.text or args.keep_exports or args.capacity is not None:
-            raise ValueError("--audit-weights, --text, --keep-exports and --capacity require --checkpoint")
-        elif args.peer_graph:
-            decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
-                               planner=Path(sys.argv[0]), single=args.single_deployment, **options)
-        else:
-            prefix.build_deployment(args.muxrt, args.graph, args.output, **options)
+            args.prefill_rows = "auto"
+        if args.stream_turns is None:
+            args.stream_turns = 16
+        if not args.pack_scratch and args.diagnostic_logits_bytes is None:
+            args.compact_diagnostics = True
+        options["require_top_scores"] = True
+    if args.prefill_rows is None:
+        args.prefill_rows = 128
+    options.update(prefix.plan_options(args), greedy=True, batch_size=args.batch_size,
+                   max_sessions=args.max_sessions, fit_history=args.fit_history,
+                   pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics)
+    if args.stream_turns is not None or args.cpu_placement is not None:
+        options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
+                                        cpu_placement=args.cpu_placement or "inherit")
+    if args.measure_widths:
+        if not (args.checkpoint or args.peer_graph):
+            raise ValueError("--measure-widths requires --checkpoint or --peer-graph")
+        if args.measure_plans or args.batch_size != 1 or options.get("direct_stream"):
+            raise ValueError("choose width measurement alone without a fixed batch or direct stream")
+        decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
+        options["measure_widths"] = args.measure_widths
+    if args.calibrate_with:
+        if not args.auto_tune:
+            raise ValueError("--calibrate-with requires --auto-tune")
+        options["collector"] = args.calibrate_with
+    if args.dispatch_profile:
+        if not (args.measure_plans or args.auto_tune):
+            raise ValueError("--dispatch-profile requires measured plans")
+        options["dispatch_profile"] = json.loads(args.dispatch_profile.read_bytes())
+    if args.check_prompts:
+        if not (args.measure_plans or args.auto_tune):
+            raise ValueError("--check-prompts requires --measure-plans or --auto-tune")
+        cases = json.loads(args.check_prompts.read_bytes())
+        if not isinstance(cases, list) or not cases:
+            raise ValueError("expected a nonempty array of check prompts")
+        options["check_prompts"] = cases
+    if args.measure_plans or args.auto_tune:
+        if not (args.checkpoint or args.peer_graph):
+            raise ValueError("plan measurement requires --checkpoint or --peer-graph")
+        if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
+            raise ValueError("measured plans require a single session and --max-session-mib")
+        if options.pop("fit_history"):
+            raise ValueError("measured plans cannot use automatic history selection")
+        options["measure_plans"] = "auto" if not args.measure_plans else {
+            key: json.loads(path.read_bytes()) for key, path in
+            zip(("screen", "holdout"), args.measure_plans, strict=True)}
+    if args.bundle_runtime and not args.checkpoint:
+        raise ValueError("--bundle-runtime requires --checkpoint")
+    if args.single_deployment and not (args.checkpoint or args.peer_graph):
+        raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
+    if args.attention and not args.checkpoint:
+        raise ValueError("--attention requires --checkpoint")
+    if args.checkpoint:
+        if args.peer_graph:
+            raise ValueError("--peer-graph requires --graph")
+        decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
+                                     planner=Path(sys.argv[0]), capacity=args.capacity, attention=args.attention,
+                                     keep_exports=args.keep_exports, text=args.text,
+                                     bundle_runtime=args.bundle_runtime, single=args.single_deployment,
+                                     audit_weights=args.audit_weights, **options)
+    elif args.audit_weights or args.text or args.keep_exports or args.capacity is not None:
+        raise ValueError("--audit-weights, --text, --keep-exports and --capacity require --checkpoint")
+    elif args.peer_graph:
+        decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
+                           planner=Path(sys.argv[0]), single=args.single_deployment, **options)
     else:
-        from . import denoiser_plan
-        if not custom and not args.observations:
-            raise ValueError("built-in denoiser requires --observations")
-        if args.observations:
-            options.update(views=True, observation=json.loads(args.observations.read_bytes()),
-                           minimum_bytes=4194304)
-        denoiser_plan.build_deployment(
-            args.muxrt, args.base, args.checkpoint, args.graph, args.output, **options)
+        prefix.build_deployment(args.muxrt, args.graph, args.output, **options)
+
+
+def check_report(args, report):
+    select_batch.digest(report["host_sha256"])
+    result = check_decoder.verify_decoder(
+        report, require_stream=True, require_prefix_replay=args.require_prefix_replay,
+        feedback=bool(args.strategy or args.feedback or args.pipeline))
+    if args.require_pair or "paired_import" in report:
+        decoder_pair.verify_receipt(report)
+    return result
 
 
 def verify(args):
     report = json.loads(args.report.read_bytes())
-    if args.command == "verify-v1":
-        from . import check_mixed_graphs
-        if args.runtime_archive:
-            check_mixed_graphs.verify_runtime_archive(report, args.runtime_archive)
     if args.pipeline:
         hashes = []
         for path in args.pipeline:
@@ -142,21 +141,10 @@ def verify(args):
             raise ValueError("report did not use this external strategy")
     elif "strategy_sha256" in report:
         raise ValueError("external report requires --strategy")
-    if args.command == "verify-decoder-v1":
-        select_batch.digest(report["host_sha256"])
-        result = check_decoder.verify_decoder(
-            report, require_stream=True, require_prefix_replay=args.require_prefix_replay,
-            feedback=bool(args.strategy or args.feedback or args.pipeline))
-        if args.require_pair or "paired_import" in report:
-            decoder_pair.verify_receipt(report)
-    elif args.control:
-        result = check_mixed_graphs.compare_control(report, json.loads(args.control.read_bytes()))
-    else:
-        result = check_mixed_graphs.verify(report, require_stream=True, require_feedback=args.feedback)
+    result = args.check(args, report)
     with Path(sys.argv[0]).open("rb") as stream:
         identity = hashlib.file_digest(stream, "sha256").hexdigest()
-    field = "planner_sha256" if args.command == "verify-decoder-v1" else "optimizer_sha256"
-    if report.get(field) != identity:
+    if report.get(args.identity_field) != identity:
         raise ValueError("report did not use this optimizer executable")
     print(json.dumps(result, indent=2))
 
@@ -169,7 +157,30 @@ def select_width(args):
     print(json.dumps(policy, indent=2, allow_nan=False))
 
 
-def main(*, decoder_only=False):
+def deployment(commands, name, propose, search):
+    cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
+    cmd.set_defaults(run=deploy, propose=propose, search=search)
+    external.arguments(cmd)
+    cmd.add_argument("--pipeline", nargs="+", type=Path, metavar="EXECUTABLE",
+                     help="compare the seed with one ordered chain of transforms")
+    for key in ("muxrt", "output"):
+        cmd.add_argument("--"+key, type=Path, required=True)
+    cmd.add_argument("--feedback", action="store_true")
+    return cmd
+
+
+def verification(commands, name, check, identity_field):
+    cmd = commands.add_parser(name, allow_abbrev=False)
+    cmd.set_defaults(run=verify, check=check, identity_field=identity_field)
+    cmd.add_argument("report", type=Path)
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--feedback", action="store_true")
+    mode.add_argument("--strategy", type=Path)
+    mode.add_argument("--pipeline", nargs="+", type=Path)
+    return cmd
+
+
+def main(*, register_extra=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     cmd = commands.add_parser("audit-decoder-v1", allow_abbrev=False,
@@ -193,73 +204,49 @@ def main(*, decoder_only=False):
     cmd = commands.add_parser("select-graph-v1", allow_abbrev=False)
     select_regions.arguments(cmd)
     cmd.set_defaults(run=select_regions.replay)
-    tasks = ("decoder",) if decoder_only else ("decoder", "denoiser")
-    for name in tasks:
-        cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
-        cmd.set_defaults(task=name, run=deploy)
-        external.arguments(cmd)
-        cmd.add_argument("--pipeline", nargs="+", type=Path, metavar="EXECUTABLE",
-                         help="compare the seed with one ordered chain of transforms")
-        for key in ("muxrt", "output"):
-            cmd.add_argument("--"+key, type=Path, required=True)
-        if name == "decoder":
-            source = cmd.add_mutually_exclusive_group(required=True)
-            source.add_argument("--graph", type=Path)
-            source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
-            cmd.add_argument("--attention", choices=("eager", "sdpa"), help="checkpoint capture backend")
-            cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
-            cmd.add_argument("--audit-weights", action="store_true",
-                             help="check tied BF16 parameters against safetensors before publication")
-            cmd.add_argument("--bundle-runtime", action="store_true",
-                             help="deliver a tested native text directory with the installed MuxRT runtime")
-            cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
-            cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
-            prefix.plan_arguments(cmd)
-            cmd.set_defaults(prefill_rows=None)
-            select_regions.ranking_option(cmd)
-            calibration = cmd.add_mutually_exclusive_group()
-            calibration.add_argument("--calibrate-with", type=Path, metavar="COLLECTOR",
-                                     help="profile a native plan with a trusted CUPTI collector before auto-tuning")
-            calibration.add_argument("--dispatch-profile", type=Path,
-                             help="replay a qualified hardware calibration against ordinary plans")
-            cmd.add_argument("--include-default-plans", action="store_true",
-                             help="measure built-in plans alongside external proposals and searches")
-            cmd.add_argument("--auto-tune", action="store_true",
-                             help="size workspace and measure paired plans on generated prompts with --max-session-mib")
-            cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
-                             help="compare against width one at fixed --max-sessions on the deployment GPU")
-            cmd.add_argument("--check-prompts", type=Path,
-                             help="require equal first tokens on a separate unlabeled panel")
-            cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
-                             help="measure complete decoder plans on both imports before selecting one")
-            cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
-            cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
-            cmd.add_argument("--single-deployment", action="store_true",
-                             help="check both normalized sources and publish only the primary deployment")
-            cmd.add_argument("--peer-graph", type=Path,
-                             help="independently import the other frontend under the selected plan")
-            cmd.add_argument("--batch-size", type=int, default=1)
-            cmd.add_argument("--max-sessions", type=int)
-        if name == "denoiser":
-            for key in ("base", "checkpoint", "graph"):
-                cmd.add_argument("--"+key, type=Path, required=True)
-            cmd.add_argument("--observations", type=Path)
-        cmd.add_argument("--feedback", action="store_true")
-    checks = ("verify-decoder-v1",) if decoder_only else ("verify-v1", "verify-decoder-v1")
-    for name in checks:
-        cmd = commands.add_parser(name, allow_abbrev=False)
-        cmd.set_defaults(run=verify)
-        cmd.add_argument("report", type=Path)
-        mode = cmd.add_mutually_exclusive_group()
-        mode.add_argument("--feedback", action="store_true")
-        mode.add_argument("--strategy", type=Path)
-        mode.add_argument("--pipeline", nargs="+", type=Path)
-        if name == "verify-decoder-v1":
-            cmd.add_argument("--require-prefix-replay", action="store_true")
-            cmd.add_argument("--require-pair", action="store_true")
-        if name == "verify-v1":
-            cmd.add_argument("--control", type=Path)
-            cmd.add_argument("--runtime-archive", type=Path)
+    cmd = deployment(commands, "decoder", build_decoder, feedback.decoder)
+    source = cmd.add_mutually_exclusive_group(required=True)
+    source.add_argument("--graph", type=Path)
+    source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
+    cmd.add_argument("--attention", choices=("eager", "sdpa"), help="checkpoint capture backend")
+    cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
+    cmd.add_argument("--audit-weights", action="store_true",
+                     help="check tied BF16 parameters against safetensors before publication")
+    cmd.add_argument("--bundle-runtime", action="store_true",
+                     help="deliver a tested native text directory with the installed MuxRT runtime")
+    cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
+    cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
+    prefix.plan_arguments(cmd)
+    cmd.set_defaults(prefill_rows=None)
+    select_regions.ranking_option(cmd)
+    calibration = cmd.add_mutually_exclusive_group()
+    calibration.add_argument("--calibrate-with", type=Path, metavar="COLLECTOR",
+                             help="profile a native plan with a trusted CUPTI collector before auto-tuning")
+    calibration.add_argument("--dispatch-profile", type=Path,
+                     help="replay a qualified hardware calibration against ordinary plans")
+    cmd.add_argument("--include-default-plans", action="store_true",
+                     help="measure built-in plans alongside external proposals and searches")
+    cmd.add_argument("--auto-tune", action="store_true",
+                     help="size workspace and measure paired plans on generated prompts with --max-session-mib")
+    cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
+                     help="compare against width one at fixed --max-sessions on the deployment GPU")
+    cmd.add_argument("--check-prompts", type=Path,
+                     help="require equal first tokens on a separate unlabeled panel")
+    cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
+                     help="measure complete decoder plans on both imports before selecting one")
+    cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
+    cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
+    cmd.add_argument("--single-deployment", action="store_true",
+                     help="check both normalized sources and publish only the primary deployment")
+    cmd.add_argument("--peer-graph", type=Path,
+                     help="independently import the other frontend under the selected plan")
+    cmd.add_argument("--batch-size", type=int, default=1)
+    cmd.add_argument("--max-sessions", type=int)
+    cmd = verification(commands, "verify-decoder-v1", check_report, "planner_sha256")
+    cmd.add_argument("--require-prefix-replay", action="store_true")
+    cmd.add_argument("--require-pair", action="store_true")
+    if register_extra is not None:
+        register_extra(commands)
     args = parser.parse_args()
     try:
         args.run(args)

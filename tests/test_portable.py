@@ -25,13 +25,21 @@ class PortableTests(unittest.TestCase):
                               env=dict(PATH=os.environ["PATH"], PYTHONPATH=str(self.root)), timeout=10)
 
     def test_decoder_profile_keeps_offline_search_and_drops_denoiser(self):
+        import ast
         from zipfile import ZipFile
         self.assertIn("denoiser-v1", self.invoke("--help").stdout)
         self.tool = self.root/"decoder"
         build(self.tool, decoder_only=True)
         with ZipFile(self.tool) as archive:
-            for module in ("check_mixed_graphs", "denoiser_plan", "channel_view", "implicit_conv"):
+            for module in ("mixed_commands", "check_mixed_graphs", "denoiser_plan", "channel_view", "implicit_conv"):
                 self.assertNotIn(f"axonmill/compilers/{module}.py", archive.namelist())
+            # Include lazy imports inside command handlers, not only startup.
+            for path in archive.namelist():
+                for node in ast.walk(ast.parse(archive.read(path))):
+                    if isinstance(node, ast.ImportFrom) and node.level == 1:
+                        modules = [node.module] if node.module else [item.name for item in node.names]
+                        for module in modules:
+                            self.assertIn(f"axonmill/compilers/{module}.py", archive.namelist(), path)
         help_text = self.invoke("--help").stdout
         self.assertNotIn("denoiser-v1", help_text)
         self.assertNotIn("verify-v1", help_text)
