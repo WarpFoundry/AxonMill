@@ -242,6 +242,33 @@ class StagedWeights(unittest.TestCase):
                                       self.work, plans=plans, costs=dict.fromkeys(plans, 12),
                                       rejected={}, budget=16)
 
+    def test_private_bases_released_before_peer_and_published_groups_independent(self):
+        private, supplied = self.work/"private", self.work/"supplied"
+        for folder in (private, supplied):
+            (folder/"package").mkdir(parents=True)
+            (folder/"package/weights.bin").write_bytes(b"abc")
+        proposal = dict(weights_sha256=hashlib.sha256(b"abc").hexdigest())
+        plans = dict(original=proposal, alternative=proposal)
+
+        def importer(command, **kwargs):
+            if command[3] == supplied:
+                self.assertFalse((private/"package/weights.bin").exists())
+            for index in range(2):
+                stage = command[4]/str(index)
+                (stage/"package").mkdir(parents=True)
+                (stage/"package/weights.bin").write_bytes(b"abc")
+                (stage/"mapping.json").write_text('{"workspace_bytes":12}')
+
+        with patch.object(compete_plans.subprocess, "run", importer), patch.object(
+                compete_plans, "verify_import", lambda f, p, *_, **kw: prefix.verify_weights(f, p, **kw)):
+            groups, _ = compete_plans.qualify("host", [private, supplied], [("alternative", proposal)], [],
+                self.work, plans=plans, costs=dict.fromkeys(plans, 12), rejected={}, budget=16,
+                private_bases={private}, independent=True)
+        a, b = [group["original"]/"package/weights.bin" for group in groups]
+        self.assertFalse(a.samefile(b))
+        self.assertTrue(a.samefile(groups[0]["alternative"]/"package/weights.bin"))
+        self.assertEqual((supplied/"package/weights.bin").read_bytes(), b"abc")
+
     def test_external_aliases_cannot_seed_pool(self):
         source = self.work/"input"
         source.write_bytes(b"input")

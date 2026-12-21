@@ -1216,7 +1216,8 @@ python3 -Bm axonmill.compilers.compete_plans \
 
 During plan comparison each candidate is imported and verified separately.
 On filesystems with hard links, AxonMill keeps one private copy of each
-verified weight digest across all candidate folders and both frontends.
+verified weight digest per frontend when publishing two deployments.
+Trials for a single output can pool verified weights across frontends.
 It never links to the input deployment. Measurement callbacks must treat
 candidate files as read-only. The temporary directory owns all links until
 publication and cleanup leaves the winner with its own file. If links are

@@ -243,8 +243,12 @@ with `--checkpoint` or a Torch and ONNX graph pair. Use a matching MuxRT
 builder with `--stage-plans` and a fixed direct stream profile. Each
 frontend stages its ordered alternatives in one import call. MuxRT shares
 a private weight copy across trials when hard links are available.
-AxonMill checks each candidate before pooling identical weights across
-the two imports. A link outside a trial group fails verification.
+When a fresh base advertises `stage_exports`, the next export goes
+straight to the staging command. Older builders receive a base directory.
+AxonMill releases its temporary base weights as soon as all trials for
+that import pass verification. Caller-provided directories are preserved.
+Identical weights can be pooled across imports for a single deployment.
+A link outside a trial group fails verification.
 Keep the trial files immutable. Only the selected deployment survives
 cleanup. Older builders still support individual imports without
 `--measure-plans`.
@@ -325,8 +329,8 @@ D="$PAIR/onnx/competition"
 ```
 
 Paired measurement keeps the selected deployment from each capture. The
-second deployment reuses its original private weight file after trials
-finish, with a fresh digest check before publication. The delivered pair
+two groups keep separate private weight files through measurement and
+publication, with a fresh digest check before publication. The delivered pair
 shares neither weight files nor writable state. Rebuilding the second
 export after timing is unnecessary. Fixed plans still import each source
 once with the same plan.

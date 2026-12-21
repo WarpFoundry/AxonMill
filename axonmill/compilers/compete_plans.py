@@ -224,7 +224,8 @@ def _share(pool, path, digest):
     link.replace(path)
 
 
-def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget, direct_stream=None):
+def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget,
+            direct_stream=None, private_bases=(), independent=False):
     groups = []
     pool = {}
     names = ["original", *(row[0] for row in candidates)]
@@ -242,7 +243,13 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
             if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
                 raise ValueError("workspace changed since inspection")
             prefix.bind_stream(folder, direct_stream)
-        share_group(pool, [(folder, plans[name]["weights_sha256"]) for name, folder in group.items()])
+        # Separate published frontends must never share writable weights.
+        share_group({} if independent else pool,
+                    [(folder, plans[name]["weights_sha256"]) for name, folder in group.items()])
+        if base in private_bases:
+            # No strategy or measurement callback needs the temporary source
+            # after every trial has been independently verified.
+            (base/"package/weights.bin").unlink()
         groups.append(group)
     return groups, rejected
 
@@ -434,15 +441,20 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         root = Path(tmp)
-        bases = []
+        bases, private_bases = [], set()
+        direct_exports = False
         for i, source in enumerate(sources):
-            if source.is_dir():
+            if source.is_dir() or direct_exports:
                 bases.append(source)
             else:
                 folder = root/str(i)
                 subprocess.run([host, "import", "--graph", source, folder], check=True, timeout=300,
                                stdout=subprocess.DEVNULL)
                 bases.append(folder)
+                private_bases.add(folder)
+                if i == 0:
+                    mapping = json.loads((folder/"mapping.json").read_bytes())
+                    direct_exports = mapping.get("stage_exports") is True
         inspect = partial(prefix.inspect_candidates, host, bases[0], root=root,
                           timeout=300, stdout=subprocess.DEVNULL)
         prepare = None
@@ -489,13 +501,9 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         if sizing:
             trials["prefill_budget"] = sizing
         def retain_peer(repeats):
-            # Trials may share weights across captures. Recover the peer's
-            # independently imported private file without another export read.
+            # The trial groups own independent weight files. Temporary
+            # aliases disappear when the private competition tree is removed.
             peer, = repeats
-            weights = bases[1]/"package/weights.bin"
-            if weights.is_symlink() or weights.stat().st_nlink != 1:
-                raise ValueError("expected private peer weights")
-            weights.replace(peer/"package/weights.bin")
             peer.rename(paired_output)
 
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
@@ -503,7 +511,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                        retain_repeats=retain_peer if paired_output is not None else None,
                        min_speedup=min_speedup,
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget,
-                                       direct_stream=direct_stream),
+                                       direct_stream=direct_stream, private_bases=private_bases,
+                                       independent=paired_output is not None),
                        confirm=partial(confirm, scheduler=None),
                        schema="decoder-replay-v1", require_top_scores=require_top_scores, check_prompts=check_prompts,
                        plan_trials=trials, protect_graph=protect_graph)
