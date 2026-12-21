@@ -24,7 +24,7 @@ from .prefix import graph_digest, inspected_cost, verify_import
 def contiguous_history(request):
     """Trade lazy page allocation for direct addressing of full histories."""
     plan = request.plan
-    if plan.get("generation") != "greedy" or plan.get("fallback") is not None:
+    if plan.get("generation") != "greedy" or plan.get("fallback") is not None or plan.get("contiguous_history"):
         return None
     return dict(plan, contiguous_history=True)
 
@@ -92,7 +92,16 @@ def terminal_variant(graph, proof, plan, packed, *, terminal_query=False):
     return trial
 
 
-def cross_node(request, *, timed_prompt=None):
+def decode_graph(plan, mapping):
+    """Keep the direct sibling and require an explicit worker capability."""
+    if (mapping.get("decode_graph") is True and plan.get("parallel_linear")
+            and plan.get("prefill_rows") and plan.get("generation") == "greedy"
+            and plan.get("fallback") is None and "history_windows" not in plan
+            and "linear_providers" not in plan):
+        return dict(plan, contiguous_history=True, decode_graph=True)
+
+
+def cross_node(request, *, timed_prompt=None, allow_replay=False):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
     path = request.base
@@ -119,6 +128,8 @@ def cross_node(request, *, timed_prompt=None):
     if residuals := prefix.find_residual_rms(graph, proof, combined):
         combined["residual_rms"] = residuals
     yield "combined", combined
+    if allow_replay and (trial := decode_graph(combined, mapping)):
+        yield "combined_graph", trial
     if timed_prompt is not None:
         if trial := terminal_variant(graph, proof, combined, packed):
             yield "terminal", trial

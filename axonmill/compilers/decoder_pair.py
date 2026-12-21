@@ -93,6 +93,9 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     if include_default_plans or not (custom or searches):
         if plan_options.get("fuse", True):
             proposer = compete_plans.cross_node
+            if (direct_stream and direct_stream["turns"] > 1 and not plan_options.get("linear_provider")
+                    and not plan_options.get("event_trials") and not plan_options.get("collector")):
+                proposer = partial(proposer, allow_replay=True)
             if plan_options.get("prefill_rows") == "auto" and panels == "auto":
                 proposer = partial(proposer, timed_prompt="auto")
             providers.append(strategies.variants(proposer, "contiguous",

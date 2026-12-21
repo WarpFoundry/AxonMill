@@ -398,6 +398,20 @@ class MeasuredPlans(unittest.TestCase):
                         prefix.verify_target(target, plan, 1)
                     node["op"] = expected
 
+    def test_replay_requires_a_bound_mapping_and_independent_projections(self):
+        plan = dict(self.seed, prefill_rows=128, parallel_linear={"n2": "n4"})
+        offer = dict(decode_graph=True)
+        with self.assertRaisesRegex(ValueError, "mapping digests"):
+            prefix.verify_mapping(offer, "g", "w", base=True)
+        for invalid in ({}, {"decode_graph": 1}):
+            self.assertIsNone(compete_plans.decode_graph(plan, invalid))
+        for change in (dict(parallel_linear={}), dict(history_windows={"n1": 8}),
+                       dict(linear_providers={"w1": "cublas"}), dict(generation=None)):
+            self.assertIsNone(compete_plans.decode_graph(dict(plan, **change), offer))
+        self.assertEqual(compete_plans.decode_graph(plan, offer),
+                         dict(plan, decode_graph=True, contiguous_history=True))
+        self.assertNotIn("decode_graph", plan)
+
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)
         choices, rejected, costs = explore(self.request, [provider], [], lambda plans: [1024]*len(plans))

@@ -133,6 +133,18 @@ Pass `--measure-plans screen.json holdout.json` to use representative input
 instead. Add `--check-prompts` for independent first-token checks. Timing
 panels cannot establish task accuracy or parity with external engines.
 
+### Compare stepwise CUDA Graph updates
+
+With a direct stream of two or more turns, the default paired decoder
+search can offer `combined_graph` alongside `combined_contiguous`. The
+base mapping must advertise `decode_graph` with matching graph and weight
+digests. The plan requests contiguous history and native paired projections.
+The worker owns all live graph handles. No CUDA address is exported.
+Explicit linear providers, event trials and collector runs retain their
+existing search. A fixed plan can omit the field for direct execution.
+Use `--auto-tune --decode-first` to measure this candidate on both imports.
+Peak memory, reservation, first-token time and output checks still apply.
+
 ### Protect a measured decoder plan
 
 To keep a previously selected graph eligible during a new competition,
