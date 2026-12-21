@@ -1,0 +1,81 @@
+"""Stage independent Torch and ONNX decoder imports with one selected plan."""
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from . import prefix
+from .artifacts import sha
+
+
+def build(host, source, peer, output, *, planner, batch_size=1, max_sessions=None, max_session_mib=None, **options):
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
+            or not peer.is_file() or source.samefile(peer)):
+        raise ValueError("expected independent .onnx and .pt2 files")
+    tools = dict(host_sha256=sha(host), planner_sha256=sha(planner))
+    sources = {path.suffix[1:]: path for path in (source, peer)}
+    digests = {key: sha(path) for key, path in sources.items()}
+    if len(set(digests.values())) != 2:
+        raise ValueError("identical source files")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        root = Path(tmp)/"pair"
+        first, second = (root/key for key in sources)
+        # Release the temporary unplanned package before importing the peer.
+        prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
+                                max_session_mib=max_session_mib, **options)
+        saved = (first/"prefix-plan.json").read_bytes()
+        plan = json.loads(saved)
+        if plan.get("generation") != "greedy":
+            raise ValueError("expected a greedy decoder plan")
+        subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
+                        "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
+                        *prefix.session_args(max_sessions)], check=True)
+        prefix.verify_import(second, plan, batch_size, max_session_mib, max_sessions=max_sessions)
+        if (first/"prefix-plan.json").read_bytes() != saved:
+            raise ValueError("prefix plan changed during peer import")
+        (second/"prefix-plan.json").write_bytes(saved)
+        files = {}
+        for name in ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json"):
+            files[name] = sha(first/name)
+            if files[name] != sha(second/name):
+                raise ValueError(f"frontend deployment mismatch: {name}")
+        # Both import verifiers independently hashed the staged weight files.
+        files["package/weights.bin"] = plan["weights_sha256"]
+        mappings = {key: sha(root/key/"mapping.json") for key in sources}
+        if len(set(mappings.values())) != 2:
+            raise ValueError("expected distinct frontend mappings")
+        if any(sha(path) != digests[key] for key, path in sources.items()):
+            raise ValueError("source changed during paired import")
+        if tools != dict(host_sha256=sha(host), planner_sha256=sha(planner)):
+            raise ValueError("tools changed during paired import")
+        receipt = dict(**tools, schema="decoder-pair-v1", planned_from=source.suffix[1:],
+                       sources=digests, mappings=mappings, files=files)
+        (root/"pair.json").write_text(json.dumps(receipt, sort_keys=True, indent=2)+"\n")
+        root.rename(output)
+
+
+def verify_receipt(report):
+    """Check the native replay's prebuilt pair against both import records."""
+    from .select_batch import digest
+
+    receipt = report.get("paired_import")
+    if not isinstance(receipt, dict) or receipt.get("schema") != "decoder-pair-v1":
+        raise ValueError("missing decoder pair receipt")
+    imports = report["imports"]
+    sources = {key: digest(row["source_sha256"]) for key, row in imports.items()}
+    mappings = {key: digest(row["mapping_sha256"]) for key, row in imports.items()}
+    if (receipt["planned_from"] not in imports or receipt["sources"] != sources or
+            receipt["mappings"] != mappings or len(set(sources.values())) != 2 or
+            len(set(mappings.values())) != 2 or receipt["planner_sha256"] != report["planner_sha256"]
+            or receipt["host_sha256"] != digest(report.get("import_host_sha256", report["host_sha256"]))):
+        raise ValueError("inconsistent decoder pair sources or tools")
+    for row in imports.values():
+        if receipt["files"] != {"package/worker": row["worker_sha256"],
+                                "package/weights.bin": row["weights_sha256"],
+                                "package/muxrt_model.json": row["manifest_sha256"],
+                                "deploy.json": digest(row["deploy_sha256"]),
+                                "prefix-plan.json": row["plan_sha256"]}:
+            raise ValueError("inconsistent decoder pair files")

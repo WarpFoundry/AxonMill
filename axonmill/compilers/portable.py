@@ -3,9 +3,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 
+from . import decoder_pair
 from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
@@ -24,8 +26,14 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
-        prefix.build_deployment(args.muxrt, args.graph, args.output, greedy=True, batch_size=args.batch_size,
-                                max_sessions=args.max_sessions, **options)
+        options.update(prefix.plan_options(args), greedy=True, batch_size=args.batch_size,
+                       max_sessions=args.max_sessions, fit_history=args.fit_history,
+                       pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics)
+        if args.peer_graph:
+            decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
+                               planner=Path(sys.argv[0]), **options)
+        else:
+            prefix.build_deployment(args.muxrt, args.graph, args.output, **options)
     else:
         if not custom and not args.observations:
             raise ValueError("built-in denoiser requires --observations")
@@ -61,6 +69,8 @@ def verify(args):
         result = check_mixed_graphs.verify_decoder(
             report, require_stream=True, require_prefix_replay=args.require_prefix_replay,
             feedback=bool(args.strategy or args.feedback or args.pipeline))
+        if args.require_pair or "paired_import" in report:
+            decoder_pair.verify_receipt(report)
     elif args.control:
         result = check_mixed_graphs.compare_control(report, json.loads(args.control.read_bytes()))
     else:
@@ -103,6 +113,9 @@ def main():
         for key in ("muxrt", "graph", "output"):
             cmd.add_argument("--"+key, type=Path, required=True)
         if name == "decoder":
+            prefix.plan_arguments(cmd)
+            cmd.add_argument("--peer-graph", type=Path,
+                             help="independently import the other frontend under the selected plan")
             cmd.add_argument("--batch-size", type=int, default=1)
             cmd.add_argument("--max-sessions", type=int)
         if name == "denoiser":
@@ -120,11 +133,12 @@ def main():
         mode.add_argument("--pipeline", nargs="+", type=Path)
         if name == "verify-decoder-v1":
             cmd.add_argument("--require-prefix-replay", action="store_true")
+            cmd.add_argument("--require-pair", action="store_true")
         if name == "verify-v1":
             cmd.add_argument("--control", type=Path)
             cmd.add_argument("--runtime-archive", type=Path)
     args = parser.parse_args()
     try:
         args.run(args)
-    except (tarfile.TarError, EOFError, KeyError, ValueError, TypeError, OSError, IndexError) as exc:
+    except (subprocess.CalledProcessError, tarfile.TarError, EOFError, KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         parser.error(str(exc))

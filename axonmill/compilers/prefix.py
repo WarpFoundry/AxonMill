@@ -718,29 +718,22 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
                             weights_sha256=proposal["weights_sha256"])
             decision["trial_sha256"] = {k: hashlib.sha256(encode(v)).hexdigest() for k, v in choices.items()}
-            if plan.read_bytes() != encode(proposal):
-                raise ValueError("importer changed selected prefix plan")
             receipt = "history-choice.json" if not searches and providers == (history_strategy,) else "plan-choice.json"
             (final/receipt).write_text(json.dumps(decision, indent=2)+"\n")
+        if plan.read_bytes() != encode(proposal):
+            raise ValueError("importer changed selected prefix plan")
         plan.rename(final / "prefix-plan.json")
         final.rename(output)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
-    parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
-    parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
-    strategies().arguments(parser)
+def plan_arguments(parser):
+    """Shared decoder options for the standalone tool and the source CLI."""
     parser.add_argument("--fit-history", action="store_true",
                         help="compare full and proven bounded history by inspected workspace bytes")
     parser.add_argument("--pack-scratch", action="store_true",
                         help="plan scratch slots from a metadata-only inspection before publishing")
     parser.add_argument("--compact-diagnostics", action="store_true",
                         help="pack scratch and fit full-logit traces into the existing slot space")
-    parser.add_argument("--max-sessions", type=int)
-    parser.add_argument("--batch-size", type=int, choices=range(1, 9))
-    parser.add_argument("output", type=Path)
     fusion = parser.add_mutually_exclusive_group()
     fusion.add_argument("--no-fusion", action="store_true", help="keep original operator boundaries")
     fusion.add_argument("--pair-projections", action="store_true",
@@ -757,8 +750,6 @@ def main():
                         help="bound score, bias and probability temporaries by their shared mask support")
     parser.add_argument("--window-history", action="store_true",
                         help="bound paged key/value history across proven static mask consumers")
-    parser.add_argument("--replay", action="store_true")
-    parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
     parser.add_argument("--terminal-projections", action="store_true",
                         help="offer last-row projection and pointwise branches for numerical evaluation")
     parser.add_argument("--skip-prompt-logits", action="store_true",
@@ -768,19 +759,40 @@ def main():
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")
     parser.add_argument("--prefill-rows", type=int, default=128,
                         help="maximum prompt block for stable greedy plans (1..512)")
-    args = parser.parse_args()
+
+
+def plan_options(args):
     if args.fuse_rms_rotary and args.no_fusion:
-        parser.error("--fuse-rms-rotary conflicts with --no-fusion")
+        raise ValueError("--fuse-rms-rotary conflicts with --no-fusion")
     if args.parallel_linear and (args.batch_size or 1) != 1:
-        parser.error("parallel linear requires batch size one")
+        raise ValueError("parallel linear requires batch size one")
     if args.fuse_residual_rms and (args.batch_size or 1) != 1:
-        parser.error("residual RMS requires batch size one")
-    options = dict(compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
-                   fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,
-                   fuse_rms_rotary=args.fuse_rms_rotary, greedy=args.greedy, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
-                   terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
-                   all_logits=args.all_logits, pair_projections=args.pair_projections,
-                   diagnostic_logits_bytes=args.diagnostic_logits_bytes)
+        raise ValueError("residual RMS requires batch size one")
+    return dict(compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
+                fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,
+                fuse_rms_rotary=args.fuse_rms_rotary, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,
+                terminal_projections=args.terminal_projections, skip_prompt_logits=args.skip_prompt_logits,
+                all_logits=args.all_logits, pair_projections=args.pair_projections,
+                diagnostic_logits_bytes=args.diagnostic_logits_bytes)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", type=Path, help="base package, or source graph with --muxrt")
+    parser.add_argument("--muxrt", type=Path, help="installed muxrt binary for end-to-end packaging")
+    parser.add_argument("--max-session-mib", type=int, help="total device session budget across all slots")
+    strategies().arguments(parser)
+    parser.add_argument("--max-sessions", type=int)
+    parser.add_argument("--batch-size", type=int, choices=range(1, 9))
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--greedy", action="store_true", help="feed greedy token IDs into the next step")
+    plan_arguments(parser)
+    args = parser.parse_args()
+    try:
+        options = dict(plan_options(args), greedy=args.greedy)
+    except ValueError as exc:
+        parser.error(str(exc))
     if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
         parser.error("scratch planning requires --muxrt and greedy append")
     if (args.proposer or args.pipeline or args.search or args.selector) and not args.muxrt:

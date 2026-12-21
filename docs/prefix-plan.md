@@ -27,6 +27,54 @@ preserves the original SDPA call and grouping flag. Inference on a different
 backend can still round BF16 differently. Verify generated IDs and logits.
 Both source formats can independently use the planner below.
 
+## Build a matched decoder pair
+
+Build the portable optimizer once and point it at an installed MuxRT host
+with the matching graph builder. Use two trusted exports from the same
+checkpoint and an output path that does not exist.
+
+```sh
+python3 -Bm axonmill.compilers.build_optimizer "$OPTIMIZER"
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --graph "$EXPORTS/decoder.onnx" \
+  --peer-graph "$EXPORTS/decoder.pt2" --output "$PAIR" --prefill-rows 512
+```
+
+Either format may come first. Candidate generation, external strategies
+and selection run once on `--graph`. The importer independently normalizes
+the peer and applies that exact plan. Both packages must match in graph,
+weights, plan, worker, manifest and deployment settings. The two export
+digests and source mappings must be distinct. A mismatch aborts the whole
+build. The temporary base is released before the second import, so allow
+space for two complete packages in addition to the source files.
+
+The new directory contains `onnx/`, `pt2/` and `pair.json`. Each child
+can run independently. Search decisions, if requested, live with the
+first child. The receipt binds the source files, mappings, shared files,
+optimizer and importer. The weight digest covers the normalized payload,
+including imported ONNX external tensors. Retain the original exports
+and the exact tool when archiving the receipt.
+
+The standalone decoder also accepts the source CLI's prefill, fusion,
+window and scratch planning flags. For example, use `--fit-history
+--pack-scratch --max-sessions 3 --batch-size 2` to inspect memory plans
+with three admitted sessions and up to two active rows. Without
+`--peer-graph` the original single-deployment layout remains unchanged.
+
+From the MuxRT checkout, replay an existing pair without rebuilding it.
+
+```sh
+python3 -m replays.benchmarks.graph_release "$HOST" "$OPTIMIZER" \
+  "$EXPORTS/decoder.onnx" "$EXPORTS/decoder.pt2" --pair "$PAIR" \
+  --prompt 1 8 15 --count 4 > replay.json
+"$OPTIMIZER" verify-decoder-v1 replay.json --require-pair --require-prefix-replay
+```
+
+Replay checks both installed artifacts and stream behavior. It does not
+repeat the search or establish external quality and speed parity. Keep
+the independent planning workflow to compare strategy decisions across
+frontends. The file hashes check consistency of trusted inputs and do
+not authenticate an untrusted package.
+
 ## Build with an installed MuxRT
 
 Unpack the matching MuxRT host and graph builder archives together. Activate a

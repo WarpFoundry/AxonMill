@@ -84,6 +84,31 @@ class PortableTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
         self.assertNotEqual(self.invoke("decoder-v2", "--help").returncode, 0)
 
+    def test_decoder_pair_receipts(self):
+        report = fixture()["decoder"]
+        report["host_sha256"] = "a"*64
+        report["planner_sha256"] = hashlib.sha256(self.tool.read_bytes()).hexdigest()
+        final = dict(ok=dict(token_ids=[1, 2]))
+        for key, row in report["imports"].items():
+            row.update(source_sha256=("e" if key == "onnx" else "f")*64,
+                       mapping_sha256=("b" if key == "onnx" else "c")*64, deploy_sha256="a"*64,
+                       stream=[dict(partial=dict(position=3, token_ids=[1])), final,
+                               dict(partial=dict(accepted_tokens=1)), final, final])
+        def replay():
+            (self.root/"data").write_text(json.dumps(report))
+            return self.invoke("verify-decoder-v1", "data", "--require-pair")
+        self.assertIn("missing decoder pair", replay().stderr)
+        report["paired_import"] = dict(schema="decoder-pair-v1", planned_from="onnx",
+            host_sha256=report["host_sha256"], planner_sha256=report["planner_sha256"],
+            sources=dict(onnx="e"*64, pt2="f"*64), mappings=dict(onnx="b"*64, pt2="c"*64),
+            files=dict.fromkeys(("deploy.json", "prefix-plan.json", "package/worker",
+                                 "package/weights.bin", "package/muxrt_model.json"), "a"*64))
+        self.assertEqual(replay().returncode, 0)
+        report["imports"]["pt2"]["mapping_sha256"] = "b"*64
+        self.assertIn("decoder pair sources", replay().stderr)
+        report["imports"]["pt2"].update(mapping_sha256="c"*64, deploy_sha256="d"*64)
+        self.assertIn("decoder pair files", replay().stderr)
+
     def test_verifier_is_bound_to_executable(self):
         identity = hashlib.sha256(self.tool.read_bytes()).hexdigest()
         data = fixture()
