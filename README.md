@@ -11,6 +11,20 @@ generation matches fresh-prefix execution and test concurrent sessions
 before comparing against vLLM and SGLang. Match weights, precision,
 pruning, sampling, speculation and prefix reuse across engines.
 
+From the repository root, run the graph optimizer directly.
+
+```sh
+python3 -m axonmill decoder-v1 --help
+python3 -m axonmill decoder-v1 --muxrt /path/to/bin/muxrt \
+  --checkpoint /path/to/checkpoint --capacity 640 --prefill-rows 512 \
+  --stream-turns 16 --audit-weights --output ./pair
+```
+
+Install the matching MuxRT builder alongside the host for import. The source
+command builds a temporary copy of the standalone optimizer so receipts
+identify the full planner. Keep the standalone executable for later verification
+if the checkout will change. Existing catalog and experiment commands still work.
+
 For a ready-to-run directory with native text generation, [bundle the runtime](docs/prefix-plan.md#bundle-the-runtime) with the checkpoint.
 
 Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
