@@ -167,6 +167,11 @@ class QualificationTest(unittest.TestCase):
         for run in self.perf["runs"][::3]:
             run["runtime"] = dict(config)
         self.assertTrue(qualify(self.labels, self.quality, self.perf)["passed"])
+        for invalid in (False, 0, 2, 17, 1.0):
+            self.perf["runs"][0]["runtime"]["stream_turns"] = invalid
+            with self.assertRaisesRegex(ValueError, "stream turns"):
+                qualify(self.labels, self.quality, self.perf)
+        self.perf["runs"][0]["runtime"].pop("stream_turns")
         self.perf["runs"][0]["runtime"]["cpu_placement"] = "pair"
         with self.assertRaisesRegex(ValueError, "placement"):
             qualify(self.labels, self.quality, self.perf)

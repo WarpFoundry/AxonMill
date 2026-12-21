@@ -827,3 +827,28 @@ Run `python -Bm tests.check_dynamic_operator HOST LIBRARY` to generate
 the fixture in a temporary directory, migrate both graphs, reject wider
 imports, apply a separate native region provider and compare both CUDA
 implementations against PyTorch across repeated requests.
+
+## Custom operations and strategy boundaries
+
+A custom call can constrain a region without constraining the whole graph.
+For example, an importer may optimize independent branches while preserving
+the order of a stateful call. Any opaque call still needs a compatible
+execution backend. Never assume a call is pure from its input shapes alone.
+
+The current [operator registry](../axonmill/compilers/operators.py) accepts
+explicit Torch and ONNX rules with a reference and a decomposition.
+Check the decomposition on representative inputs and preserve shape bounds.
+The expanded region can subsequently be selected for native replacement.
+Such a replacement needs its own correctness and performance checks.
+An opaque library alone supplies neither a decomposition nor permission to
+move operations across it. Direct opaque dispatch and vendor-specific fusion
+rules are possible future strategies, separate from the decomposition API.
+
+## Direct stream measurements
+
+When evaluating a decoder with the MuxRT CLI, pass the same explicit
+`--turns N` to the performance and quality probes for both frontends and
+both reference comparisons. Missing values mean one turn. The qualifier
+rejects mixed limits, and promotion reports non-default limits. This is
+a client launch setting for direct streams. It does not change the model,
+the serving scheduler or the deployment manifest.

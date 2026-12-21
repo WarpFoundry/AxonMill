@@ -45,6 +45,9 @@ def check_binding(labels, quality, perf):
         if (not all(native) or len({x["cpu_placement"] for x in native}) != 1
                 or any(x["launcher"] != native[0]["launcher"] for x in native)):
             raise ValueError("different SDK placement policies")
+        turns = [x.get("stream_turns", 1) for x in native]
+        if any(type(n) is not int or not 1 <= n <= 16 or n != turns[0] for n in turns):
+            raise ValueError("different or invalid stream turns")
     expected = dict(ref, runtime=dict(cfg, max_tokens=16))
     if len(perf["runs"]) != 4 or perf["runs"][1]["runtime"] != expected:
         raise ValueError("different reference settings")

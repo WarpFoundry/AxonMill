@@ -74,6 +74,9 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
         results[name] = dict(manifest_sha256=manifest, session_mib=session, failures=failures,
                              worst_speedup=floors, peak_mib=max(r["peak_mib"] for r in panels),
                              correct=checked["quality"]["totals"]["onnx"]["correct"])
+        turns = (perf["runs"][0].get("runtime") or {}).get("stream_turns", 1)
+        if turns > 1:
+            results[name]["stream_turns"] = turns
         if not failures:
             eligible.append(Measured(name, session, speedup=min(floors.values()),
                                      first_speedup=floors["first"], decode_speedup=floors["decode"],
