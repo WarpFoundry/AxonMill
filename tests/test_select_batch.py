@@ -14,6 +14,21 @@ def report():
 
 
 class Selection(unittest.TestCase):
+    def test_width_policy_binds_ordered_bursts(self):
+        from axonmill.compilers.select_batch import validate_workloads
+        r = report()
+        bursts = [dict(prompt_lengths=t["prompt_lengths"], generated=t["generated"]) for t in r["trials"]]
+        panel = dict(schema="decoder-width-workloads-v1", bursts=bursts)
+        r["workloads_sha256"] = validate_workloads(panel)
+        self.assertEqual(screen(r, 16)["workloads_sha256"], r["workloads_sha256"])
+        r["trials"].reverse()
+        with self.assertRaisesRegex(ValueError, "different decoder width"):
+            screen(r, 16)
+        for bad in (dict(panel, bursts=bursts[:1]*2), dict(panel, schema="other"),
+                    dict(panel, bursts=[*bursts, dict(prompt_lengths=[False], generated=1)])):
+            with self.assertRaises(ValueError):
+                validate_workloads(bad)
+
     def test_fixed_capacity_charges_every_candidate_for_all_slots(self):
         r = dict(report(), task="forward", max_sessions=6, scheduler="interactive", device_sha256="f"*64)
         def narrow(candidates):

@@ -136,6 +136,7 @@ class PortableTests(unittest.TestCase):
                 (("--checkpoint", "missing", "--capacity", "64"), "local checkpoint"),
                 (("--checkpoint", ".", "--peer-graph", "a"), "requires --graph"),
                 (("--graph", "a", "--single-deployment"), "requires --checkpoint or --peer-graph"),
+                (("--checkpoint", ".", "--width-workloads", "missing"), "requires --measure-widths"),
                 (("--graph", "a", "--measure-widths", "2"), "requires --checkpoint or --peer-graph"),
                 (("--checkpoint", ".", "--measure-widths", "2"), "--max-sessions and --max-session-mib"),
                 (("--checkpoint", ".", "--measure-widths", "2", "2", "--max-sessions", "4",

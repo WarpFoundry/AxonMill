@@ -58,6 +58,11 @@ def build_decoder(args, options, custom):
     if args.stream_turns is not None or args.cpu_placement is not None:
         options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
                                         cpu_placement=args.cpu_placement or "inherit")
+    if args.width_workloads is not None:
+        if not args.measure_widths:
+            raise ValueError("--width-workloads requires --measure-widths")
+        options["width_workloads"] = json.loads(args.width_workloads.read_bytes())
+        select_batch.validate_workloads(options["width_workloads"])
     if args.measure_widths:
         if not (args.checkpoint or args.peer_graph):
             raise ValueError("--measure-widths requires --checkpoint or --peer-graph")
@@ -235,6 +240,8 @@ def main(*, register_extra=None):
                      help="measure built-in plans alongside external proposals and searches")
     cmd.add_argument("--auto-tune", action="store_true",
                      help="size workspace and measure paired plans on generated prompts with --max-session-mib")
+    cmd.add_argument("--width-workloads", type=Path,
+                     help="measure decoder widths with decoder-width-workloads-v1 JSON")
     cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
                      help="compare against width one at fixed --max-sessions on the deployment GPU")
     cmd.add_argument("--check-prompts", type=Path,

@@ -211,6 +211,28 @@ scheduler at deployment. Use a greedy incremental plan and enough context
 for the two built-in short bursts (at least 27 tokens). Omit direct stream
 options, manual batch sizes and single-session plan measurement.
 
+For longer contexts, use a matching MuxRT builder and add
+`--width-workloads widths.json` alongside `--measure-widths 2 4`.
+The following example uses a graph of capacity 640.
+
+```json
+{
+  "schema": "decoder-width-workloads-v1",
+  "bursts": [
+    {"prompt_lengths": [16, 128, 512, 32], "generated": 16},
+    {"prompt_lengths": [512, 256, 64, 128], "generated": 8}
+  ]
+}
+```
+
+Supply two or more distinct bursts. Each prompt occupies its specified
+number of rows and each additional token after the first uses one more.
+The measurement uses synthetic token IDs, so the file can describe request
+sizes without raw prompt text. MuxRT checks capacity before timing.
+AxonMill verifies the ordered workload digest against both the input and
+the measured trials and retains it in the selected policy. Replay with
+`select-decoder-width-v1` recomputes the digest from the trials.
+
 AxonMill ranks widths by their weakest median speedup across the bursts.
 MuxRT checks the local device, scheduler and package identities before
 publication. Only the primary import is timed. The second import must

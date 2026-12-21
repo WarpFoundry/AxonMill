@@ -119,7 +119,7 @@ def validate_widths(widths, sessions, budget):
         prefix.session_count(width, sessions)
 
 
-def calibrate(host, source, first, plan, widths, sessions, budget):
+def calibrate(host, source, first, plan, widths, sessions, budget, workloads=None):
     """Time the primary import, then let paired publication verify identical deployment bytes."""
     from . import compete_plans, select_batch
 
@@ -135,11 +135,18 @@ def calibrate(host, source, first, plan, widths, sessions, budget):
             prefix.verify_import(folder, plan, width, budget, max_sessions=sessions)
             compete_plans.share_verified_weights(pool, folder, plan["weights_sha256"])
             folders[width] = folder
-        report = json.loads(subprocess.check_output([*command, "--measure-widths", *folders.values(),
+        extra = []
+        if workloads is not None:
+            path = Path(tmp)/"workloads.json"
+            path.write_text(json.dumps(workloads, allow_nan=False))
+            extra = ["--width-workloads", path]
+        report = json.loads(subprocess.check_output([*command, "--measure-widths", *folders.values(), *extra,
                                                      "--fixed-sessions", str(sessions)]))
         if (report.get("task") != "forward" or report.get("max_sessions") != sessions
                 or report.get("widths") != list(folders)):
             raise ValueError("unexpected decoder measurement")
+        if workloads is not None and report.get("workloads_sha256") != prefix.graph_digest(workloads):
+            raise ValueError("measurement did not use the requested width workloads")
         policy = select_batch.screen(report, budget)
         path = first/"width-policy.json"
         path.write_text(json.dumps(policy, indent=2, allow_nan=False)+"\n")
@@ -158,12 +165,17 @@ def calibrate(host, source, first, plan, widths, sessions, budget):
 
 
 def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None,
-          max_session_mib=None, measure_plans=None, measure_widths=None, **options):
+          max_session_mib=None, measure_plans=None, measure_widths=None, width_workloads=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
             or not peer.is_file() or source.samefile(peer)):
         raise ValueError("expected independent .onnx and .pt2 files")
+    if width_workloads is not None:
+        if not measure_widths:
+            raise ValueError("width workloads require width measurement")
+        from .select_batch import validate_workloads
+        validate_workloads(width_workloads)
     if measure_widths is not None:
         validate_widths(measure_widths, max_sessions, max_session_mib)
         if batch_size != 1 or measure_plans is not None or options.get("direct_stream"):
@@ -190,7 +202,7 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         if plan.get("generation") != "greedy":
             raise ValueError("expected a greedy decoder plan")
         if measure_widths:
-            batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib)
+            batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib, width_workloads)
         common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
         if single and measure_plans is None:
             checked = _check_source(host, peer, plan, root/"peer.json")

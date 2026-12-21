@@ -1,5 +1,6 @@
 """Screen graph session widths against matched warm request bursts."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -19,6 +20,25 @@ def digest(value):
     if not isinstance(value, str) or len(value) != 64 or len(bytes.fromhex(value)) != 32:
         raise ValueError("invalid replay digest")
     return value
+
+
+def validate_workloads(panel):
+    if (not isinstance(panel, dict) or set(panel) != {"schema", "bursts"}
+            or panel["schema"] != "decoder-width-workloads-v1"
+            or not isinstance(panel["bursts"], list)):
+        raise ValueError("expected decoder-width-workloads-v1")
+    seen = set()
+    for burst in panel["bursts"]:
+        if not isinstance(burst, dict) or set(burst) != {"prompt_lengths", "generated"}:
+            raise ValueError("invalid decoder burst")
+        lengths, count = burst["prompt_lengths"], burst["generated"]
+        if (not isinstance(lengths, list) or not lengths
+                or any(type(n) is not int or n <= 0 for n in [*lengths, count])):
+            raise ValueError("invalid decoder burst lengths")
+        seen.add((tuple(lengths), count))
+    if len(seen) < 2:
+        raise ValueError("expected at least two distinct decoder bursts")
+    return hashlib.sha256(json.dumps(panel, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 def verify_bindings(report):
@@ -144,6 +164,11 @@ def screen(report, budget, *, require_shared=(), selector=strategies.speed):
     if not diffusion and (require_shared or "diagnostic_operator_widths" in report
                           or any("binding_widths" in t for t in report["trials"])):
         verify_bindings(report)
+    if "workloads_sha256" in report:
+        bursts = [dict(prompt_lengths=t["prompt_lengths"], generated=t["generated"]) for t in report["trials"]]
+        panel = dict(schema="decoder-width-workloads-v1", bursts=bursts)
+        if diffusion or validate_workloads(panel) != report["workloads_sha256"]:
+            raise ValueError("different decoder width workloads")
     scores = paired_scores(report["trials"], n, diffusion)
     rows = [strategies.Candidate(str(w), (sessions if fixed else w)*memory, speedup=scores[i])
             for i, w in enumerate(widths) if i in covered and
@@ -159,6 +184,8 @@ def screen(report, budget, *, require_shared=(), selector=strategies.speed):
                       max_sessions=sessions, total_session_mib=sessions*memory)
     if fixed and not diffusion:
         policy.update(scheduler=report["scheduler"], device_sha256=report["device_sha256"])
+    if "workloads_sha256" in report:
+        policy["workloads_sha256"] = report["workloads_sha256"]
     if require_shared:
         policy["required_shared"] = sorted(set(require_shared))
         policy["operator_widths"] = report["operator_widths"][best]
