@@ -121,9 +121,14 @@ pages. Keep each package with its worker and repeat qualification when
 rebuilding with a different physical layout.
 
 The default timing panels use distinct token sequences with three lengths
-up to 512, reserving 17 tokens for generation. They require at least 20
+up to 512, reserving 16 tokens for generation. They require at least 19
 positions and two vocabulary entries. The primary deployment records the
 generated inputs in `competition/trials.json` under `calibration_panels`.
+With `--auto-tune`, both generated and user-supplied panels time the first
+token and the next 15 separately. Use a matching MuxRT builder supporting
+`--measure --decoder --generated 16`. Explicit plan measurements without
+`--auto-tune` retain 17 total tokens. Replay checks the timing field and
+score count against the budget and rejects mixed-length repeats.
 Pass `--measure-plans screen.json holdout.json` to use representative input
 instead. Add `--check-prompts` for independent first-token checks. Timing
 panels cannot establish task accuracy or parity with external engines.

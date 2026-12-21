@@ -257,9 +257,9 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 def calibration_panels(graph):
     """Produce disjoint, reproducible timing prompts within the decoder limits."""
     capacity, vocab = graph["nodes"][-1]["shape"]
-    limit = min(512, capacity - 17)
+    limit = min(512, capacity - 16)
     if limit < 3 or vocab < 2:
-        raise ValueError("automatic calibration requires capacity >= 20 and at least two tokens")
+        raise ValueError("automatic calibration requires capacity >= 19 and at least two tokens")
     lengths = (min(16, limit // 3), min(128, 2 * limit // 3), limit)
     return {name: [dict(token_ids=[(i + offset) % vocab for i in range(n)]) for n in lengths]
             for name, offset in (("screen", 1), ("holdout", 1 + vocab // 2))}
@@ -427,7 +427,8 @@ def inspect_dispatch(plans, name, policy, costs, inspect, result):
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
-            dispatch_profile=None, collector=None, event_trials=False, paired_output=None, protect_graph=None, **plan_options):
+            dispatch_profile=None, collector=None, event_trials=False, paired_output=None, protect_graph=None,
+            release_budget=False, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if paired_output is not None:
@@ -464,6 +465,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         options = dict(plan_options, greedy=True, prefill_rows=prefill_rows)
         seed, sizing = prefix.seed_plan(bases[0], options, inspect, prepare, budget)
         automatic = panels == "auto"
+        generated = 16 if automatic or release_budget else 17
         if automatic:
             manifest = json.loads((bases[0]/"package/muxrt_model.json").read_bytes())
             panels = calibration_panels(manifest["targets"]["cuda"]["worker_options"]["graph"])
@@ -513,7 +515,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                        qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget,
                                        direct_stream=direct_stream, private_bases=private_bases,
                                        independent=paired_output is not None),
-                       confirm=partial(confirm, scheduler=None),
+                       confirm=partial(confirm, scheduler=None, generated=generated), generated=generated,
                        schema="decoder-replay-v1", require_top_scores=require_top_scores, check_prompts=check_prompts,
                        plan_trials=trials, protect_graph=protect_graph)
 

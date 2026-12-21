@@ -110,6 +110,24 @@ def scored():
 
 
 class DecoderRegions(TestCase):
+    def test_release_budget_is_bound_to_timing_scores_and_repeats(self):
+        report = scored()
+        report["generated"] = 16
+        for row in report["runs"]:
+            row["next15_ns"] = row.pop("next16_ns")
+            row["outputs"] = [graph_digest([0]*16)]*3
+        with self.assertRaisesRegex(ValueError, "incomplete score trajectory"):
+            select(report, 3)
+        for panels in report["top_scores"].values():
+            for cases in panels.values():
+                for steps in cases:
+                    steps.pop()
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        with self.assertRaisesRegex(ValueError, "incomparable"):
+            select(report, 3, repeats=[scored()])
+        report["runs"][1]["next15_ns"][-1] = [110]*7
+        self.assertNotEqual(select(report, 3)["selected"], "fast")
+
     def test_protected_decoder_rechecks_each_order_length_and_import(self):
         report = scored()
         protected = report["artifacts"]["slow"]["graph_sha256"]

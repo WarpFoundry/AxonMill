@@ -47,13 +47,13 @@ def positive(n):
     return n
 
 
-def score_outputs(traces, vocabulary, count):
+def score_outputs(traces, vocabulary, count, generated):
     """Validate every ranked prediction and recover the timed greedy output hashes."""
     if not isinstance(traces, list) or len(traces) != count:
         raise ValueError("missing score cases")
     outputs = []
     for steps in traces:
-        if not isinstance(steps, list) or len(steps) != 17:
+        if not isinstance(steps, list) or len(steps) != generated:
             raise ValueError("incomplete score trajectory")
         ids = []
         for ranked in steps:
@@ -76,12 +76,19 @@ def score_outputs(traces, vocabulary, count):
     return outputs
 
 
+def continuation_field(report):
+    generated = report["generated"]
+    if type(generated) is not int or generated not in (16, 17):
+        raise ValueError("invalid decoder panel")
+    return f"next{generated-1}_ns"
+
+
 def inspect(report):
     artifacts = report["artifacts"]
     decoder = report["schema"] in DECODERS
     matrix = report["schema"] == "matrix-replay-v1"
     burst = matrix or report["schema"] == "burst-replay-v1"
-    phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
+    phases = ("first_ns", continuation_field(report)) if decoder else ("latency_ns",)
     if (report["schema"] not in ("static-replay-v1", *DECODERS, "burst-replay-v1", "matrix-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
@@ -141,8 +148,7 @@ def inspect(report):
         burst_metrics.validate(report)
     if decoder:
         lengths = report["prompt_lengths"]
-        if (type(report["generated"]) is not int or report["generated"] != 17
-                or not isinstance(lengths, list) or any(len(group) != len(lengths) for group in cases.values())
+        if (not isinstance(lengths, list) or any(len(group) != len(lengths) for group in cases.values())
                 or any(type(n) is not int or n < 1 for n in lengths) or len(set(lengths)) < 2):
             raise ValueError("invalid decoder panel")
     ids = [digest(i) for group in cases.values() for i in group]
@@ -221,7 +227,7 @@ def inspect(report):
             if scored:
                 actual = traces[name][panel]
                 expected = traces["original"][panel]
-                outputs = score_outputs(actual, vocab, len(cases[panel]))
+                outputs = score_outputs(actual, vocab, len(cases[panel]), report["generated"])
                 if any(row["outputs"] != outputs for row in trials):
                     raise ValueError("ranked scores disagree with timed outputs")
                 if any(a[0] != b[0] for a, b in zip(actual, expected, strict=True)):
@@ -296,7 +302,7 @@ def guard_decoder(reports, scores, graph):
                 for base, trial in zip(reference, runs[name], strict=True):
                     if trial["peak_bytes"] > base["peak_bytes"]:
                         failures.add("protected_peak")
-                    for field, phase in (("first_ns", "first"), ("next16_ns", "decode")):
+                    for field, phase in (("first_ns", "first"), (continuation_field(report), "decode")):
                         for length, before, after in zip(report["prompt_lengths"], base[field],
                                                          trial[field], strict=True):
                             if median(after) > median(before):
@@ -322,7 +328,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
         if burst:
             fields += ("profiles", "scheduler")
         if decoder:
-            fields += ("prompt_lengths",)
+            fields += ("prompt_lengths", "generated")
         if (any(report[k] != other[k] for k in fields)
                 or report["runs"][0].get("runtime", {}).get("launcher")
                 != other["runs"][0].get("runtime", {}).get("launcher")):

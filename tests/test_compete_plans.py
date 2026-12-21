@@ -65,7 +65,7 @@ class CalibrationTests(unittest.TestCase):
                 compete_plans.collect_calibration([])
 
     def test_prompts_cover_multiple_lengths_and_fit_graph(self):
-        for capacity, vocab, lengths in [(20, 2, [1, 2, 3]), (640, 512, [16, 128, 512])]:
+        for capacity, vocab, lengths in [(19, 2, [1, 2, 3]), (528, 512, [16, 128, 512]), (640, 512, [16, 128, 512])]:
             graph = dict(nodes=[dict(shape=[capacity, vocab])])
             panels = compete_plans.calibration_panels(graph)
             self.assertEqual(panels, compete_plans.calibration_panels(graph))
@@ -75,7 +75,7 @@ class CalibrationTests(unittest.TestCase):
                 self.assertEqual(list(map(len, prompts)), lengths)
                 for ids in prompts:
                     self.assertTrue(all(0 <= token < vocab for token in ids))
-                    self.assertLessEqual(len(ids) + 17, capacity)
+                    self.assertLessEqual(len(ids) + 16, capacity)
                     self.assertNotIn(ids, seen)
                     seen.add(ids)
 
@@ -145,7 +145,7 @@ class CalibrationTests(unittest.TestCase):
             self.assertIsNone(compete_plans.blocked_prefill(item, nodes, longest))
 
     def test_invalid_graph_limits(self):
-        for shape in ([19, 10], [20, 1]):
+        for shape in ([18, 10], [20, 1]):
             with self.assertRaisesRegex(ValueError, "automatic calibration"):
                 compete_plans.calibration_panels(dict(nodes=[dict(shape=shape)]))
 

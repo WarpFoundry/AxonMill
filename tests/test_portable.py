@@ -193,6 +193,7 @@ class PortableTests(unittest.TestCase):
         custom = options("--auto-tune", "--prefill-rows", "128", "--stream-turns", "8",
                          "--measure-plans", str(screen), str(holdout))
         self.assertEqual(custom["prefill_rows"], 128)
+        self.assertTrue(custom["release_budget"])
         self.assertEqual(custom["direct_stream"]["turns"], 8)
         self.assertEqual(custom["measure_plans"], dict(screen=[dict(token_ids=[1])], holdout=[dict(token_ids=[2])]))
 

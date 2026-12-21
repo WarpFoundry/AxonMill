@@ -17,7 +17,7 @@ def save(path, value):
     return sha(path)
 
 
-def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False, check_prompts=None):
+def measure_installed(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False, check_prompts=None, generated=17):
     """Request raw measurements from the same installation used to build the candidates."""
     if (matrix and not scheduler) or (decoder and scheduler) or (top_scores and not decoder):
         raise ValueError("choose one graph comparison mode")
@@ -30,6 +30,8 @@ def measure_installed(host, folders, panels, repeats, *, decoder=False, schedule
         command.extend(["--matrix-bursts" if matrix else "--bursts", scheduler])
     elif decoder:
         command.append("--decoder")
+        if generated != 17:
+            command.extend(["--generated", str(generated)])
         if top_scores:
             command.append("--top-scores")
     with tempfile.TemporaryDirectory() as tmp:
@@ -57,8 +59,11 @@ def measurement(spec):
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
             qualify, confirm, schema, scheduler=None, plan_trials=None, min_speedup=DEFAULT_SPEEDUP,
-            require_top_scores=False, check_prompts=None, retain_repeats=None, protect_graph=None):
+            require_top_scores=False, check_prompts=None, retain_repeats=None, protect_graph=None, generated=17):
     check_speedup(min_speedup)
+    decoder = schema == "decoder-replay-v1"
+    if decoder and generated != 17:
+        measure = partial(measure, generated=generated)
     if check_prompts is not None:
         require_top_scores = True
         measure = partial(measure, check_prompts=check_prompts)
@@ -92,6 +97,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
             report = measure(host, group, panels, repeats)
             if check_prompts is not None and report.get("check_cases") != list(map(graph_digest, check_prompts)):
                 raise ValueError("different first-token check prompts")
+            if (decoder and report.get("generated") != generated):
+                raise ValueError("unexpected decoder generation length")
             if (report["schema"] != schema or report.get("scheduler") != scheduler
                     or set(report["artifacts"]) != set(group)
                     or report["repeats"] != repeats or report["host_sha256"] != sha(host)

@@ -41,6 +41,7 @@ def build_decoder(args, options, custom):
             raise ValueError("--include-default-plans requires --auto-tune or --measure-plans")
         options["include_default_plans"] = True
     if args.auto_tune:
+        options["release_budget"] = True
         if args.measure_widths or args.fit_history:
             raise ValueError("--auto-tune already selects plans and session memory")
         if args.prefill_rows is None:

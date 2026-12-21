@@ -27,7 +27,7 @@ def qualify(host, bases, candidates, screen, work, *, control, builder, schedule
     return groups, {}
 
 
-def confirm(host, staged, rows, expected, *, scheduler):
+def confirm(host, staged, rows, expected, *, scheduler, generated=17):
     # Compare timed grouped or split requests with uninterrupted single requests.
     requests, sizes = [], []
     for row in rows:
@@ -35,7 +35,7 @@ def confirm(host, staged, rows, expected, *, scheduler):
         sizes.append(len(prompts))
         for prompt in prompts:
             requests.append(dict(id=str(len(requests)), model="graph", task="forward",
-                                 input=dict(token_ids=prompt, max_new_tokens=row["generated"] if scheduler else 17)))
+                                 input=dict(token_ids=prompt, max_new_tokens=row["generated"] if scheduler else generated)))
     packet = "".join(json.dumps(req)+"\n" for req in requests)
     data = subprocess.check_output([host, "stream", staged/"deploy.json", "--reuse"], text=True,
                                    input=packet, timeout=180,
