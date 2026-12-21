@@ -9,7 +9,25 @@ from . import prefix, text_assets
 from .artifacts import sha
 
 
-def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False, single=False, **options):
+def child(module, *args):
+    # Only export and parameter inspection need the build environment's
+    # site packages. Both entry points ignore PYTHONPATH and the caller's cwd.
+    root = Path(__file__).resolve().parents[2]
+    return [sys.executable, "-I", "-B", "-c",
+            'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); '
+            'runpy.run_module("axonmill.compilers."+sys.argv.pop(1),run_name="__main__")',
+            root, module, *args]
+
+
+def audit(checkpoint, package, peer=None):
+    command = child("check_weights", checkpoint, package)
+    if peer is not None:
+        command.extend(["--peer", peer])
+    return json.loads(subprocess.check_output(command))
+
+
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False,
+                    single=False, audit_weights=False, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
@@ -22,14 +40,11 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
     with TemporaryDirectory(dir=output.parent) as tmp:
         exports = Path(tmp)/"exports"
         pair = Path(tmp)/"pair"
-        # Zipapp and checkout both put the package root three levels up.
-        # Only this child needs site packages. Ignore PYTHONPATH and cwd.
-        root = Path(__file__).resolve().parents[2]
-        subprocess.run([sys.executable, "-I", "-B", "-c",
-                        'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); '
-                        'runpy.run_module("axonmill.compilers.export_decoder",run_name="__main__")',
-                        root, checkpoint, exports, "--capacity", str(capacity)], check=True)
+        subprocess.run(child("export_decoder", checkpoint, exports, "--capacity", str(capacity)), check=True)
         build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, single=single, **options)
+        if audit_weights:
+            report = audit(checkpoint, pair) if single else audit(checkpoint, pair/"onnx", pair/"pt2")
+            (pair/"weight-audit.json").write_text(json.dumps(report, indent=2)+"\n")
         if profile:
             if profile != text_assets.settings(checkpoint):
                 raise ValueError("text settings changed during export")

@@ -162,5 +162,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("package", type=Path)
+    parser.add_argument("--peer", type=Path)
     args = parser.parse_args()
-    print(json.dumps(verify(args.source, args.package), indent=2))
+    report = verify(args.source, args.package)
+    if args.peer and verify(args.source, args.peer) != report:
+        parser.error("decoder imports have different parameter audits")
+    print(json.dumps(report, indent=2))

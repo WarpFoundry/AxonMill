@@ -13,6 +13,8 @@ pruning, sampling, speculation and prefix reuse across engines.
 
 Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
 
+[Check the packaged BF16 parameters](docs/prefix-plan.md#audit-checkpoint-weights-before-publishing) with `--audit-weights` before evaluating a tied decoder.
+
 For delivery, [keep a single deployment](docs/prefix-plan.md#single-deployment-from-two-sources) after checking both sources.
 
 Add [optional text completion](docs/prefix-plan.md#optional-native-text-completion) to package the checkpoint tokenizer with both deployments.

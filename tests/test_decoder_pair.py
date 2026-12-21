@@ -63,6 +63,29 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
 
+    def test_checked_checkpoint_publication(self):
+        def stage(host, graph, peer, pair, **options):
+            pair.mkdir()
+
+        with patch.object(decoder_pair.subprocess, "run"), patch.object(decoder_pair, "build", stage), \
+                patch.object(decoder_pair, "audit") as audit:
+            def checked(dest, single=False):
+                decoder_pair.from_checkpoint(self.root/"host", self.root, dest, capacity=64,
+                                             planner=self.root/"planner", audit_weights=True, single=single)
+            before = set(self.root.iterdir())
+            audit.side_effect = ValueError("weight mismatch")
+            with self.assertRaisesRegex(ValueError, "weight mismatch"):
+                checked(self.dest)
+            self.assertEqual(set(self.root.iterdir()), before)
+            audit.side_effect = None
+            audit.return_value = dict(verified_parameters=3)
+            checked(self.dest)
+            self.assertEqual([p.name for p in audit.call_args.args[1:]], ["onnx", "pt2"])
+            self.assertEqual(json.loads((self.dest/"weight-audit.json").read_bytes()), audit.return_value)
+            checked(self.root/"single", True)
+            self.assertEqual(len(audit.call_args.args), 2)
+            self.assertTrue((self.root/"single/weight-audit.json").is_file())
+
     def test_checkpoint_export_lifetime_and_atomic_publish(self):
         def export(command, check):
             self.assertTrue(check)

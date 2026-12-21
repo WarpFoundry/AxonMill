@@ -40,9 +40,9 @@ def deploy(args):
             decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
                                          planner=Path(sys.argv[0]), capacity=args.capacity,
                                          keep_exports=args.keep_exports, text=args.text,
-                                         single=args.single_deployment, **options)
-        elif args.text or args.keep_exports or args.capacity is not None:
-            raise ValueError("--text, --keep-exports and --capacity require --checkpoint")
+                                         single=args.single_deployment, audit_weights=args.audit_weights, **options)
+        elif args.audit_weights or args.text or args.keep_exports or args.capacity is not None:
+            raise ValueError("--audit-weights, --text, --keep-exports and --capacity require --checkpoint")
         elif args.peer_graph:
             decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
                                planner=Path(sys.argv[0]), single=args.single_deployment, **options)
@@ -108,6 +108,12 @@ def select_width(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
+    cmd = commands.add_parser("audit-decoder-v1", allow_abbrev=False,
+                              help="verify a tied BF16 deployment and optional peer against safetensors")
+    cmd.add_argument("checkpoint", type=Path)
+    cmd.add_argument("package", type=Path)
+    cmd.add_argument("--peer", type=Path)
+    cmd.set_defaults(run=lambda a: print(json.dumps(decoder_pair.audit(a.checkpoint, a.package, a.peer), indent=2)))
     promotion.register(commands)
     compete_streams.register(commands)
     cmd = commands.add_parser("select-decoder-width-v1", allow_abbrev=False)
@@ -131,6 +137,8 @@ def main():
             source.add_argument("--graph", type=Path)
             source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
             cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
+            cmd.add_argument("--audit-weights", action="store_true",
+                             help="check tied BF16 parameters against safetensors before publication")
             cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)

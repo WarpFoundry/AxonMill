@@ -29,6 +29,30 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Audit checkpoint weights before publishing
+
+Add `--audit-weights` to `decoder-v1 --checkpoint` for a BF16 safetensors
+checkpoint with tied embeddings and the adapter's shared rotary tables.
+The build verifies every serialized parameter against the staged bytes.
+It writes `weight-audit.json` at the output root only after the checks pass.
+With two deployments the tool checks both and requires matching reports.
+In single-deployment mode it audits the delivered package only. A failure
+discards the entire staged output. Generated cosine and sine tables are
+recorded separately and covered by the payload digest. The audit does
+not establish their numerical correctness.
+
+To check an existing pair without rebuilding, run this in the build
+environment with PyTorch, NumPy and safetensors installed.
+
+```sh
+"$OPTIMIZER" audit-decoder-v1 "$CHECKPOINT" "$PAIR/onnx" --peer "$PAIR/pt2" > "$WORK/audit.json"
+```
+
+Omit `--peer` for one deployment. The same successful paired report can
+be supplied in both audit positions of the MuxRT quality command. Keep
+both deployment directories and original exports for release qualification.
+The native runtime has no audit dependency.
+
 ### Single deployment from two sources
 
 Use `--single-deployment` to keep one runnable directory while checking
