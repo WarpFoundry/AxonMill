@@ -1,0 +1,8 @@
+{
+  "schema": "decoder-strategies-v1",
+  "trials": {
+    "reserve_session": true,
+    "shared_prefill_min_rows": 128,
+    "prefill_weight_mib": 80
+  }
+}

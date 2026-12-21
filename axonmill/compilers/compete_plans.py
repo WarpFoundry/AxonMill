@@ -29,7 +29,33 @@ def contiguous_history(request):
     return dict(plan, contiguous_history=True)
 
 
-def linear_backends(request, *, mode="cublas", linear_min_rows=None):
+def bounded_prefill(weights, constants, budget_mib, *, min_rows, limit):
+    """Spend the extra BF16 layout budget on the most private matrices that fit."""
+    if type(budget_mib) is not int or budget_mib < 1:
+        raise ValueError("expected a positive prefill weight budget in MiB")
+    budget = budget_mib << 20
+    sizes = sorted((2 * math.prod(constants[w]["shape"]), w) for w in weights)
+    # A matrix larger than the entire staging area retains its native reader.
+    eligible = [(size, w) for size, w in sizes if size <= budget]
+    if not eligible:
+        return {}
+    # One shared buffer covers the largest remaining matrix. Assign the
+    # smallest first to avoid as many per-prompt unpack operations as possible.
+    private = []
+    remaining = budget - eligible[-1][0]
+    for size, w in eligible[:-1]:
+        if size > remaining:
+            break
+        private.append(w)
+        remaining -= size
+    if len(private) == len(eligible) - 1:
+        private.append(eligible[-1][1])
+    shared = [w for _, w in eligible[len(private):]]
+    return {**prefix.provider_bindings(private, "cublas-prefill-packed"),
+            **prefix.provider_bindings(shared, "cublas-prefill-shared", min_rows=min_rows, limit=limit)}
+
+
+def linear_backends(request, *, mode="cublas", linear_min_rows=None, prefill_weight_mib=None):
     """Compare whole-graph and terminal-only bindings against the unmodified seed."""
     manifest = json.loads((request.base/"package/muxrt_model.json").read_bytes())
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
@@ -44,7 +70,12 @@ def linear_backends(request, *, mode="cublas", linear_min_rows=None):
                                          or mapping.get("graph_prefill") is not True):
             return
         weights = prefix.packed_prefill_weights(groups, plan, mapping, graph["constants"])
-        if weights:
+        if prefill_weight_mib is not None:
+            bindings = bounded_prefill(weights, graph["constants"], prefill_weight_mib,
+                                       min_rows=linear_min_rows, limit=plan.get("prefill_rows"))
+            if bindings:
+                yield "bounded_prefill", dict(plan, linear_providers=bindings)
+        elif weights:
             bindings = prefix.provider_bindings(weights, mode, min_rows=linear_min_rows,
                                                 limit=plan.get("prefill_rows"))
             yield mode, dict(plan, linear_providers=bindings)

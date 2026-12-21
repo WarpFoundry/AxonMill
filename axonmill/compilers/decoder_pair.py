@@ -110,8 +110,9 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     providers.extend(custom)
     if mode := plan_options.pop("linear_provider", None):
         options = {}
-        if "linear_min_rows" in plan_options:
-            options["linear_min_rows"] = plan_options.pop("linear_min_rows")
+        for key in ("linear_min_rows", "prefill_weight_mib"):
+            if key in plan_options:
+                options[key] = plan_options.pop(key)
         backends = partial(compete_plans.linear_backends, mode=mode, **options)
         providers = [strategies.expand(providers, backends)]
     compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,

@@ -24,6 +24,8 @@ def deploy(args):
                 raise ValueError("choose shared prefill in the strategy file or linear flags")
             args.linear_provider = "cublas-prefill-shared"
             args.linear_min_rows = trials["shared_prefill_min_rows"]
+            if "prefill_weight_mib" in trials:
+                options["prefill_weight_mib"] = trials["prefill_weight_mib"]
         options["providers"].extend(providers)
         options["searches"].extend(searches)
         if options["providers"] or options["searches"]:

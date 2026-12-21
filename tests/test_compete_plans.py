@@ -367,6 +367,32 @@ class MeasuredPlans(unittest.TestCase):
                     else:
                         self.assertFalse(trials)
 
+    def test_prefill_budget_counts_every_private_copy_and_one_shared_buffer(self):
+        # Width 512 makes each 1024 rows one MiB in BF16.
+        sizes = {"a": 1, "b": 1, "c": 2, "d": 3, "e": 8}
+        constants = {w: {"shape": [1024*n, 512]} for w, n in sizes.items()}
+
+        def plan(budget, names):
+            return compete_plans.bounded_prefill(names, constants, budget, min_rows=16, limit=128)
+
+        for budget in range(1, 17):
+            bindings = plan(budget, sizes)
+            self.assertEqual(bindings, plan(budget, reversed(sizes)))
+            self.assertEqual(set(bindings), {w for w, n in sizes.items() if n <= budget})
+            shared = {w for w, b in bindings.items() if b.get("prefill_storage") == "shared"}
+            private = set(bindings) - shared
+            total = sum(sizes[w] for w in private) + max((sizes[w] for w in shared), default=0)
+            self.assertLessEqual(total, budget)
+            for w in shared:
+                self.assertEqual(bindings[w]["min_rows"], 16)
+            for w in private:
+                self.assertEqual(bindings[w], prefix.LINEAR_PROVIDERS["cublas-prefill-packed"])
+        self.assertEqual(plan(1, ["e"]), {})
+        self.assertEqual(plan(5, sizes), {
+            **prefix.provider_bindings(["a", "b"], "cublas-prefill-packed"),
+            **prefix.provider_bindings(["c", "d"], "cublas-prefill-shared", min_rows=16, limit=128)})
+        self.assertEqual(plan(15, sizes), prefix.provider_bindings(sizes, "cublas-prefill-packed"))
+
     def test_packed_decode_reserves_only_multirow_weights(self):
         groups = {"head": {"n3"}, "shared": {"n1", "n3"}, "unsupported": {"n0"}}
         weights = {k: dict(paired_gate=k != "unsupported") for k in groups}

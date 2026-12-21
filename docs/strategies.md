@@ -103,6 +103,31 @@ provider and its row threshold (integer ≥ 2). Omit the linear flags when
 using this field. The file can request either trial or both. Without
 external strategies, the candidate set matches the equivalent CLI flags.
 
+### Limit additional prefill weight storage
+
+The [bounded example](bounded-prefill.json) adds `trials.prefill_weight_mib`
+to the shared prefill strategy. This is a positive integer in MiB. Set it
+from the space available **after** native weights, session storage and
+runtime overhead. It limits extra BF16 layouts in the generated prefill
+alternatives. The session budget and whole-process peak checks still apply.
+External proposals own their own storage decisions.
+
+AxonMill reserves space for the largest eligible matrix and fits the
+smallest matrices first into private copies, breaking ties by weight ID.
+This maximizes the count of private copies while keeping every eligible
+matrix available. A single remaining matrix can use the reserved space
+directly. Otherwise the remaining matrices reuse one buffer when the row
+threshold is reached. Individual matrices exceeding the budget stay
+native. No additional candidate is proposed when none fits.
+
+MuxRT receives ordinary per-weight bindings and checks the sum of private
+bytes plus the largest shared matrix against worker inspection. No budget
+setting or optimizer is needed at inference time. In `competition/trials.json`
+look for `bounded_prefill` in candidate names. A fast build without
+measurement does not apply this strategy.
+
+### Include external programs
+
 To add external programs, include any of the following sections. These
 programs run alongside built-in plans.
 
