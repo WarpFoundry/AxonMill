@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "workspace_bytes": {
+    "seed": 4136704,
+    "half": 2447104
+  },
+  "selected": "half",
+  "fallback": null,
+  "graph_sha256": "579eecd396b2e79d8176905d47f517da977baf08735339afb417f4b3d08d3305",
+  "weights_sha256": "bc9a4f70593584228595ae442cf24e8424ad263b1a9e9204e1549c30cf9646e1",
+  "trial_sha256": {
+    "seed": "c03dcf674ff6eb3f022883d27493c2d979a9798915c9d5dd4dd21db5805dec47",
+    "half": "2d91f1f7d8f40d23b3863a7872dc17662171d699c877649b6d5e018dc62b3b40"
+  }
+}

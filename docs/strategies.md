@@ -268,3 +268,5 @@ experiment. The zip archive digest covers only bundled code. An external
 method cannot submit its own timing or reservation as a trial. Inspection
 and re-import remain mandatory. Publication alone gives no performance or
 quality guarantee.
+
+See the [installed two-frontend smoke check](../evidence/external-strategies/README.md) for a complete three-role executable and verified selection receipts.
