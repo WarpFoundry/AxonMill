@@ -600,14 +600,16 @@ def verify_target(target, proposal, batch_size, max_session_mib=None, *, max_ses
                         raise ValueError("importer changed linear provider bindings")
             if vendor != {name for name, op in ops.items() if op.startswith("cublas_linear.")}:
                 raise ValueError("unexpected linear provider bindings")
-    if pairs := proposal.get("parallel_linear"):
+    for kind in ("parallel_linear", "residual_rms"):
+        if not (pairs := proposal.get(kind)):
+            continue
         phases = target["execution_plan"]["tasks"]["forward"]["phases"]
-        if batch_size != 1 or not {"prefill", "decode"} <= phases.keys():
-            raise ValueError("invalid parallel linear execution phases")
+        if not {"prefill", "decode"} <= phases.keys():
+            raise ValueError(f"invalid {kind} execution phases")
         for phase in phases.values():
             ops = {n["id"]: n["op"] for n in phase["nodes"]}
-            if any(ops.get(dst) != f"parallel_linear.{dst[1:]}" or peer in ops for dst, peer in pairs.items()):
-                raise ValueError("importer changed parallel linear bindings")
+            if any(ops.get(dst) != f"{kind}.{dst[1:]}" or peer in ops for dst, peer in pairs.items()):
+                raise ValueError(f"importer changed {kind} bindings")
     verify_history(target, graph, proposal)
     sessions = session_count(batch_size, max_sessions)
     memory = target["session_mib"]["$device"]
@@ -857,10 +859,6 @@ def plan_options(args):
         raise ValueError("--fuse-rms-rotary conflicts with --no-fusion")
     if args.linear_provider and (args.batch_size or 1) != 1:
         raise ValueError("linear provider requires batch size one")
-    if args.parallel_linear and (args.batch_size or 1) != 1:
-        raise ValueError("parallel linear requires batch size one")
-    if args.fuse_residual_rms and (args.batch_size or 1) != 1:
-        raise ValueError("residual RMS requires batch size one")
     extra = {"linear_provider": args.linear_provider} if args.linear_provider else {}
     return dict(**extra, compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
                 fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,

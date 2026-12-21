@@ -65,6 +65,26 @@ class PrefixPlanTest(unittest.TestCase):
         (dest / "mapping.json").write_text(json.dumps(mapping))
         (dest / "package/muxrt_model.json").write_text(json.dumps(dict(targets=dict(cuda=target))))
 
+    def test_batched_dual_output_phase_verification(self):
+        for kind in ("parallel_linear", "residual_rms"):
+            dest = self.root / kind
+            dest.mkdir()
+            plan = dict(self.plan(), **{kind: {"n3": "n2"}})
+            def configure(target):
+                target["worker_options"]["graph"]["prefix"][kind] = plan[kind]
+                phases = {phase: dict(nodes=[dict(id="n3", op=kind+".3")])
+                          for phase in ("prefill", "decode")}
+                target["execution_plan"]["tasks"] = dict(forward=dict(phases=phases))
+            self.imported(dest, plan, 2, configure)
+            target = json.loads((dest/"package/muxrt_model.json").read_text())["targets"]["cuda"]
+            prefix.verify_target(target, plan, 2)
+            phases = target["execution_plan"]["tasks"]["forward"]["phases"]
+            for phase in phases.values():
+                phase["nodes"].append(dict(id="n2", op="add.2"))
+                with self.assertRaisesRegex(ValueError, kind):
+                    prefix.verify_target(target, plan, 2)
+                phase["nodes"].pop()
+
     def test_imported_policy_and_budget(self):
         expected = self.plan()
         dest = self.root / "candidate"

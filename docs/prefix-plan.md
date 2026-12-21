@@ -1219,7 +1219,7 @@ was retained on every measured shape. The profiler published no cache.
 
 ### Optional residual addition and RMSNorm fusion
 
-Use `--greedy --fuse-residual-rms` with one session. The `residual_rms`
+Use `--greedy --fuse-residual-rms` with one or more sessions. The `residual_rms`
 map binds an RMS node to the immediately preceding addition of two row
 tensors. The sum must also feed later additions. No other readers are
 supported. Both outputs must be transient and outside the terminal
@@ -2204,9 +2204,16 @@ both new responses. Exclude this interval from speed comparisons.
 ## Paired branches from one activation
 
 Run `python -S -m axonmill.compilers.prefix BASE PLAN --greedy --parallel-linear`
-for an optional single-stream candidate. Use a fresh PLAN path. Compare it
+for an optional joint projection candidate. Use a fresh PLAN path. Compare it
 with the same command without the final flag. Both Torch export and ONNX
 use the same normalized graph and capability snapshot.
+
+With a matching MuxRT builder both dual-output rewrites can participate
+in the fixed-concurrency width search. For example, add
+`--parallel-linear --fuse-residual-rms --max-sessions 4 --max-session-mib 1024 --measure-widths 2 4`
+to a paired decoder build. Compare against the same widths without those two
+rewrites before choosing a deployment. The width selector compares widths
+within one plan. Each request owns its residuals and both projection outputs.
 
 The `parallel_linear` map points from the earlier linear to the later linear.
 The branches must have the same activation, private results consumed by RMS
