@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 from . import decoder_pair, decoder_suite
-from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_batch, select_regions, strategies
+from . import compete_streams, check_mixed_graphs, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
 def deploy(args):
@@ -92,6 +92,7 @@ def deploy(args):
         else:
             prefix.build_deployment(args.muxrt, args.graph, args.output, **options)
     else:
+        from . import denoiser_plan
         if not custom and not args.observations:
             raise ValueError("built-in denoiser requires --observations")
         if args.observations:
@@ -148,7 +149,7 @@ def select_width(args):
     print(json.dumps(policy, indent=2, allow_nan=False))
 
 
-def main():
+def main(*, decoder_only=False):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     cmd = commands.add_parser("audit-decoder-v1", allow_abbrev=False,
@@ -172,7 +173,8 @@ def main():
     cmd = commands.add_parser("select-graph-v1", allow_abbrev=False)
     select_regions.arguments(cmd)
     cmd.set_defaults(run=select_regions.replay)
-    for name in ("decoder", "denoiser"):
+    tasks = ("decoder",) if decoder_only else ("decoder", "denoiser")
+    for name in tasks:
         cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
         cmd.set_defaults(task=name, run=deploy)
         external.arguments(cmd)
@@ -216,7 +218,8 @@ def main():
                 cmd.add_argument("--"+key, type=Path, required=True)
             cmd.add_argument("--observations", type=Path)
         cmd.add_argument("--feedback", action="store_true")
-    for name in ("verify-v1", "verify-decoder-v1"):
+    checks = ("verify-decoder-v1",) if decoder_only else ("verify-v1", "verify-decoder-v1")
+    for name in checks:
         cmd = commands.add_parser(name, allow_abbrev=False)
         cmd.set_defaults(run=verify)
         cmd.add_argument("report", type=Path)

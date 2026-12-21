@@ -15,6 +15,8 @@ The checkpoint exporter captures the original forward. For a custom module
 with compatible operations, use [forward capture](docs/prefix-plan.md#capturing-a-local-forward)
 to produce both graphs without a model-family adapter.
 
+Build the [standalone optimizer](docs/strategies.md#portable-optimizer-executable)
+with `--decoder-only` to match MuxRT's autoregressive packages.
 From the repository root, run the graph optimizer directly.
 
 ```sh

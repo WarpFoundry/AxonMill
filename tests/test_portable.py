@@ -24,6 +24,22 @@ class PortableTests(unittest.TestCase):
         return subprocess.run([self.tool, *args], cwd=self.root, capture_output=True, text=True,
                               env=dict(PATH=os.environ["PATH"], PYTHONPATH=str(self.root)), timeout=10)
 
+    def test_decoder_profile_keeps_offline_search_and_drops_denoiser(self):
+        from zipfile import ZipFile
+        self.assertIn("denoiser-v1", self.invoke("--help").stdout)
+        self.tool = self.root/"decoder"
+        build(self.tool, decoder_only=True)
+        with ZipFile(self.tool) as archive:
+            for module in ("denoiser_plan", "channel_view", "implicit_conv"):
+                self.assertNotIn(f"axonmill/compilers/{module}.py", archive.namelist())
+        help_text = self.invoke("--help").stdout
+        self.assertNotIn("denoiser-v1", help_text)
+        self.assertNotIn("verify-v1", help_text)
+        for command in ("decoder-v1", "verify-decoder-v1", "check-decoder-suite-v1"):
+            result = self.invoke(command, "--help")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--pipeline", self.invoke("decoder-v1", "--help").stdout)
+
     def test_graph_policy_binds_uncompressed_evidence(self):
         from tests.test_select_regions import decoder
         report = self.root/"report.gz"
