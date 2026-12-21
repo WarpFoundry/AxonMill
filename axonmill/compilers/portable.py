@@ -26,6 +26,10 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
+        if args.include_default_plans:
+            if not (args.auto_tune or args.measure_plans):
+                raise ValueError("--include-default-plans requires --auto-tune or --measure-plans")
+            options["include_default_plans"] = True
         if args.auto_tune:
             if args.measure_widths or args.fit_history:
                 raise ValueError("--auto-tune already selects plans and session memory")
@@ -200,6 +204,8 @@ def main(*, decoder_only=False):
             cmd.set_defaults(prefill_rows=None)
             cmd.add_argument("--dispatch-profile", type=Path,
                              help="replay a qualified hardware calibration against ordinary plans")
+            cmd.add_argument("--include-default-plans", action="store_true",
+                             help="measure built-in plans alongside external proposals and searches")
             cmd.add_argument("--auto-tune", action="store_true",
                              help="size workspace and measure paired plans on generated prompts with --max-session-mib")
             cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",

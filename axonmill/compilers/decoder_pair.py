@@ -70,11 +70,12 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
 
 
 def measured(host, sources, first, panels, budget, *, direct_stream=None, providers=(), searches=(),
-             selector=None, greedy=True, **plan_options):
+             selector=None, greedy=True, include_default_plans=False, **plan_options):
     from . import compete_plans, competition, strategies
 
-    providers = [p for p in providers if p is not strategies.incumbent]
-    if not providers and not searches:
+    custom = [p for p in providers if p is not strategies.incumbent]
+    providers = []
+    if include_default_plans or not (custom or searches):
         if plan_options.get("fuse", True):
             proposer = compete_plans.cross_node
             if plan_options.get("prefill_rows") == "auto" and panels == "auto":
@@ -82,6 +83,7 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
             providers.append(strategies.variants(proposer, "contiguous",
                                                  compete_plans.contiguous_history))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
+    providers.extend(custom)
     if mode := plan_options.pop("linear_provider", None):
         backends = partial(compete_plans.linear_backends, mode=mode)
         providers = [strategies.expand(providers, backends)]

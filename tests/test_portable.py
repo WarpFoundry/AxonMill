@@ -119,6 +119,7 @@ class PortableTests(unittest.TestCase):
         command = ("decoder-v1", "--muxrt", "host", "--output", "dest")
         for args, message in (
                 (("--checkpoint", "."), "positive --capacity"),
+                (("--checkpoint", ".", "--include-default-plans"), "requires --auto-tune"),
                 (("--checkpoint", ".", "--auto-tune"), "single session"),
                 (("--graph", "a", "--auto-tune"), "requires --checkpoint or --peer-graph"),
                 (("--checkpoint", ".", "--auto-tune", "--measure-widths", "2"), "already selects"),
@@ -160,6 +161,9 @@ class PortableTests(unittest.TestCase):
         fixed = options()
         self.assertEqual(fixed["prefill_rows"], 128)
         self.assertNotIn("measure_plans", fixed)
+        mixed = options("--auto-tune", "--include-default-plans", "--propose-with", "external")
+        self.assertTrue(mixed["include_default_plans"])
+        self.assertEqual(len(mixed["providers"]), 1)
         auto = options("--auto-tune")
         self.assertEqual(auto["prefill_rows"], "auto")
         self.assertEqual(auto["measure_plans"], "auto")

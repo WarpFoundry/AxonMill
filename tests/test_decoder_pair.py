@@ -152,6 +152,29 @@ class DecoderPairTests(unittest.TestCase):
                          dict(req.plan, fused=True, contiguous_history=True, backend="cublas-prefill"))
         self.assertNotIn("backend", plans["fused_contiguous"])
 
+    def test_external_search_observes_builtin_and_custom_trials_together(self):
+        from axonmill.compilers import compete_plans, strategies
+
+        def custom(request):
+            yield "external", dict(request.plan, custom=True)
+
+        def search(request, observations):
+            self.assertEqual([row.name for row in observations], ["original", "contiguous", "external"])
+            return None
+
+        req = strategies.Request(self.root, dict(graph_sha256="a"*64, weights_sha256="b"*64,
+                                                generation="greedy"), 1, 512)
+        with patch.object(compete_plans, "compete") as run:
+            decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512, fuse=False,
+                                  providers=[strategies.incumbent, custom], searches=[search],
+                                  include_default_plans=True)
+        options = run.call_args.kwargs
+        self.assertEqual(options["searches"], [search])
+        plans, rejected, _ = compete_plans.explore(req, options["providers"], options["searches"],
+                                                  lambda plans: [1024]*len(plans))
+        self.assertEqual(list(plans), ["original", "contiguous", "external"])
+        self.assertFalse(rejected)
+
     def test_measurement_keeps_custom_providers_and_stream(self):
         from axonmill.compilers import compete_plans, strategies
         profile = dict(turns=16, cpu_placement="inherit")

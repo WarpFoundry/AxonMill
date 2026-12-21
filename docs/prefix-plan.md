@@ -2607,8 +2607,9 @@ With `--measure-plans`, choosing a backend keeps the default graph
 rewrites and both history layouts in the competition. Each static plan
 gets its own backend alternatives. The optimizer recomputes eligible
 weights after rewriting so fused branches retain their private layouts.
-Explicit static proposers replace the default rewrite set and receive
-the same expansion. Adaptive trials stay under search control.
+Explicit static proposers receive the same expansion. By default they
+replace the built-in rewrite set. Add [`--include-default-plans`](strategies.md#compare-external-and-built-in-decoder-plans-together)
+to measure both sets. Adaptive trials stay under search control.
 
 The original plan stays in the comparison. The optimizer proposes cuBLAS
 for independent linear operations throughout the graph, only in the final

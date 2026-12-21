@@ -68,6 +68,26 @@ Use separate proposers or search when intermediate plans need measurement.
 These transforms preserve the original graph and weights. A method that
 produces new weights needs a separate artifact contract and quality checks.
 
+## Compare external and built-in decoder plans together
+
+For measured decoders, pass `--include-default-plans` to evaluate external
+methods alongside the built-in rewrites and history layouts on both imports.
+
+```sh
+"$OPT" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" --output "$OUT" \
+  --auto-tune --max-session-mib 128 --capacity 640 --include-default-plans \
+  --propose-with ./propose --pipeline-with joint ./layout ./schedule \
+  --search-with ./search
+```
+
+Use unique names across all methods. The original plan enters once.
+Built-in candidates precede external proposals, so an equivalent plan
+retains its built-in name. Adaptive searches observe the inspected workspace
+of both groups. All candidates share the same budget, correctness checks
+and measurement panels. Without this flag, explicit external proposals
+or searches retain their own candidate set alongside the original.
+The option requires `--auto-tune` or `--measure-plans`.
+
 ## Adaptive search
 
 Both deployment commands accept repeatable `--search module:function`
