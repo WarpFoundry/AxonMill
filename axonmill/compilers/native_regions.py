@@ -1,4 +1,4 @@
-"""Offer explicitly trusted native regions and verify the resulting static deployment."""
+"""Offer explicitly trusted native regions and verify the resulting matrix deployment."""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,23 @@ from .strategies import load
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def row_coverage(graph, examples):
+    """Validate the boundaries independently of the provider's pattern matching."""
+    if "row_range" not in graph:
+        return None
+    low, high = graph["row_range"]
+    width = graph["nodes"][0]["shape"][1]
+    sizes = set()
+    for case in examples:
+        values = case.get("values") if isinstance(case, dict) else None
+        if not isinstance(values, list) or len(values) % width or not low <= len(values)//width <= high:
+            raise ValueError("example outside graph row range")
+        sizes.add(len(values)//width)
+    if not {low, high} <= sizes or (high-low > 1 and len(sizes) < 3):
+        raise ValueError("expected both row bounds and an interior example when available")
+    return sorted(sizes)
 
 
 def offer(base, library, regions, *, providers=()):
@@ -44,6 +61,8 @@ def build(host, base, output, library, regions, examples, *, providers=()):
         raise FileExistsError(output)
     if not isinstance(examples, list) or not examples:
         raise ValueError("expected input examples for the original and native graphs")
+    manifest = json.loads((base/"package/muxrt_model.json").read_bytes())
+    coverage = row_coverage(manifest["targets"]["cuda"]["worker_options"]["graph"], examples)
     plan = offer(base, library, regions, providers=providers)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -65,6 +84,8 @@ def build(host, base, output, library, regions, examples, *, providers=()):
                       examples_sha256=graph_digest(examples), outputs_sha256=hashlib.sha256(original.encode()).hexdigest(),
                       original_manifest_sha256=sha(base/"package/muxrt_model.json"),
                       files={f.name: sha(f) for f in package.iterdir()}, plan=plan)
+        if coverage:
+            report["checked_rows"] = coverage
         (staged/"native-check.json").write_text(json.dumps(report, indent=2)+"\n")
         staged.rename(output)
     return report

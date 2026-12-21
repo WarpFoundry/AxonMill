@@ -693,3 +693,26 @@ that the deployment carries its own binding. The native run and serve
 commands use that binding without importing AxonMill. An explicit
 conflicting scheduler prevents service startup. Older hosts and builders
 must be upgraded before building these deployments.
+
+## Bounded row counts in native regions
+
+A normalized matrix graph can carry row_range with inclusive lower
+and upper limits. The stored shapes describe capacity. Providers must
+support every row count in the interval. The MuxRT worker checks the
+native descriptor for every permitted size and passes the live size to
+the library for each call. Constant operands retain their declared shapes.
+
+For a bounded graph, native_regions requires examples at both endpoints
+and at least one interior size if one exists. The checked_rows field in
+native-check.json lists the sizes actually replayed. The descriptor check
+does not certify numerical behavior on unsampled inputs. For competition
+include these examples in the screen panel and use disjoint inputs in
+the holdout. Use a MuxRT builder and worker with row-range support.
+
+```sh
+python3 -Bm tests.check_dynamic_rows "$HOST" "$LIBRARY"
+```
+
+The fixture covers both export formats, changing lengths within one
+resident process, a native replacement and an unchanged projection.
+It exercises shape handling for forward graphs only.

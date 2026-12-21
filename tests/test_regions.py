@@ -50,3 +50,20 @@ class Regions(TestCase):
             replace(self.pattern, steps=self.pattern.steps[:2])
         with self.assertRaisesRegex(ValueError, "invalid pattern"):
             replace(self.pattern, inputs=("x",))
+
+
+class DynamicCoverage(TestCase):
+    def test_bounds_and_interior(self):
+        from axonmill.compilers.native_regions import row_coverage
+
+        graph = dict(row_range=[2, 5], nodes=[dict(shape=[5, 3])])
+
+        def cases(*counts):
+            return [dict(values=[0]*count) for count in counts]
+
+        self.assertEqual(row_coverage(graph, cases(15, 6, 9, 6)), [2, 3, 5])
+        for bad in ((6, 15), (6, 9), (6, 8, 15), (6, 9, 15, 18)):
+            with self.assertRaises(ValueError):
+                row_coverage(graph, cases(*bad))
+        self.assertEqual(row_coverage(dict(graph, row_range=[4, 5]), cases(12, 15)), [4, 5])
+        self.assertIsNone(row_coverage({}, []))
