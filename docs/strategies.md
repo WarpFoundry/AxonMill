@@ -391,6 +391,20 @@ the candidate before an external selector sees it.
   --deployment trial "$DEPLOYMENT" --output "$NEW_RELEASE"
 ```
 
+The answers and timing reports can be raw JSON or gzip-compressed JSON.
+Both promotion versions and the standalone qualification module read them
+directly. Evidence digests cover the uncompressed report bytes, so changing
+compression leaves the decision unchanged. The frozen labels file still uses
+its original gzip digest.
+
+Pass `--details` to include all reference checks in each trial. The checks
+contain per-subject scores, changes in correctness, both launch orders at
+each prompt length and process-group memory. This uses the same calculation
+as the gate. It works with the portable executable, including when the
+candidate fails. Exit code 1 with a JSON report means no candidate qualified.
+Invalid inputs produce a command error. Omit both `--deployment` and
+`--output` to replay archived evidence without any model files.
+
 Repeat the candidate and deployment arguments to compare several plans.
 The v2 command binds the two captures to the same native artifact,
 export and mapping digests, placement, generated sequences, quality

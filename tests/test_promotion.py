@@ -29,6 +29,43 @@ class PromotionTest(unittest.TestCase):
         quality["identities"] = {fmt: deepcopy(perf["identity"]) for fmt in ("onnx", "pt2")}
         return name, quality, perf
 
+    def test_portable_archived_reports_preserve_decision_and_raw_identity(self):
+        import subprocess
+        from axonmill.compilers.build_optimizer import build
+
+        _, quality, perf = self.trial("sample")
+        for sample in perf["runs"][0]["samples"]:
+            sample["remaining_ms"] = 999
+        tool = self.root/"optimizer"
+        build(tool)
+        (self.root/"labels").write_bytes(gzip.compress(json.dumps(self.labels).encode()))
+        command = [tool, "promote-decoder-v1", "--labels", "labels",
+                   "--candidate", "sample", "answers", "perf"]
+
+        def run(*args):
+            return subprocess.run([*command, *args], cwd=self.root, capture_output=True, timeout=10)
+
+        for name, report in (("answers", quality), ("perf", perf)):
+            (self.root/name).write_text(json.dumps(report))
+        original = run()
+        self.assertEqual(original.returncode, 1, original.stderr)
+        for name in ("answers", "perf"):
+            path = self.root/name
+            path.write_bytes(gzip.compress(path.read_bytes()))
+        replay = run()
+        self.assertEqual((replay.returncode, replay.stdout), (1, original.stdout))
+        verbose = run("--details")
+        self.assertEqual(verbose.returncode, 1)
+        expanded = json.loads(verbose.stdout)
+        checks = expanded["trials"]["sample"].pop("checks")
+        self.assertFalse(checks["vllm"]["passed"])
+        self.assertEqual(checks["vllm"]["failures"], expanded["trials"]["sample"]["failures"])
+        self.assertEqual(expanded, json.loads(original.stdout))
+        path.write_bytes(path.read_bytes()[:-5])
+        broken = run()
+        self.assertEqual(broken.returncode, 2)
+        self.assertIn(b"invalid compressed report", broken.stderr)
+
     def test_profiled_capture_must_use_deployment_defaults(self):
         trial = self.trial("configured")
         _, quality, perf = trial

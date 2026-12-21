@@ -9,7 +9,7 @@ from statistics import median
 from .placement import check_placement
 from .choice_quality import native_pair, reference_engine, score, validate
 from .select_prefill import measure
-from .select_regions import stream_profile
+from .select_regions import read_report, stream_profile
 
 LENGTHS = (16, 128, 512)
 
@@ -147,7 +147,7 @@ def main():
     try:
         with gzip.open(args.labels, "rt") as f:
             labels = json.load(f)
-        reports = [json.loads(p.read_bytes()) for p in (args.answers, args.abba, *(args.second or []))]
+        reports = [json.loads(read_report(p)) for p in (args.answers, args.abba, *(args.second or []))]
         result = (qualify_both if args.second else qualify)(labels, *reports)
     except (KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         parser.error(f"invalid evidence: {exc}")

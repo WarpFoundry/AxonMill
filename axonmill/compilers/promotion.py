@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 from .placement import check_placement
-from .select_regions import stream_profile
+from .select_regions import read_report, stream_profile
 from . import external, strategies
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify, qualify_both
@@ -35,7 +35,7 @@ def comparable(quality, perf):
             perf["runs"][0]["runtime"])
 
 
-def select(labels, trials, *, selector=strategies.speed, budget=None):
+def select(labels, trials, *, selector=strategies.speed, budget=None, details=False):
     if budget is not None and (type(budget) is not int or budget < 1):
         raise ValueError("expected positive session budget")
     fixed = None
@@ -76,6 +76,8 @@ def select(labels, trials, *, selector=strategies.speed, budget=None):
         results[name] = dict(manifest_sha256=manifest, session_mib=session, failures=failures,
                              worst_speedup=floors, peak_mib=max(r["peak_mib"] for r in panels),
                              correct=checked["quality"]["totals"]["onnx"]["correct"])
+        if details:
+            results[name]["checks"] = checks
         turns = (perf["runs"][0].get("runtime") or {}).get("stream_turns", 1)
         if turns > 1:
             results[name]["stream_turns"] = turns
@@ -160,7 +162,7 @@ def run(args):
     labels = json.loads(gzip.decompress(raw_labels))
     trials, evidence = [], {}
     for name, *paths in args.candidate:
-        raw = [Path(p).read_bytes() for p in paths]
+        raw = [read_report(Path(p)) for p in paths]
         trials.append((name, *map(json.loads, raw)))
         fields = ("answers_sha256", "perf_sha256")
         if len(paths) == 4:
@@ -172,7 +174,7 @@ def run(args):
         raise ValueError("supply --output and exactly one --deployment per candidate together")
     strategy = hashlib.sha256(args.select_with.read_bytes()).hexdigest() if args.select_with else None
     selector = external.selector(args.select_with) if args.select_with else strategies.speed
-    report = select(labels, trials, selector=selector, budget=args.max_session_mib)
+    report = select(labels, trials, selector=selector, budget=args.max_session_mib, details=args.details)
     if args.select_with and hashlib.sha256(args.select_with.read_bytes()).hexdigest() != strategy:
         raise ValueError("selector changed during evaluation")
     report.update(evidence=evidence, labels_sha256=hashlib.sha256(raw_labels).hexdigest(),
@@ -195,6 +197,8 @@ def register(commands):
         cmd.add_argument("--labels", type=Path, required=True)
         cmd.add_argument("--candidate", action="append", nargs=len(fields), required=True, metavar=fields)
         cmd.add_argument("--max-session-mib", type=int)
+        cmd.add_argument("--details", action="store_true",
+                         help="include quality, memory and per-order timing checks for each reference")
         cmd.add_argument("--select-with", type=Path)
         cmd.add_argument("--deployment", action="append", nargs=2, default=[], metavar=("NAME", "FOLDER"))
         cmd.add_argument("--output", type=Path)
