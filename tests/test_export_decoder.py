@@ -11,6 +11,22 @@ except ImportError:
 
 @unittest.skipIf(torch is None, "requires the optional Torch and Transformers exporter")
 class DecoderTest(unittest.TestCase):
+    def test_lifted_mask_fill_is_static_but_runtime_data_is_not(self):
+        from axonmill.compilers.forward_graph import static_values
+
+        class Mask(torch.nn.Module):
+            def forward(self, data):
+                fill = torch.tensor(0., dtype=torch.bfloat16)
+                pos = torch.arange(4)
+                mask = pos[None, :] <= pos[:, None]
+                return torch.where(mask, fill, -1000.), torch.where(mask, data, -1000.)
+
+        program = torch.export.export(Mask(), (torch.ones((4, 4), dtype=torch.bfloat16),))
+        static, dynamic = next(n for n in program.graph.nodes if n.op == "output").args[0]
+        values = static_values(program)
+        self.assertTrue(torch.equal(values[static], torch.triu(torch.full((4, 4), -1000., dtype=torch.bfloat16), 1)))
+        self.assertNotIn(dynamic, values)
+
     def test_onnx_only_keeps_existing_torch_file(self):
         from axonmill.compilers.export_decoder import export
         from axonmill.compilers.check_standard_onnx import audit

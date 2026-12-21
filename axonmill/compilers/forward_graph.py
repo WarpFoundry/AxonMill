@@ -37,9 +37,16 @@ def static_values(program):
             spec = inputs[node.name]
             if spec.kind.name == "BUFFER":
                 values[node] = (program.state_dict if spec.persistent else program.constants)[spec.target]
+            elif spec.kind.name == "CONSTANT_TENSOR":
+                values[node] = program.constants[spec.target]
+        elif (node.op == "call_function" and node.target in (aten.detach_.default, aten.detach.default)
+              and len(node.args) == 1 and not node.kwargs and node.args[0] in values):
+            # Some exporters lift the mask fill scalar and detach its copy.
+            # Never change the original constant's autograd metadata.
+            values[node] = values[node.args[0]].detach()
         elif (node.op == "call_function" and all(i in values for i in node.all_input_nodes)
               and node.target in (
-                  aten.arange.default, aten.add.Tensor, aten.sub.Tensor, aten.unsqueeze.default,
+                  aten.lift_fresh_copy.default, aten.arange.default, aten.add.Tensor, aten.sub.Tensor, aten.unsqueeze.default,
                   aten.alias.default, aten.slice.Tensor, aten.diff.default, aten.ne.Scalar, aten.cumsum.default,
                   aten.expand.default, aten.new_ones.default, aten.index.Tensor, aten.le.Tensor,
                   aten.eq.Tensor, aten.to.dtype_layout, aten.to.dtype, aten.to.device,
