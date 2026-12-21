@@ -253,7 +253,7 @@ def verify_mapping(mapping, graph_sha256, weights_sha256, *, base=False):
         raise ValueError("invalid graph mapping")
     # Legacy base graphs can lack digests. Never infer capabilities from
     # an unbound offer or treat a partial identity as a legacy package.
-    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query", "decode_graph", "unpaired_decode_graph", "graph_prefill"}:
+    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query", "decode_graph", "unpaired_decode_graph", "reserved_session", "graph_prefill"}:
         return
     if mapping.get("graph_sha256") != graph_sha256 or mapping.get("weights_sha256") != weights_sha256:
         if base:

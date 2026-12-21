@@ -499,6 +499,25 @@ class MeasuredPlans(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid mapping"):
                 list(compete_plans.fast_decode(request))
 
+    def test_reserved_session_requires_capability_and_replay(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            request = strategies.Request(base, self.seed, 1, 128)
+            mapping = base/"mapping.json"
+            mapping.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "does not offer"):
+                list(compete_plans.reserved_decode(request))
+            mapping.write_text(json.dumps({"reserved_session": True}))
+            with patch.object(compete_plans, "cross_node") as propose:
+                propose.return_value = []
+                with self.assertRaisesRegex(ValueError, "replayable"):
+                    list(compete_plans.reserved_decode(request))
+                trial = dict(self.seed, decode_graph=True, contiguous_history=True)
+                propose.return_value = [("combined_graph", trial)]
+                self.assertEqual(list(compete_plans.reserved_decode(request)),
+                                 [("combined_graph_reserved", dict(trial, reserved_session=True))])
+                self.assertNotIn("reserved_session", trial)
+
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)
         choices, rejected, costs = explore(self.request, [provider], [], lambda plans: [1024]*len(plans))

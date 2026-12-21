@@ -114,6 +114,17 @@ are measured only once. As with explicit command-line callbacks, review
 the configuration and its programs before use. They run with the build
 user's privileges and are never discovered from a checkpoint.
 
+## Single-session memory policy
+
+Use `decoder-v1 --reserve-session` for a fixed fast build with
+`combined_graph_reserved`. This requires a base import advertising
+`reserved_session: true` and an eligible replay plan. The optimizer adds
+one physical plan field and verifies that the importer preserves it.
+The CUDA worker owns the allocation and lifetime. The same option on
+`muxrt-build-decoder` also requests a weight audit and standalone runtime.
+Do not combine it with measured search. Memory savings depend on allocator
+granularity and device capacity. Check latency separately before adoption.
+
 ## Adaptive search
 
 Both deployment commands accept repeatable `--search module:function`

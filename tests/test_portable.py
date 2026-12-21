@@ -197,6 +197,8 @@ print(json.dumps(dict(version=1, result=result)))
             config.write_text(json.dumps(bad))
             with self.assertRaises(ValueError):
                 portable.external.decoder_strategies(config)
+        slot = options("--reserve-session")
+        self.assertEqual([p.__name__ for p in slot["providers"]], ["reserved_decode"])
         fast = options("--fast-decode")
         self.assertEqual(fast["prefill_rows"], 512)
         self.assertEqual(fast["direct_stream"]["turns"], 16)

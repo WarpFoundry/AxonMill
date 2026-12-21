@@ -181,6 +181,17 @@ def fast_decode(request):
     yield "original", request.plan
 
 
+def reserved_decode(request):
+    """Require replay with a load-time session arena. Never downgrade silently."""
+    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    if mapping.get("reserved_session") is not True:
+        raise ValueError("worker does not offer a reserved session")
+    for name, plan in fast_decode(request):
+        if plan.get("decode_graph") is not True:
+            raise ValueError("reserved session requires a replayable decoder")
+        yield name + "_reserved", dict(plan, reserved_session=True)
+
+
 def inspect_group(host, base, plans, root):
     reports = prefix.inspect_candidates(host, base, plans, root, timeout=300, stdout=subprocess.DEVNULL)
     return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
