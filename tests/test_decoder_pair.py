@@ -133,17 +133,20 @@ class DecoderPairTests(unittest.TestCase):
         identity = dict(graph_sha256="a"*64, weights_sha256="b"*64)
         req = strategies.Request(self.root, dict(identity, generation="greedy", fallback=None, prefill_rows=64), 1, 512)
 
-        def choices(turns, **offer):
+        def choices(turns, *, events=False, collector=None, **offer):
             (self.root/"mapping.json").write_text(json.dumps(dict(identity, decode_graph=True, **offer)))
             with patch.object(compete_plans, "compete") as run:
                 decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512,
-                                      fuse=False, direct_stream={"turns": turns})
+                                      fuse=False, direct_stream={"turns": turns},
+                                      event_trials=events, collector=collector)
                 return dict(strategies.proposals(req, run.call_args.kwargs["providers"]))
 
         self.assertEqual(set(choices(16)), {"contiguous"})
         self.assertEqual(set(choices(1, unpaired_decode_graph=True)), {"contiguous"})
         plans = choices(16, unpaired_decode_graph=True)
         self.assertEqual(plans["seed_graph"], dict(plans["contiguous"], decode_graph=True))
+        self.assertEqual(choices(16, events=True, unpaired_decode_graph=True), plans)
+        self.assertEqual(set(choices(16, collector="collector", unpaired_decode_graph=True)), {"contiguous"})
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             choices(16, unpaired_decode_graph=True, weights_sha256="c"*64)
 

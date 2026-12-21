@@ -140,7 +140,9 @@ provider expansion and keeps native decode. Each trial has its own physical
 plan digest and retains its measured peak. Pass `--protect-graph` with the
 previous physical digest to guard that plan or `--include-default-plans`
 to include the wider graph search. Reserved session trials require fusion
-and multiple stream turns and exclude dispatch calibration. The selected
+and multiple stream turns. Add `--event-trials` to measure fixed
+single-row schedules with both storage policies. Live CUPTI collection
+requires a separate build. The selected
 plan may use dynamic storage. Only the fixed build requires the reserved
 plan to win.
 

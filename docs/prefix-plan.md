@@ -2893,6 +2893,16 @@ token IDs. Only single-row choices with a measured median more than
 an incompatible timing protocol stop the build. With no eligible change,
 the ordinary plans still compete.
 
+Native event timing keeps eligible CUDA Graph plans in the competition.
+For a focused comparison use `--reserve-session --event-trials --decode-first`
+with the previous fast build protected by `--protect-graph`. The worker
+disables capture for calibration and traced binding checks. Each proposed
+schedule is fixed before replay and timed again end to end. Single-row
+choices can cross capture and reservation boundaries when the same graph,
+weights and projection layout are present. Prompt choices stay on the
+measured parent. A change to the projection fusions or an unknown plan
+field prevents transfer.
+
 The `event_trials` entry in `competition/trials.json` records the parent,
 observed medians and proposed choices. These observations cannot be
 replayed as a qualified CUPTI profile. MuxRT checks the keys, device

@@ -388,6 +388,12 @@ class MeasuredPlans(unittest.TestCase):
             ("calibrated", "native", dict(seed, linear_dispatch=policy)),
             ("calibrated_shared", "shared", dict(sibling, linear_dispatch=dict(policy, choices={single: 1})))])
         self.assertNotIn("linear_dispatch", sibling)
+        replay = dict(seed, decode_graph=True)
+        reserved = dict(replay, reserved_session=True, linear_providers=packed)
+        variants = dict(native=replay, reserved=reserved, changed=dict(reserved, prefill_rows=256))
+        expanded = list(compete_plans.dispatch_trials(variants, "native", policy))
+        self.assertEqual([name for _, name, _ in expanded], ["native", "reserved"])
+        self.assertEqual(expanded[1][2], dict(reserved, linear_dispatch=dict(policy, choices={single: 1})))
         prompt = dict(policy, choices={multi: 2})
         self.assertEqual(len(list(compete_plans.dispatch_trials(plans, "native", prompt))), 1)
 
@@ -404,12 +410,14 @@ class MeasuredPlans(unittest.TestCase):
         single = '["packed",1,512,1024,true]'
         prompt = '["packed",512,512,1024,true]'
         policy = dict(version=1, multiprocessors=36, choices={single: 1, prompt: 2})
+        replay = dict(seed, decode_graph=True)
         plans = dict(parent=seed, terminal=terminal, blocked=blocked, paged=paged,
+                     replay=replay, reserved=dict(replay, reserved_session=True),
                      changed=dict(seed, graph_sha256="c"*64), weights=dict(seed, weights_sha256="d"*64),
                      new_layout=dict(seed, future_layout=True), separate=dict(seed, parallel_linear={}),
                      ungated=dict(seed, paired_gates=[]), existing=dict(seed, linear_dispatch=policy))
         trials = list(compete_plans.dispatch_trials(plans, "parent", policy))
-        self.assertEqual([name for _, name, _ in trials], ["parent", "terminal", "blocked", "paged"])
+        self.assertEqual([name for _, name, _ in trials], ["parent", "terminal", "blocked", "paged", "replay", "reserved"])
         self.assertEqual(trials[0][2]["linear_dispatch"], policy)
         for key, name, trial in trials[1:]:
             self.assertEqual(key, "calibrated_"+name)

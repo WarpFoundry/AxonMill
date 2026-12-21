@@ -426,7 +426,8 @@ def decode_signature(plan):
     # None changes the packed single-row projection key. Unknown fields
     # remain in the signature, so new strategies have to opt in explicitly.
     independent = {"last_rows", "residual_rms", "scratch_slots", "diagnostic_rows",
-                   "contiguous_history", "prefill_rows", "skip_prompt_logits", "prompt_tail"}
+                   "contiguous_history", "prefill_rows", "skip_prompt_logits", "prompt_tail",
+                   "decode_graph", "reserved_session"}
     return {key: value for key, value in plan.items() if key not in independent}
 
 
@@ -443,7 +444,13 @@ def dispatch_trials(plans, parent, policy):
             continue
         if "linear_providers" in plan:
             bindings = plan["linear_providers"]
-            if (not bindings or plan != dict(seed, linear_providers=bindings)
+            # A reserved arena changes ownership, not packed decode bindings.
+            native = {k: v for k, v in plan.items() if k != "linear_providers"}
+            expected = seed.copy()
+            if native.get("decode_graph") is True and seed.get("decode_graph") is True:
+                native.pop("reserved_session", None)
+                expected.pop("reserved_session", None)
+            if (not bindings or native != expected
                     or any(not isinstance(b, dict) or b.get("decode_layout") != "packed"
                            or b.get("decode") != "native" or b.get("prefill") != "cublas"
                            for b in bindings.values())):

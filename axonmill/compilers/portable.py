@@ -46,7 +46,7 @@ def build_decoder(args, options, custom):
     if args.reserve_session and args.auto_tune:
         from .compete_plans import reserved_decode, session_trials
         if (args.fast_decode or args.no_fusion or args.stream_turns == 1
-                or args.event_trials or args.calibrate_with or args.fit_history
+                or args.calibrate_with or args.fit_history
                 or args.window_history or args.ring_history
                 or args.linear_provider not in (None, "cublas-prefill-packed", "cublas-prefill-shared")):
             raise ValueError("reserved session trials require native replay with fusion")

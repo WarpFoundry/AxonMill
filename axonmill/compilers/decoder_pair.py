@@ -95,7 +95,7 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     if include_default_plans or not (custom or searches):
         replay = (direct_stream and direct_stream["turns"] > 1
                   and plan_options.get("linear_provider") in (None, "cublas-prefill-packed", "cublas-prefill-shared")
-                  and not plan_options.get("event_trials") and not plan_options.get("collector"))
+                  and not plan_options.get("collector"))
         if plan_options.get("fuse", True):
             proposer = compete_plans.cross_node
             if replay:
