@@ -1433,3 +1433,31 @@ graphs on independent prompt panels, including scores, first token,
 decode and memory. Save the reports to inspect
 `trials.json` under `event_trials.joint`. A joint proposal with no
 distinct bindings produces no extra plan.
+
+### Restore a measured pair for external qualification
+
+A preview build can discard both exports after installation. Keep its
+`--save-trials` directory, the exact planner executable, the matching
+MuxRT installation, the checkpoint and its export environment. The
+decoder optimizer can recover both deployment directories without
+repeating the candidate search.
+
+```sh
+"$VERIFIER" restore-decoder-v1 --muxrt "$HOST" --optimizer "$ORIGINAL_PLANNER" \
+  --checkpoint "$CHECKPOINT" --capacity 640 --trials "$REPORTS" --output "$PAIR"
+```
+
+Use the original capacity. VERIFIER can be a newer AxonMill build.
+The saved directory contains sources.json, policy.json, trials.json
+and both run-0.json and run-1.json. A single gzip copy of any of these
+files is accepted in place of the plain file. Use a new output path.
+
+The verifier replays the recorded ranking with the original workspace
+budget and protected graph. It requires ranked predictions and checks
+the host and planner digests before exporting. Both graph files must
+reproduce the recorded digests. MuxRT imports each independently with
+the winning plan. The verifier checks the original deployment files,
+both packages, and the parameters against the checkpoint. A change
+to export bytes, selected plan, worker or weights requires a fresh
+measured build. Keep the reports for reproducibility. The restored
+pair and exports are temporary inputs to the external comparison.

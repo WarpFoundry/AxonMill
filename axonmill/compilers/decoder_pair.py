@@ -196,7 +196,7 @@ def calibrate(host, source, first, plan, widths, sessions, budget, workloads=Non
 
 
 def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None,
-          max_session_mib=None, measure_plans=None, measure_widths=None, width_workloads=None, **options):
+          max_session_mib=None, measure_plans=None, measure_widths=None, width_workloads=None, restore=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
@@ -220,7 +220,11 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
     with TemporaryDirectory(dir=output.parent) as tmp:
         root = Path(tmp)/"pair"
         first, second = (root/key for key in sources)
-        if measure_plans is not None:
+        if restore is not None:
+            if single or measure_plans is not None or measure_widths is not None or batch_size != 1:
+                raise ValueError("restore requires independent unmodified decoder imports")
+            restore.stage(host, source, first, digests)
+        elif measure_plans is not None:
             if batch_size != 1 or max_sessions not in (None, 1) or not max_session_mib:
                 raise ValueError("measured plans require a single session and --max-session-mib")
             measured(host, [source, peer], first, measure_plans, max_session_mib,
@@ -259,6 +263,8 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
                 receipt["physical_plan_sha256"] = digest(mapping["physical_plan_sha256"])
             folder, filename = first, "sources.json"
         else:
+            if restore is not None:
+                restore.check(files, mappings)
             receipt = dict(**common, schema="decoder-pair-v1", mappings=mappings, files=files)
             folder, filename = root, "pair.json"
         if any(sha(path) != digests[key] for key, path in sources.items()):

@@ -243,6 +243,13 @@ def verification(commands, name, check, identity_field):
 def main(*, register_extra=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
+    from .restore_decoder import restore
+    cmd = commands.add_parser("restore-decoder-v1", allow_abbrev=False,
+                              help="rebuild a measured preview as a verified dual-import pair")
+    for name in ("muxrt", "optimizer", "checkpoint", "trials", "output"):
+        cmd.add_argument("--"+name, type=Path, required=True)
+    cmd.add_argument("--capacity", type=int, required=True)
+    cmd.set_defaults(run=restore)
     cmd = commands.add_parser("audit-decoder-v1", allow_abbrev=False,
                               help="verify a tied BF16 deployment and optional peer against safetensors")
     cmd.add_argument("checkpoint", type=Path)
