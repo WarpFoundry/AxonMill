@@ -568,12 +568,14 @@ def inspected_cost(report, plan, batch_size):
 
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
                      pack_scratch=False, compact_diagnostics=False, fit_history=False,
-                     providers=(), selector=None, **options):
+                     providers=(), searches=(), selector=None, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
     providers = ((history_strategy,) if fit_history else ()) + tuple(providers)
-    if selector is not None and not providers:
+    searches = tuple(searches)
+    planning = bool(providers or searches)
+    if selector is not None and not planning:
         raise ValueError("selection requires at least one proposal strategy")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -613,17 +615,19 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             from axonmill.compilers.prefix_memory import compile_inspection
             return compile_inspection(inspect(candidate), candidate, batch_size, compact_diagnostics)
 
-        if providers:
+        if planning:
             api = strategies()
             request = api.Request(base, proposal, batch_size, max_session_mib)
             costs = {}
             choices = {}
-            for name, candidate in api.proposals(request, providers):
+
+            def measure(name, candidate):
                 choices[name] = prepare(candidate)
-                costs[name] = inspected_cost(inspect(choices[name]), choices[name], batch_size)
-            rows = [api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size)
-                    for name, size in costs.items()]
-            selected = api.choose(rows, api.memory if selector is None else selector, max_session_mib)
+                size = inspected_cost(inspect(choices[name]), choices[name], batch_size)
+                costs[name] = size
+                return api.Candidate(name, ((size + (1 << 20) - 1) >> 20) * batch_size, size)
+
+            selected, _ = api.evaluate(request, providers, searches, measure, selector)
             proposal = choices[selected]
         else:
             proposal = prepare(proposal)
@@ -631,7 +635,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         if not (final / "deploy.json").is_file():
             raise ValueError("importer did not produce deploy.json")
         verify_import(final, proposal, batch_size, max_session_mib)
-        if providers:
+        if planning:
             report = dict(version=1, manifest=json.loads((final/"package/muxrt_model.json").read_bytes()),
                           mapping=json.loads((final/"mapping.json").read_bytes()))
             if inspected_cost(report, proposal, batch_size) != costs[selected]:
@@ -639,7 +643,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             decision = dict(version=1, workspace_bytes=costs, selected=selected,
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
                             weights_sha256=proposal["weights_sha256"])
-            receipt = "history-choice.json" if providers == (history_strategy,) else "plan-choice.json"
+            receipt = "history-choice.json" if not searches and providers == (history_strategy,) else "plan-choice.json"
             (final/receipt).write_text(json.dumps(decision, indent=2)+"\n")
         plan.rename(final / "prefix-plan.json")
         final.rename(output)
@@ -701,7 +705,7 @@ def main():
                    diagnostic_logits_bytes=args.diagnostic_logits_bytes)
     if (args.pack_scratch or args.compact_diagnostics) and not (args.muxrt and args.greedy and not args.replay):
         parser.error("scratch planning requires --muxrt and greedy append")
-    if (args.proposer or args.selector) and not args.muxrt:
+    if (args.proposer or args.search or args.selector) and not args.muxrt:
         parser.error("strategy selection requires --muxrt")
     if args.fit_history and not args.muxrt:
         parser.error("--fit-history requires --muxrt")

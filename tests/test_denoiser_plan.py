@@ -73,7 +73,13 @@ class DenoiserPlanTest(unittest.TestCase):
             self.assertEqual(request.plan["choices"], [])
             self.assertEqual(request.batch_size, 1)
             yield "large", dict(seed, choices=[dict(node=2, implementation="alternate")])
-            yield "small", seed
+
+        def search(request, rows):
+            self.assertFalse(any(p.exists() for p in paths))
+            if len(rows) == 1:
+                self.assertEqual(rows[0].session_mib, 20)
+                return "small", seed
+            self.assertEqual(rows[-1].session_mib, 12)
 
         def stage(host, checkpoint, graph, path, plan, *args):
             self.assertFalse(any(p.exists() for p in paths))
@@ -86,7 +92,7 @@ class DenoiserPlanTest(unittest.TestCase):
         def build(budget, selector=None):
             paths.clear()
             build_deployment(self.plugin, self.root, self.root, self.plugin, output,
-                             providers=[provider], max_session_mib=budget, selector=selector)
+                             providers=[provider], searches=[search], max_session_mib=budget, selector=selector)
 
         paths = []
         with patch("axonmill.compilers.denoiser_plan._import", side_effect=stage):

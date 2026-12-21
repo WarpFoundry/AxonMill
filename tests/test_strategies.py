@@ -61,3 +61,39 @@ class StrategyTests(unittest.TestCase):
         for spec in ("", "os.path", "sys:path", "./bad.py:run"):
             with self.assertRaises(ValueError):
                 api.load(spec)
+
+    def test_feedback_across_strategies(self):
+        def baseline(req):
+            yield "base", req.plan
+
+        def retry(req, rows):
+            self.assertIsInstance(rows, tuple)
+            self.assertEqual(req.plan["nested"], [1])
+            if rows[-1].session_mib > req.max_session_mib:
+                req.plan["nested"].append(2)
+                return "retry", req.plan
+
+        def inspect(name, plan):
+            return api.Candidate(name, 6 if plan["nested"] == [1] else 3)
+
+        chosen, rows = api.evaluate(self.request, [baseline], [retry], inspect)
+        self.assertEqual(chosen, "retry")
+        self.assertEqual([r.session_mib for r in rows], [6, 3])
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            api.evaluate(self.request, [baseline], [retry], inspect, lambda _: "base")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            api.evaluate(self.request, [baseline], [lambda req, _: ("base", req.plan)], inspect)
+        with self.assertRaisesRegex(ValueError, "identity"):
+            api.evaluate(self.request, [], [lambda req, _: ("other", {})], inspect)
+        with self.assertRaisesRegex(ValueError, "match proposal"):
+            api.evaluate(self.request, [baseline], [], lambda *_: api.Candidate("other", 1))
+
+    def test_search_only_and_stop(self):
+        def search(req, rows):
+            if not rows:
+                return "first", req.plan
+        def inspect(name, plan):
+            return api.Candidate(name, 2)
+        self.assertEqual(api.evaluate(self.request, [], [search], inspect)[0], "first")
+        with self.assertRaisesRegex(ValueError, "no candidates"):
+            api.evaluate(self.request, [], [lambda *_: None], inspect)

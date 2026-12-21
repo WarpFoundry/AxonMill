@@ -100,6 +100,16 @@ class PrefixPlanTest(unittest.TestCase):
                 decision = json.loads((dest/"history-choice.json").read_bytes())
                 self.assertEqual(decision["selected"], winner)
                 self.assertEqual(decision["workspace_bytes"], dict(zip(("full", "bounded"), costs)))
+            def search(req, rows):
+                if not rows:
+                    return next(prefix.history_candidates(req.plan))
+                if len(rows) == 1 and rows[0].workspace_bytes > mib:
+                    return "bounded", req.plan
+            costs = (mib+1, mib)
+            dest = self.root/"adaptive"
+            prefix.build_deployment(self.weights, self.root, dest, searches=[search],
+                                    ring_history=True, compact_scores=True, max_session_mib=1)
+            self.assertEqual(json.loads((dest/"plan-choice.json").read_bytes())["selected"], "bounded")
             dest = self.root/"invalid"
             drift = 1
             with self.assertRaisesRegex(ValueError, "workspace changed"):

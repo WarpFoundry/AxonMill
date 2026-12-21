@@ -124,18 +124,20 @@ def _reservation(manifest, descriptor):
     return sessions * per_slot
 
 
-def build_deployment(muxrt, base, checkpoint, graph, output, *, providers=(), selector=None,
+def build_deployment(muxrt, base, checkpoint, graph, output, *, providers=(), searches=(), selector=None,
                      max_session_mib=None, **options):
     """Publish only a checked deployment. Retain at most one staged import."""
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     providers = tuple(providers)
-    if selector is not None and not providers:
+    searches = tuple(searches)
+    planning = bool(providers or searches)
+    if selector is not None and not planning:
         raise ValueError("selection requires at least one proposal strategy")
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
     package = base/"package"
-    plan, descriptor = _compile(package, seed=bool(providers), **options)
+    plan, descriptor = _compile(package, seed=planning, **options)
     observation = options.get("observation")
     artifacts = {name: digest(package/name) for name in ("config.json", "scheduler_config.json", "worker")}
     artifacts["diffusion_pytorch_model.safetensors"] = plan["weights_sha256"]
@@ -145,22 +147,24 @@ def build_deployment(muxrt, base, checkpoint, graph, output, *, providers=(), se
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        if providers:
+        if planning:
             request = strategies.Request(base, plan, descriptor.get("batch_size", 1), max_session_mib)
-            plans, identities, rows = {}, {}, []
-            for name, candidate in strategies.proposals(request, providers):
+            plans, identities = {}, {}
+
+            def measure(name, candidate):
                 with tempfile.TemporaryDirectory(dir=tmp) as trial:
                     manifest = stage(Path(trial)/"trial", candidate)
-                    rows.append(strategies.Candidate(name, _reservation(manifest, descriptor)))
                     identities[name] = hashlib.sha256(canonical(manifest)).hexdigest()
                     plans[name] = candidate
-            winner = strategies.choose(rows, strategies.memory if selector is None else selector, max_session_mib)
+                    return strategies.Candidate(name, _reservation(manifest, descriptor))
+
+            winner, rows = strategies.evaluate(request, providers, searches, measure, selector)
             plan = plans[winner]
         final = Path(tmp)/"selected"
         manifest = stage(final, plan)
         if max_session_mib is not None and _reservation(manifest, descriptor) > max_session_mib:
             raise ValueError("session reservation exceeds budget")
-        if providers:
+        if planning:
             if hashlib.sha256(canonical(manifest)).hexdigest() != identities[winner]:
                 raise ValueError("manifest changed after inspection")
             receipt = dict(version=1, selected=winner, manifest_sha256=identities,
@@ -188,7 +192,7 @@ def main():
     observation = json.loads(args.observations.read_bytes()) if args.observations else None
     options = dict(views=args.channel_views, observation=observation, minimum_bytes=args.minimum_bytes,
                    scratch=args.scratch, nearest=args.nearest_views)
-    if args.muxrt or args.checkpoint or args.graph or args.proposer or args.selector or args.max_session_mib is not None:
+    if args.muxrt or args.checkpoint or args.graph or args.proposer or args.search or args.selector or args.max_session_mib is not None:
         if not (args.muxrt and args.checkpoint and args.graph):
             parser.error("use --muxrt, --checkpoint and --graph together")
         return build_deployment(args.muxrt, args.base, args.checkpoint, args.graph, args.output,

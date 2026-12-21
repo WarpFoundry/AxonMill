@@ -24,6 +24,63 @@ same versioned plan or deployment policy regardless of how it was chosen.
   explicit CLI arguments or Python callables from reviewed sources. There is
   no automatic module discovery from plans, checkpoints or reports.
 
+## Extension boundaries
+
+| Extension | Input and output | Owner |
+| --- | --- | --- |
+| Proposer | Seed to zero or more named plans | Independent offline method |
+| Search | Seed and prior observations to one plan or stop | Independent offline method |
+| Inspection | Named plan to a checked Candidate | Workload adapter |
+| Selector | Eligible observations to a winning name | Deployment policy |
+| Publication | Re-import and verify the selected plan | Workload adapter |
+
+The shared evaluate function accepts an inspection callback. New workload
+adapters can reuse the loop while supplying their own import checks and
+publication logic. Only reviewed adapters supply measurements. A search
+cannot supply its own reservation or bypass source identity checks.
+A new plan representation or a change to the graph or weights needs an
+adapter and a matching runtime contract. The current graph interfaces
+preserve input identity. No optimizer is loaded in the serving process.
+
+## Adaptive search
+
+Both deployment commands accept repeatable `--search module:function`
+arguments or `searches=[...]` in Python. Static proposals run first.
+Search functions run in order, each until it returns None. Every call gets
+a fresh seed and a tuple of all previous checked candidates, including
+over-budget ones. Each function must implement its own stopping condition.
+Names are unique across the run. Invalid trials abort publication.
+Only eligible candidates reach the selector. A search can run alone.
+
+For example, save this policy as `budget.py` to try a bounded prefix
+only when the original exceeds the total reservation limit.
+
+```python
+def fit(request, rows):
+    from axonmill.compilers.prefix import history_candidates
+    choices = list(history_candidates(request.plan))
+    if not rows:
+        return choices[0]
+    if (len(rows) == 1 and len(choices) > 1 and request.max_session_mib is not None
+            and rows[0].session_mib > request.max_session_mib):
+        return choices[1]
+    return None
+```
+
+```sh
+python3 -m axonmill.compilers.prefix "$GRAPH" "$OUT" --muxrt "$HOST" \
+  --ring-history --compact-scores --search budget:fit --max-session-mib 64
+```
+
+Prefix inspection requires an installed graph builder supporting
+`--inspect-plan`. On 2026-12-21 the local older host with a temporary
+copy of the current builder imported both Torch and ONNX small fixtures.
+A test proposer and search submitted the same plan twice. Both inspections
+reported 2304 workspace bytes per slot for each format. An external selector
+chose the second trial and final import succeeded. This checks plumbing only.
+Denoiser feedback has a simulated import test. A fresh packaged build and
+separate quality and timing comparisons remain necessary.
+
 ## Example
 
 Save these functions in a trusted importable module named `site_policy.py`.

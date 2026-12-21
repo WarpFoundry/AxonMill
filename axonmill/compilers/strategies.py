@@ -26,6 +26,12 @@ class Candidate:
     speedup: float | None = None  # worst paired panel
 
 
+class Search(Protocol):
+    """Propose one more trial from prior inspections, or return None to stop."""
+    def __call__(self, request: Request, observations: tuple[Candidate, ...],
+                 /) -> tuple[str, dict] | None: ...
+
+
 class Selector(Protocol):
     def __call__(self, candidates: tuple[Candidate, ...], /) -> str: ...
 
@@ -80,12 +86,38 @@ def proposals(request, providers):
             yield name, deepcopy(plan)
 
 
+def evaluate(request, providers, searches, inspect, selector=None):
+    """Share checked trials across static and feedback-driven strategies."""
+    rows = []
+
+    def adaptive(search):
+        def generate(seed):
+            while True:
+                trial = search(deepcopy(seed), tuple(rows))
+                if trial is None:
+                    return
+                yield trial
+        return generate
+
+    sources = (*providers, *(adaptive(search) for search in searches))
+    for name, plan in proposals(request, sources):
+        row = inspect(name, plan)
+        if not isinstance(row, Candidate) or row.name != name:
+            raise ValueError("inspection does not match proposal")
+        rows.append(row)
+    winner = choose(rows, memory if selector is None else selector, request.max_session_mib)
+    return winner, tuple(rows)
+
+
 def arguments(parser):
     parser.add_argument("--proposer", action="append", default=[], metavar="MODULE:FUNCTION",
                         help="trusted offline candidate generator, repeatable")
+    parser.add_argument("--search", action="append", default=[], metavar="MODULE:FUNCTION",
+                        help="trusted adaptive trial function, repeatable")
     parser.add_argument("--selector", metavar="MODULE:FUNCTION", help="trusted offline choice function")
 
 
 def callbacks(args):
     return dict(providers=[load(spec) for spec in args.proposer],
+                searches=[load(spec) for spec in args.search],
                 selector=load(args.selector) if args.selector else None)

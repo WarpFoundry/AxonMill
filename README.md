@@ -7,8 +7,16 @@ The [decoder check](docs/prefix-plan.md) evaluates first-token and decode
 speed separately at each length. Optional search and candidate promotion
 policies below apply only to offline experiments.
 
-AxonMill keeps a reusable catalog of quantization, pruning and kernel implementations and builds hardware-specific MuxRT model packages from Hugging Face architectures and safetensors checkpoints. Optimization happens offline. MuxRT executes the reference and every candidate. RSI-evaluator measures aligned prefill distributions and paired prefill/decode throughput.
-See [offline optimization strategies](docs/strategies.md) for independent candidate generators and selectors.
+AxonMill is an offline optimization framework. A graph rewrite, a fixed
+policy, a feedback-driven search or an external optimizer can produce
+deployment candidates. The roadmap keeps these methods interchangeable.
+The stable boundary with MuxRT is the checked deployment artifact. Serving
+does not depend on the optimizer or its Python callbacks.
+
+See [offline optimization strategies](docs/strategies.md) for the proposal,
+inspection, adaptive search and selection interfaces. The existing catalog
+of quantization, pruning and kernel experiments has a separate evaluation
+workflow using RSI-evaluator. Those experiments do not define the graph API.
 See [offline prefix planning](docs/prefix-plan.md) for the graph compiler boundary, Torch and ONNX input workflow, and independent checks.
 See [denoising step export](docs/denoiser.md) for the independent Diffusers graph adapter.
 
