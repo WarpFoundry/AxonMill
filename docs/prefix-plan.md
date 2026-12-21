@@ -123,6 +123,13 @@ Leave the installed bin directory and license files in place during the build.
 decoder/bin/muxrt generate --stream decoder "The capital of France is" 12
 ```
 
+For a measured bundle use `--capacity 640 --auto-tune --max-session-mib 128`
+in place of the capacity and stream options above. Adjust the per-session
+budget to fit your hardware. The `tuning` field in sources.json records the
+selected plan name, hardware and budget. Temporary trials are removed after
+packaging. To retain the complete competition reports for replay, build a
+pair without `--bundle-runtime`.
+
 This mode implies `--text --single-deployment` and excludes `--keep-exports`.
 It checks both sources and builds the ONNX deployment. The optimizer
 copies the host, NVIDIA probe, license and notices, records their hashes

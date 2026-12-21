@@ -61,6 +61,14 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                 text_assets.install(checkpoint, folder, profile, sha(folder/"package/muxrt_model.json"))
         if bundle_runtime:
             receipt = json.loads((pair/"sources.json").read_bytes())
+            if options.get("measure_plans") is not None:
+                # Keep replay data in the temporary build tree. The runtime
+                # only needs the winner and a record of where it was chosen.
+                evidence = (pair/"competition").rename(Path(tmp)/"competition")
+                policy = json.loads((evidence/"policy.json").read_bytes())
+                receipt["tuning"] = {key: policy[key] for key in
+                                     ("selected", "hardware", "max_session_mib")}
+                (pair/"sources.json").write_text(json.dumps(receipt, indent=2)+"\n")
             bundle(host, pair, receipt["host_sha256"])
         if keep_exports:
             exports.rename(pair/"exports")

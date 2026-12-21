@@ -238,6 +238,26 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(files["bin/muxrt"], digest)
             self.assertEqual(files["bin/muxrt-cuda-probe"], sha(self.root/"bin/muxrt-cuda-probe"))
 
+    def test_tuned_bundle_leaves_trials_on_build_host(self):
+        summary = dict(selected="candidate", hardware="test GPU", max_session_mib=128)
+
+        def stage(host, graph, peer, pair, **options):
+            (pair/"competition").mkdir(parents=True)
+            (pair/"competition/trials.json").write_text("{}")
+            (pair/"competition/policy.json").write_text(json.dumps(dict(summary, scores={})))
+            (pair/"sources.json").write_text(json.dumps(dict(host_sha256="host")))
+
+        with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair.subprocess, "run"), \
+                patch.object(decoder_pair.text_assets, "settings", return_value={}), \
+                patch.object(decoder_pair, "bundle"):
+            decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64,
+                                         planner=self.root/"planner", bundle_runtime=True,
+                                         measure_plans="auto", max_session_mib=128)
+        self.assertFalse((self.dest/"competition").exists())
+        receipt = json.loads((self.dest/"sources.json").read_bytes())
+        self.assertEqual(receipt["tuning"], summary)
+        self.assertEqual(receipt["host_sha256"], "host")
+
     def test_checked_checkpoint_publication(self):
         def stage(host, graph, peer, pair, **options):
             pair.mkdir()
