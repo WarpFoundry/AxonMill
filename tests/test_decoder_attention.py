@@ -53,3 +53,43 @@ class DecoderAttention(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected"):
                 logical_graph(self.program.graph)
             node.args = original
+
+
+class StandardSDPA(unittest.TestCase):
+    def test_grouped_interleaved_projections(self):
+        from axonmill.compilers.decoder_attention import causal_sdpa
+
+        class Grouped(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.kv = torch.nn.Linear(16, 8, bias=False)
+
+            def forward(self, x):
+                q = x.view(len(x), 2, 8).transpose(0, 1)
+                kv = self.kv(x).view(len(x), -1, 8).transpose(0, 1)
+                y = torch.nn.functional.scaled_dot_product_attention(q, kv, kv, is_causal=True, enable_gqa=True)
+                return y.transpose(0, 1).reshape_as(x)
+
+        x = torch.randn(4, 16).bfloat16()
+        model = Grouped().bfloat16()
+        program = torch.export.export(model, (x,))
+        original = str(program.graph)
+        folded = logical_graph(program.graph)
+        self.assertEqual(original, str(program.graph))
+        self.assertEqual([n.target for n in folded.nodes if n.op == "call_function"],
+                         [torch.ops.aten.linear.default, causal_sdpa])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"model.pt2"
+            torch.export.save(program, path)
+            replay, inputs = load_replay(path, "cpu")
+            for n in replay.graph.nodes:
+                if n.op == "placeholder":
+                    inputs.setdefault(n, x[:3])
+                elif n.op == "call_function":
+                    result = inputs[n] = evaluate(n, inputs, 3)
+            self.assertTrue(torch.equal(result, model(x[:3])))
+        dot = next(n for n in program.graph.nodes if n.target == torch.ops.aten.scaled_dot_product_attention.default)
+        for kwargs in (dict(enable_gqa=False), dict(enable_gqa=True, scale=1.0)):
+            dot.kwargs = kwargs
+            with self.assertRaisesRegex(ValueError, "SDPA"):
+                logical_graph(program.graph)

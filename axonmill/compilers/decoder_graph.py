@@ -5,9 +5,9 @@ import math
 import torch
 
 if __package__:
-    from .decoder_attention import fold_attention
+    from .decoder_attention import fold_attention, fold_sdpa
 else:
-    from decoder_attention import fold_attention
+    from decoder_attention import fold_attention, fold_sdpa
 
 
 def rms(x, weight, eps):
@@ -35,7 +35,11 @@ def logical_graph(graph):
         return (n.target == aten.view.default and len(n.args) == 2 and len(n.args[1]) == 3
                 and n.args[1][1] == -1 and n.next.target in (aten.chunk.default, aten.transpose.int))
 
-    if not any(n.target == aten.rms_norm.default or attention(n) for n in graph.nodes):
+    def sdpa(n):
+        return (n.target == aten.scaled_dot_product_attention.default
+                and n.args[0].meta["val"].ndim == 3)
+
+    if not any(n.target == aten.rms_norm.default or attention(n) or sdpa(n) for n in graph.nodes):
         return graph
     graph = copy.deepcopy(graph)
     for norm in list(graph.nodes):
@@ -71,6 +75,9 @@ def logical_graph(graph):
                 raise ValueError("invalid RMS width")
             mul.target, mul.args = rms, (data, weight, eps)
             graph.erase_node(norm)
+    for node in list(graph.nodes):
+        if sdpa(node):
+            fold_sdpa(graph, node)
     node = next(iter(graph.nodes))
     while node.op != "output":
         if attention(node):

@@ -10,10 +10,10 @@ import torch
 
 if __package__:
     from . import decoder_graph
-    from .decoder_attention import causal_gqa, rotary
+    from .decoder_attention import causal_gqa, causal_sdpa, rotary
 else:
     import decoder_graph
-    from decoder_attention import causal_gqa, rotary
+    from decoder_attention import causal_gqa, causal_sdpa, rotary
 
 
 DTYPES = {torch.float16: T.FLOAT16, torch.float32: T.FLOAT, torch.bfloat16: T.BFLOAT16, torch.int64: T.INT64}
@@ -143,13 +143,13 @@ class Writer:
             y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
                      self.parameter(sin, True), num_heads=heads)
             return emit("Squeeze", y, self.constant([0]))
-        if node.target is causal_gqa:
-            q, k, v, width = args
+        if node.target in (causal_gqa, causal_sdpa):
+            q, k, v, width = args[:4]
             # For widths 4**n, scale Q by an exact power of two. Letting
             # Attention split sqrt(scale) across Q and K rounds both inputs.
             query = self.batch(q)
             options = {}
-            if width > 0 and width & (width-1) == 0 and width.bit_length() % 2:
+            if node.target is causal_gqa and width > 0 and width & (width-1) == 0 and width.bit_length() % 2:
                 factor = h.make_tensor("scale", T.BFLOAT16, [], [width**-0.5])
                 query = emit("Mul", query, emit("Constant", value=factor))
                 options["scale"] = 1.0
@@ -274,3 +274,19 @@ class Writer:
             else:
                 raise ValueError(f"unsupported export node {node}")
         raise ValueError("missing output")
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Write a trusted static Torch export as standard ONNX")
+    parser.add_argument("source", type=Path, help="trusted .pt2 export")
+    parser.add_argument("output", type=Path, help="new .onnx file")
+    parser.add_argument("--external-data", action=argparse.BooleanOptionalAction, default=None)
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("output already exists")
+    Writer(torch.export.load(args.source)).save(args.output, external=args.external_data)
+
+
+if __name__ == "__main__":
+    main()

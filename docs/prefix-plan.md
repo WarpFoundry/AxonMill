@@ -2,6 +2,31 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Start from a standard Torch decoder export
+
+Use a trusted static BF16 export. The writer accepts causal
+`torch.nn.functional.scaled_dot_product_attention` with default scaling,
+zero dropout and no explicit mask. It follows the three projection edges,
+so their head views may be interleaved. Each input matrix uses
+`x.view(rows, heads, width).transpose(0, 1)`, with an explicit head count
+or -1. The result uses `out.transpose(0, 1).reshape_as(q)` where q is the
+original query matrix. Unequal query and KV head counts require
+`enable_gqa=True` and an integral group ratio. Head views and the
+unflattened output must stay private to the region.
+
+From the AxonMill checkout, write the standard opset 23 graph into an
+existing directory. The output filename must be new.
+
+```sh
+python3 -Bm axonmill.compilers.standard_onnx decoder.pt2 decoder.onnx --external-data
+```
+
+The writer validates the ONNX model before moving it into place. Keep the
+adjacent digest-named data file with it. For diagnostics the Torch replay
+preserves the original SDPA call and grouping flag. Inference on a different
+backend can still round BF16 differently. Verify generated IDs and logits.
+Both source formats can independently use the planner below.
+
 ## Build with an installed MuxRT
 
 Unpack the matching MuxRT host and graph builder archives together. Activate a

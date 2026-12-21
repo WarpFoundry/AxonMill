@@ -92,3 +92,60 @@ def fold_attention(graph, start):
     for n in reversed(nodes[:-1]):
         graph.erase_node(n)
     return end
+
+
+def causal_sdpa(q, k, v, width, grouped):
+    """Keep the exported SDPA arithmetic when replaying shorter prefixes."""
+    def heads(x):
+        return x.view(len(x), -1, width).transpose(0, 1)
+
+    out = torch.nn.functional.scaled_dot_product_attention(
+        heads(q), heads(k), heads(v), is_causal=True, enable_gqa=grouped)
+    return out.transpose(0, 1).reshape_as(q)
+
+
+def fold_sdpa(graph, node):
+    """Match by edges so the three projections need not be adjacent."""
+    grouped = node.kwargs.get("enable_gqa", False)
+    if (node.args[3:] != (None, 0., True) or set(node.kwargs) - {"enable_gqa"}
+            or type(grouped) is not bool):
+        raise ValueError("expected causal SDPA with default scale and no dropout")
+
+    def head(t):
+        if (t.target != aten.transpose.int or t.args[1:] != (0, 1)
+                or t.kwargs or len(t.users) != 1):
+            raise ValueError("expected private SDPA head transpose")
+        view = t.args[0]
+        if (view.target != aten.view.default or len(view.args) != 2 or view.kwargs
+                or len(view.users) != 1):
+            raise ValueError("expected private SDPA head view")
+        x, dims = view.args
+        val = x.meta["val"]
+        if (val.ndim != 2 or val.dtype != torch.bfloat16 or len(dims) != 3
+                or any(type(d) is not int for d in dims) or dims[0] != val.shape[0]
+                or not 1 <= dims[2] <= 256 or val.shape[1] % dims[2]
+                or dims[1] not in (-1, val.shape[1]//dims[2])):
+            raise ValueError("invalid SDPA head layout")
+        return x, dims[2], val.shape
+
+    (q, width, qs), (k, kw, ks), (v, vw, vs) = map(head, node.args[:3])
+    if (not width == kw == vw or ks != vs or qs[0] != ks[0] or not ks[1]
+            or qs[1] % ks[1] or (not grouped and qs != ks)):
+        raise ValueError("inconsistent SDPA heads")
+    if len(node.users) != 1:
+        raise ValueError("shared SDPA output")
+    out, = node.users
+    if (out.target != aten.transpose.int or out.args != (node, 0, 1)
+            or out.kwargs or len(out.users) != 1):
+        raise ValueError("expected private SDPA output transpose")
+    end, = out.users
+    if end.target != aten.reshape_as.default or end.args != (out, q) or end.kwargs:
+        raise ValueError("expected SDPA query layout")
+    end.target, end.args = causal_sdpa, (q, k, v, width, grouped)
+    inputs = dict.fromkeys(node.args[:3])
+    graph.erase_node(out)
+    graph.erase_node(node)
+    for transposed in inputs:
+        view = transposed.args[0]
+        graph.erase_node(transposed)
+        graph.erase_node(view)
