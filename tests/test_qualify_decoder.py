@@ -52,12 +52,29 @@ class QualificationTest(unittest.TestCase):
                 row.update(first_ms=10, remaining_ms=20)
         result = qualify(self.labels, self.quality, self.perf)
         self.assertTrue(result["passed"])
-        self.assertEqual(result["policy"], "decoder-parity-v1")
+        self.assertEqual(result["policy"], "decoder-parity-v2")
         for run in self.perf["runs"][::3]:
             for row in run["samples"]:
                 if row["length"] == 128:
                     row.update(first_ms=10.00001, remaining_ms=1)
         self.assertEqual(qualify(self.labels, self.quality, self.perf)["failures"], ["first_speedup@128"])
+
+    def test_pooled_win_does_not_hide_either_launch_order(self):
+        for phase, field in (("first", "first_ms"), ("decode", "remaining_ms")):
+            for index, order in ((0, "muxrt_first"), (3, "vllm_first")):
+                perf = deepcopy(self.perf)
+                perf["by_order"] = {"fabricated": True}
+                for i in (0, 3):
+                    for row in perf["runs"][i]["samples"]:
+                        if row["length"] == 16:
+                            row[field] = (12 if phase == "first" else 24) if i == index else 1
+                result = qualify(self.labels, self.quality, perf)
+                metric = phase+"_speedup"
+                item = result["by_prompt_tokens"]["16"]
+                self.assertGreater(item[metric], 1)
+                self.assertLess(item["by_order"][order][metric], 1)
+                self.assertEqual(result["failures"], [metric+"@16"])
+                self.assertFalse(result["passed"])
 
     def test_unmatched_reports(self):
         for path, value in [(("identity", "manifest_sha256"), "e"*64), (("sdk_sha256",), "f"*64),

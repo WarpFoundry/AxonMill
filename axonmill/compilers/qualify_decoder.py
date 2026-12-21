@@ -4,6 +4,7 @@ import gzip
 import json
 from pathlib import Path
 import re
+from statistics import median
 
 from .choice_quality import score, validate
 from .select_prefill import measure
@@ -45,6 +46,18 @@ def check_binding(labels, quality, perf):
         raise ValueError("different reference settings")
 
 
+def order_metrics(native, reference, length):
+    def timing(run, field):
+        return median(s[field] for s in run["samples"] if s["length"] == length)
+
+    result = {}
+    for phase, field in (("first", "first_ms"), ("decode", "remaining_ms")):
+        result[phase+"_ms"] = timing(native, field)
+        result["reference_"+phase+"_ms"] = timing(reference, field)
+        result[phase+"_speedup"] = result["reference_"+phase+"_ms"] / result[phase+"_ms"]
+    return result
+
+
 def qualify(labels, quality, perf):
     check_binding(labels, quality, perf)
     result = score(labels, quality["answers"])
@@ -59,11 +72,15 @@ def qualify(labels, quality, perf):
                 raise ValueError("invalid generated token")
             if item["peak_mib"] > item["reference_peak_mib"]:
                 failures.append("peak_mib")
+        # measure has already validated the ABBA order, paired cases and raw times.
+        a, b, c, d = perf["runs"]
+        item["by_order"] = dict(muxrt_first=order_metrics(a, b, length),
+                                vllm_first=order_metrics(d, c, length))
         metrics[str(length)] = item
         for name in ("first_speedup", "decode_speedup"):
-            if item[name] < 1.0:
+            if item[name] < 1.0 or any(pair[name] < 1.0 for pair in item["by_order"].values()):
                 failures.append(f"{name}@{length}")
-    return dict(policy="decoder-parity-v1", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
+    return dict(policy="decoder-parity-v2", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 
