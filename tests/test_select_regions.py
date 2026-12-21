@@ -63,3 +63,47 @@ class RegionTests(TestCase):
         self.assertEqual(select(report, 4)["selected"], "original")
         with self.assertRaises(ValueError):
             select(report, 1)
+
+
+def decoder():
+    report = fixture()
+    report.update(schema="decoder-replay-v1", generated=17, prompt_lengths=[3, 8, 16])
+    for item in report["artifacts"].values():
+        del item["library_sha256"]
+        item["graph_sha256"] = item["manifest_sha256"]
+    for row in report["runs"]:
+        row["first_ns"] = row.pop("latency_ns")
+        row["next16_ns"] = [[100]*7 for _ in range(3)]
+    return report
+
+
+class DecoderRegions(TestCase):
+    def test_phase_floors(self):
+        report = decoder()
+        policy = select(report, 3)
+        self.assertEqual(policy["selected"], "fast")
+        self.assertEqual(policy["schema"], "graph-decoder-v1")
+        report["runs"][10]["next16_ns"][2] = [101]*7
+        self.assertEqual(select(report, 3)["selected"], "original")
+
+    def test_repeat_must_confirm_same_phase(self):
+        report = decoder()
+        changed = deepcopy(report)
+        for row in changed["runs"]:
+            if row["name"] == "fast":
+                row["first_ns"], row["next16_ns"] = row["next16_ns"], row["first_ns"]
+        self.assertEqual(select(changed, 3)["selected"], "fast")
+        self.assertEqual(select(report, 3, repeats=[changed])["selected"], "original")
+        report["runs"][6:] = changed["runs"][6:]
+        policy = select(report, 3)
+        self.assertEqual(policy["selected"], "original")
+        self.assertEqual(policy["scores"]["holdout"]["fast"]["failures"], ["inconsistent_phase"])
+
+    def test_reject_incomplete_decoder(self):
+        for field, value in (("generated", 16), ("prompt_lengths", [1, 1, 1])):
+            with self.assertRaises(ValueError):
+                select(dict(decoder(), **{field: value}), 3)
+        report = decoder()
+        del report["runs"][2]["next16_ns"]
+        with self.assertRaises(ValueError):
+            select(report, 3)

@@ -536,3 +536,27 @@ installed MuxRT builder checks local hardware, host, worker, manifest,
 weights, optional shared library and session budget before returning its
 deploy.json path. Policies and raw measurements must come from trusted
 sources. A device or binary change requires new measurements.
+
+## Select incremental decoder deployments
+
+The same select_regions CLI accepts decoder-replay-v1 reports from the
+MuxRT graph_variants benchmark with --decoder. Supply a single-session
+control and distinct plans using the same BF16 graph, weights and worker.
+The benchmark compares a first-token request followed by a continuation
+of 16 tokens on each prompt. Screening and holdout prompts must differ
+while their ordered length profiles match.
+
+The selector recomputes separate first-token and next-16 speed ratios
+from the per-input median times, using the worst ratios across both
+launch orders and any repeated runs. Each phase must at least match the
+control. One consistent phase must reach 1.03 in both panels for this
+replacement experiment. The geometric mean ranks candidates only after
+the individual phase checks. Output digests must agree, and neither
+sampled peak memory nor session reservation may grow. External selectors
+receive first_speedup and decode_speedup for eligible screening results.
+
+A graph-decoder-v1 policy binds the complete manifest as well as the
+physical plan, GPU, host, worker and weights. Resolve it using the same
+installed --select command as for static policies. A budget below the
+selected reservation requires a new decision. Prompt block selection
+does not qualify a model against a general-purpose serving baseline.

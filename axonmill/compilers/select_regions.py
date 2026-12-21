@@ -1,5 +1,6 @@
-"""Select a static BF16 deployment using disjoint screening and confirmation inputs."""
+"""Select a static or incremental BF16 deployment using disjoint screening and confirmation inputs."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,12 @@ from .prefix import graph_digest
 from .select_batch import digest
 
 
+@dataclass(frozen=True, kw_only=True)
+class DecoderCandidate(strategies.Candidate):
+    first_speedup: float
+    decode_speedup: float
+
+
 def positive(n):
     if type(n) is not int or n < 1:
         raise ValueError("invalid count, timing or memory sample")
@@ -18,10 +25,12 @@ def positive(n):
 
 def inspect(report):
     artifacts = report["artifacts"]
-    if (report["schema"] != "static-replay-v1" or positive(report["repeats"]) < 7
+    decoder = report["schema"] == "decoder-replay-v1"
+    phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
+    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
-        raise ValueError("incomplete static comparison")
+        raise ValueError("incomplete graph comparison")
     for k in ("host_sha256", "device_sha256"):
         digest(report[k])
     base = artifacts["original"]
@@ -32,12 +41,16 @@ def inspect(report):
             digest(item[k])
         if any(item[k] != base[k] for k in ("worker_sha256", "weights_sha256")):
             raise ValueError("mixed workers or weights")
-        lib = item["library_sha256"]
-        if name != "original":
-            digest(lib)
-        elif lib is not None:
-            raise ValueError("expected a standard control")
-        key = item["manifest_sha256"], lib
+        if decoder:
+            if "library_sha256" in item:
+                raise ValueError("unexpected decoder library")
+            key = digest(item["graph_sha256"])
+        elif name != "original":
+            key = item["manifest_sha256"], digest(item["library_sha256"])
+        else:
+            if item["library_sha256"] is not None:
+                raise ValueError("expected a standard control")
+            key = item["manifest_sha256"], None
         if key in unique:
             raise ValueError("duplicate artifact")
         unique.add(key)
@@ -45,6 +58,12 @@ def inspect(report):
     cases = report["cases"]
     if set(cases) != {"screen", "holdout"} or min(map(len, cases.values())) < 3:
         raise ValueError("missing input panel")
+    if decoder:
+        lengths = report["prompt_lengths"]
+        if (type(report["generated"]) is not int or report["generated"] != 17
+                or not isinstance(lengths, list) or any(len(group) != len(lengths) for group in cases.values())
+                or any(type(n) is not int or n < 1 for n in lengths) or len(set(lengths)) < 2):
+            raise ValueError("invalid decoder panel")
     ids = [digest(i) for group in cases.values() for i in group]
     if len(set(ids)) != len(ids):
         raise ValueError("overlapping inputs")
@@ -62,14 +81,14 @@ def inspect(report):
                 row = runs[start+i]
                 if (row["panel"] != panel or row["name"] != name
                         or len(row["outputs"]) != len(cases[panel])
-                        or len(row["latency_ns"]) != len(cases[panel])):
+                        or any(field not in row or len(row[field]) != len(cases[panel]) for field in phases)):
                     raise ValueError("incomplete cases or wrong launch order")
                 for output in row["outputs"]:
                     digest(output)
                 if positive(row["warmup_ns"]) < 150_000_000 or positive(row["warmup_rounds"]) < 2:
                     raise ValueError("incomplete resident warmup")
                 positive(row["peak_bytes"])
-                for values in row["latency_ns"]:
+                for values in (series for field in phases for series in row[field]):
                     if len(values) != report["repeats"]:
                         raise ValueError("incomplete timing series")
                     for value in values:
@@ -81,30 +100,38 @@ def inspect(report):
         scores[panel] = {}
         for name, trials in rows.items():
             failures = set()
-            ratios = []
+            ratios = {field: [] for field in phases}
             for control, trial in zip(original, trials, strict=True):
                 if trial["outputs"] != control["outputs"]:
                     failures.add("output")
                 if trial["peak_bytes"] > control["peak_bytes"]:
                     failures.add("peak")
-                ratios.extend(median(a)/median(b) for a, b in
-                              zip(control["latency_ns"], trial["latency_ns"], strict=True))
+                for field in phases:
+                    ratios[field].extend(median(a)/median(b) for a, b in
+                                         zip(control[field], trial[field], strict=True))
             if artifacts[name]["session_mib"] > base["session_mib"]:
                 failures.add("reservation")
-            if name != "original" and min(ratios) < 1.03:
+            floors = [min(ratios[field]) for field in phases]
+            if name != "original" and (min(floors) < 1 or max(floors) < 1.03):
                 failures.add("latency")
-            scores[panel][name] = dict(speedup=min(ratios), failures=sorted(failures))
+            score = dict(speedup=min(floors), failures=sorted(failures))
+            if decoder:
+                score.update(first_speedup=floors[0], decode_speedup=floors[1])
+            scores[panel][name] = score
     return scores
 
 
 def select(report, budget, selector=strategies.speed, *, repeats=()):
     positive(budget)
     scores = inspect(report)
+    decoder = report["schema"] == "decoder-replay-v1"
     artifacts = report["artifacts"]
     seen = {graph_digest(report["runs"])}
     for other in repeats:
         current = inspect(other)
-        fields = ("hardware", "device_sha256", "host_sha256", "cases", "artifacts", "repeats")
+        fields = ("schema", "hardware", "device_sha256", "host_sha256", "cases", "artifacts", "repeats")
+        if decoder:
+            fields += ("prompt_lengths",)
         if any(report[k] != other[k] for k in fields):
             raise ValueError("incomparable replay")
         identity = graph_digest(other["runs"])
@@ -118,15 +145,29 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
         for panel, rows in scores.items():
             for name, score in rows.items():
                 new = current[panel][name]
-                score["speedup"] = min(score["speedup"], new["speedup"])
+                for field in score.keys() - {"failures"}:
+                    score[field] = min(score[field], new[field])
                 score["failures"] = sorted(set(score["failures"] + new["failures"]))
-    eligible = [strategies.Candidate(name, artifacts[name]["session_mib"], speedup=row["speedup"])
+                if decoder and name != "original" and max(score["first_speedup"], score["decode_speedup"]) < 1.03:
+                    score["failures"] = sorted(set(score["failures"]) | {"latency"})
+    if decoder:
+        # Rank after applying independent phase floors. Never let one phase
+        # compensate for a regression or alternate the winning phase across panels.
+        for name, first in scores["screen"].items():
+            second = scores["holdout"][name]
+            for row in (first, second):
+                row["speedup"] = (row["first_speedup"] * row["decode_speedup"]) ** .5
+            if (name != "original" and not first["failures"] and not second["failures"]
+                    and max(min(first[k], second[k]) for k in ("first_speedup", "decode_speedup")) < 1.03):
+                second["failures"].append("inconsistent_phase")
+    candidate = DecoderCandidate if decoder else strategies.Candidate
+    eligible = [candidate(name, artifacts[name]["session_mib"], **{k: v for k, v in row.items() if k != "failures"})
                 for name, row in scores["screen"].items() if not row["failures"]]
     chosen = strategies.choose(eligible, selector, budget)
     winner = chosen if not scores["holdout"][chosen]["failures"] else "original"
     if artifacts[winner]["session_mib"] > budget:
         raise ValueError("no confirmed deployment within budget")
-    return dict(schema="graph-static-v1", selected=winner, screened=chosen,
+    return dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
 
