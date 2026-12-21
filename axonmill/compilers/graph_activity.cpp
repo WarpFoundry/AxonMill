@@ -23,6 +23,13 @@ void CUPTIAPI complete(CUcontext ctx, uint32_t stream, uint8_t* data, size_t, si
     CUpti_Activity* record = nullptr;
     CUptiResult result;
     while ((result = cuptiActivityGetNextRecord(data, size, &record)) == CUPTI_SUCCESS) {
+        if (record->kind == CUPTI_ACTIVITY_KIND_MEMCPY) {
+            const auto* copy = reinterpret_cast<const CUpti_ActivityMemcpy6*>(record);
+            std::fprintf(out, "%llu %llu copy %u %llu\n", static_cast<unsigned long long>(copy->start),
+                         static_cast<unsigned long long>(copy->end), unsigned(copy->copyKind),
+                         static_cast<unsigned long long>(copy->bytes));
+            continue;
+        }
         if (record->kind != CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL) continue;
         const auto* kernel = reinterpret_cast<const CUpti_ActivityKernel10*>(record);
         int status;
@@ -45,6 +52,14 @@ extern "C" int InitializeInjection() {
     if (!std::getenv("AXONMILL_ACTIVITY")) return 0;
     if (cuptiActivityRegisterCallbacks(request, complete) != CUPTI_SUCCESS ||
         cuptiActivityEnable(CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL) != CUPTI_SUCCESS) std::abort();
+    if (std::getenv("AXONMILL_TRACE_COPIES")) {
+        if (cuptiActivityEnable(CUPTI_ACTIVITY_KIND_MEMCPY) != CUPTI_SUCCESS) std::abort();
+        std::lock_guard<std::mutex> guard(output_mutex);
+        auto* out = std::fopen(std::getenv("AXONMILL_ACTIVITY"), "a");
+        if (!out) std::abort();
+        std::fputs("memcpy-v1\n", out);
+        std::fclose(out);
+    }
     std::atexit([] { cuptiActivityFlushAll(CUPTI_ACTIVITY_FLAG_FLUSH_FORCED); });
     return 1;
 }

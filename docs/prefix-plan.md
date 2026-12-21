@@ -661,6 +661,14 @@ python -m axonmill.compilers.graph_profile "$HOST" "$PACKAGE" "$TMPDIR/activity.
 
 The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
 
+Add `--trace-copies` with the matching collector to record explicit CUDA
+memcpy operations during each phase. The report gives mean copy counts and
+bytes per measured request and the fraction of the GPU time span occupied
+by kernels. A copy crossing a phase boundary makes attribution ambiguous
+and fails the check. Copies can overlap kernels. This metric excludes
+weight loading, the final result download and memory traffic inside kernels.
+Unoccupied intervals alone cannot distinguish GPU launch gaps from host work.
+
 ### Correlate projection shapes with GPU time
 
 Add `--verify-projections` to the profiling command above for a single GPU

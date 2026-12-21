@@ -348,6 +348,24 @@ def decode_gaps(markers, events, repeats, prefill, decode):
     return {k: _gap_stats(v) for k, v in samples.items()}
 
 
+def split_activity(lines):
+    """Require explicit collector support before reporting a zero copy count."""
+    if lines.count("memcpy-v1") != 1:
+        raise ValueError("expected one copy-enabled collector")
+    kernels, copies = [], []
+    for line in lines:
+        if line == "memcpy-v1":
+            continue
+        if " copy " not in line:
+            kernels.append(line)
+            continue
+        match = re.fullmatch(r"(\d+) (\d+) copy (\d+) (\d+)", line)
+        if not match or int(match[2]) <= int(match[1]):
+            raise ValueError("invalid copy activity")
+        copies.append(tuple(map(int, match.groups())))
+    return kernels, copies
+
+
 def parse_activity(lines):
     events = []
     for line in lines:
@@ -382,7 +400,7 @@ def page_schedule(target, blocks, decode, mode):
 
 
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
-              prefill_attention=None, skip_prompt_logits=False, page_maps=None):
+              prefill_attention=None, skip_prompt_logits=False, page_maps=None, copies=None):
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -403,6 +421,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     variants = {phase: Counter() for phase in totals}
     variant_ns = {phase: Counter() for phase in totals}
     elapsed = Counter()
+    windows = {phase: [] for phase in totals}
     gaps = {phase: {"with_map_pages": [], "without_map_pages": []} for phase in totals}
     phase_start = None
     setup_ns, setup_calls = Counter(), Counter()
@@ -477,6 +496,7 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                 totals[phase]["span"] += end-start
                 if (turns+1) % steps in (0, prefill):
                     elapsed[phase] += end-phase_start
+                    windows[phase].append((phase_start, end))
             turns += 1
             start = None
     if start is not None or turns != (repeats+1)*steps:
@@ -497,6 +517,14 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                        launches={k: launches[phase][k]/repeats for k in ns},
                        specializations={k: dict(launches=n/repeats, kernel_us=variant_ns[phase][k]/repeats/1000)
                                         for k, n in variants[phase].items()})
+        if copies is not None:
+            # A copy can overlap kernel work. Never subtract it from the gaps.
+            hits = [(a, b, size) for start, stop in windows[phase]
+                    for a, b, _, size in copies if a < stop and b > start]
+            if any(not any(lo <= a < b <= hi for lo, hi in windows[phase]) for a, b, _ in hits):
+                raise ValueError("copy crosses phase boundary")
+            request.update(kernel_fraction=sum(ns.values()) / elapsed[phase],
+                           copy_count=len(hits)/repeats, copy_bytes=sum(c[2] for c in hits)/repeats)
         result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
                              step_gaps={k: _gap_stats(v) for k, v in samples.items()},
                              mean_gap_us=(span-sum(ns.values()))/count/1000,
@@ -794,6 +822,8 @@ def main():
     parser.add_argument("--decode-steps", type=int, default=16)
     parser.add_argument("--verify-page-maps", choices=("eager", "deferred"),
                         help="check every page directory launch against actual prompt blocks and decode positions")
+    parser.add_argument("--trace-copies", action="store_true",
+                        help="count explicit CUDA copies inside each measured GPU phase")
     parser.add_argument("--worker-turns", action="store_true",
                         help="correlate CUPTI-clock markers from a private graph_turns worker")
     parser.add_argument("--verify-projections", action="store_true",
@@ -953,7 +983,7 @@ def profile(args, parser, cache, *, expected=None):
         trace = Path(folder)/"events"
         env = dict(os.environ, MUXRT_CACHE=str(cache.resolve()) if cache else folder)
         for key in ("PYTHONPATH", "MUXRT_MEASURE_WORKER_STEPS", "CUDA_INJECTION64_PATH",
-                    "AXONMILL_ACTIVITY", "MUXRT_GRAPH_TUNING", "MUXRT_GRAPH_TUNING_SCOPE"):
+                    "AXONMILL_ACTIVITY", "AXONMILL_TRACE_COPIES", "MUXRT_GRAPH_TUNING", "MUXRT_GRAPH_TUNING_SCOPE"):
             env.pop(key, None)
         if args.gates_only:
             env["MUXRT_GRAPH_TUNING_SCOPE"] = "gates"
@@ -965,6 +995,8 @@ def profile(args, parser, cache, *, expected=None):
         env.pop("MUXRT_TURN_TRACE", None)
         if args.worker_turns:
             env["MUXRT_TURN_TRACE"] = str(Path(folder)/"turns")
+        if args.trace_copies:
+            env["AXONMILL_TRACE_COPIES"] = "1"
         env.update(CUDA_INJECTION64_PATH=str(args.collector.resolve()), AXONMILL_ACTIVITY=str(trace))
         if "direct_stream" in artifacts.identity:
             env.pop("MUXRT_CPU_PLACEMENT", None)
@@ -990,13 +1022,15 @@ def profile(args, parser, cache, *, expected=None):
             phases = target["execution_plan"]["tasks"]["forward"]["phases"]
             bindings = binding_schedule(row["trace"], phases, blocks, decode, skip)
         maps = page_schedule(target, blocks, decode, args.verify_page_maps) if args.verify_page_maps else None
-        report = summarize(trace.read_text().splitlines(), repeats, decode, len(blocks),
+        lines = trace.read_text().splitlines()
+        lines, copies = split_activity(lines) if args.trace_copies else (lines, None)
+        report = summarize(lines, repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
-                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps)
+                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps, copies=copies)
         if args.worker_turns:
             report["requested_cpu_placement"] = env.get("MUXRT_CPU_PLACEMENT", "inherit")
             markers = (Path(folder)/"turns").read_text().splitlines()
-            events = sorted(parse_activity(trace.read_text().splitlines()))
+            events = sorted(parse_activity(lines))
             report["decode_gaps"] = decode_gaps(markers, events, repeats, len(blocks), decode)
             total = sum(row["total_us"] for row in report["decode_gaps"].values())
             if not math.isclose(total/repeats, report["decode"]["mean_request"]["inter_step_gap_us"]):

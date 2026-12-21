@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shape_key, shortlist, summarize, verify_packing,
+    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shape_key, shortlist, split_activity, summarize, verify_packing,
 )
 
 
@@ -111,6 +111,21 @@ class ActivityTest(unittest.TestCase):
             self.assertEqual(row["mean_kernel_us"], {start: 1, "tiled_projection": 2, "argmax_token": 1})
             self.assertEqual(row["mean_gap_us"], 1)
             self.assertEqual(row["mean_span_us"], 5)
+
+    def test_explicit_copy_windows(self):
+        trace = self.lines + ["memcpy-v1", "1 100 copy 1 128", "25000 26000 copy 2 8",
+                              "31000 31200 copy 8 16", "35000 35200 copy 2 4"]
+        kernels, copies = split_activity(trace)
+        report = summarize(kernels, 1, 1, copies=copies)
+        self.assertEqual(report["prefill"]["mean_request"]["copy_count"], 0)
+        decode = report["decode"]["mean_request"]
+        self.assertEqual((decode["copy_count"], decode["copy_bytes"]), (1, 16))
+        self.assertEqual(decode["kernel_fraction"], 0.8)
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            summarize(kernels, 1, 1, copies=[(29900, 30100, 2, 4)])
+        for bad in (self.lines, trace + ["memcpy-v1"], trace + ["10 9 copy 1 4"]):
+            with self.assertRaises(ValueError):
+                split_activity(bad)
 
     def test_shared_kernels_and_argument_namespaces(self):
         rows = self.lines.copy()
