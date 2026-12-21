@@ -2597,6 +2597,12 @@ scratch separately. This mode needs cuBLAS 13 and spare GPU memory.
 An explicit fixed build enables it directly. Measured selection still rejects
 increased peak memory. Neither path changes release requirements.
 
+Use `--linear-provider cublas-prefill-shared` for the same eligible weights
+with one BF16 buffer sized to the largest selected matrix. Each prefill
+projection restores rows on the same CUDA stream as its cuBLAS 13 call.
+Decode uses the original packed weights. The extra work may increase
+short-prompt latency. Measured selection still checks actual peak memory.
+
 With `--measure-plans`, choosing a backend keeps the default graph
 rewrites and both history layouts in the competition. Each static plan
 gets its own backend alternatives. The optimizer recomputes eligible

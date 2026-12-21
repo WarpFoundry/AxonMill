@@ -350,6 +350,8 @@ LINEAR_PROVIDERS = {
     "cublas": "cublas",
     "cublas-prefill": {"prefill": "cublas", "decode": "native"},
     "cublas-prefill-packed": {"prefill": "cublas", "decode": "native", "decode_layout": "packed"},
+    "cublas-prefill-shared": {"prefill": "cublas", "decode": "native", "decode_layout": "packed",
+                              "prefill_storage": "shared"},
     "cublas-decode": {"prefill": "native", "decode": "cublas"},
 }
 
@@ -516,7 +518,7 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if linear_provider not in LINEAR_PROVIDERS or not greedy or proof.fallback is not None:
             raise ValueError("linear provider requires incremental greedy execution and a supported backend")
         weights = linear_weights(graph.nodes, plan)
-        if linear_provider == "cublas-prefill-packed":
+        if linear_provider in ("cublas-prefill-packed", "cublas-prefill-shared"):
             weights = packed_prefill_weights(weights, plan, mapping, constants)
         if not weights:
             raise ValueError("no independent linear weights")

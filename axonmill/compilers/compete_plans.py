@@ -35,7 +35,7 @@ def linear_backends(request, *, mode="cublas"):
     if graph_digest(graph) != plan["graph_sha256"]:
         raise ValueError("base graph changed since analysis")
     groups = prefix.linear_weights(graph["nodes"], plan)
-    if mode == "cublas-prefill-packed":
+    if mode in ("cublas-prefill-packed", "cublas-prefill-shared"):
         mapping = json.loads((request.base/"mapping.json").read_bytes())
         prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
         weights = prefix.packed_prefill_weights(groups, plan, mapping, graph["constants"])

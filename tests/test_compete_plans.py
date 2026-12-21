@@ -182,6 +182,7 @@ class MeasuredPlans(unittest.TestCase):
         for mode, prefill, decode in (("cublas", "cublas_linear.0", "cublas_linear.0"),
                                       ("cublas-prefill", "cublas_linear.0", "linear.0"),
                                       ("cublas-prefill-packed", "cublas_linear.0", "linear.0"),
+                                      ("cublas-prefill-shared", "cublas_linear.0", "linear.0"),
                                       ("cublas-decode", "linear.0", "cublas_linear.0")):
             providers = prefix.provider_bindings(["w0"], mode)
             proof = dict(fallback=None, linear_providers=providers)
