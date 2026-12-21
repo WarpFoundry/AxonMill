@@ -660,6 +660,24 @@ signals only. A live host must own admission, device reservations and
 the joint lifetime before enabling a shared process. An individual
 session failure does not imply isolation from a process or GPU failure.
 
+### Checking a deployed decoder pair
+
+MuxRT owns the two live slots, joint worker lifetime and fixed grant.
+AxonMill can audit an explicit group after a service replay.
+
+```sh
+python -S -m axonmill.compilers.check_resident plain.json.gz reduced.json.gz GROUP service.json
+```
+
+Use the same scalar packages and order as in the resident experiment.
+The checker rebuilds each scalar plan digest from the deployed graph,
+state and execution plan, hashes both weight files and verifies the
+group envelope. It checks two prompt lengths per task, a second pair
+with interleaved service turns, and the reference IDs at the original
+trial length. The service probe records the host and grouped worker
+separately. The new process and budget require fresh performance tests.
+This check neither starts a service nor selects an online policy.
+
 ### Separating SDK session switches from a worker change
 
 MuxRT graph_layouts with `--isolate-switches` completes the normal ABBA

@@ -1,0 +1,42 @@
+import unittest
+
+from axonmill.compilers.check_resident import validate_cases
+
+
+class Service(unittest.TestCase):
+    def setUp(self):
+        self.tasks = ["left", "right"]
+        self.binding = dict(length=32, token_start=1024,
+                            models=dict(a=dict(vocab=2048, ids=[1]*17), b=dict(vocab=2048, ids=[2]*17)))
+        self.cases = []
+        for i, (key, n) in enumerate([(0, 32), (0, 64), (1, 32), (1, 64), (0, 32), (1, 64)]):
+            prompt = dict(token_ids=list(range(1024, 1024+n)), max_new_tokens=17)
+            request = dict(id=["0", "1", "2", "3", "mixed-0", "mixed-3"][i],
+                           task=self.tasks[key], model="graph-group", input=prompt)
+            start = i//2*34 + i%2
+            self.cases.append(dict(request=request, expected=[key+1]*17, actual=[key+1]*17,
+                                   turns=list(range(start, start+34, 2))))
+
+    def validate(self):
+        return validate_cases(self.binding, self.tasks, self.cases)
+
+    def test_service(self):
+        self.assertEqual(self.validate(), 102)
+        self.cases[4]["actual"][0] = 42
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_reference_drift(self):
+        self.binding["models"]["b"]["ids"][0] = 3
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_serial_mixed_requests(self):
+        self.cases[-1]["turns"] = list(range(103, 120))
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_duplicate_turn(self):
+        self.cases[1]["turns"][0] = 0
+        with self.assertRaises(ValueError):
+            self.validate()
