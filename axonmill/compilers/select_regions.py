@@ -8,6 +8,7 @@ from statistics import median
 
 from . import burst_metrics, external, strategies
 from .prefix import graph_digest
+from .native_regions import library_files
 from .select_batch import digest
 
 
@@ -54,13 +55,14 @@ def inspect(report):
             if "library_sha256" in item:
                 raise ValueError("unexpected decoder library")
             key = digest(item["graph_sha256"])
-        elif name == "original" and item["library_sha256"] is None:
-            key = item["manifest_sha256"], None
         else:
-            library = digest(item["library_sha256"])
-            if base["library_sha256"] is not None and library != base["library_sha256"]:
+            libraries = tuple(map(digest, library_files(item).values()))
+            retained = tuple(library_files(base).values())
+            if name != "original" and not libraries:
+                raise ValueError("missing replacement library")
+            if libraries[:len(retained)] != retained or len(libraries) > len(retained)+1:
                 raise ValueError("changed library for retained native calls")
-            key = item["manifest_sha256"], library
+            key = item["manifest_sha256"], libraries
         if key in unique:
             raise ValueError("duplicate artifact")
         unique.add(key)

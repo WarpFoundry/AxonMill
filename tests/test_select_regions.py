@@ -30,6 +30,18 @@ class RegionTests(TestCase):
         with self.assertRaisesRegex(ValueError, "changed library"):
             select(report, 3)
 
+    def test_appended_library_pins_the_entire_prefix(self):
+        report = fixture()
+        for name, item in report["artifacts"].items():
+            item.update(library_sha256="3"*64, extra_library_sha256=["4"*64])
+        fast = report["artifacts"]["fast"]
+        fast["extra_library_sha256"].append("5"*64)
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        for extras in (["5"*64], ["4"*64, "4"*64], ["4"*64, "5"*64, "6"*64]):
+            fast["extra_library_sha256"] = extras
+            with self.subTest(extras=extras), self.assertRaises(ValueError):
+                select(report, 3)
+
     def test_select_and_holdout(self):
         report = fixture()
         self.assertEqual(select(report, 3)["selected"], "fast")

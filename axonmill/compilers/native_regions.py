@@ -17,6 +17,27 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def library_files(record):
+    """Canonical package file order. Control and alternative may share a prefix."""
+    identities = [] if record.get("library_sha256") is None else [record["library_sha256"]]
+    extra = record.get("extra_library_sha256", [])
+    if not isinstance(extra, list) or len(extra) > 15 or (extra and not identities):
+        raise ValueError("invalid operator library list")
+    identities.extend(extra)
+    if any(not isinstance(x, str) or len(x) != 64 for x in identities) or len(set(identities)) != len(identities):
+        raise ValueError("invalid or duplicate operator library")
+    return {("graph_ops.so" if i == 0 else f"graph_ops_{i}.so"): value
+            for i, value in enumerate(identities)}
+
+
+def check_libraries(package, record):
+    files = library_files(record)
+    if ((package/"graph_ops.so").exists() != bool(files)
+            or any((package/name).is_symlink() or sha(package/name) != expected for name, expected in files.items())):
+        raise ValueError("unexpected measured artifact library")
+    return files
+
+
 def iteration_coverage(graph, examples):
     if "max_iterations" not in graph:
         return []
@@ -52,14 +73,25 @@ def offer(base, library, regions, *, providers=()):
     graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
     identity = sha(library)
     protected = {f"n{i}" for i, node in enumerate(graph["nodes"]) if node["op"] == "native"}
-    if protected and sha(package/"graph_ops.so") != identity:
-        raise ValueError("existing native calls require the same library")
+    libraries = []
+    if protected:
+        receipt = json.loads((base/"mapping.json").read_bytes())["native_plan"]
+        libraries = list(check_libraries(package, receipt).values())
+        if {graph["nodes"][int(k[1:])].get("library", 0) for k in protected} != set(range(len(libraries))):
+            raise ValueError("native graph and library receipt disagree")
+    if identity not in libraries:
+        if len(libraries) >= 16:
+            raise ValueError("operator library limit exceeded")
+        libraries.append(identity)
     if protected and regions and any(protected.intersection(area["nodes"]) for area in regions):
         raise ValueError("cannot replace an existing native call")
     if providers:
         regions = discover(graph, providers)
-    return dict(version=1, graph_sha256=graph_digest(graph), weights_sha256=sha(package/"weights.bin"),
-                library_sha256=identity, regions=regions)
+    plan = dict(version=1, graph_sha256=graph_digest(graph), weights_sha256=sha(package/"weights.bin"),
+                library_sha256=libraries[0], regions=regions)
+    if len(libraries) > 1:
+        plan.update(version=2, slot=libraries.index(identity), extra_library_sha256=libraries[1:])
+    return plan
 
 
 def replay(host, deployment, examples):
@@ -90,12 +122,16 @@ def build(host, base, output, library, regions, examples, *, providers=()):
         path = Path(tmp)/"offer.json"
         path.write_text(json.dumps(plan, allow_nan=False))
         staged = Path(tmp)/"candidate"
-        subprocess.run([host, "import", "--graph", base, staged, "--plan", path,
-                        "--operator-library", library, "--batch-size", str(width)], check=True, timeout=180, stdout=subprocess.DEVNULL)
+        command = [host, "import", "--graph", base, staged, "--plan", path,
+                   "--operator-library", library, "--batch-size", str(width)]
+        for index, name in enumerate(library_files(plan)):
+            if index != plan.get("slot", 0):
+                command.extend(["--retained-library", base/"package"/name])
+        subprocess.run(command, check=True, timeout=180, stdout=subprocess.DEVNULL)
         mapping = json.loads((staged/"mapping.json").read_bytes())
         package = staged/"package"
+        check_libraries(package, plan)
         if (mapping.get("native_plan") != plan or sha(package/"weights.bin") != plan["weights_sha256"]
-                or sha(package/"graph_ops.so") != plan["library_sha256"]
                 or sha(package/"worker") != sha(base/"package/worker")):
             raise ValueError("unconfirmed native deployment or mismatched worker")
         built = json.loads((package/"muxrt_model.json").read_bytes())["targets"]["cuda"]

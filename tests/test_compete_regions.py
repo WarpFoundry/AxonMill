@@ -72,6 +72,7 @@ class Competition(TestCase):
 
     def test_native_control_keeps_its_library_on_fallback(self):
         (self.base/"package/graph_ops.so").write_text("shared")
+        (self.base/"package/graph_ops_1.so").write_text("extra")
         original_files = self.files
         original_measure = self.measure
 
@@ -79,10 +80,13 @@ class Competition(TestCase):
             original_files(folder, name)
             package = folder/"package"
             (package/"graph_ops.so").write_text("shared")
+            (package/"graph_ops_1.so").write_text("extra")
             return dict(files={p.name: sha(p) for p in package.iterdir()})
 
         def measure(*args):
             row = original_measure(*args)
+            for item in row["artifacts"].values():
+                item["extra_library_sha256"] = [sha(self.base/"package/graph_ops_1.so")]
             for run in row["runs"]:
                 if run["name"] != "original":
                     run["peak_bytes"] += 1
@@ -93,6 +97,7 @@ class Competition(TestCase):
         result = self.run_trials(["same", "same"])
         self.assertEqual(result["selected"], "original")
         self.assertEqual((self.output/"package/graph_ops.so").read_text(), "shared")
+        self.assertEqual((self.output/"package/graph_ops_1.so").read_text(), "extra")
 
     def test_failed_confirmation_is_never_published(self):
         with self.assertRaisesRegex(ValueError, "differs from control"):

@@ -886,13 +886,23 @@ A matrix deployment produced by `direct_calls` can be the control for
 `native_regions` and `compete_regions`. Existing native nodes are protected.
 A region may consume their outputs or feed their inputs. Discovery skips
 offers that include protected nodes. Explicit plans that include them fail.
-The ABI currently loads one library per graph, so supply the same library
-bytes for all candidates when the control already uses one. A library
-containing all required operations must be chosen at initial import.
-
-The selection report binds the control and candidates to that library.
-If no replacement clears the latency and memory checks, publication copies
-the original package including its library. The [mixed export fixture](../tests/check_mixed_regions.py)
+The optimizer preserves the ordered library digests for every existing
+call. A region provider may reuse any library in that list or append one
+new library per pass, up to 16 in a deployment. Only use trusted input
+deployments and trusted candidate libraries. Both are executed in screening.
+The selector verifies ordered identities and keeps all measured libraries
+when falling back to the original. The [mixed export fixture](../tests/check_mixed_regions.py)
 puts two independently replaceable standard regions around one custom call.
 The provider sees normalized graph data only. The runtime receives no
 search logic or framework code.
+
+### Direct bindings with multiple libraries
+
+Pass the first library as the positional argument to `direct_calls`, then
+repeat `--extra-library PATH` in order. Providers return the same entries
+as in the single-library form with a required integer `slot` per call.
+Slot 0 denotes the first library. Use every listed library and avoid
+duplicate binaries. [The paired fixture](../tests/check_library_slots.py)
+binds two distinct operation names in both frontend formats. A repeated
+call shares the loaded library. Every library implements operator ABI 1.
+Multi-library packages require a builder and worker supporting format 2.

@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .native_regions import sha
+from .native_regions import check_libraries, library_files, sha
 from .prefix import graph_digest
 from .select_regions import select
 
@@ -51,11 +51,10 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                 package = folder/"package"
                 if scheduler and item.get("deployment_sha256") != sha(folder/"deploy.json"):
                     raise ValueError("missing or changed scheduler binding")
+                check_libraries(package, item)
                 if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
                         or item["weights_sha256"] != sha(package/"weights.bin")
-                        or item["worker_sha256"] != sha(package/"worker")
-                        or item.get("library_sha256") != (sha(package/"graph_ops.so")
-                            if (package/"graph_ops.so").exists() else None)):
+                        or item["worker_sha256"] != sha(package/"worker")):
                     raise ValueError("unexpected measured artifact")
             hashes.append(save(evidence/f"run-{i}.json", report))
             reports.append(report)
@@ -72,8 +71,7 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                 shutil.copy2(winner/name, staged/name)
             (staged/"package").mkdir()
             files = ["muxrt_model.json", "worker", "weights.bin"]
-            if reports[0]["artifacts"]["original"].get("library_sha256") is not None:
-                files.append("graph_ops.so")
+            files.extend(library_files(reports[0]["artifacts"]["original"]))
             for name in files:
                 shutil.copy2(winner/"package"/name, staged/"package"/name)
         else:

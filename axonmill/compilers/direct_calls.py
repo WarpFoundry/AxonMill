@@ -5,32 +5,37 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .native_regions import iteration_coverage, replay, row_coverage, sha
+from .native_regions import check_libraries, iteration_coverage, replay, row_coverage, sha
 from .strategies import load
 
 
-def offer(source, library, providers):
+def offer(source, library, providers, extra=()):
     calls = []
     for provider in providers:
         calls.extend(provider(source.suffix))
     if not calls:
         raise ValueError("no native bindings for this frontend")
-    return dict(schema="matrix-bindings-v1", source_sha256=sha(source),
+    plan = dict(schema="matrix-bindings-v1", source_sha256=sha(source),
                 library_sha256=sha(library), calls=calls)
+    if extra:
+        plan.update(schema="matrix-bindings-v2", extra_library_sha256=[sha(path) for path in extra])
+    return plan
 
 
-def build(host, source, output, library, providers, examples, expected, *, rows=None, iterations=None):
+def build(host, source, output, library, providers, examples, expected, *, rows=None, iterations=None, extra=()):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if not isinstance(examples, list) or not examples or not isinstance(expected, list) or len(expected) != len(examples):
         raise ValueError("expected one reference output per input")
-    plan = offer(source, library, providers)
+    plan = offer(source, library, providers, extra)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         staged = Path(tmp)/"candidate"
         path = Path(tmp)/"bindings.json"
         path.write_text(json.dumps(plan, allow_nan=False))
         cmd = [host, "import", "--graph", source, staged, "--bindings", path, "--operator-library", library]
+        for other in extra:
+            cmd.extend(["--extra-library", other])
         if rows is not None:
             cmd.extend(["--row-range", *map(str, rows)])
         if iterations is not None:
@@ -38,8 +43,8 @@ def build(host, source, output, library, providers, examples, expected, *, rows=
         subprocess.run(cmd, check=True, timeout=180, stdout=subprocess.DEVNULL)
         package = staged/"package"
         receipt = json.loads((staged/"mapping.json").read_bytes())
-        if (receipt.get("native_plan") != dict(plan, weights_sha256=sha(package/"weights.bin"))
-                or sha(package/"graph_ops.so") != plan["library_sha256"]):
+        check_libraries(package, plan)
+        if receipt.get("native_plan") != dict(plan, weights_sha256=sha(package/"weights.bin")):
             raise ValueError("unconfirmed direct bindings")
         target = json.loads((package/"muxrt_model.json").read_bytes())["targets"]["cuda"]
         graph = target["worker_options"]["graph"]
@@ -60,10 +65,12 @@ if __name__ == "__main__":
     for name in ("host", "source", "output", "library", "examples", "expected"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--provider", required=True, action="append")
+    parser.add_argument("--extra-library", type=Path, action="append", default=[])
     parser.add_argument("--row-range", type=int, nargs=2)
     parser.add_argument("--max-iterations", type=int)
     args = parser.parse_args()
     result = build(args.host, args.source, args.output, args.library,
                    [load(name) for name in args.provider], json.loads(args.examples.read_bytes()),
-                   json.loads(args.expected.read_bytes()), rows=args.row_range, iterations=args.max_iterations)
+                   json.loads(args.expected.read_bytes()), rows=args.row_range, iterations=args.max_iterations,
+                   extra=args.extra_library)
     print(json.dumps(result, indent=2))

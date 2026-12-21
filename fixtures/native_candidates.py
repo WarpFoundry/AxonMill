@@ -8,3 +8,4 @@ square = Pattern("demo.square", ("x",), (
     ("output", "relu", ("product",), {}),
 ))
 incorrect = replace(square, operation="demo.incorrect")
+surround = replace(square, operation="demo.surround")
