@@ -2279,3 +2279,28 @@ the CUDA device digest. Re-measure after changing any of these, the
 host, graph, worker or weights. Legacy graph-batch-v1 reports assume
 one admitted session per batch lane. Neither policy establishes
 first-token or decode parity with another inference engine.
+
+## Check multiple checkpoints
+
+Run the standalone optimizer against two or more independent pairs of
+Torch and ONNX imports. Each directory contains the four raw reports
+`vllm-answers.json.gz`, `vllm-perf.json.gz`, `sglang-answers.json.gz` and
+`sglang-perf.json.gz`. Use the corresponding frozen labels for each tokenizer.
+
+```sh
+"$OPTIMIZER" check-decoder-suite-v1 \
+  --workload a "$LABELS_A" "$REPORTS_A" \
+  --workload b "$LABELS_B" "$REPORTS_B"
+```
+
+Each workload must use its own checkpoint and graph. Keep the device,
+runtime binaries, stream configuration, context capacity, reference versions
+and labeled question set fixed. Token IDs can differ between workloads.
+Within a workload both comparisons must agree on the native outputs and
+the deployment. Collect reports on trusted machines and review the input
+panels before interpreting accuracy.
+
+The command recomputes each dual-reference result from raw samples. The
+intersection of failures per peer helps prioritize engine changes. Any
+individual failure still returns exit code 1, even with an empty intersection.
+Invalid evidence returns 2. This diagnostic command never publishes a package.

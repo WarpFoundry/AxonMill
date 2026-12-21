@@ -50,6 +50,35 @@ class QualificationTest(unittest.TestCase):
             run.update(engine="sglang", runtime=dict(version="v1", runtime=dict(cfg, max_tokens=16)))
         return q, p, other, timing
 
+    def test_suite_keeps_individual_failures_and_requires_distinct_graphs(self):
+        from axonmill.compilers.decoder_suite import evaluate
+        pair = self.paired()
+        labels = dict(self.labels, data="e"*64)
+        for report in pair:
+            report["device_sha256"] = "f"*64
+            for item in report["identities"].values() if "identities" in report else [report["identity"]]:
+                item["plan_sha256"] = "d"*64
+        other = deepcopy(pair)
+        inputs = [("one", labels, *pair), ("two", labels, *other)]
+        with self.assertRaisesRegex(ValueError, "different checkpoints"):
+            evaluate(inputs)
+        for report in other:
+            for item in report["identities"].values() if "identities" in report else [report["identity"]]:
+                item.update(checkpoint_sha256="b"*64, graph_sha256="c"*64)
+        self.assertTrue(evaluate(inputs)["passed"])
+        for run in other[1]["runs"][1:3]:
+            for sample in run["samples"]:
+                sample["remaining_ms"] = 15
+        result = evaluate(inputs)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["shared_failures"]["vllm"], [])
+        pair[1]["runs"][1]["samples"] = deepcopy(other[1]["runs"][1]["samples"])
+        self.assertIn("decode_speedup@512", evaluate(inputs)["shared_failures"]["vllm"])
+        for report in other:
+            report["device_sha256"] = "e"*64
+        with self.assertRaisesRegex(ValueError, "different engine"):
+            evaluate(inputs)
+
     def test_common_history_only(self):
         from axonmill.compilers.decoder_drift import diagnose
         q, p, other, timing = self.paired()

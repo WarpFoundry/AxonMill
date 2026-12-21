@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tarfile
 
-from . import decoder_pair
+from . import decoder_pair, decoder_suite
 from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
@@ -131,6 +131,10 @@ def main():
     cmd.add_argument("package", type=Path)
     cmd.add_argument("--peer", type=Path)
     cmd.set_defaults(run=lambda a: print(json.dumps(decoder_pair.audit(a.checkpoint, a.package, a.peer), indent=2)))
+    cmd = commands.add_parser("check-decoder-suite-v1", allow_abbrev=False,
+                              help="check two references per checkpoint and report shared failures")
+    decoder_suite.arguments(cmd)
+    cmd.set_defaults(run=decoder_suite.run)
     promotion.register(commands)
     compete_streams.register(commands)
     cmd = commands.add_parser("select-decoder-width-v1", allow_abbrev=False)

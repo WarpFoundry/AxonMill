@@ -28,6 +28,9 @@ decode parity at every tested length in each launch order, and passing
 memory checks. An internal speedup or a passing mixed-service report
 alone cannot qualify a decoder.
 
+Run [cross-checkpoint qualification](docs/prefix-plan.md#check-multiple-checkpoints) with
+`check-decoder-suite-v1` to identify failures that recur across graphs.
+
 AxonMill is an offline optimization framework. A graph rewrite, a fixed
 policy, a feedback-driven search or an external optimizer can produce
 deployment candidates. The roadmap keeps these methods interchangeable.
