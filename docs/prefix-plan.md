@@ -2002,3 +2002,28 @@ Strategy requests carry the explicit capacity in max_sessions. When it is
 omitted, external v1 providers receive the original request shape. Use
 batch_size for per-step decisions. Candidate session_mib is already the
 total across all reserved slots.
+
+## Selecting step width with fixed capacity
+
+Use MuxRT's installed graph builder to compare several packages made
+with the same session capacity, graph, worker and weights. Place width
+one first and keep the scheduler setting unchanged through deployment.
+
+```sh
+"$HOST" import --graph --measure-widths serial pair quad --fixed-sessions 4 > widths.json
+"$OPTIMIZER" select-decoder-width-v1 widths.json --max-session-mib 24 > policy.json
+"$HOST" import --graph --select policy.json serial pair quad --max-session-mib 24
+```
+
+AxonMill scores the worst median burst speedup across workloads and
+requires a paired majority of wins on each workload to replace width
+one. Every candidate pays for all four session slots. The optional
+`--require-shared prefill.linear decode.linear` filter requires every
+node of each named kind to reach the proposed width on every workload.
+Serial execution remains the fallback within budget.
+
+The graph-batch-fixed-v1 policy carries both limits, the scheduler and
+the CUDA device digest. Re-measure after changing any of these, the
+host, graph, worker or weights. Legacy graph-batch-v1 reports assume
+one admitted session per batch lane. Neither policy establishes
+first-token or decode parity with another inference engine.

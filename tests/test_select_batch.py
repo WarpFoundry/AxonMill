@@ -14,6 +14,27 @@ def report():
 
 
 class Selection(unittest.TestCase):
+    def test_fixed_capacity_charges_every_candidate_for_all_slots(self):
+        r = dict(report(), task="forward", max_sessions=6, scheduler="interactive", device_sha256="f"*64)
+        def narrow(candidates):
+            self.assertEqual([c.session_mib for c in candidates], [24, 24, 24])
+            return "2"
+        chosen = screen(r, 24, selector=narrow)
+        self.assertEqual(chosen["schema"], "graph-batch-fixed-v1")
+        self.assertEqual(chosen["device_sha256"], "f"*64)
+        self.assertEqual(chosen["scheduler"], "interactive")
+        for update in (dict(scheduler="unknown"), dict(device_sha256="not-a-device")):
+            with self.assertRaises(ValueError):
+                screen(dict(r, **update), 24)
+        self.assertEqual((chosen["batch_size"], chosen["max_sessions"], chosen["total_session_mib"]),
+                         (2, 6, 24))
+        with self.assertRaises(ValueError):
+            screen(r, 23)
+        for cap in (None, True, 3, 65, 4.0):
+            with self.assertRaises(ValueError):
+                screen(dict(r, max_sessions=cap), 512)
+        self.assertEqual(screen(report(), 16)["schema"], "graph-batch-v1")
+
     def test_operator_coverage(self):
         r = report()
         r.update(task="diffuse", max_sessions=4, shared_requests=[dict(denoise=w) for w in (0, 2, 4)])

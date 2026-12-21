@@ -61,6 +61,17 @@ class PortableTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)["require_top_scores"])
 
+    def test_width_screen_requires_explicit_capacity(self):
+        from tests.test_select_batch import report
+        source = self.root/"widths"
+        args = ("select-decoder-width-v1", "widths", "--max-session-mib", "24")
+        source.write_text(json.dumps(dict(report(), task="forward")))
+        self.assertIn("fixed-capacity", self.invoke(*args).stderr)
+        source.write_text(json.dumps(dict(report(), task="forward", max_sessions=6, scheduler="interactive", device_sha256="f"*64)))
+        policy = json.loads(self.invoke(*args).stdout)
+        self.assertEqual(policy["total_session_mib"], 24)
+        self.assertEqual(policy["batch_size"], 4)
+
     def test_standalone_reproducible(self):
         second = self.root/"second"
         build(second)

@@ -100,9 +100,14 @@ def screen(report, budget, *, require_shared=(), selector=strategies.speed):
     for name in ("graph_sha256", "host_sha256", "worker_sha256", "weights_sha256", "diagnostic_sha256"):
         digest(report[name])
     sessions = report.get("max_sessions")
-    if diffusion and (type(sessions) is not int or not max(widths) <= sessions <= 64
-                      or sessions*memory > budget):
+    fixed = diffusion or "max_sessions" in report
+    if fixed and (type(sessions) is not int or not max(widths) <= sessions <= 64
+                  or sessions*memory > budget):
         raise ValueError("insufficient budget or invalid admission limit")
+    if fixed and not diffusion:
+        digest(report["device_sha256"])
+        if report["scheduler"] not in ("interactive", "interactive-resident", "interactive-measured", "round-robin"):
+            raise ValueError("invalid decoder scheduler")
     phases = ("denoise",) if diffusion else ("prefill", "decode")
     for width, trace in zip(widths, report["shared_requests"], strict=True):
         if set(trace) != set(phases):
@@ -140,7 +145,7 @@ def screen(report, budget, *, require_shared=(), selector=strategies.speed):
                           or any("binding_widths" in t for t in report["trials"])):
         verify_bindings(report)
     scores = paired_scores(report["trials"], n, diffusion)
-    rows = [strategies.Candidate(str(w), (sessions if diffusion else w)*memory, speedup=scores[i])
+    rows = [strategies.Candidate(str(w), (sessions if fixed else w)*memory, speedup=scores[i])
             for i, w in enumerate(widths) if i in covered and
             (not i or scores[i] >= (DENOISER_MIN_SPEEDUP if diffusion else 1.0))]
     best = widths.index(int(strategies.choose(rows, selector, budget)))
@@ -149,8 +154,11 @@ def screen(report, budget, *, require_shared=(), selector=strategies.speed):
                 worst_median_speedup=scores[best], hardware=report["hardware"],
                 graph_sha256=report["graph_sha256"], weights_sha256=report["weights_sha256"],
                 worker_sha256=report["worker_sha256"], host_sha256=report["host_sha256"])
-    if diffusion:
-        policy.update(schema="denoiser-batch-v1", max_sessions=sessions, total_session_mib=sessions*memory)
+    if fixed:
+        policy.update(schema="denoiser-batch-v1" if diffusion else "graph-batch-fixed-v1",
+                      max_sessions=sessions, total_session_mib=sessions*memory)
+    if fixed and not diffusion:
+        policy.update(scheduler=report["scheduler"], device_sha256=report["device_sha256"])
     if require_shared:
         policy["required_shared"] = sorted(set(require_shared))
         policy["operator_widths"] = report["operator_widths"][best]

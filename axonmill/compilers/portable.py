@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import tarfile
 
-from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_regions, strategies
+from . import compete_streams, check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
 def deploy(args):
@@ -73,11 +73,24 @@ def verify(args):
     print(json.dumps(result, indent=2))
 
 
+def select_width(args):
+    report = json.loads(args.report.read_bytes())
+    if report.get("task") != "forward" or "max_sessions" not in report:
+        raise ValueError("expected a fixed-capacity decoder batch report")
+    policy = select_batch.screen(report, args.max_session_mib, require_shared=args.require_shared)
+    print(json.dumps(policy, indent=2, allow_nan=False))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     promotion.register(commands)
     compete_streams.register(commands)
+    cmd = commands.add_parser("select-decoder-width-v1", allow_abbrev=False)
+    cmd.add_argument("report", type=Path)
+    cmd.add_argument("--max-session-mib", required=True, type=int)
+    cmd.add_argument("--require-shared", nargs="+", default=[])
+    cmd.set_defaults(run=select_width)
     cmd = commands.add_parser("select-graph-v1", allow_abbrev=False)
     select_regions.arguments(cmd)
     cmd.set_defaults(run=select_regions.replay)
