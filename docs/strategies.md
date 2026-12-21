@@ -500,3 +500,39 @@ The initial ABI accepts one static BF16 matrix forward request per session
 with one session, canonical dense operands and no private workspace.
 The caller supplies an equivalent reference region. The tool cannot
 infer kernel semantics or import an unknown custom domain on its own.
+
+## Select measured native regions
+
+Use the MuxRT graph_variants benchmark for a normalized static BF16
+control and one or more native deployments built from it. Supply at least
+three distinct request inputs per panel. Keep confirmation inputs separate
+from development and screening inputs. Run on the deployment GPU.
+
+```sh
+python3 -B -m axonmill.compilers.select_regions first.json --repeat second.json \
+  --max-session-mib 64 > policy.json
+muxrt import --graph --select policy.json "$BASE" "$ONE" "$TWO" --max-session-mib 64
+```
+
+The selector checks both launch orders, at least seven timings per input
+after at least 150 ms of resident warmup, exact result digests and the
+observed process-group memory peak. The control is always an option if
+within budget. The experiment requires a candidate to improve every
+per-input median by a factor of at least 1.03 without increasing the
+session reservation or sampled peak. This conservative threshold is a
+choice for replacing an existing implementation, separate from the joint
+release requirement of parity with a general-purpose engine.
+
+The default selector maximizes the worst screening speed ratio. A trusted
+--select-with executable receives only eligible screening results through
+the select protocol. If the chosen deployment fails confirmation, the
+original wins if within budget. No second choice is fitted on holdout.
+Repeat --repeat to require all runs to agree on the registered device,
+runtime, artifacts, inputs and controls. Repetitions contribute their worst
+ratios and any failures. Exact duplicate runs are rejected.
+
+The resulting graph-static-v1 policy names a measured artifact. The
+installed MuxRT builder checks local hardware, host, worker, manifest,
+weights, optional shared library and session budget before returning its
+deploy.json path. Policies and raw measurements must come from trusted
+sources. A device or binary change requires new measurements.

@@ -1,0 +1,65 @@
+from copy import deepcopy
+from unittest import TestCase
+
+from axonmill.compilers.select_regions import select
+
+
+def fixture():
+    def package(n):
+        return dict(manifest_sha256=str(n)*64, worker_sha256="1"*64, weights_sha256="2"*64,
+                    session_mib=3, library_sha256="3"*64 if n else None)
+    artifacts = dict(original=package(0), fast=package(1), slow=package(2))
+    cases = dict(screen=[c*64 for c in "abc"], holdout=[c*64 for c in "def"])
+    runs = []
+    for panel, ids in cases.items():
+        for order in (artifacts, reversed(artifacts)):
+            for name in order:
+                ns = {"original": 100, "fast": 90, "slow": 99}[name]
+                runs.append(dict(panel=panel, name=name, peak_bytes=50, warmup_ns=150000000,
+                                 warmup_rounds=3, outputs=ids.copy(), latency_ns=[[ns]*7 for _ in ids]))
+    return dict(schema="static-replay-v1", artifacts=artifacts, runs=runs, cases=cases, repeats=7,
+                hardware="test", host_sha256="8"*64, device_sha256="9"*64)
+
+
+class RegionTests(TestCase):
+    def test_select_and_holdout(self):
+        report = fixture()
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        report["runs"][-2]["latency_ns"][2] = [98]*7
+        policy = select(report, 3)
+        self.assertEqual((policy["screened"], policy["selected"]), ("fast", "original"))
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            select(report, 3, lambda rows: "slow")
+
+    def test_multiple_runs(self):
+        r = fixture()
+        second = deepcopy(r)
+        second["runs"][1]["peak_bytes"] += 1
+        self.assertEqual(select(r, 3, repeats=[second])["selected"], "original")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            select(r, 3, repeats=[r])
+        with self.assertRaisesRegex(ValueError, "incomparable"):
+            select(r, 3, repeats=[dict(second, device_sha256="c"*64)])
+
+    def test_reject_invalid_panels(self):
+        for path, value in [(("runs", 4, "name"), "original"), (("runs", 0, "outputs", 0), "8"*64),
+                            (("runs", 0, "latency_ns", 1, 0), True), (("runs", 3, "warmup_ns"), 20),
+                            (("cases", "holdout", 2), "a"*64), (("artifacts", "fast", "weights_sha256"), "e"*64)]:
+            r = fixture()
+            item = r
+            for key in path[:-1]:
+                item = item[key]
+            item[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                select(r, 3)
+
+    def test_reject_failed_candidates(self):
+        for change in (dict(peak_bytes=51), dict(outputs=["0"*64]*3)):
+            report = fixture()
+            report["runs"][4].update(change)
+            self.assertEqual(select(report, 3)["selected"], "original")
+        report = fixture()
+        report["artifacts"]["fast"]["session_mib"] = 4
+        self.assertEqual(select(report, 4)["selected"], "original")
+        with self.assertRaises(ValueError):
+            select(report, 1)
