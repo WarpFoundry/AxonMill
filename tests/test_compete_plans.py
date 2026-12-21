@@ -257,6 +257,33 @@ class MeasuredPlans(unittest.TestCase):
         prompt = dict(policy, choices={multi: 2})
         self.assertEqual(len(list(compete_plans.dispatch_trials(plans, "native", prompt))), 1)
 
+    def test_single_row_calibration_composes_with_independent_schedule_changes(self):
+        seed = dict(graph_sha256="a"*64, weights_sha256="b"*64, prefill_rows=512,
+                    last_rows=["n8"], parallel_linear={"n2": "n3"}, paired_gates=["n5"],
+                    residual_rms={"n8": "n7"}, contiguous_history=True, scratch_slots=[0, 1])
+        terminal = dict(seed, last_rows=["n6", "n7", "n8"], scratch_slots=[1, 0])
+        del terminal["residual_rms"]
+        blocked = dict(seed, prefill_rows=256, skip_prompt_logits=True, prompt_tail=6,
+                       diagnostic_rows=2)
+        paged = dict(seed)
+        del paged["contiguous_history"]
+        single = '["packed",1,512,1024,true]'
+        prompt = '["packed",512,512,1024,true]'
+        policy = dict(version=1, multiprocessors=36, choices={single: 1, prompt: 2})
+        plans = dict(parent=seed, terminal=terminal, blocked=blocked, paged=paged,
+                     changed=dict(seed, graph_sha256="c"*64), weights=dict(seed, weights_sha256="d"*64),
+                     new_layout=dict(seed, future_layout=True), separate=dict(seed, parallel_linear={}),
+                     ungated=dict(seed, paired_gates=[]), existing=dict(seed, linear_dispatch=policy))
+        trials = list(compete_plans.dispatch_trials(plans, "parent", policy))
+        self.assertEqual([name for _, name, _ in trials], ["parent", "terminal", "blocked", "paged"])
+        self.assertEqual(trials[0][2]["linear_dispatch"], policy)
+        for key, name, trial in trials[1:]:
+            self.assertEqual(key, "calibrated_"+name)
+            self.assertNotIn("linear_dispatch", plans[name])
+            self.assertEqual(trial, dict(plans[name], linear_dispatch=dict(policy, choices={single: 1})))
+        only_prompt = dict(policy, choices={prompt: 2})
+        self.assertEqual(len(list(compete_plans.dispatch_trials(plans, "parent", only_prompt))), 1)
+
     def test_shared_prefill_threshold(self):
         mode = "cublas-prefill-shared"
         bindings = prefix.provider_bindings(["w0"], mode, min_rows=128, limit=512)

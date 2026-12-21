@@ -2759,14 +2759,18 @@ output width and gating flag to a worker candidate index. MuxRT validates the
 bindings at load time. The deployment needs no calibration cache. Rebuild the
 plan after a hardware or worker change.
 
-When a native graph matches, AxonMill also looks for plans that differ
-only by packed native decode with cuBLAS prefill. Both private and shared
-prefill buffers are eligible. Only single-row choices transfer to these
-plans. The worker can use them on any native single-row launch, including
+When a native graph matches, AxonMill can also propose its single-row
+choices for other native plans with the same graph, weights, prefix proof
+and projection fusions. Allowed differences cover contiguous versus paged
+history, prefill blocks, terminal rows, residual normalization and scratch
+placement. Unknown fields must match. Plans with their own dispatch are
+left intact. A cuBLAS prefill plan must otherwise match the parent exactly
+and preserve packed native decode. Both private and shared prefill buffers
+are eligible. Multi-row choices stay on the original calibrated plan. The worker can use them on any native single-row launch, including
 a final-row projection during prefill. The optimizer keeps the original
 alternatives and asks MuxRT to inspect the new plans before comparing
 both imports. The workspace must stay identical to the corresponding
-prefill plan. Timing, score agreement and peak memory still determine
+uncalibrated plan. Timing, score agreement and peak memory still determine
 eligibility. See `dispatch_profile.combined` in the trial report for the
 source plan of each combined candidate.
 

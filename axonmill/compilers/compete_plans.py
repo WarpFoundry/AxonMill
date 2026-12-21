@@ -299,19 +299,35 @@ def calibrate_native(host, base, stream, plans, inspect, collector, root, budget
     return name, report
 
 
+def decode_signature(plan):
+    """Keep the graph, proof, weight packing and projection fusions identical."""
+    # These fields change row counts, residual lifetimes or KV addressing.
+    # None changes the packed single-row projection key. Unknown fields
+    # remain in the signature, so new strategies have to opt in explicitly.
+    independent = {"last_rows", "residual_rms", "scratch_slots", "diagnostic_rows",
+                   "contiguous_history", "prefill_rows", "skip_prompt_logits", "prompt_tail"}
+    return {key: value for key, value in plan.items() if key not in independent}
+
+
 def dispatch_trials(plans, parent, policy):
-    """Transfer only single-row choices to otherwise identical packed decode plans."""
+    """Propose compatible single-row choices for independent whole-graph trials."""
     seed = plans[parent]
     yield "calibrated", parent, dict(seed, linear_dispatch=policy)
     single = {key: value for key, value in policy["choices"].items() if json.loads(key)[1] == 1}
     if not single or "linear_providers" in seed:
         return
+    signature = decode_signature(seed)
     for name, plan in plans.items():
-        bindings = plan.get("linear_providers")
-        if (not bindings or plan != dict(seed, linear_providers=bindings)
-                or any(not isinstance(b, dict) or b.get("decode_layout") != "packed"
-                       or b.get("decode") != "native" or b.get("prefill") != "cublas"
-                       for b in bindings.values())):
+        if name == parent or "linear_dispatch" in plan:
+            continue
+        if "linear_providers" in plan:
+            bindings = plan["linear_providers"]
+            if (not bindings or plan != dict(seed, linear_providers=bindings)
+                    or any(not isinstance(b, dict) or b.get("decode_layout") != "packed"
+                           or b.get("decode") != "native" or b.get("prefill") != "cublas"
+                           for b in bindings.values())):
+                continue
+        elif decode_signature(plan) != signature:
             continue
         yield "calibrated_" + name, name, dict(plan, linear_dispatch=dict(policy, choices=single))
 
