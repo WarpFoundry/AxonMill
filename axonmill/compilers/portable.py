@@ -17,6 +17,10 @@ def deploy(args):
         if not args.auto_tune:
             raise ValueError("--strategy-file requires --auto-tune")
         providers, searches, trials = external.decoder_strategies(args.strategy_file)
+        if trials.get("joint_dispatch"):
+            if not args.event_trials:
+                raise ValueError("joint_dispatch requires --event-trials")
+            options["joint_dispatch"] = True
         if trials.get("independent_branches"):
             options["independent_branches"] = True
         if trials.get("reserve_session"):

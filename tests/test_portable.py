@@ -212,7 +212,13 @@ print(json.dumps(dict(version=1, result=result)))
         measured = options("--auto-tune", "--reserve-session", "--event-trials")
         self.assertTrue(measured["event_trials"] and measured["require_top_scores"])
         self.assertEqual([p.__name__ for p in measured["providers"]], ["session_trials"])
-        for invalid in ({"independent_branches": 1}, {"prefill_weight_mib": 80}, {"shared_prefill_min_rows": 2, "prefill_weight_mib": True},
+        joint = str(descriptor.with_name("joint-dispatch.json"))
+        with self.assertRaises(SystemExit) as failure, patch("sys.stderr"):
+            options("--auto-tune", "--strategy-file", joint)
+        self.assertEqual(failure.exception.code, 2)
+        self.assertEqual(options("--auto-tune", "--strategy-file", joint, "--event-trials"),
+                         dict(measured, joint_dispatch=True))
+        for invalid in ({"joint_dispatch": False}, {"independent_branches": 1}, {"prefill_weight_mib": 80}, {"shared_prefill_min_rows": 2, "prefill_weight_mib": True},
                         {"shared_prefill_min_rows": 128, "prefill_weight_mib": 0}, {"reserve_session": 1}, {"shared_prefill_min_rows": 1},
                         {"shared_prefill_min_rows": "128"}, {"selector": "skip"}, []):
             config.write_text(json.dumps(dict(schema="decoder-strategies-v1", trials=invalid)))

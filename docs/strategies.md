@@ -1416,3 +1416,20 @@ axonmill select-graph-v1 reports/run-0.json --repeat reports/run-1.json \
 
 Use the original budget and ranking. For protected builds also supply
 `--protect-graph` with the protected physical graph digest.
+
+### Evaluate small timing differences together
+
+The [joint dispatch example](joint-dispatch.json) needs
+`--auto-tune --event-trials`. It adds a whole-graph candidate using
+the lowest measured median at each eligible decode shape. Ties keep
+the default when possible. The usual conservative proposal and the
+unmodified graph remain available. When both proposals agree, the
+optimizer skips the duplicate measurement. The extra schedule can
+also apply to matching reserved-session and native-decode plans.
+
+These measurements only nominate a candidate. MuxRT must accept every
+binding and reproduce the workspace. Selection checks both imported
+graphs on independent prompt panels, including scores, first token,
+decode and memory. Save the reports to inspect
+`trials.json` under `event_trials.joint`. A joint proposal with no
+distinct bindings produces no extra plan.

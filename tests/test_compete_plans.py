@@ -33,6 +33,28 @@ class CalibrationTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 observe(first, dict(first, **invalid))
 
+    def test_joint_schedule_preserves_conservative_and_untuned_controls(self):
+        weak, strong, tied = [json.dumps(["packed", 1, 1024, n, False]) for n in (128, 256, 512)]
+        observations = [dict(rows=1, selection="restored", candidate=i, medians_ms=times,
+                             dispatch_key=key, multiprocessors=36)
+                        for key, i, times in [(weak, 0, [1, .98, .97]), (strong, 1, [1, .9]),
+                                              (tied, 0, [1, 1])]]
+        events = compete_plans.event_proposals([dict(resources=dict(operators=observations))])
+        choices = compete_plans.joint_choices(events)
+        self.assertEqual(events["choices"], {strong: 1})
+        self.assertEqual(choices, {strong: 1, weak: 2})
+        plans = {"native": dict(decode_graph=True), "reserved": dict(decode_graph=True, reserved_session=True)}
+        costs = dict(native=10, reserved=10)
+        with patch.object(compete_plans, "inspected_cost", return_value=10):
+            for name, selected in (("calibrated", events["choices"]), ("joint", choices)):
+                policy = dict(multiprocessors=36, version=1, choices=selected)
+                compete_plans.inspect_dispatch(plans, "native", policy, costs, list, {}, label=name)
+                self.assertEqual(plans[name]["linear_dispatch"], policy)
+                self.assertEqual(plans[name + "_reserved"]["linear_dispatch"], policy)
+        self.assertEqual(len(plans), 6)
+        self.assertNotIn("linear_dispatch", plans["native"])
+        self.assertNotIn("linear_dispatch", plans["reserved"])
+
     def test_event_probe_rejects_changed_output(self):
         from axonmill.compilers import graph_profile
         replies = [json.dumps(dict(ok=dict(token_ids=[i]), trace=[])) for i in (1, 2)]

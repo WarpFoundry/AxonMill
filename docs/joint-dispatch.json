@@ -1,0 +1,7 @@
+{
+  "schema": "decoder-strategies-v1",
+  "trials": {
+    "reserve_session": true,
+    "joint_dispatch": true
+  }
+}

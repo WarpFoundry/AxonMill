@@ -526,8 +526,21 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
                             dict(qualified=True, parent=name, hardware=profile["hardware"]))
 
 
-def inspect_dispatch(plans, name, policy, costs, inspect, result):
-    trials = list(dispatch_trials(plans, name, policy))
+def joint_choices(events):
+    """Nominate one complete schedule from raw medians, including small wins."""
+    choices = {}
+    for key, record in events["observed"].items():
+        times = record["medians_ms"]
+        # Index zero wins ties. A local timing is never a deployment decision.
+        best = min(range(len(times)), key=times.__getitem__)
+        if best:
+            choices[key] = best
+    return choices
+
+
+def inspect_dispatch(plans, name, policy, costs, inspect, result, *, label="calibrated"):
+    trials = [(label + key.removeprefix("calibrated"), parent, candidate)
+              for key, parent, candidate in dispatch_trials(plans, name, policy)]
     if any(key in plans for key, _, _ in trials):
         raise ValueError("duplicate calibrated plan")
     reports = inspect([candidate for _, _, candidate in trials])
@@ -546,7 +559,9 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
             dispatch_profile=None, collector=None, event_trials=False, paired_output=None, protect_graph=None,
-            release_budget=False, **plan_options):
+            release_budget=False, joint_dispatch=False, **plan_options):
+    if joint_dispatch and not event_trials:
+        raise ValueError("joint_dispatch requires native event trials")
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if paired_output is not None:
@@ -599,6 +614,12 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
             if events["choices"]:
                 policy = dict(version=1, multiprocessors=events["multiprocessors"], choices=events["choices"])
                 inspect_dispatch(plans, parent, policy, costs, inspect, events)
+            if joint_dispatch:
+                choices = joint_choices(events)
+                joint = events["joint"] = dict(choices=choices)
+                if choices and choices != events["choices"]:
+                    policy = dict(version=1, multiprocessors=events["multiprocessors"], choices=choices)
+                    inspect_dispatch(plans, parent, policy, costs, inspect, joint, label="joint")
             require_top_scores = True
         if collector is not None:
             if not automatic or dispatch_profile is not None:
