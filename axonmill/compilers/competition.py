@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .native_regions import check_libraries, library_files, sha
+from .artifacts import check_libraries, library_files, sha
 from .prefix import graph_digest
 from .select_regions import select
 

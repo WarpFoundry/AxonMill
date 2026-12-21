@@ -59,6 +59,12 @@ class Competition(TestCase):
             return competition.compete(self.base/"deploy.json", [self.base], self.candidates,
                                        self.output, self.panels, self.measure, 3, 7)
 
+    def test_unreported_library_blocks_publication(self):
+        (self.base/"package/graph_ops_1.so").write_text("stale")
+        with self.assertRaisesRegex(ValueError, "artifact library"):
+            self.run_trials(["a", "a"])
+        self.assertFalse(self.output.exists())
+
     def test_only_confirmed_winner_remains(self):
         result = self.run_trials(["a", "a"])
         self.assertEqual(result, dict(selected="fast", rejected=dict(wrong="mismatch", duplicate="duplicate of fast")))

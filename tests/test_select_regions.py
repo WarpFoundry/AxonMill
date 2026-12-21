@@ -119,6 +119,12 @@ class DecoderRegions(TestCase):
         self.assertEqual(policy["selected"], "original")
         self.assertEqual(policy["scores"]["holdout"]["fast"]["failures"], ["inconsistent_phase"])
 
+    def test_decoder_has_no_extra_library_slots(self):
+        report = decoder()
+        report["artifacts"]["fast"]["extra_library_sha256"] = ["a"*64]
+        with self.assertRaisesRegex(ValueError, "unexpected library"):
+            select(report, 3)
+
     def test_reject_incomplete_decoder(self):
         for field, value in (("generated", 16), ("prompt_lengths", [1, 1, 1])):
             with self.assertRaises(ValueError):

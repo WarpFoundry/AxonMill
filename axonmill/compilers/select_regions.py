@@ -1,14 +1,16 @@
 """Select a static or incremental BF16 deployment using disjoint screening and confirmation inputs."""
 import argparse
 from dataclasses import dataclass
+import gzip
 import hashlib
+import zlib
 import json
 from pathlib import Path
 from statistics import median
 
 from . import burst_metrics, external, strategies
 from .prefix import graph_digest
-from .native_regions import library_files
+from .artifacts import library_files
 from .select_batch import digest
 
 
@@ -44,6 +46,8 @@ def inspect(report):
             digest(item[k])
         if any(item[k] != base[k] for k in ("worker_sha256", "weights_sha256")):
             raise ValueError("mixed workers or weights")
+        if (burst or decoder) and ("library_sha256" in item or "extra_library_sha256" in item):
+            raise ValueError("unexpected library in non-native replay")
         if burst:
             digest(item["graph_sha256"])
             if matrix:
@@ -52,8 +56,6 @@ def inspect(report):
                     raise ValueError("different matrix row or iteration limits")
             key = burst_metrics.width(item, base)
         elif decoder:
-            if "library_sha256" in item:
-                raise ValueError("unexpected decoder library")
             key = digest(item["graph_sha256"])
         else:
             libraries = tuple(map(digest, library_files(item).values()))
@@ -206,19 +208,41 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
     return policy
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def arguments(parser):
     parser.add_argument("report", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--select-with", type=Path)
     parser.add_argument("--repeat", action="append", default=[], type=Path)
-    args = parser.parse_args()
-    data = args.report.read_bytes()
-    repeated = [p.read_bytes() for p in args.repeat]
+    parser.add_argument("--verify-policy", type=Path,
+                        help="require an exact match to a previously published policy")
+
+
+def read_report(path):
+    data = path.read_bytes()
+    if data.startswith(b"\x1f\x8b"):
+        try:
+            return gzip.decompress(data)
+        except (EOFError, OSError, zlib.error) as exc:
+            raise ValueError(f"invalid compressed report: {path}") from exc
+    return data
+
+
+def replay(args):
+    data = read_report(args.report)
+    repeated = [read_report(p) for p in args.repeat]
     policy = select(json.loads(data), args.max_session_mib,
                     external.selector(args.select_with) if args.select_with else strategies.speed,
                     repeats=map(json.loads, repeated))
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()
     if repeated:
         policy["repeat_sha256"] = [hashlib.sha256(row).hexdigest() for row in repeated]
-    print(json.dumps(policy, indent=2, allow_nan=False))
+    payload = json.dumps(policy, indent=2, allow_nan=False) + "\n"
+    if args.verify_policy and args.verify_policy.read_bytes() != payload.encode():
+        raise ValueError("replayed policy differs from supplied policy")
+    print(payload, end="")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    arguments(parser)
+    replay(parser.parse_args())

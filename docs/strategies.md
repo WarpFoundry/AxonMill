@@ -955,3 +955,29 @@ must also reproduce uninterrupted holdout outputs. Inspect
 `competition/trials.json` for the plan definitions and workspace estimates
 and `competition/policy.json` for the selection. This comparison only
 ranks MuxRT plans. Run external qualification before release.
+
+### Replay selection with the standalone optimizer
+
+Build once from the AxonMill root. Use an unused executable path. Copy
+the executable and reports to a machine with Python 3.11 or newer.
+This command reads only the supplied files and the Python standard
+library when using the default selector.
+
+```sh
+python3 -Bm axonmill.compilers.build_optimizer "$OPTIMIZER"
+"$OPTIMIZER" select-graph-v1 "$EVIDENCE/run-0.json.gz" \
+  --repeat "$EVIDENCE/run-1.json.gz" --max-session-mib 128 \
+  --verify-policy "$EVIDENCE/policy.json"
+```
+
+Pass the original session budget and repeat order. Raw JSON and gzip
+reports can be mixed. Digests bind the exact decompressed bytes.
+The optional verification step compares the full policy byte for byte
+before writing to stdout. A changed report or policy fails verification.
+For a custom selector, also supply the original trusted executable via
+`--select-with`. No code is loaded from the reports. Replay cannot prove
+the authenticity of the supplied measurements or remeasure the GPU.
+
+Native plans bind every graph_ops*.so slot. Qualification checks the
+package file set and hashes before publication. Decoder, burst and
+matrix reports must omit native library fields.

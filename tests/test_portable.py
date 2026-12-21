@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import os
@@ -21,6 +22,28 @@ class PortableTests(unittest.TestCase):
     def invoke(self, *args):
         return subprocess.run([self.tool, *args], cwd=self.root, capture_output=True, text=True,
                               env=dict(PATH=os.environ["PATH"], PYTHONPATH=str(self.root)), timeout=10)
+
+    def test_graph_policy_binds_uncompressed_evidence(self):
+        from tests.test_select_regions import decoder
+        report = self.root/"report.gz"
+        policy = self.root/"policy.json"
+        data = json.dumps(decoder()).encode()
+        report.write_bytes(gzip.compress(data))
+        args = ("select-graph-v1", report, "--max-session-mib", "3")
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["report_sha256"], hashlib.sha256(data).hexdigest())
+        policy.write_text(result.stdout)
+        verify = (*args, "--verify-policy", policy)
+        report.write_bytes(data)
+        self.assertEqual(self.invoke(*verify).returncode, 0)
+        report.write_bytes(data + b" ")
+        changed = self.invoke(*verify)
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertEqual(changed.stdout, "")
+        self.assertIn("differs", changed.stderr)
+        report.write_bytes(gzip.compress(data)[:-5])
+        self.assertIn("invalid compressed report", self.invoke(*verify).stderr)
 
     def test_standalone_reproducible(self):
         second = self.root/"second"
