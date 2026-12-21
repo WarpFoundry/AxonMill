@@ -237,6 +237,78 @@ class PromotionTest(unittest.TestCase):
             tokenizer_sha256=self.perf["tokenizer_sha256"], manifest_sha256=self.perf["identity"]["manifest_sha256"])))
         return source
 
+    def test_standalone_suite_publication_is_atomic(self):
+        import subprocess
+        from axonmill.compilers.build_optimizer import build
+        from axonmill.compilers.artifacts import sha
+        from tests.test_select_regions import scored
+
+        tool = self.root/"optimizer"
+        build(tool)
+        source = self.text_source()
+        host = self.root/"bin/muxrt"
+        host.parent.mkdir()
+        host.write_text('#!/bin/sh\ntest "$1" = generate && test -f "$2/policy.json"\n')
+        host.chmod(0o755)
+        for filename in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
+            (self.root/filename).write_text(filename)
+        labels = self.root/"labels.gz"
+        labels.write_bytes(gzip.compress(json.dumps(dict(self.labels, data="f"*64)).encode()))
+        output = self.root/"release"
+        cmd = [tool, "promote-decoder-suite-v1", "--bundle-runtime", host, "--output", output]
+        for name in ("1", "2"):
+            folder = self.root/name
+            folder.mkdir()
+            _, *reports = self.profile_trial(name)
+            q, perf = reports[:2]
+            for report in reports:
+                report.update(host_sha256=sha(host), tokenizer_sha256=self.labels["tokenizer"])
+                for item in report["identities"].values() if "identities" in report else [report["identity"]]:
+                    item.update(checkpoint_sha256=name*64, graph_sha256=name*64)
+                    for key in ("manifest_sha256", "worker_sha256", "weights_sha256"):
+                        item[key] = self.perf["identity"][key]
+            for field, report in zip(("vllm-answers", "vllm-perf", "sglang-answers", "sglang-perf"), reports):
+                (folder/(field+".json.gz")).write_bytes(gzip.compress(json.dumps(report).encode()))
+            trial = scored()
+            setup = {key: perf[key] for key in ("hardware", "device_sha256", "host_sha256")}
+            trial.update(setup)
+            identity = perf["identity"]
+            for artifact in trial["artifacts"].values():
+                for key in ("worker_sha256", "weights_sha256", "session_mib", "direct_stream"):
+                    artifact[key] = identity[key]
+            trial["artifacts"]["fast"].update(manifest_sha256=identity["manifest_sha256"],
+                                                graph_sha256=identity["plan_sha256"])
+            for row in trial["runs"]:
+                row.update(runtime=perf["runs"][0]["runtime"])
+                if row["name"] == "fast":
+                    row["next16_ns"] = [[90]*7 for _ in range(3)]
+            raw = []
+            for i in range(2):
+                trial["runs"][0]["warmup_ns"] += 1
+                raw.append(json.dumps(trial).encode())
+                (folder/f"run-{i}.json.gz").write_bytes(gzip.compress(raw[-1]))
+            policy = promotion.replay_policy(raw[0], raw[1:], 4, min_speedup=1)
+            files = {"package/"+f: sha(source/"package"/f) for f in ("worker", "muxrt_model.json", "weights.bin")}
+            receipt = dict(schema="decoder-pair-v1", host_sha256=sha(host), files=files,
+                           sources=q["sources"], mappings=q["mappings"])
+            record = dict(**setup, receipt=receipt, selection=policy,
+                          labels_sha256=sha(labels), panel_sha256=q["panel_sha256"])
+            (folder/"build.json").write_text(json.dumps(record))
+            cmd.extend(["--workload", name, labels, folder, source])
+
+        broken = subprocess.run([*cmd[:-1], self.root/"absent"], capture_output=True, timeout=10)
+        self.assertEqual(broken.returncode, 2, broken.stderr)
+        self.assertIn(b"absent", broken.stderr)
+        self.assertFalse(output.exists())
+        ok = subprocess.run(cmd, capture_output=True, timeout=10)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        report = json.loads(ok.stdout)
+        self.assertEqual(set(report["policy_sha256"]), {"1", "2"})
+        for name, digest in report["policy_sha256"].items():
+            self.assertEqual(sha(output/name/"policy.json"), digest)
+            self.assertEqual(sha(output/name/"bin/muxrt"), sha(host))
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+
     def test_dual_reference_runtime_publication(self):
         import subprocess
         from axonmill.compilers.build_optimizer import build

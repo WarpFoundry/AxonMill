@@ -2462,6 +2462,31 @@ intersection of failures per peer helps prioritize engine changes. Any
 individual failure still returns exit code 1, even with an empty intersection.
 Invalid evidence returns 2. This diagnostic command never publishes a package.
 
+### Deliver all measured checkpoints together
+
+Use the original measured deployments built with `--text`, the matching
+installed runtime, and the report directories from the two-reference
+runner. For each workload provide its name, original labels archive,
+reports and ONNX deployment. The name becomes a directory under the new
+output path. Use letters, digits, hyphens and underscores with an
+alphanumeric first character.
+
+```sh
+"$OPTIMIZER" promote-decoder-suite-v1 --bundle-runtime "$HOST" \
+  --workload first "$LABELS_A" "$REPORTS_A" "$PAIR_A/onnx" \
+  --workload second "$LABELS_B" "$REPORTS_B" "$PAIR_B/onnx" \
+  --output "$RELEASE"
+```
+
+This command always replays the internal selections. It evaluates all
+workloads before opening any deployment. A quality or performance failure
+returns 1 with a diagnostic report and leaves the destination absent.
+If every workload passes, the optimizer checks the measured files and runs
+native generation in each staged bundle. It moves the completed directory
+into place only after all bundles succeed. The JSON report includes the
+SHA-256 digest of each policy. Existing destinations are never reused.
+Invalid evidence or a staging failure returns 2.
+
 ### Compare optional linear backends
 
 Use an installed MuxRT graph builder compiled with cuBLAS 13 headers and

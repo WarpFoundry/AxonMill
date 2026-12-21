@@ -157,6 +157,7 @@ def main():
                               help="check two references per checkpoint and report shared failures")
     decoder_suite.arguments(cmd)
     cmd.set_defaults(run=decoder_suite.run)
+    decoder_suite.register_promotion(commands)
     promotion.register(commands)
     compete_streams.register(commands)
     cmd = commands.add_parser("select-decoder-width-v1", allow_abbrev=False)

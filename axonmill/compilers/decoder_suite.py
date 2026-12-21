@@ -4,10 +4,12 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
 
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify_both
-from .promotion import verify_selection
+from . import promotion
 from .select_regions import read_report
 
 
@@ -62,21 +64,56 @@ def load_workload(labels, directory, require_selection):
     captures = [json.loads(read_report(root/f"{engine}-{kind}.json.gz"))
                 for engine in ("vllm", "sglang") for kind in ("answers", "perf")]
     # qualify_both also requires the same native deployment across engines.
-    selection = (verify_selection(root, *captures[:2], hashlib.sha256(raw).hexdigest())
+    selection = (promotion.verify_selection(root, *captures[:2], hashlib.sha256(raw).hexdigest())
                  if require_selection else None)
     return (questions, *captures), selection
 
 
+def register_promotion(commands):
+    cmd = commands.add_parser("promote-decoder-suite-v1", allow_abbrev=False,
+                              help="publish native bundles together after all measured pairs qualify")
+    cmd.add_argument("--workload", nargs=4, action="append", required=True,
+                     metavar=("NAME", "LABELS", "REPORTS", "DEPLOYMENT"))
+    cmd.add_argument("--bundle-runtime", type=Path, required=True)
+    cmd.add_argument("--output", type=Path, required=True)
+    cmd.set_defaults(run=run, require_selection=True)
+
+
+def publish_suite(captures, sources, host, destination):
+    """Stage all verified runtimes on the destination filesystem before one rename."""
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    digests = {}
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        root = Path(tmp)/"bundles"
+        for name, labels, quality, perf, q2, p2 in captures:
+            decision = promotion.select(labels, [("measured", quality, perf, q2, p2)])
+            policy = promotion.deployment_policy(perf, decision)
+            digests[name] = promotion.publish(sources[name], root/name, policy, runtime=host)
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        root.rename(destination)
+    return digests
+
+
 def run(args):
-    captures, selections = [], {}
-    for name, labels, directory in args.workload:
-        records, selection = load_workload(labels, directory, args.require_selection)
+    captures, selections, sources = [], {}, {}
+    runtime = getattr(args, "bundle_runtime", None)
+    for name, labels, directory, *source in args.workload:
+        if runtime:
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
+                raise ValueError("unsafe bundle name")
+            sources[name] = Path(source[0])
+        records, selection = load_workload(labels, directory, args.require_selection or bool(runtime))
         captures.append((name, *records))
         if selection is not None:
             selections[name] = selection
     report = evaluate(captures)
-    if args.require_selection:
+    if args.require_selection or runtime:
         report["selections"] = selections
+    if runtime and report["passed"]:
+        report["policy_sha256"] = publish_suite(captures, sources, runtime, args.output)
     print(json.dumps(report, indent=2, allow_nan=False))
     if not report["passed"]:
         raise SystemExit(1)
