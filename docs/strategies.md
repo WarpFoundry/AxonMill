@@ -926,3 +926,32 @@ divided by candidate time in each order. Values above one favor the
 candidate. Inspect first token, subsequent tokens, worst observed decode
 time and peak memory separately. This diagnostic cannot authorize release.
 Use the paired external quality and performance checks for that decision.
+
+## Compare graph plans on the target device
+
+Run from the MuxRT source root with AxonMill on PYTHONPATH. Use a host
+with its graph builder installed. Both exports must describe the same
+checkpoint. Each source may also be an unplanned import directory.
+
+```sh
+python3 -Bm axonmill.compilers.compete_plans \
+  --muxrt "$HOST" --source "$MODEL/decoder.onnx" --source "$MODEL/decoder.pt2" \
+  --proposer axonmill.compilers.compete_plans:cross_node \
+  --measure replays.benchmarks.graph_variants:compare \
+  --max-session-mib 128 --repeats 7 --screen screen.json --holdout holdout.json \
+  --output "$MODEL/final"
+```
+
+The built-in proposer combines projection and normalization transforms.
+Replace it with trusted local proposers, pipelines or adaptive search.
+Only the optimizer imports these callbacks. It inspects proposals against
+the first source in groups and rejects duplicates and plans over budget
+before staging deployments. The budget covers worker session workspace.
+Physical device memory and end-to-end performance require separate checks.
+
+Compare surviving plans with the greedy control in both launch orders on
+each source. Keep screen and holdout prompts disjoint. The selected plan
+must also reproduce uninterrupted holdout outputs. Inspect
+`competition/trials.json` for the plan definitions and workspace estimates
+and `competition/policy.json` for the selection. This comparison only
+ranks MuxRT plans. Run external qualification before release.

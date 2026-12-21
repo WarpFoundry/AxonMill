@@ -17,7 +17,7 @@ def save(path, value):
 
 
 def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
-            qualify, confirm, schema, scheduler=None):
+            qualify, confirm, schema, scheduler=None, plan_trials=None):
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
         raise ValueError("expected a positive session budget and at least seven repetitions")
     names = [entry[0] for entry in candidates]
@@ -76,6 +76,9 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                 shutil.copy2(winner/"package"/name, staged/"package"/name)
         else:
             winner.rename(staged)
+        if plan_trials is not None:
+            save(evidence/"trials.json", plan_trials)
+            save(staged/"prefix-plan.json", plan_trials["plans"][policy["selected"]])
         evidence.rename(staged/"competition")
         command = [host, "import", "--graph", "--select", staged/"competition/policy.json",
                    staged, "--max-session-mib", str(budget)]

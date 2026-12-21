@@ -1,0 +1,166 @@
+"""Measure complete incremental plans from independent offline providers."""
+import argparse
+from copy import deepcopy
+from functools import partial
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+from types import SimpleNamespace
+
+from . import prefix, strategies
+from .competition import publish, save
+from .compete_decoder import confirm
+from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
+
+
+def cross_node(request):
+    """Discover legal projection and normalization combinations from the base graph."""
+    # Reuse the seed's dependency proof. Neither alternative reads weight data.
+    path = request.base
+    manifest = json.loads((path/"package/muxrt_model.json").read_bytes())
+    data = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    plan = request.plan
+    if graph_digest(data) != plan["graph_sha256"]:
+        raise ValueError("base graph changed since analysis")
+    mapping = json.loads((path/"mapping.json").read_bytes())
+    prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
+    shapes = {name: entry["shape"] for name, entry in data["constants"].items()}
+    graph = SimpleNamespace(nodes=data["nodes"], constants=data["constants"], shapes=shapes)
+    proof = prefix.Prefix(plan["axes"], set(plan["history"]), plan["fallback"], {}, {})
+    packed = prefix.pairing_weights(mapping, graph.constants)
+    paired = dict(plan)
+    if rotations := prefix.find_rms_rotary(graph, proof):
+        paired["rms_rotary"] = rotations
+    if gates := prefix.paired_gates(graph, proof, plan.get("silu_mul", {}), packed):
+        paired["paired_gates"] = gates
+    yield "paired", paired
+    combined = dict(paired)
+    if pairs := prefix.parallel_linears(graph, proof, paired, packed):
+        combined["parallel_linear"] = pairs
+    if residuals := prefix.find_residual_rms(graph, proof, combined):
+        combined["residual_rms"] = residuals
+    yield "combined", combined
+
+
+def inspect_group(host, base, plans, root):
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        source, result = Path(tmp)/"plans.json", Path(tmp)/"reports.json"
+        save(source, plans)
+        subprocess.run([host, "import", "--graph", base, result, "--plan", source, "--inspect-plans"],
+                       check=True, timeout=300, stdout=subprocess.DEVNULL)
+        reports = json.loads(result.read_bytes())
+        return [inspected_cost(report, plan, 1) for report, plan in zip(reports, plans, strict=True)]
+
+
+def explore(request, providers, searches, inspect):
+    """Group independent proposals, then let adaptive strategies observe workspace costs."""
+    choices, seen, rejected, costs = {}, {}, {}, {}
+    observations = []
+
+    def check(items):
+        pending = {}
+        for name, plan in items:
+            if name in choices or name in rejected:
+                raise ValueError("duplicate trial name")
+            if plan.get("generation") != "greedy" or plan.get("fallback") is not None:
+                raise ValueError("expected an incremental greedy plan")
+            key = graph_digest(plan)
+            if key in seen:
+                rejected[name] = "duplicate of "+seen[key]
+                continue
+            seen[key] = name
+            pending[name] = plan
+            choices[name] = plan
+        if not pending:
+            return
+        sizes = inspect(list(pending.values()))
+        for name, size in zip(pending, sizes, strict=True):
+            reservation = (size+(1 << 20)-1) >> 20
+            costs[name] = size
+            observations.append(strategies.Candidate(name, reservation, size))
+            if reservation > request.max_session_mib:
+                if name == "original":
+                    raise ValueError("control exceeds session budget")
+                rejected[name] = "session budget"
+                del choices[name]
+
+    check(strategies.proposals(request, (strategies.incumbent, *providers)))
+    for search in searches:
+        while True:
+            trial = search(deepcopy(request), tuple(observations))
+            if trial is None:
+                break
+            before = len(observations)
+            check(strategies.proposals(request, [lambda _: [trial]]))
+            if len(observations) == before:
+                break  # No new information for this search.
+    if len(choices) == 1:
+        raise ValueError(f"no distinct eligible alternative: {rejected}")
+    return choices, rejected, costs
+
+
+def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget):
+    groups = []
+    for i, base in enumerate(bases):
+        group = {}
+        for j, name in enumerate(["original", *(row[0] for row in candidates)]):
+            folder = work/str(i)/str(j)
+            folder.parent.mkdir(exist_ok=True)
+            path = folder.with_suffix(".json")
+            save(path, plans[name])
+            subprocess.run([host, "import", "--graph", base, folder, "--plan", path],
+                           check=True, timeout=300, stdout=subprocess.DEVNULL)
+            verify_import(folder, plans[name], 1, budget)
+            if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
+                raise ValueError("workspace changed since inspection")
+            group[name] = folder
+        groups.append(group)
+    return groups, rejected
+
+
+def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
+            selector=None, prefill_rows=128):
+    if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
+        raise ValueError("expected sources, strategies and positive session budget")
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        root = Path(tmp)
+        bases = []
+        for i, source in enumerate(sources):
+            if source.is_dir():
+                bases.append(source)
+            else:
+                folder = root/str(i)
+                subprocess.run([host, "import", "--graph", source, folder], check=True, timeout=300,
+                               stdout=subprocess.DEVNULL)
+                bases.append(folder)
+        seed = compile_plan(bases[0], greedy=True, prefill_rows=prefill_rows)
+        request = strategies.Request(bases[0], seed, 1, budget)
+        plans, rejected, costs = explore(request, providers, searches,
+                                         partial(inspect_group, host, bases[0], root=root))
+        candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
+        return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
+                       budget, repeats, selector or strategies.speed,
+                       qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget),
+                       confirm=partial(confirm, scheduler=None), schema="decoder-replay-v1",
+                       plan_trials=dict(plans=plans, workspace_bytes=costs))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("muxrt", "screen", "holdout", "output"):
+        parser.add_argument("--"+field, type=Path, required=True)
+    parser.add_argument("--source", type=Path, action="append", required=True)
+    parser.add_argument("--measure", required=True, metavar="MODULE:FUNCTION")
+    parser.add_argument("--max-session-mib", type=int, required=True)
+    parser.add_argument("--prefill-rows", type=int, default=128)
+    parser.add_argument("--repeats", type=int, default=15)
+    strategies.arguments(parser)
+    args = parser.parse_args()
+    panels = {k: json.loads(getattr(args, k).read_bytes()) for k in ("screen", "holdout")}
+    print(json.dumps(compete(args.muxrt, args.source, args.output, panels, strategies.load(args.measure),
+                             args.max_session_mib, args.repeats, prefill_rows=args.prefill_rows,
+                             **strategies.callbacks(args))))
