@@ -50,3 +50,23 @@ class CaptureTest(unittest.TestCase):
                        dict(sources=dict(sources, pt2="other")), dict(rows=[dict(row, top_scores=scores[::-1])])):
             with self.assertRaises(ValueError):
                 forward_winners(dict(trace, **change), quality, sources, [[5, 4]])
+
+    def test_forward_ranking_retains_tie_order_and_real_position(self):
+        import torch
+        from axonmill.compilers.capture_drift import rank_forward
+
+        def program(ids):
+            self.assertEqual(ids.tolist(), [4, 0, 0, 0])
+            out = torch.zeros((4, 10), dtype=torch.bfloat16)
+            out[1, 9] = 3
+            out[3, 5] = 10
+            return out
+
+        scores, = rank_forward(program, [[4, 0]], 4, device="cpu")
+        self.assertEqual(scores, [[9, 3.]] + [[i, 0.] for i in range(7)])
+        for invalid in ([], [1]*5):
+            with self.assertRaises(ValueError):
+                rank_forward(program, [invalid], 4, device="cpu")
+        for dtype, score in ((torch.float32, 1), (torch.bfloat16, float("nan"))):
+            with self.assertRaises(ValueError):
+                rank_forward(lambda ids: torch.full((4, 10), score, dtype=dtype), [[1]], 4, device="cpu")

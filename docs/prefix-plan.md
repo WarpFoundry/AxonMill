@@ -3029,3 +3029,16 @@ qualified one. Its digest is recorded separately. Compare
 `native_forward.engines.muxrt.different` to distinguish a difference
 already present on the full graph from one introduced by incremental
 execution. These counts cover first-token winners only.
+
+## Check source fidelity before tuning
+
+Run this diagnostic offline with trusted exports and the matching frozen panel.
+It loads the Torch program on CUDA and compares three BF16 accumulation
+configurations with the paired native forward trace. Use the top-eight
+digest and winning IDs to separate source differences from incremental
+execution differences. The ONNX path is checked through the paired trace.
+This diagnostic does not choose a deployment or certify performance.
+
+```sh
+python3 -Bm axonmill.compilers.capture_drift "$EXPORTS" "$PANEL" "$QUALITY" "$FORWARD_TRACE"
+```
