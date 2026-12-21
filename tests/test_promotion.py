@@ -86,6 +86,63 @@ class PromotionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stream settings"):
             promotion.select(self.labels, [trial])
 
+    def profile_trial(self, name, cpu="inherit", turns=16, launcher=(0, 1, 2)):
+        fixture = test_qualify_decoder.QualificationTest()
+        fixture.setUp()
+        reports = fixture.paired()
+        config = dict(cpu_placement=cpu, launcher=list(launcher), active=list(launcher), stream_turns=turns)
+        if cpu == "pair":
+            config.update(active=[0, 2], topology=[[0, 0], [0, 2]])
+        for quality, perf in (reports[:2], reports[2:]):
+            quality["device_sha256"] = perf["device_sha256"] = "e"*64
+            quality["placements"] = dict(onnx=config, pt2=config)
+            for run in perf["runs"][::3]:
+                run["runtime"] = config
+            for item in (perf["identity"], *quality["identities"].values()):
+                item.update(session_mib=4, plan_sha256="c"*64,
+                            direct_stream=dict(turns=turns, cpu_placement=cpu))
+        return name, *reports
+
+    def test_same_graph_with_distinct_measured_stream_policies(self):
+        base = self.profile_trial("base")
+        short = self.profile_trial("short", turns=1)
+        pair = self.profile_trial("pair", cpu="pair")
+        for trial in (base, short):
+            for sample in trial[4]["runs"][3]["samples"]:
+                sample["remaining_ms"] = 24
+        result = promotion.select(self.labels, [base, short, pair])
+        self.assertEqual(result["selected"], "pair")
+        self.assertEqual(result["trials"]["short"]["direct_stream"]["turns"], 1)
+        policy = promotion.deployment_policy(pair[2], result)
+        self.assertEqual(policy["artifact"]["direct_stream"], dict(turns=16, cpu_placement="pair"))
+        with self.assertRaisesRegex(ValueError, "different measured stream winner"):
+            promotion.deployment_policy(base[2], result)
+        with self.assertRaisesRegex(ValueError, "duplicate measured"):
+            promotion.select(self.labels, [base, self.profile_trial("alias")])
+
+    def test_stream_comparison_requires_same_resources_and_outputs(self):
+        base = self.profile_trial("base")
+        with self.assertRaisesRegex(ValueError, "different workload"):
+            promotion.select(self.labels, [base, self.profile_trial("other", launcher=(0, 1, 2, 3))])
+        pair = self.profile_trial("pair", cpu="pair")
+        moved = self.profile_trial("moved", cpu="pair", turns=1)
+        moved[2]["runs"][0]["runtime"].update(active=[0, 1], topology=[[0, 0], [0, 1]])
+        with self.assertRaisesRegex(ValueError, "active CPUs changed"):
+            promotion.select(self.labels, [pair, moved])
+        for field in ("plan", "answer", "token"):
+            other = self.profile_trial("other", cpu="pair")
+            for quality, perf in (other[1:3], other[3:]):
+                if field == "plan":
+                    for item in (perf["identity"], *quality["identities"].values()):
+                        item["plan_sha256"] = "d"*64
+                elif field == "answer":
+                    quality["answers"].update(onnx=[2], pt2=[2])
+                else:
+                    for run in perf["runs"][::3]:
+                        run["samples"][0]["ids"][-1] = 2
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "stream policy changed"):
+                promotion.select(self.labels, [base, other])
+
     def test_gate_before_selector(self):
         slow = self.trial("slow")
         for row in slow[2]["runs"][3]["samples"]:

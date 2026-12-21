@@ -439,6 +439,16 @@ Invalid inputs produce a command error. Omit both `--deployment` and
 `--output` to replay archived evidence without any model files.
 
 Repeat the candidate and deployment arguments to compare several plans.
+For a shared graph manifest, distinct `direct_stream` settings are separate
+candidates when both device and physical plan digests are present. Bind
+turns and CPU placement at build time. Keep the launcher CPU mask fixed.
+The active subset may vary with placement. For the same manifest, the
+optimizer requires identical exports, mappings, physical plan, answers
+and generated sequences across policies. It rejects duplicate profiles.
+The multi-profile decision records the settings per candidate and only
+publishes the measured winner. Legacy unbound captures retain their
+original placement checks.
+
 The v2 command binds the two captures to the same native artifact,
 export and mapping digests, placement, generated sequences, quality
 answers and prompt panel. Each external engine has its own reference

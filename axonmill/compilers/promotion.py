@@ -23,16 +23,31 @@ class Measured(strategies.Candidate):
     questions: int
 
 
+def stream_trial(perf):
+    """Only a measured, deployable policy may vary independently of the graph."""
+    identity = perf["identity"]
+    profile = identity.get("direct_stream")
+    if profile and "device_sha256" in perf and "plan_sha256" in identity:
+        return profile["turns"], profile["cpu_placement"]
+    return None
+
+
 def comparable(quality, perf):
     """Hold the workload and reference fixed, allowing different native plans."""
     identity = perf["identity"]
+    runtime = perf["runs"][0]["runtime"]
+    if stream_trial(perf):
+        # The launcher mask is the input resource grant. The active subset
+        # and the turn limit are outcomes of the qualified deployment policy.
+        runtime = ("bound", {k: v for k, v in runtime.items()
+                             if k not in ("active", "topology", "cpu_placement", "stream_turns")})
     return (perf.get("device_sha256"), tuple(perf[k] for k in ("hardware", "host_sha256", "sdk_sha256", "capacity",
                                      "prompts_sha256", "tokenizer_sha256")),
             tuple(identity[k] for k in ("checkpoint_sha256", "config_sha256", "weights_sha256",
                                          "verified_parameters", "worker_sha256")),
             reference_engine(quality), quality["reference"], quality["answers"][reference_engine(quality)],
             [sample["ids"] for sample in perf["runs"][1]["samples"]],
-            perf["runs"][0]["runtime"])
+            runtime)
 
 
 def select(labels, trials, *, selector=strategies.speed, budget=None, details=False):
@@ -42,6 +57,9 @@ def select(labels, trials, *, selector=strategies.speed, budget=None, details=Fa
     eligible = []
     results = {}
     seen = set()
+    graphs = {}
+    profiles = {}
+    masks = {}
     for name, quality, perf, *second in trials:
         if not name.strip() or name in results or quality.get("comparison") != "frontends-v1":
             raise ValueError("expected named dual-frontend evidence")
@@ -59,9 +77,23 @@ def select(labels, trials, *, selector=strategies.speed, budget=None, details=Fa
         fixed = key
         identity = perf["identity"]
         manifest = identity["manifest_sha256"]
-        if manifest in seen:
+        profile = stream_trial(perf)
+        if (manifest, profile) in seen:
             raise ValueError("duplicate measured deployment")
-        seen.add(manifest)
+        seen.add((manifest, profile))
+        if profile:
+            profiles[name] = identity["direct_stream"]
+            placement = perf["runs"][0]["runtime"]
+            mask = placement["active"], placement.get("topology")
+            if masks.setdefault(profile[1], mask) != mask:
+                raise ValueError("active CPUs changed for the same placement")
+            # Scheduling variants of a single graph must preserve actual
+            # predictions, including wrong answers and full decode traces.
+            graph = ({k: v for k, v in identity.items() if k != "direct_stream"},
+                     quality["sources"], quality["mappings"], quality["answers"],
+                     [s["ids"] for s in perf["runs"][0]["samples"]])
+            if graphs.setdefault(manifest, graph) != graph:
+                raise ValueError("stream policy changed graph, sources or native outputs")
         session = identity["session_mib"]
         if type(session) is not int or session < 1:
             raise ValueError("invalid session reservation")
@@ -88,6 +120,9 @@ def select(labels, trials, *, selector=strategies.speed, budget=None, details=Fa
                                      questions=checked["quality"]["questions"]))
     if not results:
         raise ValueError("no candidates")
+    if len(profiles) > 1:
+        for name, profile in profiles.items():
+            results[name]["direct_stream"] = profile
     winner = strategies.choose(eligible, selector, budget) if eligible else None
     return dict(schema="decoder-promotion-v2" if len(checks) == 2 else "decoder-promotion-v1",
                 references=list(checks), selected=winner, trials=results, max_session_mib=budget)
@@ -111,6 +146,9 @@ def deployment_policy(perf, report):
     if runtime is not None:
         check_placement(runtime, physical=True)
         artifact["direct_stream"] = stream_profile(runtime.get("stream_turns", 1), runtime["cpu_placement"])
+    if "direct_stream" in trial and (trial["direct_stream"] != identity.get("direct_stream")
+                                      or trial["direct_stream"] != artifact.get("direct_stream")):
+        raise ValueError("different measured stream winner")
     return dict(schema="graph-decoder-v1", selected=winner, artifact=artifact,
                 hardware=perf["hardware"], host_sha256=perf["host_sha256"],
                 device_sha256=perf["device_sha256"], measured_runtime=perf["runs"][0].get("runtime"),
