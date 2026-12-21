@@ -11,13 +11,24 @@ from .competition import publish
 from .prefix import build_deployment, graph_digest
 
 
-def qualify(host, bases, candidates, screen, work, *, control, builder):
+def bind_scheduler(folder, scheduler):
+    path = folder/"deploy.json"
+    deployment = json.loads(path.read_bytes())
+    if deployment.get("scheduler", scheduler) != scheduler:
+        raise ValueError("builder requested a different scheduler")
+    deployment["scheduler"] = scheduler
+    path.write_text(json.dumps(deployment, sort_keys=True, allow_nan=False)+"\n")
+
+
+def qualify(host, bases, candidates, screen, work, *, control, builder, scheduler):
     groups = []
     for i, base in enumerate(bases):
         group = {}
         for j, (name, rows, width) in enumerate([control, *candidates]):
             folder = work/str(i)/str(j)
             builder(host, base, folder, batch_size=width, greedy=True, prefill_rows=rows)
+            if scheduler:
+                bind_scheduler(folder, scheduler)
             group[name] = folder
         groups.append(group)
     return groups, {}
@@ -67,7 +78,7 @@ def compete(host, bases, output, panels, measure, budget, repeats, choices, *,
 
     return publish(host, bases, plans[1:], output, panels,
                    partial(measure, decoder=not scheduler, scheduler=scheduler), budget, repeats, selector,
-                   qualify=partial(qualify, control=plans[0], builder=builder),
+                   qualify=partial(qualify, control=plans[0], builder=builder, scheduler=scheduler),
                    confirm=partial(confirm, scheduler=scheduler),
                    schema="burst-replay-v1" if scheduler else "decoder-replay-v1", scheduler=scheduler)
 

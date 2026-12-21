@@ -680,3 +680,16 @@ control including request attribution within each group. Only then does
 the temporary deployment move to the requested output. For grouped
 deployments use the measured scheduler at selection and serving time.
 Use separate output paths for different traffic patterns.
+
+### Scheduler binding for grouped deployments
+
+Use a MuxRT host and graph builder supporting the top-level scheduler
+field. Before timing, compete_decoder writes the chosen scheduler into
+every grouped deploy.json. A builder that supplies a conflicting scheduler
+is rejected. The measurement adapter must report deployment_sha256
+for every grouped candidate. This digest covers the complete file.
+The final selection runs without MUXRT_POLICY or EDGE_POLICY to verify
+that the deployment carries its own binding. The native run and serve
+commands use that binding without importing AxonMill. An explicit
+conflicting scheduler prevents service startup. Older hosts and builders
+must be upgraded before building these deployments.

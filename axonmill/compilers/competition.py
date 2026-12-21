@@ -49,6 +49,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
             for name, folder in group.items():
                 item = report["artifacts"][name]
                 package = folder/"package"
+                if scheduler and item.get("deployment_sha256") != sha(folder/"deploy.json"):
+                    raise ValueError("missing or changed scheduler binding")
                 if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
                         or item["weights_sha256"] != sha(package/"weights.bin")
                         or item["worker_sha256"] != sha(package/"worker")
@@ -76,7 +78,9 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
         evidence.rename(staged/"competition")
         command = [host, "import", "--graph", "--select", staged/"competition/policy.json",
                    staged, "--max-session-mib", str(budget)]
-        env = dict(os.environ, MUXRT_POLICY=scheduler) if scheduler else None
+        # Verify a grouped deployment without inheriting any scheduler override.
+        env = ({k: v for k, v in os.environ.items() if k not in ("MUXRT_POLICY", "EDGE_POLICY")}
+               if scheduler else None)
         chosen = subprocess.check_output(command, text=True, timeout=180, env=env).strip()
         if Path(chosen).resolve() != (staged/"deploy.json").resolve():
             raise ValueError("unexpected selected deployment")

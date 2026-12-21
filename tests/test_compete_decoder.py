@@ -1,9 +1,10 @@
 import json
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from axonmill.compilers.compete_decoder import compete, confirm, graph_digest
+from axonmill.compilers.compete_decoder import bind_scheduler, compete, confirm, graph_digest
 
 
 class DecoderCompetition(TestCase):
@@ -46,13 +47,22 @@ class DecoderCompetition(TestCase):
         calls = []
 
         def builder(host, base, output, **options):
+            output.mkdir(parents=True)
+            (output/"deploy.json").write_text('{"models":[]}')
             calls.append((base, options["batch_size"], options["prefill_rows"]))
 
         bases = [Path("a"), Path("b")]
         compete("host", bases, Path("out"), {}, print, 16, 7, [1, 2],
                 scheduler="round-robin", prefill_rows=16, builder=builder)
         args, kwargs = publish.call_args
-        groups, rejected = kwargs["qualify"]("host", bases, args[2], [], Path("work"))
+        with TemporaryDirectory() as tmp:
+            groups, rejected = kwargs["qualify"]("host", bases, args[2], [], Path(tmp))
+            for group in groups:
+                for folder in group.values():
+                    deployment = json.loads((folder/"deploy.json").read_bytes())
+                    self.assertEqual(deployment, dict(models=[], scheduler="round-robin"))
+                    with self.assertRaisesRegex(ValueError, "different scheduler"):
+                        bind_scheduler(folder, "interactive")
         self.assertEqual(calls, [(base, width, 16) for base in bases for width in (1, 2)])
         self.assertEqual([list(g) for g in groups], [["original", "width2"]]*2)
         self.assertFalse(rejected)
