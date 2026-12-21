@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from statistics import median
 
-from .choice_quality import score, validate
+from .choice_quality import native_pair, score, validate
 from .select_prefill import measure
 
 LENGTHS = (16, 128, 512)
@@ -15,7 +15,7 @@ LENGTHS = (16, 128, 512)
 def check_binding(labels, quality, perf):
     validate(labels, quality)
     identity = perf["identity"]
-    if (quality["identities"]["fused"] != identity or not perf["hardware"] or
+    if (quality["identities"][native_pair(quality)[1]] != identity or not perf["hardware"] or
             any(quality[k] != perf[k] for k in ("hardware", "capacity", "host_sha256",
                                                 "sdk_sha256", "tokenizer_sha256"))):
         raise ValueError("different deployment or environment")
@@ -35,7 +35,7 @@ def check_binding(labels, quality, perf):
             or cfg["eager"] is not False or not {1, *LENGTHS}.issubset(cfg["capture_sizes"])):
         raise ValueError("unexpected reference policy")
     placements = quality.get("placements", {})
-    native = [placements.get(name) for name in ("plain", "fused")]
+    native = [placements.get(name) for name in native_pair(quality)]
     native.extend(run.get("runtime") for run in perf["runs"] if run["engine"] == "muxrt")
     if any(x is not None for x in native):
         if (not all(native) or len({x["cpu_placement"] for x in native}) != 1
@@ -60,8 +60,12 @@ def order_metrics(native, reference, length):
 
 def qualify(labels, quality, perf):
     check_binding(labels, quality, perf)
-    result = score(labels, quality["answers"])
-    failures = [k for k in ("fusion_ids_equal", "no_score_drop_vs_vllm") if not result[k]]
+    names = native_pair(quality)
+    result = score(labels, quality["answers"], names)
+    parity = "frontend_ids_equal" if names[0] == "onnx" else "fusion_ids_equal"
+    failures = [k for k in (parity, "no_score_drop_vs_vllm") if not result[k]]
+    if names[0] == "onnx" and result["changes_from"]["vllm"]["lost"]:
+        failures.append("lost_reference_answers")
     metrics = {}
     for length in LENGTHS:
         key, item = measure(perf, length)
@@ -80,7 +84,7 @@ def qualify(labels, quality, perf):
         for name in ("first_speedup", "decode_speedup"):
             if item[name] < 1.0 or any(pair[name] < 1.0 for pair in item["by_order"].values()):
                 failures.append(f"{name}@{length}")
-    return dict(policy="decoder-parity-v2", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
+    return dict(policy="decoder-frontends-v1" if names[0] == "onnx" else "decoder-parity-v2", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 

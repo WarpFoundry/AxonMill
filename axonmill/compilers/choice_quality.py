@@ -2,16 +2,34 @@
 import argparse
 import gzip
 import json
+import re
 from pathlib import Path
+
+
+def native_pair(report):
+    if "comparison" not in report:
+        return "plain", "fused"
+    if report["comparison"] != "frontends-v1":
+        raise ValueError("unknown comparison")
+    return "onnx", "pt2"
 
 
 def validate(labels, report):
     if (report["panel_sha256"] != labels["prefix"] or report["tokenizer_sha256"] != labels["tokenizer"]
             or report["orders"] != ["forward", "reverse"]):
         raise ValueError("different panel, tokenizer or missing reverse run")
-    base, fused = (report["identities"][k] for k in ("plain", "fused"))
-    if (not base["verified_parameters"] or base["graph_sha256"] == fused["graph_sha256"]
-            or any(base[k] != fused[k] for k in ("weights_sha256", "checkpoint_sha256", "config_sha256",
+    names = native_pair(report)
+    base, other = (report["identities"][k] for k in names)
+    if names[0] == "onnx":
+        if base != other or set(report["identities"]) != set(names) or not base["verified_parameters"]:
+            raise ValueError("different frontend deployments")
+        for key in ("sources", "mappings"):
+            digests = report[key]
+            if (set(digests) != set(names) or len(set(digests.values())) != 2 or
+                    any(not re.fullmatch("[a-f0-9]{64}", value) for value in digests.values())):
+                raise ValueError("invalid frontend evidence")
+    elif (not base["verified_parameters"] or base["graph_sha256"] == other["graph_sha256"]
+            or any(base[k] != other[k] for k in ("weights_sha256", "checkpoint_sha256", "config_sha256",
                                                  "worker_sha256", "verified_parameters", "prefill_rows"))):
         raise ValueError("unmatched source, worker or graph variant")
     cfg = report["reference"]["runtime"]
@@ -23,11 +41,12 @@ def validate(labels, report):
         raise ValueError("reference generation policy mismatch")
 
 
-def score(labels, answers):
+def score(labels, answers, names=("plain", "fused")):
+    control, candidate = names
     rows, letters = labels["rows"], labels["letters"]
     if not rows or len({r["id"] for r in rows}) != len(rows):
         raise ValueError("empty or duplicate questions")
-    if set(answers) != {"plain", "fused", "vllm"} or any(
+    if set(answers) != {control, candidate, "vllm"} or any(
             len(v) != len(rows) or any(type(t) is not int or t < 0 for t in v) for v in answers.values()):
         raise ValueError("missing or invalid predictions")
     if (set(letters) != set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(letters)]) or
@@ -37,7 +56,7 @@ def score(labels, answers):
     vocab = [letters[k] for k in sorted(letters)]
     totals = {k: dict(correct=0, invalid=0) for k in answers}
     subjects = {}
-    changes = {k: dict(lost=[], gained=[], other=[]) for k in ("plain", "vllm")}
+    changes = {k: dict(lost=[], gained=[], other=[]) for k in (control, "vllm")}
     for i, row in enumerate(rows):
         n = row["choices"]
         if (type(n) is not int or not 2 <= n <= len(vocab)
@@ -51,12 +70,13 @@ def score(labels, answers):
             totals[name]["invalid"] += tokens[i] not in vocab[:n]
             group[name] += tokens[i] == gold
         for name, diff in changes.items():
-            old, new = answers[name][i], answers["fused"][i]
+            old, new = answers[name][i], answers[candidate][i]
             if old != new:
                 diff["lost" if old == gold else "gained" if new == gold else "other"].append(row["id"])
-    return dict(questions=len(rows), totals=totals, correct_by_subject=subjects, changes_from=changes,
-                fusion_ids_equal=answers["plain"] == answers["fused"],
-                no_score_drop_vs_vllm=totals["fused"]["correct"] >= totals["vllm"]["correct"])
+    result = dict(questions=len(rows), totals=totals, correct_by_subject=subjects, changes_from=changes,
+                  no_score_drop_vs_vllm=totals[candidate]["correct"] >= totals["vllm"]["correct"])
+    result["frontend_ids_equal" if control == "onnx" else "fusion_ids_equal"] = answers[control] == answers[candidate]
+    return result
 
 
 if __name__ == "__main__":
@@ -64,13 +84,16 @@ if __name__ == "__main__":
     parser.add_argument("labels", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--require-parity", action="store_true",
-                        help="require exact fusion IDs and no aggregate score drop against vLLM")
+                        help="require equal native IDs and no aggregate score drop, retaining reference answers in frontend mode")
     args = parser.parse_args()
     with gzip.open(args.labels, "rt") as f:
         labels = json.load(f)
     report = json.loads(args.report.read_bytes())
     validate(labels, report)
-    result = score(labels, report["answers"])
+    result = score(labels, report["answers"], native_pair(report))
     print(json.dumps(result, indent=2))
-    if args.require_parity and not (result["fusion_ids_equal"] and result["no_score_drop_vs_vllm"]):
-        raise SystemExit(1)
+    if args.require_parity:
+        identical = result.get("frontend_ids_equal", result.get("fusion_ids_equal"))
+        lost = "frontend_ids_equal" in result and result["changes_from"]["vllm"]["lost"]
+        if not identical or not result["no_score_drop_vs_vllm"] or lost:
+            raise SystemExit(1)

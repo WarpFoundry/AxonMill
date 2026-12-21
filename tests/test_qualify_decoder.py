@@ -32,6 +32,28 @@ class QualificationTest(unittest.TestCase):
         self.perf = dict(**shared, runs=runs, identity=deepcopy(fused), generated=16, nvml_poll_ms=10,
                          seed=2901, prompts_sha256=h)
 
+    def test_identical_frontend_deployment_and_retention(self):
+        q = self.quality
+        q.update(comparison="frontends-v1", sources=dict(onnx="a"*64, pt2="b"*64),
+                 mappings=dict(onnx="c"*64, pt2="d"*64),
+                 identities={k: deepcopy(self.perf["identity"]) for k in ("onnx", "pt2")},
+                 answers=dict(onnx=[1], pt2=[1], vllm=[1]))
+        self.assertTrue(qualify(self.labels, q, self.perf)["passed"])
+        for field in ("sources", "mappings"):
+            bad = deepcopy(q)
+            bad[field]["pt2"] = bad[field]["onnx"]
+            with self.assertRaisesRegex(ValueError, "frontend evidence"):
+                qualify(self.labels, bad, self.perf)
+        bad = deepcopy(q)
+        bad["identities"]["onnx"]["worker_sha256"] = "b"*64
+        with self.assertRaisesRegex(ValueError, "frontend deployments"):
+            qualify(self.labels, bad, self.perf)
+        self.labels["rows"].append(dict(id=1, answer="A", choices=2, subject="math"))
+        q["answers"] = dict(onnx=[2, 1], pt2=[2, 1], vllm=[1, 2])
+        self.assertEqual(qualify(self.labels, q, self.perf)["failures"], ["lost_reference_answers"])
+        q["answers"]["onnx"] = [1, 2]
+        self.assertIn("frontend_ids_equal", qualify(self.labels, q, self.perf)["failures"])
+
     def test_thresholds_and_recomputation(self):
         self.assertTrue(qualify(self.labels, self.quality, self.perf)["passed"])
         self.perf["medians"] = {"first_speedup": 99}

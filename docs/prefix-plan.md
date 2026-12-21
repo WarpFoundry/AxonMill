@@ -1939,3 +1939,20 @@ and per-request execution counts before adding split costs. It retains
 the physical launch counts for validation against the CUPTI trace.
 Regenerate older parallel reports that lack plane metadata. Measure both
 prompt and decode phases before selecting the candidate.
+
+### Identical artifacts from two graph frontends
+
+Use the MuxRT graph_quality --frontends panel with independently imported
+ONNX and Torch deployments. This supports an external optimizer without
+assuming any particular fusion, candidate name or prefill width. Both
+deployments must match the same audited checkpoint, configuration, native
+manifest, graph, worker and weights. Supply distinct export and source
+mapping digests. Rebuild from the named exports to check provenance.
+
+Run the same qualify_decoder command as for a fusion comparison. Reports
+tagged frontends-v1 select the decoder-frontends-v1 gate. This requires
+identical native answers and retains every correct reference answer,
+including when another newly correct answer offsets a loss. The same
+two-order speed and sampled peak limits apply. The timing panel may be
+shared only for identical deployments. Historical fusion comparisons keep
+their original policy. Neither policy certifies accuracy on other tasks.
