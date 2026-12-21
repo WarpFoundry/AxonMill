@@ -698,6 +698,14 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"][3]["args"][0] = "n1"
         self.assertEqual(self.plan(greedy=True)["last_rows"], ["n3"])
 
+    def test_prompt_tail_starts_after_all_state_dependencies(self):
+        nodes = [dict(op=op) for op in ("embedding", "linear", "linear", "causal_gqa", "add", "linear")]
+        self.assertEqual(prefix.prompt_tail(nodes, {"n2", "n1"}), 3)
+        self.assertEqual(prefix.prompt_tail(nodes, set()), 1)
+        nodes[3]["op"] = "native"
+        self.assertEqual(prefix.prompt_tail(nodes, {"n2"}), 4)
+        self.assertIsNone(prefix.prompt_tail(nodes, {"n4"}))
+
     def test_prompt_block_ceiling_and_terminal_projection(self):
         self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
                             dict(op="linear", args=["n0", "w0"], shape=[528, 2])]

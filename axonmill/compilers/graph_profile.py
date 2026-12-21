@@ -152,7 +152,7 @@ def projection_bindings(op, parallel, count):
     return [dict(p, rows=count, input_columns=k, node=op["node"], parallel_columns=widths) for p in planes]
 
 
-def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
+def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False, prompt_tail=None):
     schedule = []
     expected = ["prefill"]*len(blocks) + ["decode"]*decode
     if [step["phase"] for step in trace] != expected:
@@ -165,8 +165,18 @@ def binding_schedule(trace, phases, blocks, decode, skip_prompt_logits=False):
         records = [op for op in operators if "projection_kernel" in op or "projection_planes" in op]
         omit = skip_prompt_logits and len(schedule) < len(blocks)-1
         check_omission(operators, order[-1] if omit and order else None)
+        active = order[:-1] if omit else order
+        tail = [op for op in operators if "skipped_prompt_tail" in op]
+        skipped = []
+        if omit and prompt_tail is not None:
+            active = [name for name in active if int(name[1:]) < prompt_tail]
+            skipped = [node["id"] for node in phases["prefill"]["nodes"]
+                       if node["id"].startswith("n") and prompt_tail <= int(node["id"][1:]) < int(order[-1][1:])]
+        if ([f"n{op['node']}" for op in tail] != skipped or
+                any(op["skipped_prompt_tail"] is not True or op["rows"] != 0 for op in tail)):
+            raise ValueError("unexpected prompt tail omission")
         if (not order or operators[0]["rows"] != count
-                or [f"n{op['node']}" for op in records] != (order[:-1] if omit else order)):
+                or [f"n{op['node']}" for op in records] != active):
             raise ValueError("missing or reordered projection bindings")
         launches = []
         for record in records:
@@ -222,7 +232,8 @@ class PrefillAttention:
         for rows in blocks:
             end = first+rows
             launches = []
-            for node in graph["nodes"]:
+            tail = graph.get("prefix", {}).get("prompt_tail") if len(self.expected) < len(blocks)-1 else None
+            for node in graph["nodes"][:tail]:
                 if node["op"] != "causal_gqa":
                     continue
                 width = node["width"]
@@ -1064,7 +1075,7 @@ def profile(args, parser, cache, *, expected=None):
             if row["ok"]["token_ids"] != ids[0]:
                 raise ValueError("binding probe changed generation")
             phases = target["execution_plan"]["tasks"]["forward"]["phases"]
-            bindings = binding_schedule(row["trace"], phases, blocks, decode, skip)
+            bindings = binding_schedule(row["trace"], phases, blocks, decode, skip, graph["prefix"].get("prompt_tail"))
         maps = page_schedule(target, blocks, decode, args.verify_page_maps) if args.verify_page_maps else None
         lines = trace.read_text().splitlines()
         lines, copies = split_activity(lines) if args.trace_copies else (lines, None)

@@ -299,6 +299,22 @@ class ActivityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "packing during inference"):
             summarize([*self.lines, "23600 23700 graph::pack_projection_wide()"], 1, 1)
 
+    def test_prompt_tail_changes_only_intermediate_blocks(self):
+        graph = dict(prefix=dict(prompt_tail=2), nodes=[dict(op="embedding"), dict(op="linear"),
+                     dict(op="causal_gqa", width=64), dict(op="linear")])
+        attention = PrefillAttention(graph, [16, 4])
+        self.assertEqual(attention.expected, [[], [(16, 4, 64, 1)]])
+        phases = dict(prefill=dict(nodes=[dict(id="n2", op="causal_gqa.2"), dict(id="n3", op="linear.3")]))
+        early = [dict(node=0, rows=16), dict(node=2, rows=0, skipped_prompt_tail=True),
+                 dict(node=3, rows=0, skipped_prompt_logits=True)]
+        final = [dict(node=0, rows=4), dict(node=3, packed=True, projection_kernel="tiled_projection",
+                 tiles=4, rows=1, input_columns=64, columns=256)]
+        trace = [dict(phase="prefill", resources=dict(operators=ops)) for ops in (early, final)]
+        self.assertEqual(binding_schedule(trace, phases, [16, 4], 0, True, 2)[0], [])
+        early.pop(1)
+        with self.assertRaisesRegex(ValueError, "prompt tail"):
+            binding_schedule(trace, phases, [16, 4], 0, True, 2)
+
     def test_projection_timing_by_observed_shape(self):
         op = dict(node=9, packed=True, projection_kernel="tiled_projection", tiles=4,
                   rows=1, input_columns=64, columns=256)

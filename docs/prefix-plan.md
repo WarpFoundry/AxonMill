@@ -452,9 +452,18 @@ compiler requires `last_logits`. The engine decides per request which blocks
 still have prompt input, including pauses awaiting more input. Those blocks
 retain state and an initialized feedback page but produce no scores. This also
 omits nonfinite checks for those unused scores. Full-logit diagnostics still
-compute every position. Binding traces mark each omitted projection with
-`skipped_prompt_logits`. The activity auditors check the marker against the
-terminal node and reconcile feedback clears with actual launches.
+compute every position.
+
+When additional output work follows the last state writer, the planner
+sets `prompt_tail` to the first logical node that can be dropped on an
+intermediate block. The input and all external calls stay before this cut.
+MuxRT verifies it before lowering and excludes only the affected requests
+from each batched launch. The final block reads the full accumulated KV
+history. Binding traces distinguish `skipped_prompt_tail` for physical
+instructions from `skipped_prompt_logits` for the vocabulary projection.
+The activity auditors reconcile these markers with projection and attention
+launches. Older packages without the cut omit only the final projection
+and sampling when they set `skip_prompt_logits`.
 
 Keep this option off by default. On RTX 5060 Ti with SmolLM2-135M BF16 and
 four 128-row blocks, the 512-token prompt required one vocabulary projection

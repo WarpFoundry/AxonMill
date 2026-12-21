@@ -49,6 +49,22 @@ class BatchAttentionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "omission"):
             audit(self.graph, self.replies, lines)
 
+    def test_omitted_context_still_requires_final_attention(self):
+        graph = dict(prefix=dict(page_rows=16, fallback=None, prompt_tail=1,
+                                 skip_prompt_logits=True, last_logits="n2"),
+                     nodes=[dict(op="embedding"), dict(op="causal_gqa", width=64), dict(op="linear")])
+        skipped = dict(node=1, rows=0, skipped_prompt_tail=True)
+        blocks = [[dict(node=0, rows=8), skipped, dict(node=2, rows=0, skipped_prompt_logits=True)],
+                  [dict(node=0, rows=8), dict(node=1, rows=8, rhs_pages=1)]]
+        steps = [dict(phase="prefill", batch_width=1, resources=dict(operators=ops)) for ops in blocks]
+        replies = [dict(id="a", trace=steps, ok=dict(token_ids=[1]))]
+        lines = ["0 1 graph::clear_feedback()", "1 2 graph::causal_attention<8>()",
+                 "2 3 graph::argmax_token()"]
+        self.assertEqual(audit(graph, replies, lines)["launches"], 1)
+        skipped["rows"] = 8
+        with self.assertRaisesRegex(ValueError, "omitted attention"):
+            audit(graph, replies, lines)
+
     def test_invalid_groups(self):
         op = self.replies[0]["trace"][0]["resources"]["operators"][0]
         for key, value in (("attention_tile_requests", 1), ("attention_tile_requests", True),

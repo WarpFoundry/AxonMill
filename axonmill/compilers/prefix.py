@@ -300,6 +300,15 @@ def paired_gates(graph, proof, gates, allowed):
     return selected
 
 
+def prompt_tail(nodes, history):
+    """Keep every state writer and external call, plus their topological predecessors."""
+    start = 1  # Input validation must run even for a graph without history.
+    for i, node in enumerate(nodes):
+        if f"n{i}" in history or node["op"] == "native":
+            start = i + 1
+    return start if start < len(nodes) - 1 else None
+
+
 def terminal_rows(graph, proof, projections=False):
     """Walk backwards over a contiguous suffix whose consumers need only the final row."""
     allowed = {"add", "rms"}
@@ -492,6 +501,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
         if "last_logits" not in plan:
             raise ValueError("skipping prompt logits requires terminal narrowing")
         plan["skip_prompt_logits"] = True
+        if start := prompt_tail(graph.nodes, proof.history):
+            plan["prompt_tail"] = start
     if diagnostic_logits_bytes is not None:
         if "last_logits" not in plan:
             raise ValueError("diagnostic logits budget requires terminal narrowing")
@@ -913,7 +924,7 @@ def plan_arguments(parser):
     parser.add_argument("--terminal-projections", action="store_true",
                         help="offer last-row projection and pointwise branches for numerical evaluation")
     parser.add_argument("--skip-prompt-logits", action="store_true",
-                        help="omit the terminal projection on nonfinal prompt blocks")
+                        help="omit the stateless output branch on nonfinal prompt blocks")
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
     parser.add_argument("--diagnostic-logits-bytes", type=int,
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")

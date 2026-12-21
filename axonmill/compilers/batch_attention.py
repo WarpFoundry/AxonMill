@@ -47,6 +47,10 @@ def audit(graph, replies, lines):
             if sorted(op["node"] for op in ops) != sorted(nodes):
                 raise ValueError("missing or duplicate attention node")
             for op in ops:
+                if omit and op["node"] >= graph["prefix"].get("prompt_tail", len(graph["nodes"])):
+                    if op.get("skipped_prompt_tail") is not True or op["rows"] != 0:
+                        raise ValueError("expected omitted attention")
+                    continue
                 if op["rows"] != rows or op["rhs_pages"] != (end+15)//16:
                     raise ValueError("incorrect paged history")
                 idx = op["node"]
