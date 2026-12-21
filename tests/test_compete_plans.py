@@ -26,6 +26,29 @@ class CalibrationTests(unittest.TestCase):
                     self.assertNotIn(ids, seen)
                     seen.add(ids)
 
+    def test_blocked_prefill_preserves_the_history_and_external_calls(self):
+        nodes = [dict(op="embedding", shape=[640, 64]), dict(op="linear"),
+                 dict(op="native"), dict(op="rms"), dict(op="linear")]
+        plan = dict(history=["n1"], last_logits="n4", prefill_rows=512,
+                    diagnostic_rows=400, parallel_linear={"n1": "n2"})
+        trial = compete_plans.blocked_prefill(plan, nodes, 512)
+        self.assertEqual(trial, dict(plan, prefill_rows=256, diagnostic_rows=256,
+                                     skip_prompt_logits=True, prompt_tail=3))
+        self.assertNotIn("skip_prompt_logits", plan)
+        self.assertEqual(plan["prefill_rows"], 512)
+        # A later state writer leaves only the final projection to omit.
+        trial = compete_plans.blocked_prefill(dict(plan, history=["n3"]), nodes, 111)
+        self.assertEqual(trial["prefill_rows"], 48)
+        self.assertNotIn("prompt_tail", trial)
+
+    def test_blocked_prefill_requires_a_measurable_and_legal_split(self):
+        nodes = [dict(op="embedding", shape=[640, 64]), dict(op="linear")]
+        seed = dict(prefill_rows=512, history=[])
+        plan = dict(seed, last_logits="n1")
+        for item, longest in [(seed, 512), (plan, 31), (dict(plan, coalesce_rows=384), 512),
+                              (dict(plan, history_windows={"n0": 8}), 512)]:
+            self.assertIsNone(compete_plans.blocked_prefill(item, nodes, longest))
+
     def test_invalid_graph_limits(self):
         for shape in ([19, 10], [20, 1]):
             with self.assertRaisesRegex(ValueError, "automatic calibration"):

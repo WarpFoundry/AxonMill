@@ -50,7 +50,26 @@ def linear_backends(request, *, mode="cublas"):
             yield name.replace("cublas", mode), dict(plan, linear_providers=prefix.provider_bindings(weights, mode))
 
 
-def cross_node(request):
+def blocked_prefill(plan, nodes, longest):
+    """Try two prompt blocks with the existing KV proof and terminal row contract."""
+    if "last_logits" not in plan or "history_windows" in plan:
+        return None
+    # Bound the search to one smaller page-aligned alternative. Both panels
+    # must actually exercise a nonterminal block before it can be promoted.
+    limit = min(plan["prefill_rows"], longest)
+    capacity = nodes[0]["shape"][0]
+    for candidate in prefix.prefill_candidates(plan, capacity, False):
+        width = candidate["prefill_rows"]
+        if width < 16 or width % 16 or width > limit // 2:
+            continue
+        candidate["skip_prompt_logits"] = True
+        if start := prefix.prompt_tail(nodes, plan["history"]):
+            candidate["prompt_tail"] = start
+        return candidate
+    return None
+
+
+def cross_node(request, *, timed_prompt=None):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
     path = request.base
@@ -77,6 +96,13 @@ def cross_node(request):
     if residuals := prefix.find_residual_rms(graph, proof, combined):
         combined["residual_rms"] = residuals
     yield "combined", combined
+    if timed_prompt is not None:
+        longest = timed_prompt
+        if timed_prompt == "auto":
+            panels = calibration_panels(data)
+            longest = min(max(len(p["token_ids"]) for p in rows) for rows in panels.values())
+        if trial := blocked_prefill(combined, graph.nodes, longest):
+            yield "blocked", trial
 
 
 def inspect_group(host, base, plans, root):

@@ -91,6 +91,19 @@ or external strategies compete on both imports. Selection checks generated
 IDs and ranked scores against the seed and may retain the seed. A failed
 competition with no qualifying alternatives stops publication.
 
+For automatic block sizing with the built-in fusion strategy and automatic
+panels, the largest block that fits the workspace budget remains the seed.
+AxonMill also times a smaller block on the combined graph, with paged and
+contiguous KV storage. It selects a supported multiple of 16 at most half
+the smaller of the seed width and the longest prompt common to both panels.
+The intermediate blocks omit the output projection and any suffix proven
+independent of future state. History writers and custom calls are retained.
+The builder inspects workspace and prepares scratch storage separately for
+each candidate. The same score, latency and memory checks apply to all plans.
+An explicit numeric block size, custom strategies, windowed history or a
+request for all logits excludes this extra search. Existing fixed plans
+keep their original behavior.
+
 The default timing panels use distinct token sequences with three lengths
 up to 512, reserving 17 tokens for generation. They require at least 20
 positions and two vocabulary entries. The primary deployment records the

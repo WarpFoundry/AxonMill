@@ -1,5 +1,6 @@
 """Stage independent Torch and ONNX decoder imports with one selected plan."""
 import json
+from functools import partial
 from pathlib import Path
 import subprocess
 import sys
@@ -75,11 +76,13 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
     providers = [p for p in providers if p is not strategies.incumbent]
     if not providers and not searches:
         if plan_options.get("fuse", True):
-            providers.append(strategies.variants(compete_plans.cross_node, "contiguous",
+            proposer = compete_plans.cross_node
+            if plan_options.get("prefill_rows") == "auto" and panels == "auto":
+                proposer = partial(proposer, timed_prompt="auto")
+            providers.append(strategies.variants(proposer, "contiguous",
                                                  compete_plans.contiguous_history))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     if mode := plan_options.pop("linear_provider", None):
-        from functools import partial
         backends = partial(compete_plans.linear_backends, mode=mode)
         providers = [strategies.expand(providers, backends)]
     compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,
