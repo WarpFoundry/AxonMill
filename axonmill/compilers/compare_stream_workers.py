@@ -12,6 +12,11 @@ def compare(report):
     old, new = digest(base["worker_sha256"]), digest(candidate["worker_sha256"])
     if old == new or dict(base, worker_sha256=new) != candidate:
         raise ValueError("only the worker may differ")
+    binding = {}
+    # Legacy archives predate both identifiers. Never accept a partial binding.
+    if "device_sha256" in report or "plan_sha256" in candidate:
+        binding = dict(device_sha256=digest(report.get("device_sha256")),
+                       plan_sha256=digest(candidate.get("plan_sha256")))
     runs = report["runs"]
     if [row["worker_sha256"] for row in runs] != [old, new, new, old]:
         raise ValueError("expected reversed worker runs")
@@ -32,7 +37,7 @@ def compare(report):
                                   decode=value["decode_ids_per_s"]/ref["decode_ids_per_s"],
                                   worst_decode=ref["worst_remaining_ms"]/value["worst_remaining_ms"])
         orders.append(dict(speedup=ratios, peak_delta_mib=trial["peak_mib"]-control["peak_mib"]))
-    return dict(control=old, candidate=new, hardware=report["hardware"], turns=turns, orders=orders,
+    return dict(**binding, control=old, candidate=new, hardware=report["hardware"], turns=turns, orders=orders,
                 minimum_speedup={k: min(row[k] for order in orders for row in order["speedup"].values())
                                  for k in ("first", "decode", "worst_decode")})
 
@@ -45,7 +50,10 @@ def paired(first, second):
     if (first["runs"][0]["runtime"] != second["runs"][0]["runtime"] or
             [s["ids"] for s in first["runs"][0]["samples"]] != [s["ids"] for s in second["runs"][0]["samples"]]):
         raise ValueError("different comparison streams")
-    return [compare(first), compare(second)]
+    results = [compare(first), compare(second)]
+    if results[0].get("device_sha256") != results[1].get("device_sha256"):
+        raise ValueError("different comparison devices")
+    return results
 
 
 if __name__ == "__main__":
