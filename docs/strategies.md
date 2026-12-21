@@ -560,3 +560,24 @@ physical plan, GPU, host, worker and weights. Resolve it using the same
 installed --select command as for static policies. A budget below the
 selected reservation requires a new decision. Prompt block selection
 does not qualify a model against a general-purpose serving baseline.
+
+## Select grouped decoder requests
+
+Use MuxRT graph_variants with --bursts round-robin to compare deployments
+of one greedy graph at different session widths. Include a width-one control.
+Pass two independently measured reports to the offline selector.
+
+```sh
+python3 -m axonmill.compilers.select_regions onnx.json --repeat pt2.json \
+  --max-session-mib 16 > policy.json
+```
+
+For burst-replay-v1 the budget covers all slots (width times MiB per slot).
+For each prompt mix and launch order, require matching generated IDs,
+a median full-burst speedup of at least 1.03, and no regression in
+nearest-rank P95 request completion time or sampled GPU peak. Sampling
+can miss transient allocations. Separate traces must show at least one
+call at the requested width in each of prefill and decode for each mix.
+The holdout checks the screen winner. Keep the selected scheduler in
+the environment for both deployment validation and serving. This policy
+does not establish performance for other arrival patterns.

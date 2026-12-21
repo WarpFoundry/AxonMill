@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from . import external, strategies
+from . import burst_metrics, external, strategies
 from .prefix import graph_digest
 from .select_batch import digest
 
@@ -26,8 +26,9 @@ def positive(n):
 def inspect(report):
     artifacts = report["artifacts"]
     decoder = report["schema"] == "decoder-replay-v1"
+    burst = report["schema"] == "burst-replay-v1"
     phases = ("first_ns", "next16_ns") if decoder else ("latency_ns",)
-    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1") or positive(report["repeats"]) < 7
+    if (report["schema"] not in ("static-replay-v1", "decoder-replay-v1", "burst-replay-v1") or positive(report["repeats"]) < 7
             or not isinstance(report["hardware"], str) or not report["hardware"].strip()
             or len(artifacts) < 2 or any(not name.strip() for name in artifacts)):
         raise ValueError("incomplete graph comparison")
@@ -41,7 +42,10 @@ def inspect(report):
             digest(item[k])
         if any(item[k] != base[k] for k in ("worker_sha256", "weights_sha256")):
             raise ValueError("mixed workers or weights")
-        if decoder:
+        if burst:
+            digest(item["graph_sha256"])
+            key = burst_metrics.width(item, base)
+        elif decoder:
             if "library_sha256" in item:
                 raise ValueError("unexpected decoder library")
             key = digest(item["graph_sha256"])
@@ -58,6 +62,8 @@ def inspect(report):
     cases = report["cases"]
     if set(cases) != {"screen", "holdout"} or min(map(len, cases.values())) < 3:
         raise ValueError("missing input panel")
+    if burst:
+        burst_metrics.validate(report)
     if decoder:
         lengths = report["prompt_lengths"]
         if (type(report["generated"]) is not int or report["generated"] != 17
@@ -100,8 +106,15 @@ def inspect(report):
         scores[panel] = {}
         for name, trials in rows.items():
             failures = set()
+            tails = []
             ratios = {field: [] for field in phases}
             for control, trial in zip(original, trials, strict=True):
+                if burst:
+                    baseline, _ = burst_metrics.statistics(control, report["profiles"], 1)
+                    measured, full = burst_metrics.statistics(trial, report["profiles"], artifacts[name]["width"])
+                    if not full:
+                        failures.add("unobserved_width")
+                    tails.extend(a/b for a, b in zip(baseline, measured, strict=True))
                 if trial["outputs"] != control["outputs"]:
                     failures.add("output")
                 if trial["peak_bytes"] > control["peak_bytes"]:
@@ -109,12 +122,16 @@ def inspect(report):
                 for field in phases:
                     ratios[field].extend(median(a)/median(b) for a, b in
                                          zip(control[field], trial[field], strict=True))
-            if artifacts[name]["session_mib"] > base["session_mib"]:
+            if not burst and artifacts[name]["session_mib"] > base["session_mib"]:
                 failures.add("reservation")
             floors = [min(ratios[field]) for field in phases]
             if name != "original" and (min(floors) < 1 or max(floors) < 1.03):
                 failures.add("latency")
+            if burst and min(tails) < 1:
+                failures.add("p95")
             score = dict(speedup=min(floors), failures=sorted(failures))
+            if burst:
+                score.update(p95_speedup=min(tails), width=artifacts[name]["width"])
             if decoder:
                 score.update(first_speedup=floors[0], decode_speedup=floors[1])
             scores[panel][name] = score
@@ -125,11 +142,14 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
     positive(budget)
     scores = inspect(report)
     decoder = report["schema"] == "decoder-replay-v1"
+    burst = report["schema"] == "burst-replay-v1"
     artifacts = report["artifacts"]
     seen = {graph_digest(report["runs"])}
     for other in repeats:
         current = inspect(other)
         fields = ("schema", "hardware", "device_sha256", "host_sha256", "cases", "artifacts", "repeats")
+        if burst:
+            fields += ("profiles", "scheduler")
         if decoder:
             fields += ("prompt_lengths",)
         if any(report[k] != other[k] for k in fields):
@@ -161,15 +181,20 @@ def select(report, budget, selector=strategies.speed, *, repeats=()):
                     and max(min(first[k], second[k]) for k in ("first_speedup", "decode_speedup")) < 1.03):
                 second["failures"].append("inconsistent_phase")
     candidate = DecoderCandidate if decoder else strategies.Candidate
+    if burst:
+        candidate = burst_metrics.BurstCandidate
     eligible = [candidate(name, artifacts[name]["session_mib"], **{k: v for k, v in row.items() if k != "failures"})
                 for name, row in scores["screen"].items() if not row["failures"]]
     chosen = strategies.choose(eligible, selector, budget)
     winner = chosen if not scores["holdout"][chosen]["failures"] else "original"
     if artifacts[winner]["session_mib"] > budget:
         raise ValueError("no confirmed deployment within budget")
-    return dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
+    policy = dict(schema="graph-decoder-v1" if decoder else "graph-static-v1", selected=winner, screened=chosen,
                 artifact=artifacts[winner], max_session_mib=budget, scores=scores,
                 **{k: report[k] for k in ("hardware", "host_sha256", "device_sha256")})
+    if burst:
+        policy.update(schema="graph-burst-v1", scheduler=report["scheduler"])
+    return policy
 
 
 if __name__ == "__main__":

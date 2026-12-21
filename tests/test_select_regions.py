@@ -107,3 +107,53 @@ class DecoderRegions(TestCase):
         del report["runs"][2]["next16_ns"]
         with self.assertRaises(ValueError):
             select(report, 3)
+
+
+def burst():
+    r = fixture()
+    r.update(schema="burst-replay-v1", scheduler="round-robin",
+             profiles=[dict(lengths=[2, 3, n, 4], generated=6) for n in (1, 3, 7)])
+    for artifact, w in zip(r["artifacts"].values(), (1, 2, 4)):
+        del artifact["library_sha256"]
+        artifact.update(graph_sha256="a"*64, width=w, slot_mib=3, session_mib=3*w)
+    for row in r["runs"]:
+        width = r["artifacts"][row["name"]]["width"]
+        peak = width if width > 1 else 0
+        row["bindings"] = [dict(prefill=peak, decode=peak) for _ in range(3)]
+        row["completion_ns"] = [[[10, 20, 30, n] for n in series] for series in row["latency_ns"]]
+    return r
+
+
+class BurstSelection(TestCase):
+    def test_all_slots_and_confirmation(self):
+        r = burst()
+        policy = select(r, 6)
+        self.assertEqual(policy["selected"], "fast")
+        self.assertEqual(policy["artifact"]["session_mib"], 6)
+        self.assertEqual(policy["scheduler"], "round-robin")
+        self.assertEqual(select(r, 5)["selected"], "original")
+        r["runs"][-2]["bindings"][0]["decode"] = 0
+        self.assertEqual(select(r, 6)["selected"], "original")
+
+    def test_tail_regression(self):
+        r = burst()
+        row = r["runs"][1]
+        for i in range(2):
+            row["completion_ns"][0][i][-1] = row["latency_ns"][0][i] = 200
+        policy = select(r, 12)
+        self.assertEqual(policy["selected"], "original")
+        self.assertEqual(policy["scores"]["screen"]["fast"]["failures"], ["p95"])
+
+    def test_invalid_timing_and_identity(self):
+        for path, value in [(("runs", 0, "completion_ns", 0, 0, 3), 1),
+                            (("artifacts", "fast", "session_mib"), 3),
+                            (("artifacts", "fast", "graph_sha256"), "f"*64),
+                            (("runs", 1, "bindings", 1, "prefill"), 4),
+                            (("scheduler",), "unknown")]:
+            r = burst()
+            item = r
+            for k in path[:-1]:
+                item = item[k]
+            item[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                select(r, 12)
