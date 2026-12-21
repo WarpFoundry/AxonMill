@@ -45,6 +45,22 @@ class MixedGraphs(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify(data)
 
+    def test_stream_receipts(self):
+        data = fixture()
+        with self.assertRaisesRegex(ValueError, "stream"):
+            verify(data, require_stream=True)
+        final = dict(ok=dict(token_ids=[1, 2]))
+        replies = [dict(partial=dict(position=3, token_ids=[1])), final,
+                   dict(partial=dict(accepted_tokens=1)), final, final]
+        for row in data["decoder"]["imports"].values():
+            row["stream"] = deepcopy(replies)
+        verify(data, require_stream=True)
+        for bad in (None, replies[:-1], replies[::-1], [dict(partial=dict(position=3, token_ids=[True])), *replies[1:]],
+                    [*replies[:2], dict(partial=dict(accepted_tokens=2)), *replies[3:]]):
+            data["decoder"]["imports"]["pt2"]["stream"] = bad
+            with self.assertRaisesRegex(ValueError, "stream"):
+                verify(data)
+
     def test_serial_turns(self):
         data = fixture()
         pair = data["decoder"]["imports"]["onnx"]["mixed"]["pairs"][0]

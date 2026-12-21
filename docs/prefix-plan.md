@@ -516,6 +516,13 @@ report can be checked on a CPU-only system without importing the runtime.
 python3 -S -m axonmill.compilers.check_mixed_graphs suite.json
 ```
 
+Add `--require-stream` for new archive comparisons. This requires the
+installed host to resume a generation, resume a split prompt and handle
+a fresh request in one SDK process per frontend. The checker verifies
+partial positions and token IDs against the original request and isolated
+output, including the order of all five replies. Legacy reports without
+stream receipts remain readable when the option is absent.
+
 Both frontends must reproduce their isolated tokens and DDPM image digest
 in four interleaved pairs on the same device. Each service uses one decoder
 and one diffusion worker. The audit checks the resolved manifest identities,

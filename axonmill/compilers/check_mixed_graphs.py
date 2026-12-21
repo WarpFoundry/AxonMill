@@ -32,13 +32,14 @@ def check_pair(pair, ids, rgb, last):
     return max(image[-1], text[-1])
 
 
-def verify(report):
+def verify(report, *, require_stream=False):
     decoder, diffusion = report["decoder"], report["diffusion"]
     images = [digest(x) for x in diffusion["rgb_sha256"]]
     if len(images) != 5 or len(set(images)) != 4 or images[0] != images[-1]:
         raise ValueError("invalid isolated diffusion controls")
     if set(decoder["imports"]) != {"onnx", "pt2"}:
         raise ValueError("missing graph frontend")
+    check_stream = require_stream or any("stream" in r for r in decoder["imports"].values())
     hardware = None
     result = {}
     for fmt, row in decoder["imports"].items():
@@ -56,6 +57,20 @@ def verify(report):
                 or digest(mixed["diffusion_manifest_sha256"]) != digest(diffusion["manifests"][fmt])
                 or mixed["image_input"] != dict(seed=123, steps=7)):
             raise ValueError("unexpected control, package or input")
+        if check_stream:
+            prompt = decoder["inputs"]["first"]["token_ids"]
+            if (not isinstance(prompt, list) or not prompt or any(type(x) is not int or x < 0 for x in prompt)
+                    or (require_stream and min(len(ids), len(prompt)) < 2)):
+                raise ValueError("incomplete streaming panel")
+            final = dict(ok=dict(token_ids=ids))
+            expected = []
+            if len(ids) > 1:
+                expected.extend([dict(partial=dict(position=len(prompt), token_ids=ids[:1])), final])
+            if len(prompt) > 1:
+                expected.extend([dict(partial=dict(accepted_tokens=1)), final])
+            expected.append(final)
+            if json.dumps(row.get("stream"), sort_keys=True) != json.dumps(expected, sort_keys=True):
+                raise ValueError("unexpected stream boundary, output or order")
         workers = mixed["workers"]
         if (mixed["released"] is not True or len(workers) != 2
                 or any(positive(w["after_mib"]) > positive(w["before_mib"]) for w in workers)):
@@ -73,8 +88,9 @@ def verify(report):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
+    parser.add_argument("--require-stream", action="store_true", help="require both resume paths and reuse")
     args = parser.parse_args()
     try:
-        print(json.dumps(verify(json.loads(args.report.read_bytes())), indent=2))
+        print(json.dumps(verify(json.loads(args.report.read_bytes()), require_stream=args.require_stream), indent=2))
     except (KeyError, TypeError, ValueError, IndexError, OSError) as exc:
         parser.error(f"invalid mixed service report: {exc}")
