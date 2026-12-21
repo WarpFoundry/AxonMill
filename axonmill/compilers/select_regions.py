@@ -74,6 +74,8 @@ def inspect(report):
         digest(report[k])
     base = artifacts["original"]
     profiles = any("direct_stream" in item for item in artifacts.values())
+    fixed_stream = decoder and profiles and all(
+        item.get("direct_stream") == base.get("direct_stream") for item in artifacts.values())
     unique = set()
     for name, item in artifacts.items():
         positive(item["session_mib"])
@@ -86,14 +88,15 @@ def inspect(report):
         if profiles:
             profile = item.get("direct_stream")
             if (burst or not isinstance(profile, dict) or set(profile) != {"turns", "cpu_placement"}
-                    or dict(item, direct_stream=None) != dict(base, direct_stream=None)):
+                    or (not fixed_stream and dict(item, direct_stream=None) != dict(base, direct_stream=None))):
                 raise ValueError("stream profiles require identical single-session artifacts")
             if decoder:
                 digest(item["graph_sha256"])
             else:
                 for value in library_files(item).values():
                     digest(value)
-            key = graph_digest(stream_profile(profile["turns"], profile["cpu_placement"]))
+            checked = stream_profile(profile["turns"], profile["cpu_placement"])
+            key = item["graph_sha256"] if fixed_stream else graph_digest(checked)
         elif burst:
             digest(item["graph_sha256"])
             if matrix:
@@ -141,6 +144,8 @@ def inspect(report):
         raise ValueError("unexpected score evidence")
     runs = report["runs"]
     observed = any("runtime" in row for row in runs)
+    if fixed_stream and not observed:
+        raise ValueError("fixed stream plan comparison requires observed placement")
     launcher = None
     count = len(artifacts)
     order = [r["name"] for r in runs[:count]]

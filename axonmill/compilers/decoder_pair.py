@@ -57,7 +57,22 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
         pair.rename(output)
 
 
-def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None, max_session_mib=None, **options):
+def measured(host, sources, first, panels, budget, *, direct_stream=None, providers=(), searches=(),
+             selector=None, greedy=True, **plan_options):
+    from . import compete_plans, competition, strategies
+
+    providers = [p for p in providers if p is not strategies.incumbent]
+    if not providers and not searches:
+        if plan_options.get("fuse", True):
+            providers.append(compete_plans.cross_node)
+        providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
+    compete_plans.compete(host, sources, first, panels, competition.measure_installed, budget, 7,
+                          providers=providers, searches=searches, selector=selector, min_speedup=1.0,
+                          direct_stream=direct_stream, **plan_options)
+
+
+def build(host, source, peer, output, *, planner, single=False, batch_size=1, max_sessions=None,
+          max_session_mib=None, measure_plans=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
@@ -72,9 +87,13 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
     with TemporaryDirectory(dir=output.parent) as tmp:
         root = Path(tmp)/"pair"
         first, second = (root/key for key in sources)
-        # Release the temporary unplanned package before importing the peer.
-        prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
-                                max_session_mib=max_session_mib, **options)
+        if measure_plans is not None:
+            if batch_size != 1 or max_sessions not in (None, 1) or not max_session_mib:
+                raise ValueError("measured plans require a single session and --max-session-mib")
+            measured(host, [source, peer], first, measure_plans, max_session_mib, **options)
+        else:
+            prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
+                                    max_session_mib=max_session_mib, **options)
         saved = (first/"prefix-plan.json").read_bytes()
         plan = json.loads(saved)
         if plan.get("generation") != "greedy":

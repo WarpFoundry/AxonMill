@@ -63,6 +63,18 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
 
+    def test_measurement_keeps_custom_providers_and_stream(self):
+        from axonmill.compilers import compete_plans, strategies
+        profile = dict(turns=16, cpu_placement="inherit")
+        custom = object()
+        with patch.object(compete_plans, "compete") as run:
+            decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512,
+                                  providers=[strategies.incumbent, custom], direct_stream=profile)
+            self.assertEqual(run.call_args.args[1], ["first", "second"])
+            self.assertEqual(run.call_args.kwargs["direct_stream"], profile)
+            self.assertEqual(run.call_args.kwargs["providers"], [custom])
+            self.assertEqual(run.call_args.kwargs["min_speedup"], 1.0)
+
     def test_checked_checkpoint_publication(self):
         def stage(host, graph, peer, pair, **options):
             pair.mkdir()

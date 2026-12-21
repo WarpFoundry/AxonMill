@@ -163,6 +163,24 @@ class DecoderRegions(TestCase):
                 with self.assertRaisesRegex(ValueError, "speedup"):
                     select(report, 3, min_speedup=bad)
 
+    def test_fixed_stream_compares_only_physical_plans(self):
+        report = decoder()
+        for item in report["artifacts"].values():
+            item["direct_stream"] = dict(turns=16, cpu_placement="inherit")
+        with self.assertRaisesRegex(ValueError, "observed placement"):
+            select(report, 3)
+        for row in report["runs"]:
+            row["runtime"] = dict(cpu_placement="inherit", launcher=[0, 1], active=[0, 1], stream_turns=16)
+        self.assertEqual(select(report, 3)["selected"], "fast")
+        bad = deepcopy(report)
+        bad["artifacts"]["fast"]["direct_stream"]["turns"] = 1
+        with self.assertRaisesRegex(ValueError, "identical"):
+            select(bad, 3)
+        bad = deepcopy(report)
+        bad["runs"][-1]["runtime"]["stream_turns"] = 1
+        with self.assertRaisesRegex(ValueError, "turns"):
+            select(bad, 3)
+
     def test_same_graph_stream_profiles(self):
         for report in (fixture(), decoder()):
             items = report["artifacts"]

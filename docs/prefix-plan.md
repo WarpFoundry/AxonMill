@@ -29,6 +29,53 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Select a decoder plan on the target GPU
+
+Add `--measure-plans SCREEN HOLDOUT` to the portable `decoder-v1` command
+with `--checkpoint` or a Torch and ONNX graph pair. Use a matching MuxRT
+builder that supports plan comparisons at a fixed direct stream profile.
+
+```bash
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 640 --prefill-rows 512 --stream-turns 16 --max-session-mib 512 \
+  --measure-plans screen.json holdout.json --output "$PAIR"
+```
+
+Each panel is a JSON array of at least three distinct objects containing
+only `token_ids`. Supply disjoint prompts and matching length sequences
+with at least two lengths. Leave room for 16 additional positions.
+Use representative traffic. The screen chooses a plan and the holdout
+can veto it. The control comes from the supplied plan flags. Defaults
+also try cross-node rewrites and contiguous history. External proposals,
+pipelines or feedback searches replace the built-in alternatives. The
+control always participates. Duplicate and over-budget alternatives are
+removed before timing. With no eligible alternative the command fails
+without publishing. Omit the measurement option for a fixed build.
+
+This path measures both imports on one GPU with one session. Both use
+the same worker, stream policy and weights. It requires a positive
+session budget and cannot combine with automatic history selection,
+scratch packing or compact diagnostics. Each plan runs in both orders,
+seven samples per case after warmup. Check first token and next 16
+tokens separately at every length. A change in output IDs, higher
+measured peak, larger session reservation or a slower phase rejects the
+alternative. The selected package must also pass uninterrupted generation.
+These comparisons against the initial plan do not replace external
+accuracy and performance qualification.
+
+Find the raw reports and decision under `competition/` in the primary
+deployment. To replay the decision with the built-in selector run
+
+```bash
+D="$PAIR/onnx/competition"
+"$OPTIMIZER" select-graph-v1 "$D/run-0.json" --repeat "$D/run-1.json" \
+  --max-session-mib 512 --min-speedup 1 --verify-policy "$D/policy.json"
+```
+
+With `--single-deployment`, both imports are still staged for measurement.
+Only the primary deployment is delivered. Its competition records can
+stay on the build machine.
+
 ### Audit checkpoint weights before publishing
 
 Add `--audit-weights` to `decoder-v1 --checkpoint` for a BF16 safetensors

@@ -126,7 +126,7 @@ def share_verified_weights(pool, folder, digest):
     link.replace(path)
 
 
-def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget):
+def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, budget, direct_stream=None):
     groups = []
     pool = {}
     for i, base in enumerate(bases):
@@ -141,6 +141,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
             verify_import(folder, plans[name], 1, budget)
             if json.loads((folder/"mapping.json").read_bytes())["workspace_bytes"] != costs[name]:
                 raise ValueError("workspace changed since inspection")
+            prefix.bind_stream(folder, direct_stream)
             share_verified_weights(pool, folder, plans[name]["weights_sha256"])
             group[name] = folder
         groups.append(group)
@@ -148,7 +149,8 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
 
 
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
-            selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False):
+            selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
+            direct_stream=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -165,7 +167,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                 subprocess.run([host, "import", "--graph", source, folder], check=True, timeout=300,
                                stdout=subprocess.DEVNULL)
                 bases.append(folder)
-        seed = compile_plan(bases[0], greedy=True, prefill_rows=prefill_rows)
+        seed = compile_plan(bases[0], greedy=True, prefill_rows=prefill_rows, **plan_options)
         request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root))
@@ -173,7 +175,8 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),
                        budget, repeats, selector or strategies.speed,
                        min_speedup=min_speedup,
-                       qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget),
+                       qualify=partial(qualify, plans=plans, costs=costs, rejected=rejected, budget=budget,
+                                       direct_stream=direct_stream),
                        confirm=partial(confirm, scheduler=None),
                        schema="decoder-replay-v1", require_top_scores=require_top_scores,
                        plan_trials=dict(plans=plans, workspace_bytes=costs))

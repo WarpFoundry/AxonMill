@@ -32,6 +32,16 @@ def deploy(args):
         if args.stream_turns is not None or args.cpu_placement is not None:
             options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
                                             cpu_placement=args.cpu_placement or "inherit")
+        if args.measure_plans:
+            if not (args.checkpoint or args.peer_graph):
+                raise ValueError("--measure-plans requires --checkpoint or --peer-graph")
+            if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
+                raise ValueError("measured plans require a single session and --max-session-mib")
+            for key in ("fit_history", "pack_scratch", "compact_diagnostics"):
+                if options.pop(key):
+                    raise ValueError("measured plans cannot use automatic workspace rewrites")
+            options["measure_plans"] = {key: json.loads(path.read_bytes()) for key, path in
+                                        zip(("screen", "holdout"), args.measure_plans, strict=True)}
         if args.single_deployment and not (args.checkpoint or args.peer_graph):
             raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
         if args.checkpoint:
@@ -142,6 +152,8 @@ def main():
             cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
+            cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
+                             help="measure complete decoder plans on both imports before selecting one")
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
             cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
             cmd.add_argument("--single-deployment", action="store_true",
