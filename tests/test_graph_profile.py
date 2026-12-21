@@ -31,6 +31,31 @@ class ArtifactTest(unittest.TestCase):
                        weights_sha256=hashlib.sha256(b"data").hexdigest())
         (root/"mapping.json").write_text(json.dumps(mapping))
 
+    def test_published_stream(self):
+        from unittest.mock import patch
+        from axonmill.compilers.graph_profile import stream_ids
+
+        path = self.root/"deploy.json"
+        profile = dict(turns=16, cpu_placement="inherit")
+        data = dict(json.loads(path.read_bytes()), direct_stream=profile)
+        path.write_text(json.dumps(data))
+        self.assertEqual(DecoderArtifacts(self.root, self.host).identity["direct_stream"], profile)
+        jobs = [dict(input=dict(token_ids=[3, 4], max_new_tokens=3))]
+        packets = [dict(partial=dict(position=2, token_ids=[5])), dict(ok=dict(token_ids=[5, 6, 7]))]
+        with patch("subprocess.check_output", return_value="\n".join(map(json.dumps, packets))) as call:
+            self.assertEqual(stream_ids(self.host, path, jobs, {}), [[5, 6, 7]])
+            self.assertEqual(call.call_args.args[0], [self.host, "stream", path, "--reuse"])
+            first, last = map(json.loads, call.call_args.kwargs["input"].splitlines())
+            self.assertTrue(first["input"]["more_generation"])
+            self.assertEqual(last["data"]["max_new_tokens"], 2)
+            call.return_value = json.dumps(packets[0])
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                stream_ids(self.host, path, jobs, {})
+        profile["turns"] = 25
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "invalid direct stream"):
+            DecoderArtifacts(self.root, self.host)
+
     def test_mapping_must_match_graph_and_weights(self):
         (self.package/"weights.bin").write_bytes(b"same")
         with self.assertRaisesRegex(ValueError, "weights_sha256"):

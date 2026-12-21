@@ -871,7 +871,18 @@ class DecoderArtifacts:
         self.before = {p: stamp(p) for p in (manifest, worker, weights, mapping, deploy, host)}
         desc = json.loads(manifest.read_bytes())
         self.target = target = desc["targets"]["cuda"]
-        if (json.loads(deploy.read_bytes()) != dict(models=[dict(device="gpu", path="package", prewarm=False)])
+        deployment = json.loads(deploy.read_bytes())
+        profile = None
+        if "direct_stream" in deployment:
+            if __package__:
+                from .prefix import stream_profile
+            else:
+                from prefix import stream_profile
+            profile = deployment.pop("direct_stream")
+            if not isinstance(profile, dict) or set(profile) != {"turns", "cpu_placement"}:
+                raise ValueError("invalid direct stream profile")
+            stream_profile(profile["turns"], profile["cpu_placement"])
+        if (deployment != dict(models=[dict(device="gpu", path="package", prewarm=False)])
                 or desc["files"] != ["weights.bin", "worker"] or target["native_worker"] != "worker"
                 or type(target["max_sessions"]) is not int or target["max_sessions"] != 1
                 or any(k in target for k in ("step_batch", "open_batch", "profile", "input_max_items"))
@@ -891,6 +902,8 @@ class DecoderArtifacts:
         self.identity = dict(plan_sha256=digest(plan), graph_sha256=digest(graph),
                              weights_sha256=file_sha(weights), worker_sha256=file_sha(worker),
                              host_sha256=file_sha(host))
+        if profile:
+            self.identity["direct_stream"] = profile
         for key in ("graph_sha256", "weights_sha256"):
             if self.mapping[key] != self.identity[key]:
                 raise ValueError(f"stale decoder mapping for {key}")
@@ -899,6 +912,27 @@ class DecoderArtifacts:
     def check(self):
         if any(stamp(path) != initial for path, initial in self.before.items()):
             raise ValueError("decoder artifacts changed during profiling")
+
+
+def stream_ids(host, deploy, jobs, env):
+    """Replay first-token delivery and one bounded continuation per request."""
+    messages = []
+    for job in jobs:
+        data = job["input"]
+        messages.append(dict(job, input=dict(data, max_new_tokens=1, more_generation=True)))
+        messages.append(dict(sequence=0, end=True, data=dict(max_new_tokens=data["max_new_tokens"]-1)))
+    output = subprocess.check_output([host, "stream", deploy, "--reuse"], text=True, env=env,
+                                     input="".join(json.dumps(m)+"\n" for m in messages), timeout=120)
+    packets = list(map(json.loads, output.splitlines()))
+    if len(packets) != len(messages):
+        raise ValueError("incomplete stream replies")
+    rows = []
+    for job, first, final in zip(jobs, packets[::2], packets[1::2], strict=True):
+        ids = final["ok"]["token_ids"]
+        if first != {"partial": {"position": len(job["input"]["token_ids"]), "token_ids": ids[:1]}}:
+            raise ValueError("inconsistent first token")
+        rows.append(ids)
+    return rows
 
 
 def profile(args, parser, cache, *, expected=None):
@@ -932,9 +966,13 @@ def profile(args, parser, cache, *, expected=None):
         if args.worker_turns:
             env["MUXRT_TURN_TRACE"] = str(Path(folder)/"turns")
         env.update(CUDA_INJECTION64_PATH=str(args.collector.resolve()), AXONMILL_ACTIVITY=str(trace))
-        replies = subprocess.check_output([args.host, "run", deploy], text=True, env=env,
-                                          input="".join(json.dumps(job)+"\n" for job in jobs), timeout=120)
-        ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
+        if "direct_stream" in artifacts.identity:
+            env.pop("MUXRT_CPU_PLACEMENT", None)
+            ids = stream_ids(args.host, deploy, jobs, env)
+        else:
+            replies = subprocess.check_output([args.host, "run", deploy], text=True, env=env,
+                                              input="".join(json.dumps(job)+"\n" for job in jobs), timeout=120)
+            ids = [json.loads(line)["ok"]["token_ids"] for line in replies.splitlines()]
         if len(ids) != len(jobs) or len(ids[0]) != decode+1 or any(row != ids[0] for row in ids):
             raise ValueError("inconsistent generation during profiling")
         if reference is not None and ids[0] != reference:
