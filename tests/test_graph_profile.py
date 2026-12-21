@@ -103,6 +103,20 @@ class ActivityTest(unittest.TestCase):
                                f"{t+1500} {t+3500} void graph::tiled_projection<4>(int)",
                                f"{t+4000} {t+5000} graph::argmax_token()"])
 
+    def test_prompt_packets_and_legacy_page_gathers(self):
+        for width, pages in ((16, 1), (512, 2), (512, 32)):
+            lines = [line.replace("gather_prompt()", f"gather_prompt<{width}>()") for line in self.lines]
+            report = summarize(lines, 1, 1, gathers=[pages])
+            self.assertEqual(report["prefill"]["mean_request"]["launches"]["gather_prompt"], 1)
+            with self.assertRaisesRegex(ValueError, "packet capacity"):
+                summarize(lines, 1, 1, gathers=[2 if pages == 1 else 1])
+        with self.assertRaisesRegex(ValueError, "missing prompt gather"):
+            summarize(self.lines, 1, 1, gathers=[2])
+        mixed = self.lines.copy()
+        mixed.insert(1, "1000 1100 graph::gather_prompt<16>()")
+        with self.assertRaisesRegex(ValueError, "missing prompt gather"):
+            summarize(mixed, 1, 1, gathers=[2])
+
     def test_separate_phases_and_warmup(self):
         self.lines[1] = "1500 1700 graph::warmup_only()"
         report = summarize(self.lines[::-1], 1, 1)

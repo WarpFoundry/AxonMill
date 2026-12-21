@@ -452,8 +452,14 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             if turns % steps in (0, prefill):
                 phase_start = begin
             pending = expected[turns % steps]-1 if phase == "prefill" else 0
+            # Legacy workers issued one untyped gather per KV page. New
+            # workers encode the input packet capacity in the kernel name.
+            if name == "gather_prompt" and params:
+                if params != ("<512>" if pending else "<16>"):
+                    raise ValueError("unexpected prompt packet capacity")
+                pending = 0
         elif pending:
-            if name != "gather_prompt":
+            if name != "gather_prompt" or params:
                 raise ValueError("missing prompt gather")
             pending -= 1
         elif name in ("feedback", "gather_prompt"):
