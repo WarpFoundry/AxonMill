@@ -6,14 +6,8 @@ import sys
 import tempfile
 
 from axonmill.compilers.native_regions import build
-from axonmill.compilers.regions import Pattern
+from fixtures.native_candidates import square
 from .check_operator_import import check
-
-
-square = Pattern("demo.square", ("x",), (
-    ("product", "mul", ("x", "x"), {}),
-    ("output", "relu", ("product",), {}),
-))
 
 
 def exercise(host, library, root):

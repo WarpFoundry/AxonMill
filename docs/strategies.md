@@ -620,3 +620,33 @@ competition run separate builds and compare them with the original using
 graph_variants. A matching pattern alone never proves a speedup or
 general numerical equivalence. Providers run only offline and must be
 chosen explicitly by the caller.
+
+## Compare independent implementations and publish one graph
+
+Run axonmill.compilers.compete_regions with repeated
+`--candidate NAME LIBRARY MODULE:PROVIDER` arguments. Each candidate
+has its own library and graph discovery pass. Providers targeting the
+same nodes compete independently here. Within a single plan,
+native_regions still resolves overlaps by priority.
+
+Pass one --base per equivalent capture. A single base triggers two
+measurement runs. Multiple bases must yield identical deployments.
+Supply a trusted --measure module:function with signature
+(host, folders, panels, repeats) returning static-replay-v1. The default
+ranking uses the worst measured ratio. An optional --selector
+module:function can rank eligible candidates. All imports are explicit
+and run only in the offline process.
+
+The screen panel checks candidate outputs before measurement. An invalid
+proposal, failed inspection, replay mismatch or duplicate implementation
+is excluded. If none survive, the tool fails without creating an output
+directory. The existing base remains usable. A successful measurement
+can still select the original graph. The same correctness, peak memory,
+speed, budget and holdout gates apply as in select_regions.
+
+The final output contains one deployment plus competition/policy.json,
+rejected.json and the measurement reports inside competition/. MuxRT
+checks the staged artifact against the measured policy. A final holdout
+replay must match the control before publication. Temporary candidates
+are removed on success and failure. Use a new output directory outside
+all bases. Budget for simultaneous candidate copies during measurement.
