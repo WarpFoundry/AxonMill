@@ -128,7 +128,13 @@ def runtime_identity(report):
         raise ValueError("missing or ambiguous runtime archive")
     digest(archives[name])
     identity = {key: digest(decoder.get(key)) for key in ("host_sha256", "probe_sha256")}
-    if digest(decoder.get("import_host_sha256")) == identity["host_sha256"]:
+    builder = f"muxrt-graph-builder-{report['version']}-linux-x86_64.tar.gz"
+    same_host = digest(decoder.get("import_host_sha256")) == identity["host_sha256"]
+    if set(archives) == {name, builder}:
+        digest(archives[builder])
+        if not same_host:
+            raise ValueError("graph-only import must use the runtime host")
+    elif same_host:
         raise ValueError("expected separate import and runtime hosts")
     for task in [report["diffusion"], *(row["mixed"] for row in decoder["imports"].values())]:
         if any(task.get(k) != value for k, value in identity.items()):

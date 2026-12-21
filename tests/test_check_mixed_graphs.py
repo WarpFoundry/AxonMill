@@ -50,6 +50,15 @@ class MixedGraphs(unittest.TestCase):
                                 hashlib.sha256(path.read_bytes()).hexdigest()}
             verify(data)
             verify_runtime_archive(data, path)
+            standalone = deepcopy(data)
+            standalone["archives"]["muxrt-graph-builder-test-linux-x86_64.tar.gz"] = "b"*64
+            with self.assertRaisesRegex(ValueError, "graph-only"):
+                verify(standalone)
+            standalone["decoder"]["import_host_sha256"] = rows[0]["host_sha256"]
+            verify_runtime_archive(standalone, path)
+            standalone["archives"]["muxrt-test-linux-x86_64.tar.gz"] = "a"*64
+            with self.assertRaisesRegex(ValueError, "separate import"):
+                verify(standalone)
             for row in rows:
                 old = row["host_sha256"]
                 row["host_sha256"] = "d"*64
