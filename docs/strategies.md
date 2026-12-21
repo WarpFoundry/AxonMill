@@ -296,3 +296,42 @@ It does not assume a specific ranking objective or reproduce the policy.
 Built-in feedback regression tests separately check their expected trial
 names and minimum-cost selection. Archive any external dependencies and
 configuration separately. Executable hashes do not cover them.
+
+## Promotion after measurement
+
+Use decoder-v1 to prepare trial directories. For a single-session BF16
+decoder, measure each independently with MuxRT graph_quality --frontends
+and graph_baseline --capture-lengths. Use trusted raw reports and the
+same frozen labels. The installed optimizer can then screen all candidates
+without importing a framework or loading model code.
+
+```sh
+"$OPTIMIZER" promote-decoder-v1 --labels "$LABELS" \
+  --candidate fixed "$FIXED/answers.json" "$FIXED/perf.json" \
+  --candidate proposed "$ALT/answers.json" "$ALT/perf.json" \
+  --deployment fixed "$FIXED/onnx" --deployment proposed "$ALT/onnx" \
+  --output "$NEW_RELEASE" > decision.json
+```
+
+Omit both --deployment and --output to audit archived reports only.
+Exit 0 means a winner, 1 means no qualified candidate, and 2 indicates
+invalid input. Always check the exit status. Use a new output path.
+A failed comparison never replaces the running deployment. The output
+contains only the native package and deployment file. The optimizer
+rechecks the staged worker, weights and manifest against the measured
+digests before publishing. Reports are local evidence, not signatures.
+
+Each candidate must pass the dual-frontend quality and answer retention
+checks, peak memory limit and first-token and decode thresholds for
+every length, both orders and pooled samples. An optional --max-session-mib
+adds an admission constraint. Comparisons hold the device, runtime,
+worker, weights, workload, placement and reference results fixed. Trials
+must have distinct manifest identities.
+
+The default ranking maximizes the lowest observed speed ratio, breaking
+ties by lower session MiB. Use --select-with EXECUTABLE to change ranking.
+The existing select protocol receives eligible candidates only, with
+speedup, first_speedup and decode_speedup as worst ratios, peak_mib as
+measured native peak, and correct and questions as labelled counts.
+No selector runs if all trials fail. The decision includes the evidence
+and optional selector digests. Re-measure on each target system.

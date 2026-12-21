@@ -15,6 +15,7 @@ does not depend on the optimizer or its Python callbacks.
 
 Build the [standalone graph optimizer](docs/strategies.md#portable-optimizer-executable) to run joint release checks outside the checkout.
 Replace individual steps through the [external strategy protocol](docs/strategies.md#external-strategy-protocol) without rebuilding the optimizer.
+See [promotion after measurement](docs/strategies.md#promotion-after-measurement) to screen decoder trials and publish only a qualified native deployment.
 
 See [offline optimization strategies](docs/strategies.md) for the proposal,
 inspection, adaptive search and selection interfaces. The existing catalog

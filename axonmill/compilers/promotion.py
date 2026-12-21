@@ -1,0 +1,148 @@
+"""Offline publication of qualified, measured BF16 graph deployments."""
+from dataclasses import dataclass
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from . import external, strategies
+from .qualify_decoder import qualify
+
+
+@dataclass(frozen=True, kw_only=True)
+class Measured(strategies.Candidate):
+    first_speedup: float
+    decode_speedup: float
+    peak_mib: float
+    correct: int
+    questions: int
+
+
+def comparable(quality, perf):
+    """Hold the workload and reference fixed, allowing different native plans."""
+    identity = perf["identity"]
+    return (tuple(perf[k] for k in ("hardware", "host_sha256", "sdk_sha256", "capacity",
+                                     "prompts_sha256", "tokenizer_sha256")),
+            tuple(identity[k] for k in ("checkpoint_sha256", "config_sha256", "weights_sha256",
+                                         "verified_parameters", "worker_sha256")),
+            quality["reference"], quality["answers"]["vllm"],
+            [sample["ids"] for sample in perf["runs"][1]["samples"]],
+            perf["runs"][0]["runtime"])
+
+
+def select(labels, trials, *, selector=strategies.speed, budget=None):
+    if budget is not None and (type(budget) is not int or budget < 1):
+        raise ValueError("expected positive session budget")
+    fixed = None
+    eligible = []
+    results = {}
+    seen = set()
+    for name, quality, perf in trials:
+        if not name.strip() or name in results or quality.get("comparison") != "frontends-v1":
+            raise ValueError("expected named dual-frontend evidence")
+        checked = qualify(labels, quality, perf)
+        key = comparable(quality, perf)
+        if fixed is not None and fixed != key:
+            raise ValueError("different workload, device, placement or reference")
+        fixed = key
+        identity = perf["identity"]
+        manifest = identity["manifest_sha256"]
+        if manifest in seen:
+            raise ValueError("duplicate measured deployment")
+        seen.add(manifest)
+        session = identity["session_mib"]
+        if type(session) is not int or session < 1:
+            raise ValueError("invalid session reservation")
+        panels = checked["by_prompt_tokens"].values()
+        floors = {phase: min(group[phase+"_speedup"] for row in panels
+                             for group in (row, *row["by_order"].values()))
+                  for phase in ("first", "decode")}
+        failures = list(checked["failures"])
+        if budget is not None and session > budget:
+            failures.append("session_budget")
+        results[name] = dict(manifest_sha256=manifest, session_mib=session, failures=failures,
+                             worst_speedup=floors, peak_mib=max(r["peak_mib"] for r in panels),
+                             correct=checked["quality"]["totals"]["onnx"]["correct"])
+        if not failures:
+            eligible.append(Measured(name, session, speedup=min(floors.values()),
+                                     first_speedup=floors["first"], decode_speedup=floors["decode"],
+                                     peak_mib=results[name]["peak_mib"], correct=results[name]["correct"],
+                                     questions=checked["quality"]["questions"]))
+    if not results:
+        raise ValueError("no candidates")
+    winner = strategies.choose(eligible, selector, budget) if eligible else None
+    return dict(schema="decoder-promotion-v1", selected=winner, trials=results, max_session_mib=budget)
+
+
+def publish(source, destination, identity):
+    """Copy only runtime files, checking the staged bytes before publication."""
+    deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
+    actual = json.loads((source/"deploy.json").read_bytes())
+    if json.dumps(actual, sort_keys=True) != json.dumps(deploy, sort_keys=True):
+        raise ValueError("unexpected source deployment")
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        root = Path(tmp)/"release"
+        package = root/"package"
+        package.mkdir(parents=True)
+        for file, key in (("worker", "worker"), ("weights.bin", "weights"), ("muxrt_model.json", "manifest")):
+            path = package/file
+            shutil.copyfile(source/"package"/file, path)
+            with path.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != identity[key+"_sha256"]:
+                    raise ValueError(f"measured artifact changed: {file}")
+        (package/"worker").chmod(0o755)
+        manifest = json.loads((package/"muxrt_model.json").read_bytes())
+        target = manifest["targets"]["cuda"]
+        if (manifest["model"] != "graph" or manifest["tasks"] != ["forward"]
+                or set(manifest["targets"]) != {"cuda"}
+                or sorted(manifest["files"]) != ["weights.bin", "worker"]
+                or target["native_worker"] != "worker" or target["max_sessions"] != 1
+                or target["session_mib"]["$device"] != identity["session_mib"]):
+            raise ValueError("unexpected deployment contract")
+        (root/"deploy.json").write_text(json.dumps(deploy)+"\n")
+        root.rename(destination)
+
+
+def run(args):
+    raw_labels = args.labels.read_bytes()
+    labels = json.loads(gzip.decompress(raw_labels))
+    trials, evidence = [], {}
+    for name, answers, perf in args.candidate:
+        raw = [Path(p).read_bytes() for p in (answers, perf)]
+        trials.append((name, *map(json.loads, raw)))
+        evidence[name] = dict(zip(("answers_sha256", "perf_sha256"),
+                                  [hashlib.sha256(b).hexdigest() for b in raw]))
+    folders = dict(args.deployment)
+    if (len(folders) != len(args.deployment) or (folders and not args.output)
+            or (args.output and set(folders) != set(evidence))):
+        raise ValueError("supply --output and exactly one --deployment per candidate together")
+    strategy = hashlib.sha256(args.select_with.read_bytes()).hexdigest() if args.select_with else None
+    selector = external.selector(args.select_with) if args.select_with else strategies.speed
+    report = select(labels, trials, selector=selector, budget=args.max_session_mib)
+    if args.select_with and hashlib.sha256(args.select_with.read_bytes()).hexdigest() != strategy:
+        raise ValueError("selector changed during evaluation")
+    report.update(evidence=evidence, labels_sha256=hashlib.sha256(raw_labels).hexdigest(),
+                  selector_sha256=strategy)
+    winner = report["selected"]
+    if winner and args.output:
+        identity = next(perf["identity"] for name, _, perf in trials if name == winner)
+        publish(Path(folders[winner]), args.output, identity)
+    print(json.dumps(report, indent=2, allow_nan=False))
+    if winner is None:
+        raise SystemExit(1)
+
+
+def register(commands):
+    cmd = commands.add_parser("promote-decoder-v1", allow_abbrev=False, help=__doc__)
+    cmd.set_defaults(run=run)
+    cmd.add_argument("--labels", type=Path, required=True)
+    cmd.add_argument("--candidate", action="append", nargs=3, required=True, metavar=("NAME", "ANSWERS", "PERF"))
+    cmd.add_argument("--max-session-mib", type=int)
+    cmd.add_argument("--select-with", type=Path)
+    cmd.add_argument("--deployment", action="append", nargs=2, default=[], metavar=("NAME", "FOLDER"))
+    cmd.add_argument("--output", type=Path)

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from . import check_mixed_graphs, denoiser_plan, external, feedback, prefix, strategies
+from . import check_mixed_graphs, denoiser_plan, external, feedback, prefix, promotion, strategies
 
 
 def deploy(args):
@@ -51,6 +51,7 @@ def verify(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
+    promotion.register(commands)
     for name in ("decoder", "denoiser"):
         cmd = commands.add_parser(name+"-v1", allow_abbrev=False)
         cmd.set_defaults(task=name, run=deploy)

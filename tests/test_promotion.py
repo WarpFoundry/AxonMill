@@ -1,0 +1,108 @@
+from copy import deepcopy
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from axonmill.compilers import promotion
+from tests import test_qualify_decoder
+
+
+class PromotionTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        fixture = test_qualify_decoder.QualificationTest()
+        fixture.setUp()
+        self.labels, self.perf, self.quality = fixture.labels, fixture.perf, fixture.quality
+        self.perf["identity"]["session_mib"] = 4
+        self.quality.update(comparison="frontends-v1", sources=dict(onnx="a"*64, pt2="b"*64),
+                            mappings=dict(onnx="c"*64, pt2="d"*64),
+                            answers=dict(onnx=[1], pt2=[1], vllm=[1]))
+
+    def trial(self, name, manifest="a"*64):
+        quality, perf = deepcopy(self.quality), deepcopy(self.perf)
+        perf["identity"]["manifest_sha256"] = manifest
+        quality["identities"] = {fmt: deepcopy(perf["identity"]) for fmt in ("onnx", "pt2")}
+        return name, quality, perf
+
+    def test_gate_before_selector(self):
+        slow = self.trial("slow")
+        for row in slow[2]["runs"][3]["samples"]:
+            row["remaining_ms"] = 24
+        good = self.trial("good", "b"*64)
+        def choose(rows):
+            row, = rows
+            self.assertEqual(row.name, "good")
+            self.assertEqual((row.first_speedup, row.decode_speedup), (1.1, 1.15))
+            return row.name
+        result = promotion.select(self.labels, [slow, good], selector=choose)
+        self.assertEqual(result["selected"], "good")
+        self.assertIn("decode_speedup@512", result["trials"]["slow"]["failures"])
+        with self.assertRaisesRegex(ValueError, "ineligible"):
+            promotion.select(self.labels, [slow, good], selector=lambda rows: "slow")
+        self.assertIsNone(promotion.select(self.labels, [slow], selector=self.fail)["selected"])
+        self.assertIsNone(promotion.select(self.labels, [good], budget=3, selector=self.fail)["selected"])
+
+    def test_no_mixed_or_duplicate_panels(self):
+        trial = self.trial("seed")
+        with self.assertRaisesRegex(ValueError, "duplicate measured"):
+            promotion.select(self.labels, [trial, self.trial("copy")])
+        other = self.trial("other", "f"*64)
+        other[2]["prompts_sha256"] = "1"*64
+        with self.assertRaisesRegex(ValueError, "different workload"):
+            promotion.select(self.labels, [trial, other])
+
+    def test_standalone_publication_and_rejection(self):
+        from axonmill.compilers.build_optimizer import build
+        import subprocess
+        tool = self.root/"optimizer"
+        build(tool)
+        source = self.root/"trial"
+        folder = source/"package"
+        folder.mkdir(parents=True)
+        deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
+        (source/"deploy.json").write_text(json.dumps(deploy))
+        target = dict(max_sessions=1, session_mib={"$device": 4}, native_worker="worker")
+        manifest = dict(model="graph", tasks=["forward"], targets=dict(cuda=target), files=["worker", "weights.bin"])
+        for name, key, data in (("worker", "worker", b"worker"), ("weights.bin", "weights", b"weights"),
+                                ("muxrt_model.json", "manifest", json.dumps(manifest).encode())):
+            (folder/name).write_bytes(data)
+            self.perf["identity"][key+"_sha256"] = hashlib.sha256(data).hexdigest()
+        (folder/"extra").write_bytes(b"excluded")
+        _, q, p = self.trial("x", self.perf["identity"]["manifest_sha256"])
+        (self.root/"labels").write_bytes(gzip.compress(json.dumps(self.labels).encode()))
+        (self.root/"perf").write_text(json.dumps(p))
+        (self.root/"quality").write_text(json.dumps(q))
+        def invoke(*options):
+            return subprocess.run([tool, "promote-decoder-v1", "--labels", "labels",
+                                   "--candidate", "x", "quality", "perf", "--deployment", "x", source,
+                                   "--output", "release", *options], cwd=self.root, capture_output=True, timeout=10)
+        out = self.root/"release"
+        rejected = invoke("--max-session-mib", "3")
+        self.assertEqual(rejected.returncode, 1, rejected.stderr)
+        self.assertIsNone(json.loads(rejected.stdout)["selected"])
+        self.assertFalse(out.exists())
+        (folder/"worker").write_bytes(b"changed")
+        self.assertEqual(invoke().returncode, 2)
+        self.assertFalse(out.exists())
+        (folder/"worker").write_bytes(b"worker")
+        policy = self.root/"selector"
+        policy.write_text("""#!/usr/bin/env python3
+import json, sys
+message = json.load(sys.stdin)
+row, = message["candidates"]
+assert message["role"] == "select" and "request" not in message
+assert row["peak_mib"] == 10 and row["correct"] == row["questions"] == 1
+assert row["speedup"] == row["first_speedup"] == 1.1 and row["decode_speedup"] == 1.15
+print(json.dumps({"version":1, "result":row["name"]}))
+""")
+        policy.chmod(0o700)
+        run = invoke("--select-with", policy)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue((out/"deploy.json").is_file())
+        self.assertEqual(sorted(p.name for p in (out/"package").iterdir()), ["muxrt_model.json", "weights.bin", "worker"])
+        self.assertEqual(invoke().returncode, 2)

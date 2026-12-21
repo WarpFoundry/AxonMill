@@ -5,7 +5,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MODULES = ("channel_view", "check_mixed_graphs", "denoiser_plan", "external", "feedback", "implicit_conv",
-           "phase_memory", "portable", "prefix", "prefix_memory", "select_batch", "strategies")
+           "phase_memory", "portable", "prefix", "prefix_memory", "select_batch", "strategies",
+           "choice_quality", "promotion", "qualify_decoder", "select_prefill")
 
 
 def build(output):
