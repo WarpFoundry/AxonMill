@@ -3,6 +3,7 @@ import unittest
 
 from axonmill.compilers.select_placement import MODES, screen
 from axonmill.compilers.graph_profile import decode_gaps
+from axonmill.compilers.stream_screen import screen as screen_workers
 from axonmill.compilers.compare_stream_workers import control_costs, paired
 
 
@@ -92,6 +93,36 @@ class PlacementTest(unittest.TestCase):
                 run["samples"].pop()
             with self.subTest(field=field), self.assertRaises(ValueError):
                 paired(report, bad)
+
+    def test_worker_screen_preserves_each_workload_and_order(self):
+        def pair(key):
+            report = deepcopy(self.report)
+            report["device_sha256"] = "c"*64
+            report["identity"].update(checkpoint_sha256=key*64, weights_sha256=key*64,
+                                      direct_stream=dict(cpu_placement="inherit", turns=1), plan_sha256="d"*64)
+            report["control"] = dict(report["identity"], worker_sha256="b"*64)
+            report["runs"] = [dict(deepcopy(report["runs"][0]), worker_sha256=w*64) for w in "baab"]
+            reverse = deepcopy(report)
+            reverse["identity"], reverse["control"] = reverse["control"], reverse["identity"]
+            reverse["runs"] = [reverse["runs"][i] for i in (1, 0, 3, 2)]
+            return report, reverse
+
+        first, second = pair("e"), pair("f")
+        self.assertTrue(screen_workers([first, second])["no_regression"])
+        for bad in ([first], [first, first], [first, second[::-1]]):
+            with self.assertRaises(ValueError):
+                screen_workers(bad)
+        trial = second[1]["runs"][0]
+        trial["peak_mib"] += 1
+        for row in trial["samples"]:
+            if row["length"] == 512:
+                row["remaining_ms"] *= 2
+        result = screen_workers([first, second])
+        self.assertFalse(result["no_regression"])
+        case = result["checkpoints"]["f"*64]
+        self.assertEqual(case["regressions"], ["peak_mib", "decode@512"])
+        self.assertEqual(case["lengths"]["512"]["decode"]["speedup"], 1)
+        self.assertEqual(case["lengths"]["512"]["decode"]["minimum_order_speedup"], .5)
 
     def test_profile_costs_use_only_the_control_worker(self):
         base = dict(self.report["identity"], plan_sha256="d"*64,

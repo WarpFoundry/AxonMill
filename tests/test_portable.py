@@ -43,7 +43,7 @@ class PortableTests(unittest.TestCase):
         help_text = self.invoke("--help").stdout
         self.assertNotIn("denoiser-v1", help_text)
         self.assertNotIn("verify-v1", help_text)
-        for command in ("decoder-v1", "verify-decoder-v1", "check-decoder-suite-v1"):
+        for command in ("decoder-v1", "verify-decoder-v1", "check-decoder-suite-v1", "screen-workers-v1"):
             result = self.invoke(command, "--help")
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--pipeline", self.invoke("decoder-v1", "--help").stdout)

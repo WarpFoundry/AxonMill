@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tarfile
 
-from . import decoder_pair, decoder_suite
+from . import decoder_pair, decoder_suite, stream_screen
 from . import compete_streams, check_decoder, external, feedback, prefix, promotion, select_batch, select_regions, strategies
 
 
@@ -196,6 +196,7 @@ def main(*, register_extra=None):
     decoder_suite.register_promotion(commands)
     promotion.register(commands)
     compete_streams.register(commands)
+    stream_screen.register(commands)
     cmd = commands.add_parser("select-decoder-width-v1", allow_abbrev=False)
     cmd.add_argument("report", type=Path)
     cmd.add_argument("--max-session-mib", required=True, type=int)

@@ -8,7 +8,7 @@ DENOISER_MODULES = ("mixed_commands", "check_mixed_graphs", "channel_view", "den
 DECODER_MODULES = ("check_weights", "text_assets", "decoder_attention", "decoder_graph", "forward_graph", "export_decoder", "standard_onnx",
            "decoder_pair", "runtime_bundle", "artifacts", "competition", "compete_plans", "compete_streams", "compete_decoder", "burst_metrics", "select_regions",
            "check_decoder", "external", "feedback",
-           "graph_profile", "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "strategies",
+           "graph_profile", "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "select_placement", "stream_screen", "strategies",
            "choice_quality", "decoder_suite", "promotion", "qualify_decoder", "select_prefill")
 
 

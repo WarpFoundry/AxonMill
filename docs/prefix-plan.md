@@ -2800,6 +2800,27 @@ for offline replay. The promotion checker reads the recorded ranking
 and reproduces the selection before checking the deployment identity.
 External selectors and this built-in ranking are mutually exclusive.
 
+## Screen a runtime change across checkpoints
+
+Use the decoder optimizer with two or more independent checkpoints.
+Run MuxRT's graph baseline with `--screen-worker` twice per checkpoint,
+swapping candidate and control in the second report. Each report already
+includes both launch orders. The input may be JSON or gzip-compressed JSON.
+
+```sh
+"$OPTIMIZER" screen-workers-v1 --pair a-forward.json a-reverse.json \
+  --pair b-forward.json b-reverse.json > worker-screen.json
+```
+
+A valid comparison uses one GPU, host, SDK, capacity, CPU placement and
+worker pair. Each checkpoint has its own fixed plan, weights and prompts.
+The screen verifies token agreement within each pair. It reports the
+pooled median speedup and the minimum order speedup for first-token
+latency and the following 15 tokens at each length. Exit 0 means no
+observed slowdown or peak memory increase. Exit 1 preserves the report
+and flags regressions. Invalid comparisons exit 2. This strict diagnostic
+can flag timing noise. It does not establish accuracy or external parity.
+
 ## Relate a worker comparison to control GPU activity
 
 Pass `--control-profiles P16 P128 P512` to
