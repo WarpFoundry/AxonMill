@@ -55,7 +55,7 @@ class PortableTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             build(self.tool)
         (self.root/"axonmill.py").write_text("raise SystemExit(32)")
-        for command in ("decoder-v1", "denoiser-v1", "verify-v1"):
+        for command in ("decoder-v1", "denoiser-v1", "verify-v1", "compete-streams-v1"):
             run = self.invoke(command, "--help")
             self.assertEqual(run.returncode, 0, run.stderr)
         self.assertNotEqual(self.invoke("decoder-v2", "--help").returncode, 0)

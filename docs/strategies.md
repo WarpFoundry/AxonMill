@@ -600,6 +600,37 @@ weights, optional shared library and session budget before returning its
 deploy.json path. Policies and raw measurements must come from trusted
 sources. A device or binary change requires new measurements.
 
+## Tune a direct stream without rewriting the graph
+
+Use the portable optimizer with a local single-session matrix or decoder
+package. Supply the same unprofiled package built from each import.
+The control uses one turn and inherits CPU placement. The candidates
+only change direct stream settings. The optimizer stages one private
+package per import, links its files across profiles, runs the installed
+measurement and validates the chosen deployment on the holdout.
+
+```sh
+"$OPTIMIZER" compete-streams-v1 --muxrt "$HOST" \
+  --base "$ONNX" --base "$TORCH" --output "$DEST" \
+  --profile grouped 16 inherit --profile pair 16 pair \
+  --screen screen.json --holdout holdout.json --max-session-mib 128
+"$HOST" stream "$DEST/deploy.json" --reuse < requests.jsonl
+```
+
+Use absolute paths. Unset MUXRT_CPU_PLACEMENT for the competition.
+Use --decoder for incremental generation. Supply JSON arrays of at least
+three distinct inputs per panel, with disjoint inputs between panels.
+Matrix entries contain values and an iteration count for iterative graphs.
+Decoder entries contain only token_ids with matching length profiles.
+The profile command defaults to parity and accepts --min-speedup and
+--select-with. The selector only sees eligible profiles. A single import
+is measured twice. Publication keeps the control if confirmation fails.
+The competition directory contains the raw runs and the replayable
+policy. Pass --min-speedup 1 to select-graph-v1 to replay the parity default.
+Direct stream settings also travel with a promoted decoder when its
+external measurements include CPU placement. This competition only compares
+internal settings and does not authorize a general-purpose engine release.
+
 ## Offline replacement threshold
 
 The graph competitions and select-graph-v1 accept `--min-speedup FACTOR`.

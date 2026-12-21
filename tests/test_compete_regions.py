@@ -24,7 +24,7 @@ class Competition(TestCase):
         package = folder/"package"
         package.mkdir(parents=True)
         for path in (folder/"deploy.json", folder/"mapping.json", package/"weights.bin", package/"worker"):
-            path.write_text(path.name)
+            path.write_text("{}" if path.name == "deploy.json" else path.name)
         (package/"muxrt_model.json").write_text(name)
         if name != "original":
             (package/"graph_ops.so").write_text(name)

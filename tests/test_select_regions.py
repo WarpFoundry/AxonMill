@@ -120,6 +120,23 @@ class DecoderRegions(TestCase):
                 with self.assertRaisesRegex(ValueError, "speedup"):
                     select(report, 3, min_speedup=bad)
 
+    def test_same_graph_stream_profiles(self):
+        for report in (fixture(), decoder()):
+            items = report["artifacts"]
+            for name, turns in zip(items, (1, 16, 4), strict=True):
+                items[name] = dict(items["original"], direct_stream=dict(turns=turns, cpu_placement="inherit"))
+            policy = select(report, 3)
+            self.assertEqual(policy["artifact"]["direct_stream"]["turns"], 16)
+            for bad in (None, dict(turns=1, cpu_placement="inherit"), dict(turns=True, cpu_placement="pair"),
+                        dict(turns=17, cpu_placement="pair"), dict(turns=4, cpu_placement="global")):
+                changed = deepcopy(report)
+                changed["artifacts"]["fast"]["direct_stream"] = bad
+                with self.assertRaises(ValueError):
+                    select(changed, 3)
+            items["fast"]["manifest_sha256"] = "b"*64
+            with self.assertRaisesRegex(ValueError, "identical"):
+                select(report, 3)
+
     def test_phase_floors(self):
         report = decoder()
         policy = select(report, 3)

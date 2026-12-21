@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from .select_regions import stream_profile
 from . import external, strategies
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify, qualify_both
@@ -103,6 +104,9 @@ def deployment_policy(perf, report):
     artifact = {key: identity[key] for key in
                 ("manifest_sha256", "worker_sha256", "weights_sha256", "session_mib")}
     artifact["graph_sha256"] = identity["plan_sha256"]
+    runtime = perf["runs"][0].get("runtime")
+    if runtime is not None:
+        artifact["direct_stream"] = stream_profile(runtime.get("stream_turns", 1), runtime["cpu_placement"])
     return dict(schema="graph-decoder-v1", selected=winner, artifact=artifact,
                 hardware=perf["hardware"], host_sha256=perf["host_sha256"],
                 device_sha256=perf["device_sha256"], measured_runtime=perf["runs"][0].get("runtime"),
@@ -114,8 +118,12 @@ def publish(source, destination, policy):
     identity = policy["artifact"]
     deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
     actual = json.loads((source/"deploy.json").read_bytes())
+    if "direct_stream" in actual and "direct_stream" in identity:
+        deploy["direct_stream"] = identity["direct_stream"]
     if json.dumps(actual, sort_keys=True) != json.dumps(deploy, sort_keys=True):
         raise ValueError("unexpected source deployment")
+    if "direct_stream" in identity:
+        deploy["direct_stream"] = identity["direct_stream"]
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)

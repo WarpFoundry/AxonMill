@@ -29,6 +29,21 @@ class PromotionTest(unittest.TestCase):
         quality["identities"] = {fmt: deepcopy(perf["identity"]) for fmt in ("onnx", "pt2")}
         return name, quality, perf
 
+    def test_profiled_capture_must_use_deployment_defaults(self):
+        trial = self.trial("configured")
+        _, quality, perf = trial
+        config = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], stream_turns=16)
+        quality["placements"] = dict(onnx=config, pt2=config)
+        for row in perf["runs"]:
+            if row["engine"] == "muxrt":
+                row["runtime"] = config
+        for item in (perf["identity"], *quality["identities"].values()):
+            item["direct_stream"] = dict(turns=16, cpu_placement="pair")
+        self.assertEqual(promotion.select(self.labels, [trial])["selected"], "configured")
+        config["stream_turns"] = 1
+        with self.assertRaisesRegex(ValueError, "stream settings"):
+            promotion.select(self.labels, [trial])
+
     def test_gate_before_selector(self):
         slow = self.trial("slow")
         for row in slow[2]["runs"][3]["samples"]:
@@ -91,6 +106,11 @@ class PromotionTest(unittest.TestCase):
         self.assertIn(b"requires a new capture", legacy.stderr)
         self.assertFalse(out.exists())
         p["device_sha256"] = q["device_sha256"] = "b"*64
+        placement = dict(cpu_placement="pair", launcher=[0, 1, 2], active=[0, 2], stream_turns=16)
+        q["placements"] = dict(onnx=placement, pt2=placement)
+        for row in p["runs"]:
+            if row["engine"] == "muxrt":
+                row["runtime"] = placement
         for item in (p["identity"], *q["identities"].values()):
             item["plan_sha256"] = "e"*64
         (self.root/"perf").write_text(json.dumps(p))
@@ -121,5 +141,8 @@ print(json.dumps({"version":1, "result":row["name"]}))
         self.assertEqual(bound["artifact"]["graph_sha256"], "e"*64)
         self.assertEqual(bound["artifact"]["manifest_sha256"], p["identity"]["manifest_sha256"])
         self.assertEqual(bound["device_sha256"], "b"*64)
+        expected = dict(cpu_placement="pair", turns=16)
+        self.assertEqual(bound["artifact"]["direct_stream"], expected)
+        self.assertEqual(json.loads((out/"deploy.json").read_bytes())["direct_stream"], expected)
         self.assertEqual(sorted(p.name for p in (out/"package").iterdir()), ["muxrt_model.json", "weights.bin", "worker"])
         self.assertEqual(invoke().returncode, 2)

@@ -30,6 +30,13 @@ def positive(n):
     return n
 
 
+def stream_profile(turns, placement):
+    if (type(turns) is not int or not 1 <= turns <= 16
+            or placement not in ("inherit", "compact", "pair")):
+        raise ValueError("invalid direct stream profile")
+    return dict(turns=turns, cpu_placement=placement)
+
+
 def inspect(report):
     artifacts = report["artifacts"]
     decoder = report["schema"] == "decoder-replay-v1"
@@ -43,6 +50,7 @@ def inspect(report):
     for k in ("host_sha256", "device_sha256"):
         digest(report[k])
     base = artifacts["original"]
+    profiles = any("direct_stream" in item for item in artifacts.values())
     unique = set()
     for name, item in artifacts.items():
         positive(item["session_mib"])
@@ -52,7 +60,18 @@ def inspect(report):
             raise ValueError("mixed workers or weights")
         if (burst or decoder) and ("library_sha256" in item or "extra_library_sha256" in item):
             raise ValueError("unexpected library in non-native replay")
-        if burst:
+        if profiles:
+            profile = item.get("direct_stream")
+            if (burst or not isinstance(profile, dict) or set(profile) != {"turns", "cpu_placement"}
+                    or dict(item, direct_stream=None) != dict(base, direct_stream=None)):
+                raise ValueError("stream profiles require identical single-session artifacts")
+            if decoder:
+                digest(item["graph_sha256"])
+            else:
+                for value in library_files(item).values():
+                    digest(value)
+            key = graph_digest(stream_profile(profile["turns"], profile["cpu_placement"]))
+        elif burst:
             digest(item["graph_sha256"])
             if matrix:
                 digest(item["deployment_sha256"])

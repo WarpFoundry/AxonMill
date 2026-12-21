@@ -8,6 +8,7 @@ from statistics import median
 
 from .choice_quality import native_pair, reference_engine, score, validate
 from .select_prefill import measure
+from .select_regions import stream_profile
 
 LENGTHS = (16, 128, 512)
 
@@ -49,6 +50,13 @@ def check_binding(labels, quality, perf):
     placements = quality.get("placements", {})
     native = [placements.get(name) for name in native_pair(quality)]
     native.extend(run.get("runtime") for run in perf["runs"] if run["engine"] == "muxrt")
+    if "direct_stream" in identity:
+        if not all(native):
+            raise ValueError("missing measured stream settings")
+        actual = stream_profile(native[0].get("stream_turns", 1), native[0]["cpu_placement"])
+        if any(json.dumps(item.get("direct_stream"), sort_keys=True) != json.dumps(actual, sort_keys=True)
+               for item in quality["identities"].values()):
+            raise ValueError("different deployed and measured stream settings")
     if any(x is not None for x in native):
         if (not all(native) or len({x["cpu_placement"] for x in native}) != 1
                 or any(x["launcher"] != native[0]["launcher"] for x in native)):

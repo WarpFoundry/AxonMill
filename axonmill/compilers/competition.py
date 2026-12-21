@@ -84,6 +84,9 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
                 package = folder/"package"
                 if scheduler and item.get("deployment_sha256") != sha(folder/"deploy.json"):
                     raise ValueError("missing or changed scheduler binding")
+                profile = json.loads((folder/"deploy.json").read_bytes()).get("direct_stream")
+                if profile != item.get("direct_stream"):
+                    raise ValueError("different measured stream profile")
                 check_libraries(package, item)
                 if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
                         or item["weights_sha256"] != sha(package/"weights.bin")
