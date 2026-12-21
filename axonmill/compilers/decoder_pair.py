@@ -1,6 +1,7 @@
 """Stage independent Torch and ONNX decoder imports with one selected plan."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -26,8 +27,27 @@ def audit(checkpoint, package, peer=None):
     return json.loads(subprocess.check_output(command))
 
 
+def bundle(host, folder):
+    """Copy only installed runtime files, then exercise the staged text entry point."""
+    receipt = json.loads((folder/"sources.json").read_bytes())
+    (folder/"bin").mkdir()
+    files = {}
+    root = host.resolve().parent.parent
+    for name in ("bin/muxrt", "bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
+        source = host if name == "bin/muxrt" else root/name
+        target = folder/name
+        shutil.copy(source, target)
+        files[name] = sha(target)
+    if files["bin/muxrt"] != receipt["host_sha256"]:
+        raise ValueError("runtime changed after import")
+    subprocess.run([folder/"bin/muxrt", "generate", folder, "Hello", "1"],
+                   stdout=subprocess.DEVNULL, check=True)
+    (folder/"runtime.json").write_text(json.dumps(dict(schema="decoder-runtime-v1", files=files),
+                                                  indent=2)+"\n")
+
+
 def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False,
-                    single=False, audit_weights=False, **options):
+                    single=False, audit_weights=False, bundle_runtime=False, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
@@ -35,6 +55,10 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
         raise ValueError("expected a local checkpoint directory")
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
+    if bundle_runtime:
+        if keep_exports:
+            raise ValueError("--bundle-runtime excludes --keep-exports")
+        single = text = True
     profile = text_assets.settings(checkpoint) if text else None
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -50,6 +74,8 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
                 raise ValueError("text settings changed during export")
             for folder in ([pair] if single else [pair/"onnx", pair/"pt2"]):
                 text_assets.install(checkpoint, folder, profile, sha(folder/"package/muxrt_model.json"))
+        if bundle_runtime:
+            bundle(host, pair)
         if keep_exports:
             exports.rename(pair/"exports")
         if output.exists() or output.is_symlink():

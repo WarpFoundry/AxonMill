@@ -49,6 +49,8 @@ def deploy(args):
                     raise ValueError("measured plans cannot use automatic workspace rewrites")
             options["measure_plans"] = {key: json.loads(path.read_bytes()) for key, path in
                                         zip(("screen", "holdout"), args.measure_plans, strict=True)}
+        if args.bundle_runtime and not args.checkpoint:
+            raise ValueError("--bundle-runtime requires --checkpoint")
         if args.single_deployment and not (args.checkpoint or args.peer_graph):
             raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
         if args.checkpoint:
@@ -57,7 +59,8 @@ def deploy(args):
             decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
                                          planner=Path(sys.argv[0]), capacity=args.capacity,
                                          keep_exports=args.keep_exports, text=args.text,
-                                         single=args.single_deployment, audit_weights=args.audit_weights, **options)
+                                         bundle_runtime=args.bundle_runtime, single=args.single_deployment,
+                                         audit_weights=args.audit_weights, **options)
         elif args.audit_weights or args.text or args.keep_exports or args.capacity is not None:
             raise ValueError("--audit-weights, --text, --keep-exports and --capacity require --checkpoint")
         elif args.peer_graph:
@@ -160,6 +163,8 @@ def main():
             cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
             cmd.add_argument("--audit-weights", action="store_true",
                              help="check tied BF16 parameters against safetensors before publication")
+            cmd.add_argument("--bundle-runtime", action="store_true",
+                             help="deliver a tested native text directory with the installed MuxRT runtime")
             cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)

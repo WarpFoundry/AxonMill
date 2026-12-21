@@ -11,6 +11,8 @@ generation matches fresh-prefix execution and test concurrent sessions
 before comparing against vLLM and SGLang. Match weights, precision,
 pruning, sampling, speculation and prefix reuse across engines.
 
+For a ready-to-run directory with native text generation, [bundle the runtime](docs/prefix-plan.md#bundle-the-runtime) with the checkpoint.
+
 Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
 
 [Select batch width at fixed concurrency](docs/prefix-plan.md#choose-a-batch-width-at-fixed-concurrency) with `--max-sessions 4 --max-session-mib 1024 --measure-widths 2 4`.

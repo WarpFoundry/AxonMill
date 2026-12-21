@@ -29,6 +29,28 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Bundle the runtime
+
+Use a trusted extracted Linux decoder-runtime and matching decoder-builder.
+Leave the installed bin directory and license files in place during the build.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 128 --stream-turns 16 --bundle-runtime --audit-weights --output decoder
+decoder/bin/muxrt generate decoder "The capital of France is" 12
+```
+
+This mode implies `--text --single-deployment` and excludes `--keep-exports`.
+It checks both sources and builds the ONNX deployment. The optimizer
+copies the host, NVIDIA probe, license and notices, records their hashes
+in runtime.json and runs a one-token generation with the staged host
+before publishing the directory. Allow room for the prompt "Hello" and
+its continuation. Use the original two-deployment workflow for qualification.
+
+Move the entire directory together. Deployment needs a compatible NVIDIA
+device, driver and system libraries. Check model licensing before sharing
+weights. The included notices cover the runtime.
+
 ### Choose a batch width at fixed concurrency
 
 ```sh

@@ -104,6 +104,43 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs["providers"], [custom])
             self.assertEqual(run.call_args.kwargs["min_speedup"], 1.0)
 
+    def test_runtime_bundle_checks_staged_host_before_publication(self):
+        (self.root/"bin").mkdir()
+        for name in ("bin/muxrt", "bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
+            (self.root/name).write_text(name)
+        host = self.root/"bin/muxrt"
+
+        def stage(host, graph, peer, pair, **options):
+            self.assertTrue(options["single"])
+            pair.mkdir()
+            (pair/"package").mkdir()
+            (pair/"package/muxrt_model.json").write_text("{}")
+            (pair/"sources.json").write_text(json.dumps(dict(host_sha256=digest)))
+
+        def publish():
+            decoder_pair.from_checkpoint(host, self.root, self.dest, planner=self.root/"planner",
+                                         capacity=64, bundle_runtime=True)
+
+        with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair.subprocess, "run") as run, \
+                patch.object(decoder_pair.text_assets, "settings", return_value={"eos": [1]}), \
+                patch.object(decoder_pair.text_assets, "install"):
+            digest = "stale"
+            with self.assertRaisesRegex(ValueError, "runtime changed"):
+                publish()
+            self.assertFalse(self.dest.exists())
+            digest = sha(host)
+            run.side_effect = [None, OSError("generation failed")]
+            with self.assertRaisesRegex(OSError, "generation failed"):
+                publish()
+            self.assertFalse(self.dest.exists())
+            run.side_effect = None
+            publish()
+            binary, mode, folder, *_ = run.call_args.args[0]
+            self.assertEqual((binary, mode), (folder/"bin/muxrt", "generate"))
+            files = json.loads((self.dest/"runtime.json").read_bytes())["files"]
+            self.assertEqual(files["bin/muxrt"], digest)
+            self.assertEqual(files["bin/muxrt-cuda-probe"], sha(self.root/"bin/muxrt-cuda-probe"))
+
     def test_checked_checkpoint_publication(self):
         def stage(host, graph, peer, pair, **options):
             pair.mkdir()
