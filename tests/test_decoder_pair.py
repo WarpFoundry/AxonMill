@@ -23,7 +23,7 @@ class DecoderPairTests(unittest.TestCase):
             package.mkdir(parents=True)
             for name in ("worker", "muxrt_model.json", "weights.bin"):
                 (package/name).write_text(name)
-            (folder/"mapping.json").write_text(fmt)
+            (folder/"mapping.json").write_text(json.dumps(dict(format=fmt, physical_plan_sha256="d"*64)))
             (folder/"deploy.json").write_text("{}")
 
         def plan(host, source, folder, **opts):
@@ -69,7 +69,7 @@ class DecoderPairTests(unittest.TestCase):
                 (folder/"package").mkdir(parents=True)
                 for name in ("package/worker", "package/muxrt_model.json", "package/weights.bin", "deploy.json"):
                     (folder/name).write_text(name)
-                (folder/"mapping.json").write_text(source.suffix)
+                (folder/"mapping.json").write_text(json.dumps(dict(format=source.suffix)))
             plan = dict(generation="greedy", graph_sha256="a"*64, weights_sha256=sha(first/"package/weights.bin"))
             (first/"prefix-plan.json").write_text(json.dumps(plan))
             if corrupt:
@@ -96,7 +96,7 @@ class DecoderPairTests(unittest.TestCase):
         receipt = json.loads((self.root/"single/sources.json").read_bytes())
         self.assertEqual(receipt["checked"]["format"], "pt2")
         self.assertEqual(len(list((self.root/"single").rglob("weights.bin"))), 1)
-        self.assertEqual((self.dest/"pt2/mapping.json").read_text(), ".pt2")
+        self.assertEqual(json.loads((self.dest/"pt2/mapping.json").read_text())["format"], ".pt2")
         self.assertFalse((self.dest/"onnx/package/weights.bin").samefile(self.dest/"pt2/package/weights.bin"))
 
     def test_width_choice_publishes_only_the_verified_winner(self):
@@ -267,14 +267,21 @@ class DecoderPairTests(unittest.TestCase):
                 summary, ranking="decode-first", screened="candidate",
                 scores={"holdout": {"candidate": {"decode_speedup": 1.1}}},
                 artifact=dict(graph_sha256="a"*64), protected_graph_sha256="b"*64)))
-            (pair/"sources.json").write_text(json.dumps(dict(host_sha256="host")))
+            (pair/"sources.json").write_text(json.dumps(dict(host_sha256="host", physical_plan_sha256=physical)))
 
         with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair.subprocess, "run"), \
                 patch.object(decoder_pair.text_assets, "settings", return_value={}), \
                 patch.object(decoder_pair, "bundle"):
-            decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64,
-                                         planner=self.root/"planner", bundle_runtime=True,
-                                         measure_plans="auto", max_session_mib=128)
+            def publish():
+                decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64,
+                                             planner=self.root/"planner", bundle_runtime=True,
+                                             measure_plans="auto", max_session_mib=128)
+            physical = "c"*64
+            with self.assertRaisesRegex(ValueError, "packaged physical plan"):
+                publish()
+            self.assertFalse(self.dest.exists())
+            physical = "a"*64
+            publish()
         self.assertFalse((self.dest/"competition").exists())
         receipt = json.loads((self.dest/"sources.json").read_bytes())
         self.assertEqual(receipt["tuning"], dict(
@@ -353,6 +360,7 @@ class DecoderPairTests(unittest.TestCase):
         report = json.loads((self.dest/"sources.json").read_bytes())
         self.assertEqual(report["schema"], "decoder-sources-v1")
         self.assertEqual(report["planned_from"], "pt2")
+        self.assertEqual(report["physical_plan_sha256"], "d"*64)
         self.assertEqual(report["checked"]["format"], "onnx")
         self.assertEqual(set(report["sources"]), {"pt2", "onnx"})
         for name, digest in report["files"].items():
@@ -374,7 +382,7 @@ class DecoderPairTests(unittest.TestCase):
         original = set(self.root.iterdir())
         for fault in (lambda p: (p/"deploy.json").write_text("changed"),
                       lambda p: (p/"package/worker").write_text("different"),
-                      lambda p: (p/"mapping.json").write_text("pt2"),
+                      lambda p: (p/"mapping.json").write_bytes((p.parent/"pt2/mapping.json").read_bytes()),
                       lambda p: (p.parent/"pt2/prefix-plan.json").write_text("{}"),
                       lambda p: (self.root/"graph.onnx").write_text("changed")):
             with self.subTest(fault=fault), self.assertRaises(ValueError):

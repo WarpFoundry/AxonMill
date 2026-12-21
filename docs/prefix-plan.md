@@ -182,8 +182,12 @@ reports="$PAIR/onnx/competition"
   --verify-policy "$reports/policy.json"
 ```
 
-For a tuned `--bundle-runtime` preview, read `.tuning.graph_sha256` from
-`sources.json` to protect its winner on the next build. When protection
+For a fast or tuned preview built with a current MuxRT builder, read
+`.physical_plan_sha256` from `sources.json`. The builder computes it with
+the same manifest rules as the measurement runner. A fixed plan still
+needs fresh measurements before it can become a protected baseline.
+Older tuned bundles can use `.tuning.graph_sha256`. When both fields
+exist, they must agree. When protection
 was enabled, `.tuning.protected_graph_sha256` records the reference for
 that build. The `.checked.graph_sha256` field identifies the logical
 source and cannot distinguish deployment plans. Use the same weights

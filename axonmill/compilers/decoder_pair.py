@@ -70,6 +70,8 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                                      ("selected", "hardware", "max_session_mib")}
                 receipt["tuning"]["graph_sha256"] = policy["artifact"]["graph_sha256"]
                 tuning = receipt["tuning"]
+                if receipt.get("physical_plan_sha256", tuning["graph_sha256"]) != tuning["graph_sha256"]:
+                    raise ValueError("measured graph differs from the packaged physical plan")
                 tuning["ranking"] = policy.get("ranking", "custom" if options.get("selector") else "balanced")
                 tuning["screened"] = policy["screened"]
                 tuning["holdout"] = policy["scores"]["holdout"][policy["selected"]]
@@ -229,6 +231,10 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
                      ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json", "mapping.json")}
             files["package/weights.bin"] = plan["weights_sha256"]
             receipt = dict(**common, schema="decoder-sources-v1", checked=checked, files=files)
+            mapping = json.loads((first/"mapping.json").read_bytes())
+            if "physical_plan_sha256" in mapping:
+                from .select_batch import digest
+                receipt["physical_plan_sha256"] = digest(mapping["physical_plan_sha256"])
             folder, filename = first, "sources.json"
         else:
             receipt = dict(**common, schema="decoder-pair-v1", mappings=mappings, files=files)
