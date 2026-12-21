@@ -657,6 +657,12 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir["nodes"] = [dict(op="embedding", args=["w0"], shape=[528, 2]),
                             dict(op="linear", args=["n0", "w0"], shape=[528, 2])]
         result = self.plan(greedy=True)
+        self.assertEqual(compile_plan(self.root, greedy=True, coalesce_rows=64),
+                         dict(result, contiguous_history=True, coalesce_rows=64))
+        for opts in (dict(coalesce_rows=1), dict(coalesce_rows=129), dict(coalesce_rows=True),
+                     dict(coalesce_rows=16, force_replay=True)):
+            with self.assertRaisesRegex(ValueError, "coalescing"):
+                compile_plan(self.root, greedy=True, **opts)
         self.assertEqual(result["prefill_rows"], 128)
         self.assertEqual(result["last_logits"], "n1")
         self.assertEqual(compile_plan(self.root, greedy=True, skip_prompt_logits=True),

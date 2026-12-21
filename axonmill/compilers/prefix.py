@@ -369,7 +369,8 @@ def linear_weights(nodes, plan):
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
-                 window_history=False, ring_history=False, compact_scores=False, parallel_linear=False, linear_provider=None):
+                 window_history=False, ring_history=False, compact_scores=False, parallel_linear=False, linear_provider=None,
+                 coalesce_rows=None):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
     package = Path(folder) / "package"
     manifest = json.loads((package / "muxrt_model.json").read_text())
@@ -464,6 +465,11 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                 plan["last_logits"] = f"n{len(graph.nodes)-1}"
                 if suffix := terminal_rows(graph, proof, terminal_projections):
                     plan["last_rows"] = suffix
+    if coalesce_rows is not None:
+        if (type(coalesce_rows) is not int or not 2 <= coalesce_rows <= plan.get("prefill_rows", 0)
+                or "history_windows" in plan):
+            raise ValueError("coalescing requires full incremental history and 2..prefill_rows")
+        plan.update(contiguous_history=True, coalesce_rows=coalesce_rows)
     if parallel_linear:
         if not greedy or not fuse or force_replay:
             raise ValueError("parallel linear requires greedy fusion without forced replay")
@@ -850,6 +856,8 @@ def plan_arguments(parser):
     parser.add_argument("--all-logits", action="store_true", help="retain terminal projections for all prompt rows")
     parser.add_argument("--diagnostic-logits-bytes", type=int,
                         help="bound BF16 full-trace logits per turn without shrinking production prefill")
+    parser.add_argument("--coalesce-rows", type=int,
+                        help="use contiguous history and join short prompt continuations up to this length")
     parser.add_argument("--prefill-rows", type=int, default=128,
                         help="maximum prompt block for stable greedy plans (1..512)")
 
@@ -860,6 +868,8 @@ def plan_options(args):
     if args.linear_provider and (args.batch_size or 1) != 1:
         raise ValueError("linear provider requires batch size one")
     extra = {"linear_provider": args.linear_provider} if args.linear_provider else {}
+    if args.coalesce_rows is not None:
+        extra["coalesce_rows"] = args.coalesce_rows
     return dict(**extra, compact_scores=args.compact_scores, window_history=args.window_history, ring_history=args.ring_history,
                 fuse_residual_rms=args.fuse_residual_rms, parallel_linear=args.parallel_linear,
                 fuse_rms_rotary=args.fuse_rms_rotary, prefill_rows=args.prefill_rows, fuse=not args.no_fusion,

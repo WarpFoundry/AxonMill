@@ -332,6 +332,26 @@ temporary space for two packages. The temporary base is removed on exit.
 The final deployment includes prefix-plan.json for audit. The runtime
 ignores this file. Measure accuracy, prefill and decode independently.
 
+#### Resuming a chunked prompt
+
+For a direct incremental decoder that receives prompt chunks, try
+`--prefill-rows 512 --coalesce-rows 128` with a compatible MuxRT
+builder. This chooses a full contiguous reservation for the session
+history. A remaining prompt of at most 128 rows can run as one block
+even if the previous input stopped inside a logical page. The request
+block limit still applies. Longer runs retain the page alignment rule.
+The compiler requires an integer from 2 through the plan's prefill
+limit and rejects windowed history or a full-recomputation plan.
+
+This option is off by default. Select a bound on the target device with
+split prompts. Compare against the same contiguous layout without
+`coalesce_rows` and measure from submission of the final chunk to the
+first generated token. A large unaligned block can be slower than two
+aligned launches. Single-message timing panels cannot select this bound.
+Check session memory independently when switching from lazy allocation.
+
+#### Skipping unused prompt predictions
+
 Use `--skip-prompt-logits` to test an incremental greedy plan with a
 terminal linear projection and a prompt block larger than one row. The
 compiler requires `last_logits`. The engine decides per request which blocks
