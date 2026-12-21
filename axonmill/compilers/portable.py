@@ -51,6 +51,10 @@ def deploy(args):
                 raise ValueError("choose width measurement alone without a fixed batch or direct stream")
             decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
             options["measure_widths"] = args.measure_widths
+        if args.dispatch_profile:
+            if not (args.measure_plans or args.auto_tune):
+                raise ValueError("--dispatch-profile requires measured plans")
+            options["dispatch_profile"] = json.loads(args.dispatch_profile.read_bytes())
         if args.check_prompts:
             if not (args.measure_plans or args.auto_tune):
                 raise ValueError("--check-prompts requires --measure-plans or --auto-tune")
@@ -189,6 +193,8 @@ def main():
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
             cmd.set_defaults(prefill_rows=None)
+            cmd.add_argument("--dispatch-profile", type=Path,
+                             help="replay a qualified hardware calibration against ordinary plans")
             cmd.add_argument("--auto-tune", action="store_true",
                              help="size workspace and measure paired plans on generated prompts with --max-session-mib")
             cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",

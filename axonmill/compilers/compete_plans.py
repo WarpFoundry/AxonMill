@@ -194,9 +194,35 @@ def calibration_panels(graph):
             for name, offset in (("screen", 1), ("holdout", 1 + vocab // 2))}
 
 
+def add_dispatch(profile, host, base, stream, plans, costs, inspect):
+    from . import graph_profile
+    policy = graph_profile.dispatch_policy(profile)
+    if policy is None:
+        return dict(qualified=False)
+    if (profile["hardware"] != graph_profile.hardware() or profile.get("direct_stream") != stream
+            or profile["host_sha256"] != graph_profile.file_sha(host)
+            or profile["worker_sha256"] != graph_profile.file_sha(base/"package/worker")
+            or profile["weights_sha256"] != plans["original"]["weights_sha256"]):
+        raise ValueError("dispatch profile does not match deployment")
+    if "calibrated" in plans:
+        raise ValueError("duplicate calibrated plan")
+    for name, report in zip(plans, inspect(list(plans.values())), strict=True):
+        graph = report["manifest"]["targets"]["cuda"]["worker_options"]["graph"]
+        if graph_digest(graph) == profile["graph_sha256"]:
+            candidate = dict(plans[name], linear_dispatch=policy)
+            size = inspected_cost(inspect([candidate])[0], candidate, 1)
+            if size != costs[name]:
+                raise ValueError("dispatch changed workspace")
+            plans["calibrated"] = candidate
+            costs["calibrated"] = size
+            return dict(qualified=True, parent=name, hardware=profile["hardware"])
+    raise ValueError("dispatch profile does not match any candidate graph")
+
+
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
-            direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False, **plan_options):
+            direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False,
+            dispatch_profile=None, **plan_options):
     if not sources or not (providers or searches) or type(budget) is not int or budget <= 0:
         raise ValueError("expected sources, strategies and positive session budget")
     if output.exists() or output.is_symlink():
@@ -228,8 +254,14 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)
+        dispatch = None
+        if dispatch_profile is not None:
+            dispatch = add_dispatch(dispatch_profile, host, bases[0], direct_stream, plans, costs, inspect)
+            require_top_scores = True
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
         trials = dict(plans=plans, workspace_bytes=costs)
+        if dispatch:
+            trials["dispatch_profile"] = dispatch
         if automatic:
             trials["calibration_panels"] = panels
         if sizing:

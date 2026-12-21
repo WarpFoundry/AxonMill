@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from axonmill.compilers.graph_profile import (
-    DecoderArtifacts, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shape_key, shortlist, split_activity, summarize, verify_packing,
+    DecoderArtifacts, dispatch_policy, DecodeAttention, PrefillAttention, binding_schedule, page_schedule, check_shortlist, projection_choices, projection_symbol, qualify, shape_key, shortlist, split_activity, summarize, verify_packing,
 )
 
 
@@ -542,6 +542,22 @@ class ActivityTest(unittest.TestCase):
         for name in ("../2.bin", "/tmp/x", None, "3.bin.tmp", "3.bin\n"):
             with self.assertRaises(ValueError):
                 read(name)
+
+    def test_dispatch_requires_independent_gain(self):
+        dims = dict(rows=1, inputs=128, outputs=512)
+        row = dict(**dims, candidate=1, status="restored", kernel="split_gate<4>", medians_ms=[1, .9])
+        change = dict(**dims, candidate=row["kernel"], passed=True, before_us=100, after_us=90)
+        verdict = dict(accepted=True, minimum_gain_percent=5, changes=[change])
+        report = dict(qualification=verdict, multiprocessors=36,
+                      projection_choices=[row, dict(status="miss")])
+        self.assertEqual(dispatch_policy(report)["choices"], {'["packed",1,128,512,true]': 1})
+        with self.assertRaises(ValueError):
+            dispatch_policy(dict(report, projection_choices=[]))
+        change["after_us"] = 99
+        with self.assertRaises(ValueError):
+            dispatch_policy(report)
+        verdict["accepted"] = False
+        self.assertIsNone(dispatch_policy(report))
 
     def test_prune_and_verify_restart(self):
         dims = dict(rows=1, inputs=128, outputs=512)

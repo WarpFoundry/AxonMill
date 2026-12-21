@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 MODULES = ("check_weights", "text_assets", "decoder_attention", "decoder_graph", "export_decoder", "standard_onnx",
            "decoder_pair", "runtime_bundle", "artifacts", "competition", "compete_plans", "compete_streams", "compete_decoder", "burst_metrics", "select_regions",
            "channel_view", "check_mixed_graphs", "denoiser_plan", "external", "feedback", "implicit_conv",
-           "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "strategies",
+           "graph_profile", "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "strategies",
            "choice_quality", "decoder_suite", "promotion", "qualify_decoder", "select_prefill")
 
 

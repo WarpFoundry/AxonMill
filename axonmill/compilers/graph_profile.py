@@ -774,9 +774,47 @@ def projection_changes(control, trial):
     return changes
 
 
+def hardware():
+    devices = subprocess.check_output(["nvidia-smi", "--query-gpu=name,driver_version,compute_cap",
+                                       "--format=csv,noheader"], text=True).splitlines()
+    if len(devices) != 1 or not devices[0].strip():
+        raise ValueError("expected one local NVIDIA GPU")
+    return devices[0]
+
+
 def shape_key(row, kernel="kernel"):
     return (row["rows"], row["inputs"], row["outputs"],
             row[kernel].startswith(("gated_projection<", "split_gate<")), row[kernel].partition("<")[0] in EIGHT_OUTPUTS)
+
+
+def dispatch_policy(report):
+    """Turn qualified timing choices into a proposal, never a deployment decision."""
+    verdict = report["qualification"]
+    if verdict["accepted"] is False:
+        return None
+    gain = verdict["minimum_gain_percent"]
+    if verdict["accepted"] is not True or type(gain) is not int or not 5 <= gain < 100:
+        raise ValueError("invalid dispatch qualification")
+    changed = {}
+    for c in verdict["changes"]:
+        if c["passed"] is not True or not 0 < c["after_us"] < (100-gain)/100*c["before_us"]:
+            raise ValueError("unqualified dispatch change")
+        changed[shape_key(c, "candidate")] = c["candidate"]
+    choices = {}
+    for row in report["projection_choices"]:
+        index = row.get("candidate", 0)
+        if not index:
+            continue
+        key = shape_key(row)
+        if (row["status"] != "restored" or type(index) is not int or index not in (1, 2)
+                or index >= len(row["medians_ms"]) or changed.pop(key, None) != row["kernel"]):
+            raise ValueError("dispatch choice disagrees with qualification")
+        rows, inputs, outputs, gated, eight = key
+        shape = ["packed8" if eight else "packed", rows, inputs, outputs, gated]
+        choices[json.dumps(shape, separators=(",", ":"))] = index
+    if changed or not choices:
+        raise ValueError("incomplete dispatch choices")
+    return dict(version=1, multiprocessors=report["multiprocessors"], choices=choices)
 
 
 def shortlist(report, source, destination):
@@ -1056,11 +1094,14 @@ def profile(args, parser, cache, *, expected=None):
         elif args.calibrate_projections and any(c["status"] != "restored" for c in report["projection_choices"]):
             raise ValueError("lost timing records after calibration")
     if args.verify_projections:
-        devices = subprocess.check_output(["nvidia-smi", "--query-gpu=name,driver_version,compute_cap",
-                                           "--format=csv,noheader"], text=True).splitlines()
-        if len(devices) != 1 or not devices[0].strip():
-            raise ValueError("expected one local NVIDIA GPU")
-        report.update(hardware=devices[0], measured_requests=repeats)
+        report.update(hardware=hardware(), measured_requests=repeats)
+        counts = {op["multiprocessors"] for step in row["trace"]
+                  for op in step["resources"]["operators"] if "multiprocessors" in op}
+        if counts:
+            sm, = counts
+            if type(sm) is not int or sm < 1:
+                raise ValueError("invalid device width")
+            report["multiprocessors"] = sm
     artifacts.check()
     report["packing"] = verify_packing(report["setup"], graph, artifacts.mapping)
     report.update(prompt_tokens=args.prompt_tokens, prompt_blocks=blocks, decode_steps=decode, generated=ids[0],

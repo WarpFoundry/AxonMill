@@ -2579,3 +2579,19 @@ reports and the printed policy digest separately for review.
 
 The earlier `decoder-v1 --bundle-runtime` path still builds a local preview.
 Only the promotion command recomputes the dual-reference release checks.
+
+## Hardware calibration in decoder plan selection
+
+Pass the JSON output of `graph_profile --calibrate-projections DIR --filter-regressions`
+to `decoder-v1 --dispatch-profile FILE` alongside `--auto-tune` or `--measure-plans`.
+Use the same GPU, driver, host, worker, weights, stream and graph settings for both runs.
+AxonMill matches the inspected graph to its calibration and proposes one additional
+plan when the independent GPU check passes. A failed gain check leaves the ordinary
+plans in contention. Both import paths must agree and the full replay checks top
+scores and latency. The selected plan and trial history are under `competition/`.
+
+For single-session greedy CUDA execution, `linear_dispatch` version 1 records
+the SM count and a map from a compact JSON array of layout, rows, input width,
+output width and gating flag to a worker candidate index. MuxRT validates the
+bindings at load time. The deployment needs no calibration cache. Rebuild the
+plan after a hardware or worker change.
