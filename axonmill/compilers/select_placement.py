@@ -11,9 +11,9 @@ MODES = ("inherit", "pair", "compact")
 LENGTHS = (16, 128, 512)
 
 
-def screen(report):
+def measurements(report, modes):
     runs = report["runs"]
-    if ([r["runtime"]["cpu_placement"] for r in runs] != list(MODES+MODES[::-1])
+    if ([r["runtime"]["cpu_placement"] for r in runs] != list(modes+modes[::-1])
             or report["generated"] != 16 or report["capacity"] < 528
             or report["nvml_poll_ms"] != 10 or report["seed"] != 2901):
         raise ValueError("expected reversed SDK placement runs")
@@ -50,6 +50,14 @@ def screen(report):
             panel[str(length)] = dict(first_ms=median(positive(s["first_ms"]) for s in group),
                                       decode_ids_per_s=15000/median(rest), worst_remaining_ms=max(rest))
         metrics.append(dict(**config, by_length=panel, peak_mib=positive(run["peak_mib"])))
+    return metrics
+
+
+def screen(report):
+    metrics = measurements(report, MODES)
+    identity = report["identity"]
+    if any(row.get("stream_turns", 1) != 1 for row in metrics):
+        raise ValueError("placement comparison requires single steps")
     eligible = {}
     for index, mode in enumerate(MODES[1:], 1):
         gains = []

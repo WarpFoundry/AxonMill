@@ -3,6 +3,7 @@ import unittest
 
 from axonmill.compilers.select_placement import MODES, screen
 from axonmill.compilers.graph_profile import decode_gaps
+from axonmill.compilers.compare_stream_workers import paired
 
 
 class PlacementTest(unittest.TestCase):
@@ -42,6 +43,33 @@ class PlacementTest(unittest.TestCase):
                 run["samples"][0]["first_ms"] = float("nan")
             with self.assertRaises(ValueError):
                 screen(report)
+
+    def test_fixed_worker_comparison(self):
+        report = self.report
+        control = report["control"] = dict(report["identity"], worker_sha256="b"*64)
+        names = [control, report["identity"], report["identity"], control]
+        report["runs"] = [dict(deepcopy(report["runs"][0]), worker_sha256=item["worker_sha256"])
+                          for item in names]
+        for i, row in enumerate(report["runs"]):
+            row["runtime"]["stream_turns"] = 16
+            for sample in row["samples"]:
+                sample["remaining_ms"] = 2 if i in (1, 2) else 4
+        self.assertEqual(paired(report, deepcopy(report))[0]["minimum_speedup"]["decode"], 2)
+        for field in ("worker", "deployment", "turns", "outputs", "cases"):
+            bad = deepcopy(report)
+            run = bad["runs"][1]
+            if field == "worker":
+                run["worker_sha256"] = "b"*64
+            elif field == "deployment":
+                bad["control"]["weights_sha256"] = "e"*64
+            elif field == "turns":
+                run["runtime"]["stream_turns"] = 1
+            elif field == "outputs":
+                run["samples"][0]["ids"][3] += 1
+            else:
+                run["samples"].pop()
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                paired(report, bad)
 
     def test_gaps(self):
         markers, events = [], []

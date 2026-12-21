@@ -906,3 +906,23 @@ duplicate binaries. [The paired fixture](../tests/check_library_slots.py)
 binds two distinct operation names in both frontend formats. A repeated
 call shares the loaded library. Every library implements operator ABI 1.
 Multi-library packages require a builder and worker supporting format 2.
+
+### Compare worker revisions under the same launch policy
+
+To separate a runtime change from reduced client communication, run the
+MuxRT graph baseline twice with `--screen-worker CONTROL --turns 16`,
+once per export. CONTROL is a trusted deployment with the same manifest,
+weights, tokenizer and plan and a different worker executable. Keep both
+candidates on the same host. Use `--screen-turns 16` separately to isolate
+the launch setting on a single worker.
+
+```sh
+python3 -Bm axonmill.compilers.compare_stream_workers onnx-vs.json pt2-vs.json
+```
+
+The offline comparison checks the two worker identities, order, CPU
+affinity, turn limits, cases and generated IDs. It reports control time
+divided by candidate time in each order. Values above one favor the
+candidate. Inspect first token, subsequent tokens, worst observed decode
+time and peak memory separately. This diagnostic cannot authorize release.
+Use the paired external quality and performance checks for that decision.
