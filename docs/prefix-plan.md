@@ -509,7 +509,7 @@ for plan selection and `qualify_decoder` for the labelled release check.
 ### Check an installed mixed service
 
 Run MuxRT's `.github/scripts/smoke-graph-suite.sh` against the two matching
-archives with this repository as the offline compiler. The resulting
+archives and the [portable optimizer executable](strategies.md#portable-optimizer-executable). The resulting
 report can be checked on a CPU-only system without importing the runtime.
 
 ```sh

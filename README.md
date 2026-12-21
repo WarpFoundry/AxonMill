@@ -13,6 +13,8 @@ deployment candidates. The roadmap keeps these methods interchangeable.
 The stable boundary with MuxRT is the checked deployment artifact. Serving
 does not depend on the optimizer or its Python callbacks.
 
+Build the [standalone graph optimizer](docs/strategies.md#portable-optimizer-executable) to run joint release checks outside the checkout.
+
 See [offline optimization strategies](docs/strategies.md) for the proposal,
 inspection, adaptive search and selection interfaces. The existing catalog
 of quantization, pruning and kernel experiments has a separate evaluation

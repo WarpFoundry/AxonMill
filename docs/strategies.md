@@ -83,6 +83,35 @@ write the SHA-256 of each candidate plan file under trial_sha256 in
 plan-choice.json. This covers the prepared plan that the importer inspects.
 The prefix importer must support `--inspect-plan`.
 
+## Portable optimizer executable
+
+On Linux with GNU env and Python 3.11 or newer, build from the AxonMill
+root. Set OPTIMIZER to a new absolute path on an executable filesystem.
+
+```sh
+python3 -B -S -m axonmill.compilers.build_optimizer "$OPTIMIZER"
+"$OPTIMIZER" --help
+```
+
+The output is an executable Python zip archive. It runs in isolated mode
+with the standard library. Only the named offline modules are bundled.
+The MuxRT importer separately needs the source framework on its Python
+path. The optimizer is never installed in the native serving process.
+Rebuild after changing a strategy. The report identifies the whole file
+by SHA-256. Use the original executable for verify-v1. Reproducibility
+across Python or zlib versions is not guaranteed.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --graph "$GRAPH" --output "$OUT" --feedback
+"$OPTIMIZER" denoiser-v1 --muxrt "$HOST" --graph "$DENOISER" --output "$IMAGE_OUT" \
+  --base "$BASE" --checkpoint "$CHECKPOINT" --observations "$TRACE" --feedback
+```
+
+These commands expose a fixed and an adaptive integration profile.
+For custom callbacks use the Python contracts or provide a different
+trusted executable implementing the same three commands. The graph
+and checkpoint do not specify a module to load.
+
 The [example policies](../axonmill/compilers/feedback.py) exercise the
 public API. They are integration fixtures. Other searchers may use their
 own candidate sets and selectors. In the MuxRT checkout run the same
@@ -90,16 +119,15 @@ installed graph suite twice with matching archives and standard exports.
 
 ```sh
 suite=.github/scripts/smoke-graph-suite.sh
-"$suite" "$VERSION" "$DIST" "$AXONMILL" "$EXPORTS" "$CHECKPOINT" > fixed.json
-"$suite" "$VERSION" "$DIST" "$AXONMILL" "$EXPORTS" "$CHECKPOINT" --feedback > adaptive.json
-PYTHONPATH="$AXONMILL" python3 -S -m axonmill.compilers.check_mixed_graphs adaptive.json --control fixed.json
+"$suite" "$VERSION" "$DIST" "$OPTIMIZER" "$EXPORTS" "$CHECKPOINT" > fixed.json
+"$suite" "$VERSION" "$DIST" "$OPTIMIZER" "$EXPORTS" "$CHECKPOINT" --feedback > adaptive.json
+"$OPTIMIZER" verify-v1 adaptive.json --control fixed.json
 ```
 
 The control check verifies the two named alternatives for each workload,
 the winning plan digest, the measured incumbent, native streaming and
-mixed outputs and the resident memory of the worker pair. The fixed
-denoiser plan is pretty-printed, so the control also records its digest
-after serialization in the same compact form as staged candidates.
+mixed outputs and the resident memory of the worker pair. Both arms now use the same checked deployment writer. Earlier fixed
+reports retain a separate canonical digest for the pretty-printed plan.
 On 2026-12-21 both ONNX and Torch passed on one RTX 5060 Ti with the
 MuxRT 0fc3891b archives. The decoder workspace dropped from 4,136,704 to
 2,447,104 bytes per slot. The original denoiser retained its reservation.

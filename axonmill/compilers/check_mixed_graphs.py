@@ -53,9 +53,14 @@ def verify(report, *, require_stream=False, require_feedback=False):
         raise ValueError("missing graph frontend")
     feedback = require_feedback or "choices" in diffusion or any(
         "choice" in row for row in decoder["imports"].values())
-    if feedback:
+    if "optimizer_sha256" in report:
+        identity = digest(report["optimizer_sha256"])
+        if decoder["planner_sha256"] != identity or diffusion["planner_sha256"] != identity:
+            raise ValueError("mixed optimizer executables")
+    elif feedback:
         digest(diffusion["feedback_sha256"])
         digest(diffusion["strategies_sha256"])
+    if feedback:
         if set(diffusion["choices"]) != {"onnx", "pt2"}:
             raise ValueError("missing denoiser trials")
     check_stream = require_stream or any("stream" in r for r in decoder["imports"].values())
@@ -111,6 +116,8 @@ def verify(report, *, require_stream=False, require_feedback=False):
 
 def compare_control(report, control):
     """Check the measured incumbent, input identity, outputs and resident footprint."""
+    if report.get("optimizer_sha256") != control.get("optimizer_sha256"):
+        raise ValueError("different optimizer executable")
     base = verify(control, require_stream=True)
     actual = verify(report, require_stream=True, require_feedback=True)
     for left, right, keys in (
