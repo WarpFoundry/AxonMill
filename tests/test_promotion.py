@@ -29,6 +29,38 @@ class PromotionTest(unittest.TestCase):
         quality["identities"] = {fmt: deepcopy(perf["identity"]) for fmt in ("onnx", "pt2")}
         return name, quality, perf
 
+    def test_selection_replay_binds_external_plan_and_sources(self):
+        from tests.test_select_regions import decoder
+
+        trial = decoder()
+        raw = json.dumps(trial).encode()
+        trial["runs"][0]["warmup_ns"] += 1
+        repeat = json.dumps(trial).encode()
+        for i, data in enumerate((raw, repeat)):
+            (self.root/f"run-{i}.json.gz").write_bytes(gzip.compress(data))
+        policy = promotion.replay_policy(raw, [repeat], 8, min_speedup=1.0)
+        ident = dict(policy["artifact"])
+        ident["plan_sha256"] = ident.pop("graph_sha256")
+        perf = {k: trial[k] for k in ("hardware", "host_sha256", "device_sha256")}
+        quality = dict(panel_sha256="p", sources={"pt2": "a", "onnx": "b"}, mappings={"pt2": "c", "onnx": "d"})
+        receipt = dict(schema="decoder-pair-v1", host_sha256=perf["host_sha256"], sources=quality["sources"],
+                       mappings=quality["mappings"], files={"package/worker": ident["worker_sha256"],
+                       "package/weights.bin": ident["weights_sha256"],
+                       "package/muxrt_model.json": ident["manifest_sha256"]})
+        build = dict(**perf, receipt=receipt, selection=policy, labels_sha256="labels", panel_sha256="p")
+        (self.root/"build.json").write_text(json.dumps(build))
+        perf.update(identity=ident)
+        def verify():
+            return promotion.verify_selection(self.root, quality, perf, "labels")
+        self.assertEqual(verify()["selected"], policy["selected"])
+        quality["panel_sha256"] = "stale"
+        with self.assertRaisesRegex(ValueError, "different selection"):
+            verify()
+        quality["panel_sha256"] = "p"
+        ident["plan_sha256"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "another deployment"):
+            verify()
+
     def test_portable_archived_reports_preserve_decision_and_raw_identity(self):
         import subprocess
         from axonmill.compilers.build_optimizer import build

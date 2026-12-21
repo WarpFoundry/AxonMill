@@ -2370,3 +2370,28 @@ requires incremental greedy execution at batch width one. External plan
 producers can supply a `linear_providers` map of weight IDs to `"cublas"`
 to explore other partitions of the graph. An unavailable requested library
 or an unbound weight fails deployment.
+
+### Replay plan selection with both external comparisons
+
+Use the evidence directory written by MuxRT's `graph_qualification` benchmark.
+Run this offline with the frozen compressed labels for the same tokenizer.
+
+```sh
+"$OPTIMIZER" promote-decoder-v2 --details --labels "$LABELS" \
+  --selection measured "$D" --candidate measured \
+  "$D/vllm-answers.json.gz" "$D/vllm-perf.json.gz" \
+  "$D/sglang-answers.json.gz" "$D/sglang-perf.json.gz"
+```
+
+With `--selection`, supply one directory per named candidate. The checker
+recomputes the default internal choice from run-0.json.gz and run-1.json.gz
+at the recorded session budget and a speedup floor of 1. It checks the
+choice against build.json and binds the physical plan, device, host, worker,
+weights, two frontend digests and mappings to the external reports before
+allowing publication. The plan digest in the internal artifact is called
+graph_sha256. It corresponds to plan_sha256 in the external records.
+
+Exit 0 means a candidate qualified, 1 means valid evidence with no winner,
+and 2 indicates invalid input. The example writes no deployment. Existing
+external-only comparisons can still omit `--selection`. Keep trusted
+measurement records. Recomputing decisions does not authenticate their origin.

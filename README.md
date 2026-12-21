@@ -32,6 +32,8 @@ decode parity at every tested length in each launch order, and passing
 memory checks. An internal speedup or a passing mixed-service report
 alone cannot qualify a decoder.
 
+For measured plans, [recompute the internal choice with the external results](docs/prefix-plan.md#replay-plan-selection-with-both-external-comparisons) using `--selection`.
+
 Run [cross-checkpoint qualification](docs/prefix-plan.md#check-multiple-checkpoints) with
 `check-decoder-suite-v1` to identify failures that recur across graphs.
 

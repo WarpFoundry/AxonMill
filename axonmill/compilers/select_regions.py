@@ -340,18 +340,24 @@ def read_report(path):
     return data
 
 
-def replay(args):
-    data = read_report(args.report)
-    repeated = [read_report(p) for p in args.repeat]
+def replay_policy(data, repeated, budget, *, selector=strategies.speed, min_speedup=DEFAULT_SPEEDUP,
+                  require_top_scores=False):
+    """Recompute a selection from the original uncompressed measurement bytes."""
     report = json.loads(data)
-    if args.require_top_scores and report.get("schema") != "decoder-replay-v2":
+    if require_top_scores and report.get("schema") != "decoder-replay-v2":
         raise ValueError("expected decoder score evidence")
-    policy = select(report, args.max_session_mib,
-                    external.selector(args.select_with) if args.select_with else strategies.speed,
-                    repeats=map(json.loads, repeated), min_speedup=args.min_speedup)
+    policy = select(report, budget, selector, repeats=map(json.loads, repeated), min_speedup=min_speedup)
     policy["report_sha256"] = hashlib.sha256(data).hexdigest()
     if repeated:
         policy["repeat_sha256"] = [hashlib.sha256(row).hexdigest() for row in repeated]
+    return policy
+
+
+def replay(args):
+    policy = replay_policy(read_report(args.report), [read_report(p) for p in args.repeat],
+                           args.max_session_mib, min_speedup=args.min_speedup,
+                           require_top_scores=args.require_top_scores,
+                           selector=external.selector(args.select_with) if args.select_with else strategies.speed)
     payload = json.dumps(policy, indent=2, allow_nan=False) + "\n"
     if args.verify_policy and args.verify_policy.read_bytes() != payload.encode():
         raise ValueError("replayed policy differs from supplied policy")

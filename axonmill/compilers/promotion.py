@@ -8,7 +8,7 @@ import shutil
 import tempfile
 
 from .placement import check_placement
-from .select_regions import read_report, stream_profile
+from .select_regions import read_report, replay_policy, stream_profile
 from . import external, strategies, text_assets
 from .choice_quality import reference_engine
 from .qualify_decoder import qualify, qualify_both
@@ -202,6 +202,36 @@ def publish(source, destination, policy):
         return hashlib.sha256(data).hexdigest()
 
 
+def verify_selection(directory, quality, perf, labels_digest):
+    """Bind two internal measurements to the exact externally measured plan."""
+    raw = (directory/"build.json").read_bytes()
+    build = json.loads(raw)
+    first, repeat = [read_report(directory/f"run-{i}.json.gz") for i in (0, 1)]
+    policy = replay_policy(first, [repeat], build["selection"]["max_session_mib"], min_speedup=1.0)
+    if policy != build["selection"] or policy["schema"] != "graph-decoder-v1":
+        raise ValueError("cannot reproduce internal decoder choice")
+    run = json.loads(first)
+    receipt = build["receipt"]
+    if (receipt["schema"] != "decoder-pair-v1" or receipt["host_sha256"] != perf["host_sha256"]
+            or build["labels_sha256"] != labels_digest or build["panel_sha256"] != quality["panel_sha256"]
+            or any(quality[k] != receipt[k] for k in ("sources", "mappings"))
+            or any(run[k] != perf[k] for k in ("hardware", "host_sha256", "device_sha256"))
+            or any(build[k] != perf[k] for k in ("hardware", "device_sha256"))):
+        raise ValueError("different selection and qualification inputs")
+    identity = perf["identity"]
+    # The internal graph digest covers the physical deployment excluding batch admission.
+    artifact = {k: identity[k] for k in ("manifest_sha256", "worker_sha256", "weights_sha256", "session_mib")}
+    artifact["graph_sha256"] = identity["plan_sha256"]
+    if "direct_stream" in identity:
+        artifact["direct_stream"] = identity["direct_stream"]
+    files = receipt["files"]
+    if (artifact != policy["artifact"] or files["package/muxrt_model.json"] != identity["manifest_sha256"]
+            or files["package/worker"] != identity["worker_sha256"]
+            or files["package/weights.bin"] != identity["weights_sha256"]):
+        raise ValueError("external comparison used another deployment")
+    return dict(selected=policy["selected"], build_sha256=hashlib.sha256(raw).hexdigest())
+
+
 def run(args):
     raw_labels = args.labels.read_bytes()
     labels = json.loads(gzip.decompress(raw_labels))
@@ -213,6 +243,14 @@ def run(args):
         if len(paths) == 4:
             fields = tuple(f"{engine}_{field}" for engine in ("vllm", "sglang") for field in fields)
         evidence[name] = dict(zip(fields, [hashlib.sha256(b).hexdigest() for b in raw], strict=True))
+    selections = getattr(args, "selection", [])
+    if selections:
+        paths = dict(selections)
+        if len(paths) != len(selections) or set(paths) != set(evidence):
+            raise ValueError("supply exactly one selection per candidate")
+        for name, quality, perf, *_ in trials:
+            evidence[name]["selection"] = verify_selection(
+                Path(paths[name]), quality, perf, hashlib.sha256(raw_labels).hexdigest())
     folders = dict(args.deployment)
     if (len(folders) != len(args.deployment) or (folders and not args.output)
             or (args.output and set(folders) != set(evidence))):
@@ -241,6 +279,9 @@ def register(commands):
         cmd.set_defaults(run=run)
         cmd.add_argument("--labels", type=Path, required=True)
         cmd.add_argument("--candidate", action="append", nargs=len(fields), required=True, metavar=fields)
+        if version == "v2":
+            cmd.add_argument("--selection", action="append", nargs=2, default=[], metavar=("NAME", "DIRECTORY"),
+                             help="recompute internal selection and bind it to each external comparison")
         cmd.add_argument("--max-session-mib", type=int)
         cmd.add_argument("--details", action="store_true",
                          help="include quality, memory and per-order timing checks for each reference")
