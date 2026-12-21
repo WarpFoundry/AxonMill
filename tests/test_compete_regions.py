@@ -5,6 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from axonmill.compilers import compete_regions as competition
+from axonmill.compilers.native_regions import sha
 from .test_select_regions import fixture
 
 
@@ -27,7 +28,7 @@ class Competition(TestCase):
         (package/"muxrt_model.json").write_text(name)
         if name != "original":
             (package/"graph_ops.so").write_text(name)
-        return dict(files={p.name: competition.sha(p) for p in package.iterdir()})
+        return dict(files={p.name: sha(p) for p in package.iterdir()})
 
     def build(self, host, base, destination, library, *args, **kwargs):
         if library == "wrong":
@@ -37,14 +38,14 @@ class Competition(TestCase):
     def measure(self, host, folders, panels, repeats):
         row = fixture()
         row["cases"] = {k: list(map(competition.graph_digest, v)) for k, v in panels.items()}
-        row["host_sha256"] = competition.sha(host)
+        row["host_sha256"] = sha(host)
         self.assertEqual(list(folders), ["original", "fast", "slow"])
         for name, item in row["artifacts"].items():
             package = folders[name]/"package"
             for key, filename in (("worker", "worker"), ("weights", "weights.bin"),
                                   ("library", "graph_ops.so"), ("manifest", "muxrt_model.json")):
                 if (package/filename).exists():
-                    item[key+"_sha256"] = competition.sha(package/filename)
+                    item[key+"_sha256"] = sha(package/filename)
         self.round += 1
         row["runs"][0]["warmup_rounds"] += self.round
         return row
@@ -65,7 +66,7 @@ class Competition(TestCase):
         self.assertEqual(set(self.root.iterdir()), {self.base, self.output})
         evidence = self.output/"competition"
         policy = json.loads((evidence/"policy.json").read_text())
-        self.assertEqual(policy["repeat_sha256"], [competition.sha(evidence/"run-1.json")])
+        self.assertEqual(policy["repeat_sha256"], [sha(evidence/"run-1.json")])
         with self.assertRaises(FileExistsError):
             self.run_trials([])
 

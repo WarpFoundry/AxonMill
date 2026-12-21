@@ -650,3 +650,33 @@ checks the staged artifact against the measured policy. A final holdout
 replay must match the control before publication. Temporary candidates
 are removed on success and failure. Use a new output directory outside
 all bases. Budget for simultaneous candidate copies during measurement.
+
+## Publish a measured incremental decoder
+
+compete_decoder uses the same measurement and publication code as
+compete_regions. Supply normalized base directories for equivalent exports.
+A single base triggers a second measurement. Choose one protocol per run.
+
+* --blocks 32 16 8 compares single-session physical plans. The first block
+  is the control. Each prompt generates one ID then resumes for 16.
+* --widths 1 2 4 --scheduler round-robin --prefill-rows 32 compares grouped
+  requests under a fixed scheduler. The first width must be one. The
+  session cap applies to the aggregate and peak sampling remains separate.
+
+Use --measure with a trusted callable accepting host, folders, panels,
+repeats and keyword arguments decoder and scheduler. The report schema
+must match the requested mode. The optional --builder module:function
+receives host, base, output and keyword arguments batch_size, greedy and
+prefill_rows. It can use independent prefix strategies or its own build
+process. It must produce a compatible MuxRT deployment in the supplied
+directory. Different physical plans must remain comparable under the
+measurement adapter. Invalid builds or incomparable measurements abort
+publication. The optional --selector ranks eligible screen candidates.
+
+After the host validates the selected deployment, an independent stream
+generates the complete response to each holdout prompt without a resume
+or simultaneous peers. The ordered token IDs must match the measured
+control including request attribution within each group. Only then does
+the temporary deployment move to the requested output. For grouped
+deployments use the measured scheduler at selection and serving time.
+Use separate output paths for different traffic patterns.

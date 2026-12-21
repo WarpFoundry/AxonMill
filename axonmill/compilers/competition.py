@@ -1,0 +1,87 @@
+"""Shared measurement, identity checks and atomic graph publication."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from .native_regions import sha
+from .prefix import graph_digest
+from .select_regions import select
+
+
+def save(path, value):
+    path.write_text(json.dumps(value, indent=2, allow_nan=False)+"\n")
+    return sha(path)
+
+
+def publish(host, bases, candidates, output, panels, measure, budget, repeats, selector, *,
+            qualify, confirm, schema, scheduler=None):
+    if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
+        raise ValueError("expected a positive session budget and at least seven repetitions")
+    names = [entry[0] for entry in candidates]
+    if (not names or any(not name.strip() for name in names)
+            or len(set(names+["original"])) != len(names)+1 or not bases):
+        raise ValueError("expected bases and unique candidate names")
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    if any(output.resolve().is_relative_to(base.resolve()) for base in bases):
+        raise ValueError("output must be outside input deployments")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        root = Path(tmp)
+        groups, rejected = qualify(host, bases, candidates, panels["screen"], root)
+        if len(groups[0]) == 1:
+            raise ValueError(f"no qualified alternatives, keep original: {rejected}")
+        # With one capture take a second independent measurement.
+        reports, hashes = [], []
+        evidence = root/"evidence"
+        evidence.mkdir()
+        for i in range(max(2, len(groups))):
+            group = groups[i % len(groups)]
+            report = measure(host, group, panels, repeats)
+            if (report["schema"] != schema or report.get("scheduler") != scheduler
+                    or set(report["artifacts"]) != set(group)
+                    or report["repeats"] != repeats or report["host_sha256"] != sha(host)
+                    or report["cases"] != {k: list(map(graph_digest, rows)) for k, rows in panels.items()}):
+                raise ValueError("unexpected measurement inputs")
+            for name, folder in group.items():
+                item = report["artifacts"][name]
+                package = folder/"package"
+                if (item["manifest_sha256"] != sha(package/"muxrt_model.json")
+                        or item["weights_sha256"] != sha(package/"weights.bin")
+                        or item["worker_sha256"] != sha(package/"worker")
+                        or item.get("library_sha256") != (sha(package/"graph_ops.so")
+                            if (package/"graph_ops.so").exists() else None)):
+                    raise ValueError("unexpected measured artifact")
+            hashes.append(save(evidence/f"run-{i}.json", report))
+            reports.append(report)
+        policy = select(reports[0], budget, selector, repeats=reports[1:])
+        policy.update(report_sha256=hashes[0], repeat_sha256=hashes[1:])
+        save(evidence/"policy.json", policy)
+        save(evidence/"rejected.json", rejected)
+        winner = groups[0][policy["selected"]]
+        staged = root/"publish"
+        if winner == bases[0]:
+            # Never copy old evidence, workspace caches or the staging tree itself.
+            staged.mkdir()
+            for name in ("deploy.json", "mapping.json"):
+                shutil.copy2(winner/name, staged/name)
+            (staged/"package").mkdir()
+            for name in ("muxrt_model.json", "worker", "weights.bin"):
+                shutil.copy2(winner/"package"/name, staged/"package"/name)
+        else:
+            winner.rename(staged)
+        evidence.rename(staged/"competition")
+        command = [host, "import", "--graph", "--select", staged/"competition/policy.json",
+                   staged, "--max-session-mib", str(budget)]
+        env = dict(os.environ, MUXRT_POLICY=scheduler) if scheduler else None
+        chosen = subprocess.check_output(command, text=True, timeout=180, env=env).strip()
+        if Path(chosen).resolve() != (staged/"deploy.json").resolve():
+            raise ValueError("unexpected selected deployment")
+        expected = next(row["outputs"] for row in reports[0]["runs"]
+                        if row["name"] == "original" and row["panel"] == "holdout")
+        confirm(host, staged, panels["holdout"], expected)
+        staged.rename(output)
+    return dict(selected=policy["selected"], rejected=rejected)
