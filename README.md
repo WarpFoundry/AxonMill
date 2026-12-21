@@ -7,12 +7,12 @@ this milestone.
 
 **BF16 release status (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
 reproduced the plan choices for both Torch Export and ONNX. Neither
-checkpoint passed external qualification. Decode trailed both peers at
-every tested length. Some first-token and answer checks also failed.
+checkpoint passed external qualification. Both selected combined_graph. Two of
+12 decode comparisons passed. Some first-token and answer checks also failed.
 Prioritize whole-graph strategies that reduce decode time across both
 checkpoints. Keep the external quality, latency and memory checks in place.
 The paired report is in MuxRT under
-`replays/evidence/graph-checkpoint/direct-history-suite/`.
+`replays/evidence/graph-checkpoint/step-suite/`.
 
 AxonMill proposes and evaluates plans offline. MuxRT executes them and
 owns live scheduling, KV state and continuation. Verify that incremental
