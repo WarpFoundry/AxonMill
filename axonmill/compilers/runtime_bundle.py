@@ -10,6 +10,20 @@ from .artifacts import sha
 
 def bundle(host, folder, expected_host):
     """Copy only installed runtime files, then exercise the staged text entry point."""
+    helper = host.resolve().parent.parent/"libexec/muxrt-graph/stage-runtime-v1"
+    if helper.exists() or helper.is_symlink():
+        subprocess.run([helper, folder, expected_host], check=True, timeout=300)
+        receipt = json.loads((folder/"runtime.json").read_bytes())
+        if (receipt["schema"] != "decoder-runtime-v1"
+                or receipt["files"]["bin/muxrt"] != expected_host
+                or sha(folder/"bin/muxrt") != expected_host):
+            raise ValueError("staged runtime does not match import")
+        return
+    _legacy_bundle(host, folder, expected_host)
+
+
+def _legacy_bundle(host, folder, expected_host):
+    """Support builders released before stage-runtime-v1."""
     (folder/"bin").mkdir()
     files = {}
     root = host.resolve().parent.parent

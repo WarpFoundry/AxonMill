@@ -1290,3 +1290,12 @@ updates. Histories with a bounded window retain their page policy.
 Logical state and the conservative session limit stay unchanged. A large
 contiguous allocation can fail in a fragmented arena. Compare both first
 token and decode on the intended workload before choosing this layout.
+
+## Runtime handoff
+
+For bundled previews and qualified deployments AxonMill invokes the installed
+MuxRT builder's `libexec/muxrt-graph/stage-runtime-v1` with the private stage
+and the SHA-256 of the host used at import. AxonMill checks the returned
+`decoder-runtime-v1` receipt and hashes the staged host before publishing.
+A failed helper aborts publication. Only older installations without the
+helper use the legacy copy and generation checks.
