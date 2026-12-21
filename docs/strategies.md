@@ -981,3 +981,19 @@ the authenticity of the supplied measurements or remeasure the GPU.
 Native plans bind every graph_ops*.so slot. Qualification checks the
 package file set and hashes before publication. Decoder, burst and
 matrix reports must omit native library fields.
+
+### Compare lazy pages and contiguous history
+
+Use the `compete_plans` command above with
+`--pipeline direct axonmill.compilers.compete_plans:contiguous_history`
+in place of the cross-node proposer to isolate layout effects. It can
+also follow a compatible transform in an ordered pipeline. The transform
+only proposes incremental greedy plans. The installed builder must
+confirm support before measurement.
+
+For full histories MuxRT takes the entire reserved extent on first use.
+This trades lazy allocation for stable addresses and eliminates directory
+updates. Histories with a bounded window retain their page policy.
+Logical state and the conservative session limit stay unchanged. A large
+contiguous allocation can fail in a fragmented arena. Compare both first
+token and decode on the intended workload before choosing this layout.

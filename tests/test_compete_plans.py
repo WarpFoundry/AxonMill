@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 from axonmill.compilers import strategies
-from axonmill.compilers.compete_plans import explore
+from axonmill.compilers.compete_plans import contiguous_history, explore
 
 
 class MeasuredPlans(unittest.TestCase):
@@ -10,6 +10,18 @@ class MeasuredPlans(unittest.TestCase):
         self.seed = dict(graph_sha256="a"*64, weights_sha256="b"*64, generation="greedy",
                          fallback=None, prefill_rows=64)
         self.request = strategies.Request(Path("."), self.seed, 1, 4)
+
+    def test_direct_layout_is_an_optional_transform(self):
+        provider = strategies.pipeline("direct", contiguous_history)
+        choices, rejected, costs = explore(self.request, [provider], [], lambda plans: [1024]*len(plans))
+        self.assertEqual(choices["direct"], dict(self.seed, contiguous_history=True))
+        self.assertEqual(choices["original"], self.seed)
+        self.assertNotIn("contiguous_history", self.seed)
+        self.assertEqual(costs, {"original": 1024, "direct": 1024})
+        self.assertFalse(rejected)
+        for change in (dict(generation=None), dict(fallback="opaque dependency")):
+            request = strategies.Request(Path("."), dict(self.seed, **change), 1, 4)
+            self.assertEqual(list(provider(request)), [])
 
     def test_independent_transforms_and_feedback(self):
         groups = []

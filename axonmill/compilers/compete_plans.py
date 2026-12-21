@@ -14,6 +14,14 @@ from .compete_decoder import confirm
 from .prefix import compile_plan, graph_digest, inspected_cost, verify_import
 
 
+def contiguous_history(request):
+    """Trade lazy page allocation for direct addressing of full histories."""
+    plan = request.plan
+    if plan.get("generation") != "greedy" or plan.get("fallback") is not None:
+        return None
+    return dict(plan, contiguous_history=True)
+
+
 def cross_node(request):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
