@@ -35,7 +35,7 @@ def exports(root):
 
 def check(host, library, root):
     model = exports(root)
-    lengths, counts = [1, 12, 3, 8, 5, 3], [3, 4, 1, 5, 2, 2]
+    lengths, counts = [1, 12, 3, 8, 5, 3], [3, 16, 1, 33, 2, 17]
     cases, expected = [], {}
     for i, (n, count) in enumerate(zip(lengths, counts, strict=True)):
         x = -torch.eye(16, dtype=torch.bfloat16)[:n].roll(i, 1)
@@ -50,11 +50,11 @@ def check(host, library, root):
     for fmt in ("pt2", "onnx"):
         base, target = root/fmt, root/(fmt+"-native")
         subprocess.run([host, "import", "--graph", root/("input."+fmt), base, "--row-range", "1", "12",
-                        "--batch-size", "4", "--max-iterations", "5"], check=True, timeout=120,
+                        "--batch-size", "4", "--max-iterations", "33"], check=True, timeout=120,
                        stdout=subprocess.DEVNULL)
         bind_scheduler(base, "round-robin")
         report = build(host, base, target, library, None, cases, providers=[square])
-        if report["checked_iterations"] != sorted(set(counts)):
+        if report["checked_iterations"] != sorted(set(counts)) or report["checked_stream_turns"] != [1, 16]:
             raise ValueError("incorrect iteration receipt")
         for folder in (base, target):
             data = subprocess.check_output([host, "run", folder/"deploy.json"], text=True, input=packet,
@@ -77,7 +77,7 @@ def check(host, library, root):
             if peak < 2:
                 raise ValueError("no concurrent projection")
             results[folder.name] = dict(exact=len(rows), borrowed=borrowed, peak_projection_requests=peak)
-    for invalid in (None, 0, True, 6):
+    for invalid in (None, 0, True, 34):
         case = dict(values=cases[0]["values"])
         if invalid is not None:
             case["iterations"] = invalid

@@ -831,7 +831,12 @@ all steps. Individual replay checks the grouped outputs before publication.
 A region provider may replace a closed subgraph inside a step. It need not
 implement iteration or batching. The native verifier checks the state layout,
 iteration limit and single-step and multi-step outputs. The receipt records
-`checked_iterations`. Run `python -m tests.check_iterations HOST LIBRARY`
+`checked_iterations` and `checked_stream_turns`. For iterative deployments
+the verifier first checks both serial outputs. It then runs the control and
+candidate again with a window of up to 16 turns, capped at the largest
+example. Both must match the serial control before the staged package is
+published. A window is a requested upper bound. The host may stop earlier.
+Run `python -m tests.check_iterations HOST LIBRARY`
 with the MuxRT graph operator fixture to exercise both export formats.
 This fixture starts from a recognized graph and inserts a trusted region.
 An unknown source operator still needs a frontend mapping or decomposition.

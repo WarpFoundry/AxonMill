@@ -69,15 +69,34 @@ def offer(base, library, regions, *, providers=()):
     return plan
 
 
-def replay(host, deployment, examples):
+def replay(host, deployment, examples, *, turns=1):
+    if type(turns) is not int or not 1 <= turns <= 16:
+        raise ValueError("invalid stream turn limit")
+    command = [host, "stream", deployment/"deploy.json", "--reuse"]
+    if turns > 1:
+        command.extend(["--turns", str(turns)])
     requests = "".join(json.dumps(dict(id=str(i), model="graph", task="forward", input=x),
                                   allow_nan=False)+"\n" for i, x in enumerate(examples))
-    data = subprocess.check_output([host, "stream", deployment/"deploy.json", "--reuse"],
-                                   input=requests, text=True, timeout=180)
+    data = subprocess.check_output(command, input=requests, text=True, timeout=180)
     rows = [json.loads(line) for line in data.splitlines()]
     if len(rows) != len(examples) or any("ok" not in row for row in rows):
         raise ValueError("incomplete native replay")
     return json.dumps([row["ok"] for row in rows], sort_keys=True, allow_nan=False)
+
+
+def verify_streams(host, base, candidate, examples, counts):
+    """A native provider cannot rely on synchronization after every step."""
+    original = replay(host, base, examples)
+    if replay(host, candidate, examples) != original:
+        raise ValueError("native graph output mismatch")
+    windows = [1]
+    if counts:
+        turns = min(16, max(counts))
+        for deployment in (base, candidate):
+            if replay(host, deployment, examples, turns=turns) != original:
+                raise ValueError("grouped iteration output mismatch")
+        windows.append(turns)
+    return original, windows
 
 
 def build(host, base, output, library, regions, examples, *, providers=()):
@@ -120,15 +139,14 @@ def build(host, base, output, library, regions, examples, *, providers=()):
         if coverage and "scheduler" in deployment:
             from .strategies import bind_scheduler
             bind_scheduler(staged, deployment["scheduler"])
-        original = replay(host, base, examples)
-        if replay(host, staged, examples) != original:
-            raise ValueError("native graph output mismatch")
+        original, windows = verify_streams(host, base, staged, examples, counts)
         report = dict(version=1, examples=len(examples), host_sha256=sha(host),
                       examples_sha256=graph_digest(examples), outputs_sha256=hashlib.sha256(original.encode()).hexdigest(),
                       original_manifest_sha256=sha(base/"package/muxrt_model.json"),
                       files={f.name: sha(f) for f in package.iterdir()}, plan=plan)
         if counts:
             report["checked_iterations"] = counts
+            report["checked_stream_turns"] = windows
         if coverage:
             report["checked_rows"] = coverage
         (staged/"native-check.json").write_text(json.dumps(report, indent=2)+"\n")

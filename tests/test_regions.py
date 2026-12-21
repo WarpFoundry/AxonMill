@@ -78,6 +78,24 @@ class DynamicCoverage(TestCase):
 
 
 class IterationCoverage(TestCase):
+    def test_grouped_execution_must_match_the_serial_control(self):
+        from unittest.mock import patch
+        from axonmill.compilers.native_regions import verify_streams
+
+        with patch("axonmill.compilers.native_regions.replay", return_value="ok") as run:
+            args = ("host", "base", "trial", [])
+            self.assertEqual(verify_streams(*args, []), ("ok", [1]))
+            self.assertEqual(run.call_count, 2)
+            for count, window in ((3, 3), (16, 16), (33, 16)):
+                self.assertEqual(verify_streams(*args, [1, count]), ("ok", [1, window]))
+                self.assertEqual([(c.args[1], c.kwargs["turns"]) for c in run.call_args_list[-2:]],
+                                 [("base", window), ("trial", window)])
+            for failed in (1, 2, 3):
+                run.side_effect = ["ok"]*failed + ["changed"]
+                with self.assertRaisesRegex(ValueError, "output mismatch"):
+                    verify_streams(*args, [1, 17])
+
+
     def test_requires_single_and_repeated_steps(self):
         from axonmill.compilers.native_regions import iteration_coverage
 
