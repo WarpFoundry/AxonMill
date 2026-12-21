@@ -464,6 +464,23 @@ sweep, reference replay and profiler may use different prompts. Keep their
 timings separate. This report cannot promote a default. Run `select_prefill`
 for plan selection and `qualify_decoder` for the labelled release check.
 
+### Check an installed mixed service
+
+Run MuxRT's `.github/scripts/smoke-graph-suite.sh` against the two matching
+archives with this repository as the offline compiler. The resulting
+report can be checked on a CPU-only system without importing the runtime.
+
+```sh
+python3 -S -m axonmill.compilers.check_mixed_graphs suite.json
+```
+
+Both frontends must reproduce their isolated tokens and DDPM image digest
+in four interleaved pairs on the same device. Each service uses one decoder
+and one diffusion worker. The audit checks the resolved manifest identities,
+unique scheduling turns, non-growing worker readings and observed CUDA
+release at shutdown. These readings are endpoints, not memory peaks. This
+functional check does not measure token or image throughput.
+
 ### Verify hardware dispatch
 
 The packed eight-output layout may schedule successive prompt tiles against

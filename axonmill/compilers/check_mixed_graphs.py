@@ -1,0 +1,80 @@
+"""Check an installed decoder and denoiser sharing one MuxRT CUDA service."""
+import argparse
+import json
+from pathlib import Path
+
+from .select_batch import digest
+
+
+def positive(n):
+    if type(n) is not int or n < 1:
+        raise ValueError("expected a positive integer")
+    return n
+
+
+def check_pair(pair, ids, rgb, last):
+    if set(pair) != {"text", "image"}:
+        raise ValueError("expected a text and image pair")
+    schedules = []
+    for name, expected, count in (("image", rgb, 7), ("text", ids, len(ids))):
+        item = pair[name]
+        turns = item["turns"]
+        if (item["output"] != expected or len(turns) != count or turns != sorted(turns)
+                or any(positive(t) <= last for t in turns)):
+            raise ValueError("changed output or invalid turn sequence")
+        if name == "text" and any(type(i) is not int for i in item["output"]):
+            raise ValueError("invalid token")
+        schedules.append(turns)
+    image, text = schedules
+    if (len(set(image+text)) != len(image)+len(text)
+            or image[-1] < text[0] or text[-1] < image[0]):
+        raise ValueError("duplicate turns or serial execution")
+    return max(image[-1], text[-1])
+
+
+def verify(report):
+    decoder, diffusion = report["decoder"], report["diffusion"]
+    images = [digest(x) for x in diffusion["rgb_sha256"]]
+    if len(images) != 5 or len(set(images)) != 4 or images[0] != images[-1]:
+        raise ValueError("invalid isolated diffusion controls")
+    if set(decoder["imports"]) != {"onnx", "pt2"}:
+        raise ValueError("missing graph frontend")
+    hardware = None
+    result = {}
+    for fmt, row in decoder["imports"].items():
+        mixed = row["mixed"]
+        identity = (digest(mixed["device_sha256"]), mixed["hardware"], digest(row["worker_sha256"]),
+                    row["outputs"]["first"])
+        if not identity[1] or (hardware is not None and identity != hardware):
+            raise ValueError("mismatched device, worker or isolated decoder result")
+        hardware = identity
+        ids = identity[-1]
+        if (not isinstance(ids, list) or len(ids) != positive(decoder["inputs"]["first"]["max_new_tokens"])
+                or any(type(i) is not int or i < 0 for i in ids) or ids != row["outputs"]["repeat"]
+                or decoder["inputs"]["first"] != decoder["inputs"]["repeat"]
+                or digest(mixed["decoder_manifest_sha256"]) != digest(row["manifest_sha256"])
+                or digest(mixed["diffusion_manifest_sha256"]) != digest(diffusion["manifests"][fmt])
+                or mixed["image_input"] != dict(seed=123, steps=7)):
+            raise ValueError("unexpected control, package or input")
+        workers = mixed["workers"]
+        if (mixed["released"] is not True or len(workers) != 2
+                or any(positive(w["after_mib"]) > positive(w["before_mib"]) for w in workers)):
+            raise ValueError("worker memory grew or release was not observed")
+        if len(mixed["pairs"]) != 4:
+            raise ValueError("incomplete mixed panel")
+        last = 0
+        for pair in mixed["pairs"]:
+            last = check_pair(pair, ids, images[0], last)
+        result[fmt] = dict(interleaved_pairs=len(mixed["pairs"]),
+                           resident_mib=sum(w["after_mib"] for w in workers))
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(verify(json.loads(args.report.read_bytes())), indent=2))
+    except (KeyError, TypeError, ValueError, IndexError, OSError) as exc:
+        parser.error(f"invalid mixed service report: {exc}")
