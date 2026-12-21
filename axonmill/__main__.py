@@ -20,11 +20,17 @@ def main():
     if args and args[0] in _EXPERIMENTS:
         from .experiments import main as experiments
         return experiments()
+    # Keep mixed-workload commands compatible. A full archive can also be
+    # requested for replaying receipts produced with that planner identity.
+    full = args[:1] == ["--full"]
+    if full:
+        args = args[1:]
+    decoder_only = not full and args[:1] not in (["denoiser-v1"], ["verify-v1"])
     # Deployment and verification hash argv[0]. A source wrapper or a single
     # Python module would leave changes in the planner outside that identity.
     with tempfile.TemporaryDirectory(prefix="axonmill-") as directory:
         tool = Path(directory) / "axonmill"
-        build(tool)
+        build(tool, decoder_only=decoder_only)
         return subprocess.call([sys.executable, "-I", "-S", "-B", tool, *args])
 
 

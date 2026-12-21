@@ -27,8 +27,10 @@ python3 -m axonmill decoder-v1 --muxrt /path/to/bin/muxrt \
 ```
 
 Install the matching MuxRT builder alongside the host for import. The source
-command builds a temporary copy of the standalone optimizer so receipts
-identify the full planner. Keep the standalone executable for later verification
+command builds the same temporary executable as `build_optimizer --decoder-only`.
+Receipts identify that exact planner. Use `python3 -m axonmill --full` before
+the command to reproduce a full build from the same revision. The existing
+`denoiser-v1` and `verify-v1` commands choose the full build automatically. Keep the standalone executable for later verification
 if the checkout will change. Existing catalog and experiment commands still work.
 
 For hardware-guided planning on one GPU, use
