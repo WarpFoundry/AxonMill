@@ -52,6 +52,44 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(verify.call_args.args[2:], (2, 12))
             self.assertEqual(verify.call_args.kwargs, {"max_sessions": 4})
 
+    def test_checkpoint_export_lifetime_and_atomic_publish(self):
+        def export(command, check):
+            self.assertTrue(check)
+            self.assertEqual(command[1:3], ["-I", "-B"])
+            self.assertEqual(command[-2:], ["--capacity", "64"])
+            folder = command[-3]
+            folder.mkdir()
+            for ext in ("onnx", "pt2", "data"):
+                (folder/("decoder."+ext)).write_text(ext)
+
+        def stage(host, graph, peer, pair, **options):
+            self.assertEqual((graph.read_text(), peer.read_text()), ("onnx", "pt2"))
+            self.assertEqual(options["batch_size"], 2)
+            pair.mkdir()
+            (pair/"pair.json").write_text("{}")
+            if fail:
+                raise ValueError("peer rejected")
+
+        with patch.object(decoder_pair.subprocess, "run", side_effect=export), \
+                patch.object(decoder_pair, "build", side_effect=stage):
+            for fail, keep in ((True, True), (False, False), (False, True)):
+                dest = self.root/str(keep)
+                original = set(self.root.iterdir())
+                def run():
+                    decoder_pair.from_checkpoint(self.root/"host", self.root, dest, capacity=64,
+                                                 planner=self.root/"planner", keep_exports=keep, batch_size=2)
+                if fail:
+                    with self.assertRaisesRegex(ValueError, "peer rejected"):
+                        run()
+                    self.assertEqual(set(self.root.iterdir()), original)
+                    continue
+                run()
+                self.assertEqual(set(self.root.iterdir()), original | {dest})
+                self.assertTrue((dest/"pair.json").is_file())
+                self.assertEqual((dest/"exports/decoder.data").exists(), keep)
+                with self.assertRaises(FileExistsError):
+                    run()
+
     def test_once_and_no_overwrite(self):
         self.build()
         receipt = json.loads((self.dest/"pair.json").read_text())

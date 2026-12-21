@@ -2,10 +2,38 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from . import prefix
 from .artifacts import sha
+
+
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, **options):
+    """Export once in the build environment, releasing Torch before import."""
+    if type(capacity) is not int or capacity < 1:
+        raise ValueError("checkpoint export requires a positive --capacity")
+    if not checkpoint.is_dir():
+        raise ValueError("expected a local checkpoint directory")
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        exports = Path(tmp)/"exports"
+        pair = Path(tmp)/"pair"
+        # Zipapp and checkout both put the package root three levels up.
+        # Only this child needs site packages. Ignore PYTHONPATH and cwd.
+        root = Path(__file__).resolve().parents[2]
+        subprocess.run([sys.executable, "-I", "-B", "-c",
+                        'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); '
+                        'runpy.run_module("axonmill.compilers.export_decoder",run_name="__main__")',
+                        root, checkpoint, exports, "--capacity", str(capacity)], check=True)
+        build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, **options)
+        if keep_exports:
+            exports.rename(pair/"exports")
+        if output.exists() or output.is_symlink():
+            raise FileExistsError(output)
+        pair.rename(output)
 
 
 def build(host, source, peer, output, *, planner, batch_size=1, max_sessions=None, max_session_mib=None, **options):

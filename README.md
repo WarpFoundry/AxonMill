@@ -11,7 +11,7 @@ generation matches fresh-prefix execution and test concurrent sessions
 before comparing against vLLM and SGLang. Match weights, precision,
 pruning, sampling, speculation and prefix reuse across engines.
 
-Build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
+Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.
 
 Use the [decoder check](docs/prefix-plan.md) and `promote-decoder-v2`
 for the external comparison. Require no accuracy loss, first-token and

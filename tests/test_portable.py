@@ -84,6 +84,21 @@ class PortableTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
         self.assertNotEqual(self.invoke("decoder-v2", "--help").returncode, 0)
 
+    def test_checkpoint_mode_requires_explicit_capacity_and_local_input(self):
+        command = ("decoder-v1", "--muxrt", "host", "--output", "dest")
+        for args, message in (
+                (("--checkpoint", "."), "positive --capacity"),
+                (("--checkpoint", ".", "--capacity", "0"), "positive --capacity"),
+                (("--checkpoint", "missing", "--capacity", "64"), "local checkpoint"),
+                (("--checkpoint", ".", "--peer-graph", "a"), "requires --graph"),
+                (("--graph", "a", "--keep-exports"), "require --checkpoint"),
+                (("--graph", "a", "--checkpoint", "."), "not allowed")):
+            with self.subTest(args=args):
+                result = self.invoke(*command, *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((self.root/"dest").exists())
+
     def test_decoder_pair_receipts(self):
         report = fixture()["decoder"]
         report["host_sha256"] = "a"*64

@@ -2,6 +2,33 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Build from a local checkpoint
+
+The portable optimizer can export and import a matched decoder pair in a
+single invocation. Use a trusted local BF16 checkpoint compatible with
+the Llama or Qwen3 adapter. Install a matching MuxRT graph runtime and
+decoder builder on the build machine. The export child runs in the active
+Python environment with isolated imports. It needs PyTorch, Transformers,
+safetensors, NumPy and ONNX. The optimizer releases that process before
+running MuxRT imports.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 64 --prefill-rows 16 --batch-size 2 --max-sessions 3 --output "$PAIR"
+```
+
+Choose a positive context capacity. The example reserves three session
+slots with up to two requests per step. For a single session omit both
+batch options. Existing planning and external strategy options still apply.
+The exporter checks its BF16 forward against the original model on a
+deterministic input. Both formats must then pass the same paired import
+checks as `--graph` with `--peer-graph`. The output directory must be new.
+It contains pair.json and independent onnx and pt2 deployments. Run either
+with MuxRT alone. Add `--keep-exports` to retain the original graphs and
+external weight files in `$PAIR/exports` for graph_release replay.
+Otherwise intermediate exports are discarded. The checkpoint adapter
+does not limit the separate graph inputs to these two model families.
+
 ## Start from a standard Torch decoder export
 
 Use a trusted static BF16 export. The writer accepts causal

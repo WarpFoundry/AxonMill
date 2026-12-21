@@ -32,7 +32,15 @@ def deploy(args):
         if args.stream_turns is not None or args.cpu_placement is not None:
             options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
                                             cpu_placement=args.cpu_placement or "inherit")
-        if args.peer_graph:
+        if args.checkpoint:
+            if args.peer_graph:
+                raise ValueError("--peer-graph requires --graph")
+            decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output,
+                                         planner=Path(sys.argv[0]), capacity=args.capacity,
+                                         keep_exports=args.keep_exports, **options)
+        elif args.keep_exports or args.capacity is not None:
+            raise ValueError("--keep-exports and --capacity require --checkpoint")
+        elif args.peer_graph:
             decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
                                planner=Path(sys.argv[0]), **options)
         else:
@@ -113,9 +121,14 @@ def main():
         external.arguments(cmd)
         cmd.add_argument("--pipeline", nargs="+", type=Path, metavar="EXECUTABLE",
                          help="compare the seed with one ordered chain of transforms")
-        for key in ("muxrt", "graph", "output"):
+        for key in ("muxrt", "output"):
             cmd.add_argument("--"+key, type=Path, required=True)
         if name == "decoder":
+            source = cmd.add_mutually_exclusive_group(required=True)
+            source.add_argument("--graph", type=Path)
+            source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
+            cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
+            cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
             cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
             cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
@@ -124,7 +137,7 @@ def main():
             cmd.add_argument("--batch-size", type=int, default=1)
             cmd.add_argument("--max-sessions", type=int)
         if name == "denoiser":
-            for key in ("base", "checkpoint"):
+            for key in ("base", "checkpoint", "graph"):
                 cmd.add_argument("--"+key, type=Path, required=True)
             cmd.add_argument("--observations", type=Path)
         cmd.add_argument("--feedback", action="store_true")
