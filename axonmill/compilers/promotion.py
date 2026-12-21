@@ -8,6 +8,7 @@ import shutil
 import tempfile
 
 from .placement import check_placement
+from .runtime_bundle import bundle
 from .select_regions import read_report, replay_policy, stream_profile
 from . import external, strategies, text_assets
 from .choice_quality import reference_engine
@@ -155,7 +156,7 @@ def deployment_policy(perf, report):
                 max_session_mib=report["max_session_mib"] or identity["session_mib"])
 
 
-def publish(source, destination, policy):
+def publish(source, destination, policy, *, runtime=None):
     """Copy only runtime files, checking the staged bytes before publication."""
     identity = policy["artifact"]
     deploy = dict(models=[dict(path="package", device="gpu", prewarm=False)])
@@ -198,6 +199,12 @@ def publish(source, destination, policy):
         (root/"deploy.json").write_text(json.dumps(deploy)+"\n")
         data = (json.dumps(policy, indent=2, allow_nan=False)+"\n").encode()
         (root/"policy.json").write_bytes(data)
+        if runtime is not None:
+            if not (root/"text.json").is_file():
+                raise ValueError("runtime bundle requires a deployment built with --text")
+            bundle(runtime, root, policy["host_sha256"])
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
         root.rename(destination)
         return hashlib.sha256(data).hexdigest()
 
@@ -233,6 +240,9 @@ def verify_selection(directory, quality, perf, labels_digest):
 
 
 def run(args):
+    runtime = getattr(args, "bundle_runtime", None)
+    if runtime is not None and not args.output:
+        raise ValueError("--bundle-runtime requires --output and --deployment")
     raw_labels = args.labels.read_bytes()
     labels = json.loads(gzip.decompress(raw_labels))
     trials, evidence = [], {}
@@ -266,7 +276,7 @@ def run(args):
     if winner and args.output:
         measured = next(perf for name, _, perf, *_ in trials if name == winner)
         policy = deployment_policy(measured, report)
-        report["policy_sha256"] = publish(Path(folders[winner]), args.output, policy)
+        report["policy_sha256"] = publish(Path(folders[winner]), args.output, policy, runtime=runtime)
     print(json.dumps(report, indent=2, allow_nan=False))
     if winner is None:
         raise SystemExit(1)
@@ -280,6 +290,8 @@ def register(commands):
         cmd.add_argument("--labels", type=Path, required=True)
         cmd.add_argument("--candidate", action="append", nargs=len(fields), required=True, metavar=fields)
         if version == "v2":
+            cmd.add_argument("--bundle-runtime", type=Path, metavar="MUXRT",
+                             help="include the measured native host and probe after both references pass")
             cmd.add_argument("--selection", action="append", nargs=2, default=[], metavar=("NAME", "DIRECTORY"),
                              help="recompute internal selection and bind it to each external comparison")
         cmd.add_argument("--max-session-mib", type=int)

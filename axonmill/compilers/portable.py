@@ -201,5 +201,5 @@ def main():
     args = parser.parse_args()
     try:
         args.run(args)
-    except (subprocess.CalledProcessError, tarfile.TarError, EOFError, KeyError, ValueError, TypeError, OSError, IndexError) as exc:
+    except (subprocess.SubprocessError, tarfile.TarError, EOFError, KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         parser.error(str(exc))

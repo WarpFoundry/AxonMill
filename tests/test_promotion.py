@@ -202,11 +202,7 @@ class PromotionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different workload"):
             promotion.select(self.labels, [trial, other])
 
-    def test_standalone_publication_and_rejection(self):
-        from axonmill.compilers.build_optimizer import build
-        import subprocess
-        tool = self.root/"optimizer"
-        build(tool)
+    def text_source(self):
         source = self.root/"trial"
         folder = source/"package"
         folder.mkdir(parents=True)
@@ -224,6 +220,69 @@ class PromotionTest(unittest.TestCase):
         (source/"tokenizer.json").write_bytes(tokenizer)
         (source/"text.json").write_text(json.dumps(dict(schema="decoder-text-v1", eos_token_ids=[2],
             tokenizer_sha256=self.perf["tokenizer_sha256"], manifest_sha256=self.perf["identity"]["manifest_sha256"])))
+        return source
+
+    def test_dual_reference_runtime_publication(self):
+        import subprocess
+        from axonmill.compilers.build_optimizer import build
+        from axonmill.compilers.artifacts import sha
+
+        tool = self.root/"optimizer"
+        build(tool)
+        source = self.text_source()
+        host = self.root/"bin/muxrt"
+        host.parent.mkdir()
+        host.write_text('#!/bin/sh\ntest "$1" = generate && test -f "$2/text.json" && test -f "$2/policy.json"\n')
+        host.chmod(0o755)
+        for name in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
+            (self.root/name).write_text(name)
+        _, *reports = self.profile_trial("x")
+        (self.root/"labels").write_bytes(gzip.compress(json.dumps(self.labels).encode()))
+        names = ["v-quality", "v-perf", "s-quality", "s-perf"]
+        for name, report in zip(names, reports, strict=True):
+            report.update(host_sha256=sha(host), tokenizer_sha256=self.labels["tokenizer"])
+            for item in report["identities"].values() if "identities" in report else [report["identity"]]:
+                for key in ("manifest_sha256", "worker_sha256", "weights_sha256"):
+                    item[key] = self.perf["identity"][key]
+            (self.root/name).write_text(json.dumps(report))
+        cmd = [tool, "promote-decoder-v2", "--labels", "labels", "--candidate", "x",
+               *names, "--bundle-runtime", host]
+        out = self.root/"release"
+
+        def invoke():
+            return subprocess.run(cmd, cwd=self.root, capture_output=True, timeout=10)
+
+        self.assertIn(b"requires --output", invoke().stderr)
+        cmd.extend(["--deployment", "x", source, "--output", out])
+        clean = host.read_bytes()
+        host.write_bytes(b"changed")
+        self.assertIn(b"runtime changed", invoke().stderr)
+        self.assertFalse(out.exists())
+        host.write_bytes(clean)
+        text = source/"text.json"
+        text.rename(source/"saved")
+        self.assertIn(b"requires a deployment built with --text", invoke().stderr)
+        self.assertFalse(out.exists())
+        (source/"saved").rename(text)
+        run = invoke()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["selected"], "x")
+        files = json.loads((out/"runtime.json").read_bytes())["files"]
+        self.assertEqual(files["bin/muxrt"], sha(host))
+        self.assertEqual(files["policy.json"], json.loads(run.stdout)["policy_sha256"])
+        for name in ("policy.json", "deploy.json", "text.json"):
+            self.assertEqual(files[name], sha(out/name))
+        self.assertEqual(sha(source/"package/worker"), sha(out/"package/worker"))
+        self.assertFalse((out/"package/extra").exists())
+
+    def test_standalone_publication_and_rejection(self):
+        from axonmill.compilers.build_optimizer import build
+        import subprocess
+        tool = self.root/"optimizer"
+        build(tool)
+        source = self.text_source()
+        folder = source/"package"
+        tokenizer = (source/"tokenizer.json").read_bytes()
         _, q, p = self.trial("x", self.perf["identity"]["manifest_sha256"])
         (self.root/"labels").write_bytes(gzip.compress(json.dumps(self.labels).encode()))
         (self.root/"perf").write_text(json.dumps(p))

@@ -1,13 +1,13 @@
 """Stage independent Torch and ONNX decoder imports with one selected plan."""
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 from . import prefix, text_assets
 from .artifacts import sha
+from .runtime_bundle import bundle
 
 
 def child(module, *args):
@@ -25,25 +25,6 @@ def audit(checkpoint, package, peer=None):
     if peer is not None:
         command.extend(["--peer", peer])
     return json.loads(subprocess.check_output(command))
-
-
-def bundle(host, folder):
-    """Copy only installed runtime files, then exercise the staged text entry point."""
-    receipt = json.loads((folder/"sources.json").read_bytes())
-    (folder/"bin").mkdir()
-    files = {}
-    root = host.resolve().parent.parent
-    for name in ("bin/muxrt", "bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
-        source = host if name == "bin/muxrt" else root/name
-        target = folder/name
-        shutil.copy(source, target)
-        files[name] = sha(target)
-    if files["bin/muxrt"] != receipt["host_sha256"]:
-        raise ValueError("runtime changed after import")
-    subprocess.run([folder/"bin/muxrt", "generate", folder, "Hello", "1"],
-                   stdout=subprocess.DEVNULL, check=True)
-    (folder/"runtime.json").write_text(json.dumps(dict(schema="decoder-runtime-v1", files=files),
-                                                  indent=2)+"\n")
 
 
 def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports=False, text=False,
@@ -75,7 +56,8 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, keep_exports
             for folder in ([pair] if single else [pair/"onnx", pair/"pt2"]):
                 text_assets.install(checkpoint, folder, profile, sha(folder/"package/muxrt_model.json"))
         if bundle_runtime:
-            bundle(host, pair)
+            receipt = json.loads((pair/"sources.json").read_bytes())
+            bundle(host, pair, receipt["host_sha256"])
         if keep_exports:
             exports.rename(pair/"exports")
         if output.exists() or output.is_symlink():

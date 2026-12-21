@@ -2431,3 +2431,27 @@ Exit 0 means a candidate qualified, 1 means valid evidence with no winner,
 and 2 indicates invalid input. The example writes no deployment. Existing
 external-only comparisons can still omit `--selection`. Keep trusted
 measurement records. Recomputing decisions does not authenticate their origin.
+
+### Deliver the qualified runtime without rebuilding
+
+For a native text directory, include `--text` when preparing the paired
+checkpoint for qualification. Append the following options to the
+`promote-decoder-v2` command above, using the measured installation.
+
+```sh
+--deployment measured "$PAIR/onnx" --bundle-runtime "$HOST" --output "$RELEASE"
+```
+
+Supply one deployment for each named candidate. Only a passing candidate
+reaches packaging. The optimizer stages the verified worker, weights,
+manifest, tokenizer and execution policy with the native host, probe and
+notices. It checks the staged host against the benchmark digest and runs
+one token of native generation before moving the directory into place.
+No export, plan search or compilation occurs here. The runtime inventory
+also covers the selected policy and local text and deployment settings.
+The probe and notices are copied from the supplied trusted installation.
+Their inventory hashes describe the staged copies. Keep the qualification
+reports and the printed policy digest separately for review.
+
+The earlier `decoder-v1 --bundle-runtime` path still builds a local preview.
+Only the promotion command recomputes the dual-reference release checks.
