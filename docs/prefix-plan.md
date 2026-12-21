@@ -39,6 +39,13 @@ python3 -Bm axonmill.compilers.build_optimizer "$OPTIMIZER"
   --peer-graph "$EXPORTS/decoder.pt2" --output "$PAIR" --prefill-rows 512
 ```
 
+For a single-session greedy decoder, pass `--stream-turns 16` to
+bind a direct SDK turn limit before hashing both deployments. The valid
+range is 1 through 16. Optional `--cpu-placement` accepts `inherit`,
+`compact` or `pair`. Specifying only placement sets the limit to one.
+Omit both flags to preserve the importer's deployment. Rebuild the pair
+to change this policy because editing either deployment invalidates its receipt.
+
 Either format may come first. Candidate generation, external strategies
 and selection run once on `--graph`. The importer independently normalizes
 the peer and applies that exact plan. Both packages must match in graph,

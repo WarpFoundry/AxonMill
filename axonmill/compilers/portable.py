@@ -29,6 +29,9 @@ def deploy(args):
         options.update(prefix.plan_options(args), greedy=True, batch_size=args.batch_size,
                        max_sessions=args.max_sessions, fit_history=args.fit_history,
                        pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics)
+        if args.stream_turns is not None or args.cpu_placement is not None:
+            options["direct_stream"] = dict(turns=1 if args.stream_turns is None else args.stream_turns,
+                                            cpu_placement=args.cpu_placement or "inherit")
         if args.peer_graph:
             decoder_pair.build(args.muxrt, args.graph, args.peer_graph, args.output,
                                planner=Path(sys.argv[0]), **options)
@@ -114,6 +117,8 @@ def main():
             cmd.add_argument("--"+key, type=Path, required=True)
         if name == "decoder":
             prefix.plan_arguments(cmd)
+            cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")
+            cmd.add_argument("--cpu-placement", choices=("inherit", "compact", "pair"))
             cmd.add_argument("--peer-graph", type=Path,
                              help="independently import the other frontend under the selected plan")
             cmd.add_argument("--batch-size", type=int, default=1)

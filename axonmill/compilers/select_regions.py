@@ -11,7 +11,7 @@ from statistics import median
 
 from .placement import check_placement
 from . import burst_metrics, external, strategies
-from .prefix import graph_digest
+from .prefix import graph_digest, stream_profile
 from .artifacts import library_files
 from .select_batch import digest
 
@@ -29,13 +29,6 @@ def positive(n):
     if type(n) is not int or n < 1:
         raise ValueError("invalid count, timing or memory sample")
     return n
-
-
-def stream_profile(turns, placement):
-    if (type(turns) is not int or not 1 <= turns <= 16
-            or placement not in ("inherit", "compact", "pair")):
-        raise ValueError("invalid direct stream profile")
-    return dict(turns=turns, cpu_placement=placement)
 
 
 def score_outputs(traces, vocabulary, count):

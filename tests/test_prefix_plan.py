@@ -10,6 +10,27 @@ from axonmill.compilers.prefix import compile_plan
 
 
 class PrefixPlanTest(unittest.TestCase):
+    def test_direct_stream_policy(self):
+        path = self.root/"deploy.json"
+        models = [dict(device="gpu", prewarm=False, path="package")]
+        path.write_text(json.dumps(dict(models=models)))
+        profile = prefix.stream_profile(16, "inherit")
+        prefix.bind_stream(self.root, profile)
+        saved = path.read_bytes()
+        self.assertEqual(json.loads(saved), dict(models=models, direct_stream=profile))
+        with self.assertRaises(ValueError):
+            prefix.bind_stream(self.root, prefix.stream_profile(1, "pair"))
+        self.assertEqual(path.read_bytes(), saved)
+
+    def test_invalid_stream_policy_fails_before_import(self):
+        for turns, cpu in ((True, "compact"), (0, "inherit"), (17, "pair"), (1, "other")):
+            with self.subTest(turns=turns, cpu=cpu), self.assertRaisesRegex(ValueError, "profile"):
+                prefix.build_deployment(None, None, None, greedy=True,
+                                        direct_stream=dict(turns=turns, cpu_placement=cpu))
+        for opts in (dict(greedy=True, max_sessions=2), dict(greedy=False)):
+            with self.assertRaisesRegex(ValueError, "single-session"):
+                prefix.build_deployment(None, None, None, direct_stream=prefix.stream_profile(1, "pair"), **opts)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

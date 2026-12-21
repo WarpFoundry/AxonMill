@@ -37,6 +37,7 @@ def build(host, source, peer, output, *, planner, batch_size=1, max_sessions=Non
         if (first/"prefix-plan.json").read_bytes() != saved:
             raise ValueError("prefix plan changed during peer import")
         (second/"prefix-plan.json").write_bytes(saved)
+        prefix.bind_stream(second, options.get("direct_stream"))
         files = {}
         for name in ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json"):
             files[name] = sha(first/name)

@@ -635,13 +635,37 @@ def inspect_candidates(host, base, plans, root, batch_size=1, *, max_sessions=No
     return reports
 
 
+def stream_profile(turns, placement):
+    if (type(turns) is not int or not 1 <= turns <= 16
+            or placement not in ("inherit", "compact", "pair")):
+        raise ValueError("invalid direct stream profile")
+    return dict(turns=turns, cpu_placement=placement)
+
+
+def bind_stream(folder, profile):
+    """Bind an explicit direct SDK policy before the package becomes visible."""
+    if profile is None:
+        return
+    path = folder/"deploy.json"
+    actual = json.loads(path.read_bytes())
+    expected = dict(models=[dict(path="package", device="gpu", prewarm=False)])
+    if graph_digest(actual) != graph_digest(expected):
+        raise ValueError("expected an unprofiled local graph deployment")
+    path.write_text(json.dumps(dict(expected, direct_stream=profile))+"\n")
+
+
 def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, *,
                      max_sessions=None, pack_scratch=False, compact_diagnostics=False, fit_history=False,
+                     direct_stream=None,
                      providers=(), searches=(), selector=None, **options):
     """Normalize once and let the installed importer verify the plan against the same base."""
     if max_session_mib is not None and (type(max_session_mib) is not int or max_session_mib < 1):
         raise ValueError("expected a positive total session budget")
     sessions = session_count(batch_size, max_sessions)
+    if direct_stream is not None:
+        if sessions != 1 or not options.get("greedy"):
+            raise ValueError("direct stream profile requires a single-session decoder")
+        direct_stream = stream_profile(direct_stream["turns"], direct_stream["cpu_placement"])
     providers = ((history_strategy,) if fit_history else ()) + tuple(providers)
     searches = tuple(searches)
     planning = bool(providers or searches)
@@ -723,6 +747,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         if plan.read_bytes() != encode(proposal):
             raise ValueError("importer changed selected prefix plan")
         plan.rename(final / "prefix-plan.json")
+        bind_stream(final, direct_stream)
         final.rename(output)
 
 
