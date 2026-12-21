@@ -138,7 +138,9 @@ class DecoderPairTests(unittest.TestCase):
             self.assertTrue(options["single"])
             pair.mkdir()
             (pair/"package").mkdir()
-            (pair/"package/muxrt_model.json").write_text("{}")
+            graph = dict(nodes=[dict(shape=[64])])
+            manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+            (pair/"package/muxrt_model.json").write_text(json.dumps(manifest))
             (pair/"sources.json").write_text(json.dumps(dict(host_sha256=digest)))
 
         def publish():
@@ -157,7 +159,19 @@ class DecoderPairTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "generation failed"):
                 publish()
             self.assertFalse(self.dest.exists())
+
+            def mismatch(cmd, **kwargs):
+                from types import SimpleNamespace
+                if cmd[1] == "generate" and cmd[2] == "--help":
+                    return SimpleNamespace(stdout=b"generate [--stream]")
+                return SimpleNamespace(stdout=b"partial" if "--stream" in cmd else b"whole")
+
+            run.side_effect = mismatch
+            with self.assertRaisesRegex(ValueError, "streamed text differs"):
+                publish()
+            self.assertFalse(self.dest.exists())
             run.side_effect = None
+            run.return_value.stdout = b"generate"
             publish()
             binary, mode, folder, *_ = run.call_args.args[0]
             self.assertEqual((binary, mode), (folder/"bin/muxrt", "generate"))

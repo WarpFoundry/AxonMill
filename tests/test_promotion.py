@@ -248,7 +248,7 @@ class PromotionTest(unittest.TestCase):
         source = self.text_source()
         host = self.root/"bin/muxrt"
         host.parent.mkdir()
-        host.write_text('#!/bin/sh\ntest "$1" = generate && test -f "$2/policy.json"\n')
+        host.write_text('#!/bin/sh\nif test "$2" = --help; then echo generate; exit; fi\ntest "$1" = generate && test -f "$2/policy.json"\n')
         host.chmod(0o755)
         for filename in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
             (self.root/filename).write_text(filename)
@@ -319,7 +319,7 @@ class PromotionTest(unittest.TestCase):
         source = self.text_source()
         host = self.root/"bin/muxrt"
         host.parent.mkdir()
-        host.write_text('#!/bin/sh\ntest "$1" = generate && test -f "$2/text.json" && test -f "$2/policy.json"\n')
+        host.write_text('#!/bin/sh\nif test "$2" = --help; then echo generate; exit; fi\ntest "$1" = generate && test -f "$2/text.json" && test -f "$2/policy.json"\n')
         host.chmod(0o755)
         for name in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
             (self.root/name).write_text(name)

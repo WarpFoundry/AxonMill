@@ -67,15 +67,17 @@ Leave the installed bin directory and license files in place during the build.
 ```sh
 "$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
   --capacity 128 --stream-turns 16 --bundle-runtime --audit-weights --output decoder
-decoder/bin/muxrt generate decoder "The capital of France is" 12
+decoder/bin/muxrt generate --stream decoder "The capital of France is" 12
 ```
 
 This mode implies `--text --single-deployment` and excludes `--keep-exports`.
 It checks both sources and builds the ONNX deployment. The optimizer
 copies the host, NVIDIA probe, license and notices, records their hashes
-in runtime.json and runs a one-token generation with the staged host
-before publishing the directory. Allow room for the prompt "Hello" and
-its continuation. Use the original two-deployment workflow for qualification.
+in runtime.json and checks the staged host before publishing the directory.
+When the native host advertises `generate --stream`, AxonMill compares its
+output byte for byte with whole generation on "Hello" for four tokens
+(one for capacities below 16). Older hosts run a single-token smoke test.
+Omit `--stream` when using those hosts. Use the original two-deployment workflow for qualification.
 
 Move the entire directory together. Deployment needs a compatible NVIDIA
 device, driver and system libraries. Check model licensing before sharing
