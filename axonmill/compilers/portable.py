@@ -26,6 +26,18 @@ def deploy(args):
         search = feedback.decoder if args.task == "decoder" else feedback.denoiser
         options.update(providers=[strategies.incumbent], searches=[search])
     if args.task == "decoder":
+        if args.auto_tune:
+            if args.measure_widths or args.fit_history:
+                raise ValueError("--auto-tune already selects plans and session memory")
+            if args.prefill_rows is None:
+                args.prefill_rows = "auto"
+            if args.stream_turns is None:
+                args.stream_turns = 16
+            if not args.pack_scratch and args.diagnostic_logits_bytes is None:
+                args.compact_diagnostics = True
+            options["require_top_scores"] = True
+        if args.prefill_rows is None:
+            args.prefill_rows = 128
         options.update(prefix.plan_options(args), greedy=True, batch_size=args.batch_size,
                        max_sessions=args.max_sessions, fit_history=args.fit_history,
                        pack_scratch=args.pack_scratch, compact_diagnostics=args.compact_diagnostics)
@@ -40,21 +52,22 @@ def deploy(args):
             decoder_pair.validate_widths(args.measure_widths, args.max_sessions, args.max_session_mib)
             options["measure_widths"] = args.measure_widths
         if args.check_prompts:
-            if not args.measure_plans:
-                raise ValueError("--check-prompts requires --measure-plans")
+            if not (args.measure_plans or args.auto_tune):
+                raise ValueError("--check-prompts requires --measure-plans or --auto-tune")
             cases = json.loads(args.check_prompts.read_bytes())
             if not isinstance(cases, list) or not cases:
                 raise ValueError("expected a nonempty array of check prompts")
             options["check_prompts"] = cases
-        if args.measure_plans:
+        if args.measure_plans or args.auto_tune:
             if not (args.checkpoint or args.peer_graph):
-                raise ValueError("--measure-plans requires --checkpoint or --peer-graph")
+                raise ValueError("plan measurement requires --checkpoint or --peer-graph")
             if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
                 raise ValueError("measured plans require a single session and --max-session-mib")
             if options.pop("fit_history"):
                 raise ValueError("measured plans cannot use automatic history selection")
-            options["measure_plans"] = {key: json.loads(path.read_bytes()) for key, path in
-                                        zip(("screen", "holdout"), args.measure_plans, strict=True)}
+            options["measure_plans"] = "auto" if not args.measure_plans else {
+                key: json.loads(path.read_bytes()) for key, path in
+                zip(("screen", "holdout"), args.measure_plans, strict=True)}
         if args.bundle_runtime and not args.checkpoint:
             raise ValueError("--bundle-runtime requires --checkpoint")
         if args.single_deployment and not (args.checkpoint or args.peer_graph):
@@ -174,6 +187,9 @@ def main():
             cmd.add_argument("--text", action="store_true", help="include tokenizer and EOS IDs for native text completion")
             cmd.add_argument("--keep-exports", action="store_true", help="retain exports for independent replay")
             prefix.plan_arguments(cmd)
+            cmd.set_defaults(prefill_rows=None)
+            cmd.add_argument("--auto-tune", action="store_true",
+                             help="size workspace and measure paired plans on generated prompts with --max-session-mib")
             cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
                              help="compare against width one at fixed --max-sessions on the deployment GPU")
             cmd.add_argument("--check-prompts", type=Path,

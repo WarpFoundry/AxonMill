@@ -25,6 +25,11 @@ command builds a temporary copy of the standalone optimizer so receipts
 identify the full planner. Keep the standalone executable for later verification
 if the checkout will change. Existing catalog and experiment commands still work.
 
+For hardware-guided planning on one GPU, use
+[`--auto-tune --max-session-mib 128`](docs/prefix-plan.md#automatic-decoder-tuning)
+in place of the explicit prefill and stream options. Adjust the session
+workspace budget for the checkpoint and device.
+
 For a ready-to-run directory with native text generation, [bundle the runtime](docs/prefix-plan.md#bundle-the-runtime) with the checkpoint.
 
 Start from a [local BF16 checkpoint](docs/prefix-plan.md#build-from-a-local-checkpoint) or build a [matched Torch and ONNX decoder pair](docs/prefix-plan.md#build-a-matched-decoder-pair) with the standalone optimizer and replay it without rebuilding.

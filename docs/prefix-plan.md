@@ -29,6 +29,36 @@ external weight files in `$PAIR/exports` for graph_release replay.
 Otherwise intermediate exports are discarded. The checkpoint adapter
 does not limit the separate graph inputs to these two model families.
 
+### Automatic decoder tuning
+
+Run this on the target GPU with a matching MuxRT decoder builder and runtime.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" --checkpoint "$CHECKPOINT" \
+  --capacity 640 --auto-tune --max-session-mib 128 \
+  --audit-weights --bundle-runtime --output tuned
+tuned/bin/muxrt generate tuned "The capital of France is" 12
+```
+
+For existing graphs use `--graph decoder.onnx --peer-graph decoder.pt2`
+instead of the checkpoint, capacity, weight audit and runtime bundle options.
+The 128 MiB example covers one session workspace. Leave room for weights and
+runtime overhead. Increase the budget if even the smallest plan cannot fit.
+
+AxonMill packs scratch space, sizes prefill blocks and sets a 16-turn direct
+stream by default. Explicit prefill and stream limits still apply. Built-in
+or external strategies compete on both imports. Selection checks generated
+IDs and ranked scores against the seed and may retain the seed. A failed
+competition with no qualifying alternatives stops publication.
+
+The default timing panels use distinct token sequences with three lengths
+up to 512, reserving 17 tokens for generation. They require at least 20
+positions and two vocabulary entries. The primary deployment records the
+generated inputs in `competition/trials.json` under `calibration_panels`.
+Pass `--measure-plans screen.json holdout.json` to use representative input
+instead. Add `--check-prompts` for independent first-token checks. Timing
+panels cannot establish task accuracy or parity with external engines.
+
 ### Bundle the runtime
 
 Use a trusted extracted Linux decoder-runtime and matching decoder-builder.

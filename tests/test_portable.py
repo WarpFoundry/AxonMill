@@ -103,6 +103,10 @@ class PortableTests(unittest.TestCase):
         command = ("decoder-v1", "--muxrt", "host", "--output", "dest")
         for args, message in (
                 (("--checkpoint", "."), "positive --capacity"),
+                (("--checkpoint", ".", "--auto-tune"), "single session"),
+                (("--graph", "a", "--auto-tune"), "requires --checkpoint or --peer-graph"),
+                (("--checkpoint", ".", "--auto-tune", "--measure-widths", "2"), "already selects"),
+                (("--checkpoint", ".", "--auto-tune", "--fit-history"), "already selects"),
                 (("--checkpoint", ".", "--capacity", "0"), "positive --capacity"),
                 (("--checkpoint", "missing", "--capacity", "64"), "local checkpoint"),
                 (("--checkpoint", ".", "--peer-graph", "a"), "requires --graph"),
@@ -125,6 +129,35 @@ class PortableTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(message, result.stderr)
                 self.assertFalse((self.root/"dest").exists())
+
+    def test_auto_tune_defaults_and_workload_override(self):
+        from unittest.mock import patch
+        from axonmill.compilers import portable
+        command = ["planner", "decoder-v1", "--graph", "a.onnx", "--peer-graph", "b.pt2",
+                   "--muxrt", "host", "--output", "dest", "--max-session-mib", "128"]
+
+        def options(*args):
+            with patch("sys.argv", command + list(args)), patch.object(portable.decoder_pair, "build") as build:
+                portable.main()
+                return build.call_args.kwargs
+
+        fixed = options()
+        self.assertEqual(fixed["prefill_rows"], 128)
+        self.assertNotIn("measure_plans", fixed)
+        auto = options("--auto-tune")
+        self.assertEqual(auto["prefill_rows"], "auto")
+        self.assertEqual(auto["measure_plans"], "auto")
+        self.assertTrue(auto["require_top_scores"])
+        self.assertTrue(auto["compact_diagnostics"])
+        self.assertEqual(auto["direct_stream"]["turns"], 16)
+        screen, holdout = self.root/"screen", self.root/"holdout"
+        screen.write_text('[{"token_ids":[1]}]')
+        holdout.write_text('[{"token_ids":[2]}]')
+        custom = options("--auto-tune", "--prefill-rows", "128", "--stream-turns", "8",
+                         "--measure-plans", str(screen), str(holdout))
+        self.assertEqual(custom["prefill_rows"], 128)
+        self.assertEqual(custom["direct_stream"]["turns"], 8)
+        self.assertEqual(custom["measure_plans"], dict(screen=[dict(token_ids=[1])], holdout=[dict(token_ids=[2])]))
 
     def test_decoder_pair_receipts(self):
         report = fixture()["decoder"]

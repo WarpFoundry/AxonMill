@@ -183,6 +183,17 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
     return groups, rejected
 
 
+def calibration_panels(graph):
+    """Produce disjoint, reproducible timing prompts within the decoder limits."""
+    capacity, vocab = graph["nodes"][-1]["shape"]
+    limit = min(512, capacity - 17)
+    if limit < 3 or vocab < 2:
+        raise ValueError("automatic calibration requires capacity >= 20 and at least two tokens")
+    lengths = (min(16, limit // 3), min(128, 2 * limit // 3), limit)
+    return {name: [dict(token_ids=[(i + offset) % vocab for i in range(n)]) for n in lengths]
+            for name, offset in (("screen", 1), ("holdout", 1 + vocab // 2))}
+
+
 def compete(host, sources, output, panels, measure, budget, repeats, *, providers=(), searches=(),
             selector=None, prefill_rows=128, min_speedup=DEFAULT_SPEEDUP, require_top_scores=False,
             direct_stream=None, check_prompts=None, pack_scratch=False, compact_diagnostics=False, **plan_options):
@@ -210,11 +221,17 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                               pack_scratch=pack_scratch, compact_diagnostics=compact_diagnostics)
         options = dict(plan_options, greedy=True, prefill_rows=prefill_rows)
         seed, sizing = prefix.seed_plan(bases[0], options, inspect, prepare, budget)
+        automatic = panels == "auto"
+        if automatic:
+            manifest = json.loads((bases[0]/"package/muxrt_model.json").read_bytes())
+            panels = calibration_panels(manifest["targets"]["cuda"]["worker_options"]["graph"])
         request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)
         candidates = [(name, plan) for name, plan in plans.items() if name != "original"]
         trials = dict(plans=plans, workspace_bytes=costs)
+        if automatic:
+            trials["calibration_panels"] = panels
         if sizing:
             trials["prefill_budget"] = sizing
         return publish(host, bases, candidates, output, panels, partial(measure, decoder=True),

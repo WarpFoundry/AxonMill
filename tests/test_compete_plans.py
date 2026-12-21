@@ -10,6 +10,28 @@ from axonmill.compilers import compete_plans, prefix, strategies
 from axonmill.compilers.compete_plans import contiguous_history, explore, share_verified_weights
 
 
+class CalibrationTests(unittest.TestCase):
+    def test_prompts_cover_multiple_lengths_and_fit_graph(self):
+        for capacity, vocab, lengths in [(20, 2, [1, 2, 3]), (640, 512, [16, 128, 512])]:
+            graph = dict(nodes=[dict(shape=[capacity, vocab])])
+            panels = compete_plans.calibration_panels(graph)
+            self.assertEqual(panels, compete_plans.calibration_panels(graph))
+            seen = set()
+            for key in ("screen", "holdout"):
+                prompts = [tuple(row["token_ids"]) for row in panels[key]]
+                self.assertEqual(list(map(len, prompts)), lengths)
+                for ids in prompts:
+                    self.assertTrue(all(0 <= token < vocab for token in ids))
+                    self.assertLessEqual(len(ids) + 17, capacity)
+                    self.assertNotIn(ids, seen)
+                    seen.add(ids)
+
+    def test_invalid_graph_limits(self):
+        for shape in ([19, 10], [20, 1]):
+            with self.assertRaisesRegex(ValueError, "automatic calibration"):
+                compete_plans.calibration_panels(dict(nodes=[dict(shape=shape)]))
+
+
 class StagedWeights(unittest.TestCase):
     def setUp(self):
         work = TemporaryDirectory()
