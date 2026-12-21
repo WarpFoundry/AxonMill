@@ -170,6 +170,9 @@ def build_deployment(muxrt, base, checkpoint, graph, output, *, providers=(), se
             receipt = dict(version=1, selected=winner, manifest_sha256=identities,
                            total_session_mib={c.name: c.session_mib for c in rows},
                            graph_sha256=plan["graph_sha256"], weights_sha256=plan["weights_sha256"])
+            if searches:
+                receipt["trial_sha256"] = {k: hashlib.sha256(canonical(v) + b"\n").hexdigest()
+                                            for k, v in plans.items()}
             (final/"plan-choice.json").write_bytes(canonical(receipt) + b"\n")
         final.rename(output)
 

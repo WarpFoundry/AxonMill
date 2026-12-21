@@ -594,8 +594,11 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             options.update(ring_history=True, compact_scores=True)
         proposal = compile_plan(base, **options)
 
+        def encode(proposal):
+            return (json.dumps(proposal, indent=2) + "\n").encode()
+
         def apply(proposal, destination, *extra):
-            plan.write_text(json.dumps(proposal, indent=2) + "\n")
+            plan.write_bytes(encode(proposal))
             subprocess.run([*command, str(base.resolve()), str(destination), "--plan", str(plan),
                             "--batch-size", str(batch_size), *extra], check=True)
 
@@ -643,6 +646,10 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
             decision = dict(version=1, workspace_bytes=costs, selected=selected,
                             fallback=proposal["fallback"], graph_sha256=proposal["graph_sha256"],
                             weights_sha256=proposal["weights_sha256"])
+            if searches:
+                decision["trial_sha256"] = {k: hashlib.sha256(encode(v)).hexdigest() for k, v in choices.items()}
+                if plan.read_bytes() != encode(proposal):
+                    raise ValueError("importer changed selected prefix plan")
             receipt = "history-choice.json" if not searches and providers == (history_strategy,) else "plan-choice.json"
             (final/receipt).write_text(json.dumps(decision, indent=2)+"\n")
         plan.rename(final / "prefix-plan.json")

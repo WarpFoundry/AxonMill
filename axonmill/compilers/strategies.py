@@ -36,6 +36,11 @@ class Selector(Protocol):
     def __call__(self, candidates: tuple[Candidate, ...], /) -> str: ...
 
 
+def incumbent(request):
+    """Keep the existing seed in competition with independent alternatives."""
+    yield "original", request.plan
+
+
 def memory(candidates):
     return min(candidates, key=lambda c: (c.session_mib, c.workspace_bytes or 0)).name
 

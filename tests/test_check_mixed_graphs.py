@@ -68,3 +68,55 @@ class MixedGraphs(unittest.TestCase):
         pair["image"]["turns"] = list(range(3, 10))
         with self.assertRaisesRegex(ValueError, "serial"):
             verify(data)
+
+    def test_feedback_requires_distinct_trials_and_deployed_winner(self):
+        from axonmill.compilers.check_mixed_graphs import check_trials
+        a, b = "a"*64, "b"*64
+        names = ("views", "combined")
+        choice = dict(version=1, selected="views", total_session_mib=dict(views=54, combined=54),
+                      trial_sha256=dict(views=a, combined=b))
+        def check(row, plan):
+            return check_trials(row, "total_session_mib", names, plan)
+        self.assertEqual(check(choice, a), "views")
+        for bad in (dict(selected="combined"), dict(total_session_mib=dict(views=55, combined=54)),
+                    dict(trial_sha256=dict(views=b, combined=b)), dict(trial_sha256=dict(views=a)),
+                    dict(total_session_mib=dict(views=True, combined=54))):
+            with self.assertRaises(ValueError):
+                check(dict(choice, **bad), a)
+        with self.assertRaises(ValueError):
+            check(choice, b)
+        with self.assertRaises(KeyError):
+            verify(fixture(), require_feedback=True)
+
+    def test_feedback_control(self):
+        from axonmill.compilers.check_mixed_graphs import compare_control
+        a, b = "a"*64, "b"*64
+        base = fixture()
+        base.update(version="test", archives={"host": a, "builder": b})
+        base["diffusion"].update(sources=dict(onnx=a, pt2=b), canonical_plan_sha256=a, planner_sha256=a)
+        base["decoder"].update(host_sha256=a, planner_sha256=a)
+        final = dict(ok=dict(token_ids=[1, 2]))
+        for row in base["decoder"]["imports"].values():
+            row.update(weights_sha256=a, source_sha256=b, plan_sha256=a,
+                       stream=[dict(partial=dict(position=3, token_ids=[1])), final,
+                               dict(partial=dict(accepted_tokens=1)), final, final])
+        report = deepcopy(base)
+        choices = {}
+        for fmt, row in report["decoder"]["imports"].items():
+            row.update(plan_sha256=b, choice=dict(version=1, weights_sha256=a, selected="smaller",
+                       trial_sha256=dict(original=a, smaller=b), workspace_bytes=dict(original=5, smaller=3)))
+            choices[fmt] = dict(version=1, selected="original", trial_sha256=dict(original=a, combined=b),
+                                total_session_mib=dict(original=1, combined=2))
+        report["diffusion"].update(choices=choices, feedback_sha256=a, strategies_sha256=b, plan_sha256=a)
+        self.assertEqual(compare_control(report, base)["onnx"]["decoder"], "smaller")
+        for path, value in [(("archives", "host"), b), (("diffusion", "canonical_plan_sha256"), b),
+                            (("decoder", "imports", "pt2", "source_sha256"), a),
+                            (("decoder", "imports", "onnx", "mixed", "workers", 1, "after_mib"), 10)]:
+            changed = deepcopy(report)
+            control = deepcopy(base)
+            item = control if path[0] == "diffusion" else changed
+            for key in path[:-1]:
+                item = item[key]
+            item[path[-1]] = value
+            with self.assertRaises(ValueError):
+                compare_control(changed, control)

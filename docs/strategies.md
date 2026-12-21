@@ -72,14 +72,40 @@ python3 -m axonmill.compilers.prefix "$GRAPH" "$OUT" --muxrt "$HOST" \
   --ring-history --compact-scores --search budget:fit --max-session-mib 64
 ```
 
-Prefix inspection requires an installed graph builder supporting
-`--inspect-plan`. On 2026-12-21 the local older host with a temporary
-copy of the current builder imported both Torch and ONNX small fixtures.
-A test proposer and search submitted the same plan twice. Both inspections
-reported 2304 workspace bytes per slot for each format. An external selector
-chose the second trial and final import succeeded. This checks plumbing only.
-Denoiser feedback has a simulated import test. A fresh packaged build and
-separate quality and timing comparisons remain necessary.
+## Retain a control when exploring alternatives
+
+Use `--proposer axonmill.compilers.strategies:incumbent` with an existing
+deployable seed to include it in the measured set. With the default memory
+selector it wins exact ties if listed first. A denoiser seed must include
+its original planning options, including any matching observations.
+The search receives those results alongside other prior trials. Searches
+write the SHA-256 of each candidate plan file under trial_sha256 in
+plan-choice.json. This covers the prepared plan that the importer inspects.
+The prefix importer must support `--inspect-plan`.
+
+The [example policies](../axonmill/compilers/feedback.py) exercise the
+public API. They are integration fixtures. Other searchers may use their
+own candidate sets and selectors. In the MuxRT checkout run the same
+installed graph suite twice with matching archives and standard exports.
+
+```sh
+suite=.github/scripts/smoke-graph-suite.sh
+"$suite" "$VERSION" "$DIST" "$AXONMILL" "$EXPORTS" "$CHECKPOINT" > fixed.json
+"$suite" "$VERSION" "$DIST" "$AXONMILL" "$EXPORTS" "$CHECKPOINT" --feedback > adaptive.json
+PYTHONPATH="$AXONMILL" python3 -S -m axonmill.compilers.check_mixed_graphs adaptive.json --control fixed.json
+```
+
+The control check verifies the two named alternatives for each workload,
+the winning plan digest, the measured incumbent, native streaming and
+mixed outputs and the resident memory of the worker pair. The fixed
+denoiser plan is pretty-printed, so the control also records its digest
+after serialization in the same compact form as staged candidates.
+On 2026-12-21 both ONNX and Torch passed on one RTX 5060 Ti with the
+MuxRT 0fc3891b archives. The decoder workspace dropped from 4,136,704 to
+2,447,104 bytes per slot. The original denoiser retained its reservation.
+Both worker pairs used 1,378 MiB. An earlier search omitting that incumbent
+used 1,410 MiB. This regression check makes no throughput or accuracy claim
+beyond the replayed requests.
 
 ## Example
 

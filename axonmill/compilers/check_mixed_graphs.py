@@ -32,13 +32,32 @@ def check_pair(pair, ids, rgb, last):
     return max(image[-1], text[-1])
 
 
-def verify(report, *, require_stream=False):
+def check_trials(choice, metric, names, deployed):
+    costs = choice[metric]
+    plans = choice["trial_sha256"]
+    if (choice["version"] != 1 or set(costs) != set(names) or set(plans) != set(names)
+            or len({digest(plans[name]) for name in names}) != len(names)):
+        raise ValueError("missing or repeated feedback trial")
+    winner = min(names, key=lambda name: positive(costs[name]))
+    if choice["selected"] != winner or plans[winner] != digest(deployed):
+        raise ValueError("wrong feedback selection or deployed plan")
+    return winner
+
+
+def verify(report, *, require_stream=False, require_feedback=False):
     decoder, diffusion = report["decoder"], report["diffusion"]
     images = [digest(x) for x in diffusion["rgb_sha256"]]
     if len(images) != 5 or len(set(images)) != 4 or images[0] != images[-1]:
         raise ValueError("invalid isolated diffusion controls")
     if set(decoder["imports"]) != {"onnx", "pt2"}:
         raise ValueError("missing graph frontend")
+    feedback = require_feedback or "choices" in diffusion or any(
+        "choice" in row for row in decoder["imports"].values())
+    if feedback:
+        digest(diffusion["feedback_sha256"])
+        digest(diffusion["strategies_sha256"])
+        if set(diffusion["choices"]) != {"onnx", "pt2"}:
+            raise ValueError("missing denoiser trials")
     check_stream = require_stream or any("stream" in r for r in decoder["imports"].values())
     hardware = None
     result = {}
@@ -82,15 +101,53 @@ def verify(report, *, require_stream=False):
             last = check_pair(pair, ids, images[0], last)
         result[fmt] = dict(interleaved_pairs=len(mixed["pairs"]),
                            resident_mib=sum(w["after_mib"] for w in workers))
+        if feedback:
+            text = check_trials(row["choice"], "workspace_bytes", ("original", "smaller"), row["plan_sha256"])
+            image = check_trials(diffusion["choices"][fmt], "total_session_mib", ("original", "combined"),
+                                 diffusion["plan_sha256"])
+            result[fmt].update(decoder=text, denoiser=image)
     return result
+
+
+def compare_control(report, control):
+    """Check the measured incumbent, input identity, outputs and resident footprint."""
+    base = verify(control, require_stream=True)
+    actual = verify(report, require_stream=True, require_feedback=True)
+    for left, right, keys in (
+        (control, report, ("archives", "version")),
+        (control["decoder"], report["decoder"], ("host_sha256", "inputs", "planner_sha256")),
+        (control["diffusion"], report["diffusion"], ("sources", "rgb_sha256", "planner_sha256")),
+    ):
+        if any(left[k] != right[k] for k in keys):
+            raise ValueError("changed archive, input, planner or image output")
+    for fmt in actual:
+        old = control["decoder"]["imports"][fmt]
+        new = report["decoder"]["imports"][fmt]
+        choice = new["choice"]
+        image = report["diffusion"]["choices"][fmt]
+        if (any(old[k] != new[k] for k in ("source_sha256", "weights_sha256", "worker_sha256", "outputs"))
+                or old["mixed"]["device_sha256"] != new["mixed"]["device_sha256"]
+                or old["mixed"]["hardware"] != new["mixed"]["hardware"]
+                or choice["weights_sha256"] != new["weights_sha256"]
+                or choice["trial_sha256"]["original"] != digest(old["plan_sha256"])
+                or image["trial_sha256"]["original"] != digest(control["diffusion"]["canonical_plan_sha256"])):
+            raise ValueError("wrong incumbent, device, decoder input or output")
+        if actual[fmt]["resident_mib"] > base[fmt]["resident_mib"]:
+            raise ValueError("mixed resident memory exceeds fixed control")
+    return actual
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--require-stream", action="store_true", help="require both resume paths and reuse")
+    parser.add_argument("--require-feedback", action="store_true")
+    parser.add_argument("--control", type=Path, help="require feedback parity with the fixed graph replay")
     args = parser.parse_args()
     try:
-        print(json.dumps(verify(json.loads(args.report.read_bytes()), require_stream=args.require_stream), indent=2))
+        report = json.loads(args.report.read_bytes())
+        result = (compare_control(report, json.loads(args.control.read_bytes())) if args.control else
+                  verify(report, require_stream=args.require_stream, require_feedback=args.require_feedback))
+        print(json.dumps(result, indent=2))
     except (KeyError, TypeError, ValueError, IndexError, OSError) as exc:
         parser.error(f"invalid mixed service report: {exc}")
