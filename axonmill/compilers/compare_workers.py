@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from .graph_profile import PROJECTIONS, projection_changes
-from .select_decoder import decoder_metrics, measure, mixed_launches, tokens
+from .select_decoder import decision, decoder_metrics, measure, mixed_launches, same_deployment, tokens
 from .select_batch import digest, paired_metrics, verify_bindings
 
 
@@ -77,6 +77,45 @@ def compare_plans(first, reverse):
     if any(first[key] != reverse[key][::-1] for key in swapped):
         raise ValueError("expected reversed physical plans")
     return paired_decoder(first, reverse, keys+swapped, measure)
+
+
+def select_plans(first, reverse, holdout, holdout_reverse, budget):
+    """Choose one serial plan only after both orders pass on two disjoint workloads."""
+    if type(budget) is not int or budget < 1:
+        raise ValueError("invalid session budget")
+    screen = compare_plans(first, reverse)
+    validation = compare_plans(holdout, holdout_reverse)
+    same_deployment(first, holdout)
+    if first["reports"].keys() & holdout["reports"].keys():
+        raise ValueError("overlapping validation lengths")
+    ranges = []
+    failures = []
+    for name, panel, raw in (("screen", screen, first), ("holdout", validation, holdout)):
+        start = panel["token_start"]
+        period = panel.get("token_period", max(map(int, panel["forward"])))
+        if any(start < end and low < start+period for low, end in ranges):
+            raise ValueError("overlapping prompt ranges")
+        ranges.append((start, start+period))
+        diag = panel["diagnostic"]
+        count = diag["positions"]-1
+        prompt = diag.get("prompt_ids")
+        if prompt is None:
+            raise ValueError("missing diagnostic prompt")
+        tokens(prompt, count, diag["width"])
+        if prompt != [start+i%period for i in range(count)]:
+            raise ValueError("diagnostic prompt differs from timed prefix")
+        if str(count) in raw["reports"] and raw["reports"][str(count)]["ids"][:2] != diag["ids"]:
+            raise ValueError("diagnostic IDs differ from timed IDs")
+        for order in ("forward", "reverse"):
+            for length, phases in panel[order].items():
+                for phase, metric in phases.items():
+                    block = panel["order_effects"][order][length][phase]
+                    if (metric["speedup"] <= 1 or metric["wins"]*2 <= metric["pairs"]
+                            or block["block_speedup"] <= 1 or block["block_wins"]*2 <= block["blocks"]):
+                        failures.append(dict(panel=name, order=order, length=int(length), phase=phase))
+    fits = first["session_mib"][1] <= budget
+    return decision(first, budget, int(fits and not failures), failed_measurements=failures,
+                    candidate_fits=fits, screen=screen, holdout=validation)
 
 
 def order_effects(report, reverse):
@@ -393,14 +432,19 @@ if __name__ == "__main__":
                       help="require the same decoder worker change across distinct graph packages")
     mode.add_argument("--activity", type=Path, nargs=2, metavar=("CONTROL", "CANDIDATE"),
                         help="bind two independent activity reports to verified decoder plans or workers")
+    mode.add_argument("--plan-holdout", type=Path, nargs=2, metavar=("FIRST", "REVERSE"),
+                      help="select a serial plan with independent lengths and token ranges in both orders")
+    parser.add_argument("--max-session-mib", type=int, help="session budget for --plan-holdout")
     parser.add_argument("--switch-control", type=Path,
                         help="match one- and two-process control timings to the first worker pair")
     args = parser.parse_args()
-    if args.switch_control and args.routed:
+    if bool(args.plan_holdout) != (args.max_session_mib is not None):
+        parser.error("--plan-holdout and --max-session-mib must be supplied together")
+    if args.switch_control and (args.routed or args.plan_holdout):
         parser.error("--switch-control requires a decoder worker comparison")
-    reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or []))]
+    reports = [json.loads(path.read_bytes()) for path in (args.first, args.reverse, *(args.routed or args.peer_graph or args.plan_holdout or []))]
     evaluate = compare_executors if args.routed else compare_graphs if args.peer_graph else compare
-    result = evaluate(*reports)
+    result = select_plans(*reports, args.max_session_mib) if args.plan_holdout else evaluate(*reports)
     if args.switch_control:
         result["switch_control"] = bind_switch_control(reports[0], json.loads(args.switch_control.read_bytes()))
     if args.activity:

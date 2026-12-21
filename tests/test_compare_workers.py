@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from axonmill.compilers.compare_workers import bind_activity, bind_switch_control, compare, compare_executors, compare_graphs
+from axonmill.compilers.compare_workers import bind_activity, bind_switch_control, compare, compare_executors, compare_graphs, select_plans
 
 
 def panels():
@@ -254,6 +254,77 @@ class PlanComparison(unittest.TestCase):
             panel["physical_nodes"] = [dict(prefill=5-i, decode=4-i) for i in order]
             panel["session_mib"] = [7-i for i in order]
         return left, right
+
+    def workloads(self):
+        screen = self.plans()
+        holdout = self.plans()
+        for panel in holdout:
+            panel["reports"] = {"5": panel["reports"]["4"], "17": panel["reports"]["16"]}
+            panel["token_start"] = 20
+        for panel in (*screen, *holdout):
+            for trial in panel["reports"].values():
+                for row in [*trial["samples"], *trial["medians"].values()]:
+                    row["first_ms"] = row["next16_ms"]/2
+            start = panel["token_start"]
+            panel["diagnostic"]["prompt_ids"] = list(range(start, start+16))
+        return (*screen, *holdout)
+
+    def test_select_plan_in_both_orders(self):
+        panels = self.workloads()
+        policy = select_plans(*panels, 6)
+        self.assertEqual(policy["selected"], "candidate")
+        self.assertEqual(policy["graph_sha256"], panels[0]["plans_sha256"][1])
+        self.assertEqual(policy["failed_measurements"], [])
+        with self.assertRaisesRegex(ValueError, "budget"):
+            select_plans(*panels, 5)
+        for panel in panels:
+            panel["session_mib"] = panel["session_mib"][::-1]
+        self.assertEqual(select_plans(*panels, 6)["selected"], "control")
+
+    def test_slow_reverse_holdout_blocks_promotion(self):
+        panels = self.workloads()
+        sample = panels[3]["reports"]["5"]
+        sample["medians"]["baseline"]["first_ms"] = 7
+        for row in sample["samples"]:
+            if row["mode"] == "baseline":
+                row["first_ms"] = 7
+        policy = select_plans(*panels, 7)
+        self.assertEqual(policy["selected"], "control")
+        self.assertEqual(policy["failed_measurements"],
+                         [dict(panel="holdout", order="reverse", length=5, phase="prefill")])
+
+    def test_block_regression_overrides_paired_majority(self):
+        panels = self.workloads()
+        trial = panels[0]["reports"]["4"]
+        for sample in trial["samples"]:
+            if sample["pair"] in range(0, 14, 2) and sample["mode"] == "candidate":
+                sample["next16_ms"] = 15
+        policy = select_plans(*panels, 7)
+        self.assertEqual(policy["screen"]["forward"]["4"]["decode"]["wins"], 17)
+        self.assertEqual(policy["selected"], "control")
+        self.assertEqual(policy["failed_measurements"],
+                         [dict(panel="screen", order="forward", length=4, phase="decode")])
+
+    def test_reject_diagnostic_and_timed_id_disagreement(self):
+        panels = self.workloads()
+        for panel in panels[:2]:
+            panel["diagnostic"]["ids"] = [2, 3]
+        with self.assertRaisesRegex(ValueError, "diagnostic IDs"):
+            select_plans(*panels, 7)
+
+    def test_holdout_must_bind_independent_prompts(self):
+        for key, value, message in (("token_start", 15, "overlapping prompt"),
+                                    ("sdk_sha256", "8"*64, "sdk_sha256"),
+                                    ("prompt_ids", list(range(16)), "diagnostic prompt"),
+                                    ("prompt_ids", None, "missing diagnostic")):
+            panels = self.workloads()
+            for report in panels[2:]:
+                target = report["diagnostic"] if key == "prompt_ids" else report
+                target[key] = value
+            with self.assertRaisesRegex(ValueError, message):
+                select_plans(*panels, 7)
+        with self.assertRaisesRegex(ValueError, "overlapping validation"):
+            select_plans(*self.plans(), *self.plans(), 7)
 
     def test_activity_bound_to_ordered_plans(self):
         result = compare(*self.plans())

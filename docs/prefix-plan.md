@@ -1329,8 +1329,8 @@ workload. The decision is limited to those lengths, prompts and hardware.
 python -m axonmill.compilers.select_decoder screen.json holdout.json extra.json --max-session-mib 4 > policy.json
 ```
 
-The replay producer compares full-vocabulary logits on a short independent
-diagnostic and the top eight scores at each generated position on production
+The replay producer compares full-vocabulary logits on a short prefix of
+the measured input and the top eight scores at each generated position on production
 shapes. Use trusted reports. The selector checks the diagnostic structure,
 plan identities, paired order and token counts. It recomputes ratios from
 24 alternating pairs per length. A candidate must reduce median first-ID
@@ -1341,6 +1341,31 @@ An over-budget candidate or missed performance condition retains the control
 when affordable. Otherwise selection fails. The graph-plan-v1 policy records
 the selected physical digest and candidate results at each length. Pass it
 to builders.graph.batch for local deployment validation.
+
+### Confirm a deployment in both orders
+
+Run each panel twice with the deployment arguments swapped. Keep the same
+worker, SDK, host, device, weights and logical graph. Choose disjoint
+lengths and disjoint prompt ID ranges for screening and validation. Each
+report must contain the actual diagnostic prompt IDs. Regenerate older
+reports that used a fixed diagnostic prompt.
+
+```sh
+python -S -m axonmill.compilers.compare_workers screen-ab.json screen-ba.json \
+  --plan-holdout holdout-ab.json holdout-ba.json --max-session-mib 25 > policy.json
+```
+
+The first deployment in each AB replay is the control. Both directions
+must agree on output IDs, full diagnostic logits and top-eight score
+digests. For each length and phase, recompute the ordinary paired gate
+and also sum times within each group of two successive pairs. Each plan
+runs once in each slot per group. Require a lower median group total and
+a strict majority of the 12 groups in each direction. A failed measurement
+selects the control if it fits. Invalid or mismatched reports fail before
+selection. The emitted `graph-plan-v1` includes both audits, the local
+session budget and any failed measurements. MuxRT checks the selected
+deployment locally. This comparison does not establish performance on a
+different device or against an external engine.
 
 ## Exact-length decoder routing
 
