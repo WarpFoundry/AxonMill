@@ -95,7 +95,7 @@ def analyze(graph, force_replay=False):
         match signature:
             case ("embedding", "weight") | ("input",) | ("relu", "rows") | ("softmax", "rows"):
                 kind = "rows"
-            case ("linear" | "rms", "rows", "weight") | ("rotary", "rows", "weight", "weight") | ("silu", "rows"):
+            case ("linear" | "rms", "rows", "weight") | ("rotary" | "partial_rotary", "rows", "weight", "weight") | ("silu", "rows"):
                 kind = "rows"
             case ("gated_delta", "rows", "rows", "rows", "rows", "rows"):
                 kind = "rows"
@@ -173,7 +173,7 @@ def parallel_linears(graph, proof, plan, packed):
     if proof.fallback is not None:
         return {}
     uses = Counter(arg for node in graph.nodes for arg in node["args"])
-    readers = {n["args"][0] for n in graph.nodes if n["op"] in ("rms", "rotary")}
+    readers = {n["args"][0] for n in graph.nodes if n["op"] in ("rms", "rotary", "partial_rotary")}
     excluded = set(proof.history).union(plan.get("last_rows", ()))
     waiting, pairs = {}, {}
     for i, node in enumerate(graph.nodes):

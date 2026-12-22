@@ -62,7 +62,7 @@ def logical_graph(graph):
 
     def attention(n):
         return (n.target == aten.view.default and len(n.args) == 2 and len(n.args[1]) == 3
-                and n.args[1][1] == -1 and n.next.target in (aten.chunk.default, aten.transpose.int))
+                and n.args[1][1] == -1 and n.next.target in (aten.chunk.default, aten.slice.Tensor, aten.transpose.int))
 
     def sdpa(n):
         return (n.target == aten.scaled_dot_product_attention.default

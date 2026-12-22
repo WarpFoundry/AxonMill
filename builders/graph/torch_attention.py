@@ -40,7 +40,14 @@ def lower(start, graph, refs, pending):
         raise ValueError(f"{start.name}: invalid head width")
     layout = [rows, -1, width]
     heads = take(aten.view.default, x, layout)
-    if cursor.target == aten.chunk.default:
+    if cursor.target in (aten.chunk.default, aten.slice.Tensor):
+        span = width
+        if cursor.target == aten.slice.Tensor:
+            span = cursor.args[2] if len(cursor.args) == 4 else None
+            if type(span) is not int or not 0 < span < width:
+                raise ValueError("invalid partial rotary span")
+            tail = take(aten.slice.Tensor, heads, 2, span, 2**63-1)
+            heads = take(aten.slice.Tensor, heads, 2, 0, span)
         halves = take(aten.chunk.default, heads, 2, -1)
         a = take(operator.getitem, halves, 0)
         b = take(operator.getitem, halves, 1)
@@ -50,10 +57,15 @@ def lower(start, graph, refs, pending):
         rotated = take(aten.cat.default, [neg, a], -1)
         sin = operand()
         cross = take(aten.mul.Tensor, rotated, take(aten.unsqueeze.default, sin, 1))
-        result = take(aten.reshape_as.default, take(aten.add.Tensor, direct, cross), x)
-        if shape(cos) != [rows, width] or refs[cos] in graph.vectors or refs[sin] in graph.vectors:
+        result = take(aten.add.Tensor, direct, cross)
+        if span < width:
+            result = take(aten.cat.default, [result, tail], -1)
+        result = take(aten.reshape_as.default, result, x)
+        if shape(cos) != [rows, span] or refs[cos] in graph.vectors or refs[sin] in graph.vectors:
             raise ValueError(f"{start.name}: invalid rotary width or table rank")
         op, inputs, attrs = "rotary", (x, cos, sin), {}
+        if span < width:
+            op, attrs = "partial_rotary", dict(width=width)
     else:
         keys = take(aten.transpose.int, heads, 0, 1)
         repeat = cursor.args[1] if len(cursor.args) == 3 else None

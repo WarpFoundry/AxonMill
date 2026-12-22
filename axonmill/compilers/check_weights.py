@@ -91,7 +91,7 @@ def verify(source, package):
     tied = embedding == head_key
     if config.get("tie_word_embeddings", False) is not tied:
         raise ValueError("output projection sharing disagrees with checkpoint")
-    rotary = {tuple(n["args"][1:]) for n in nodes if n["op"] == "rotary"}
+    rotary = {tuple(n["args"][1:]) for n in nodes if n["op"] in ("rotary", "partial_rotary")}
     if len(rotary) != 1:
         raise ValueError("expected one shared rotary table pair")
     cosine, sine = rotary.pop()

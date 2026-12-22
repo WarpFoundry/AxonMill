@@ -18,7 +18,7 @@ OPERANDS = {
     "input": 0, "embedding": 1, "transpose": 1, "relu": 1, "softmax": 1, "silu": 1,
     "causal_filter": 2,
     "gated_delta": 5,
-    "add": 2, "mul": 2, "matmul": 2, "linear": 2, "rms": 2, "rotary": 3, "causal_gqa": 3, "causal_sdpa": 3,
+    "add": 2, "mul": 2, "matmul": 2, "linear": 2, "rms": 2, "rotary": 3, "partial_rotary": 3, "causal_gqa": 3, "causal_sdpa": 3,
 }
 
 
@@ -104,9 +104,12 @@ class _Topology:
                 if args[0] in self.constants or args[1] not in self.constants or self.shapes[args[1]][1] != a[1]:
                     raise ValueError(f"{source}: invalid causal filter channels")
                 shape = a
-            elif op == "rotary":
+            elif op in ("rotary", "partial_rotary"):
                 table = self.shapes[args[1]]
-                if (table[0] != a[0] or table[1] % 2 or a[1] % table[1] or
+                width = attrs.get("width") if op == "partial_rotary" else table[1]
+                if (type(width) is not int or width <= 0 or a[1] % width or
+                        (op == "partial_rotary" and table[1] >= width) or
+                        table[0] != a[0] or table[1] % 2 or
                         any(x not in self.constants or self.shapes[x] != table for x in args[1:])):
                     raise ValueError(f"{source}: invalid rotary tables")
                 shape = a

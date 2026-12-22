@@ -179,10 +179,11 @@ class Writer:
             normalized = emit("RMSNormalization", groups, ref(w), epsilon=eps)
             return emit("Reshape", normalized, self.constant(shape(x)))
         if node.target is rotary:
-            x, cos, sin = args
-            heads = shape(x)[1]//shape(cos)[1]
+            x, cos, sin, *partial = args
+            heads = shape(x)[1]//(partial[0] if partial else shape(cos)[1])
+            options = dict(rotary_embedding_dim=shape(cos)[1]) if partial else {}
             y = emit("RotaryEmbedding", self.batch(x), self.parameter(cos, True),
-                     self.parameter(sin, True), num_heads=heads)
+                     self.parameter(sin, True), num_heads=heads, **options)
             return emit("Squeeze", y, self.constant([0]))
         if node.target in (causal_gqa, causal_sdpa):
             q, k, v, width = args[:4]

@@ -39,8 +39,8 @@ def read_tensor(stream, index, rows, columns):
 def evaluate(node, inputs, length):
     args = torch.fx.map_arg(node.args, inputs.__getitem__)
     if node.target is rotary:
-        x, cos, sin = args
-        args = x, cos[:length], sin[:length]
+        x, cos, sin, *width = args
+        args = x, cos[:length], sin[:length], *width
     if node.kwargs:
         raise ValueError(f"unsupported options for {node.name}")
     return node.target(*args)

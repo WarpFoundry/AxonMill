@@ -266,14 +266,23 @@ def onnx_graph(path, *, row_range=None, bindings=None):
             filtered[name] = graph.emit(name, "causal_filter", [data, kernel])
             continue
         if kind == "RotaryEmbedding":
+            span = attrs.pop("rotary_embedding_dim", 0)
             if (len(args) != 3 or args[0] not in batched or any(i not in tables for i in args[1:])
                     or set(attrs) != {"num_heads"}):
-                raise ValueError(f"{name}: expected full split-half rotary embedding")
+                raise ValueError(f"{name}: expected split-half rotary embedding")
             data = batched[args[0]]
             cos, sin = (tables[i] for i in args[1:])
-            if attrs["num_heads"]*graph.shapes[cos][1] != graph.shapes[data][1]:
+            heads = attrs["num_heads"]
+            columns = graph.shapes[data][1]
+            if type(heads) is not int or heads <= 0 or columns % heads or type(span) is not int:
                 raise ValueError(f"{name}: inconsistent rotary heads")
-            batched[name] = graph.emit(name, "rotary", [data, cos, sin])
+            width = columns // heads
+            if (span or width) != graph.shapes[cos][1] or not 0 <= span <= width:
+                raise ValueError(f"{name}: inconsistent rotary heads")
+            if 0 < span < width:
+                batched[name] = graph.emit(name, "partial_rotary", [data, cos, sin], width=width)
+            else:
+                batched[name] = graph.emit(name, "rotary", [data, cos, sin])
             continue
         if kind == "Mul" and not attrs and args[0] in batched and args[1] in factors:
             queries[name] = (batched[args[0]], factors[args[1]])

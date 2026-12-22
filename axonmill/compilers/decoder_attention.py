@@ -10,19 +10,30 @@ def _execute(op, *args, **kwargs):
     return op(*args, **kwargs)
 
 
-def _rotate(call, x, cos, sin, rows, width):
+def _rotate(call, x, cos, sin, rows, width, span):
     heads = call(aten.view.default, x, [rows, -1, width])
+    if span < width:
+        tail = call(aten.slice.Tensor, heads, 2, span, 2**63-1)
+        heads = call(aten.slice.Tensor, heads, 2, 0, span)
     halves = call(aten.chunk.default, heads, 2, -1)
     a = call(operator.getitem, halves, 0)
     b = call(operator.getitem, halves, 1)
     direct = call(aten.mul.Tensor, heads, call(aten.unsqueeze.default, cos, 1))
     rotated = call(aten.cat.default, [call(aten.neg.default, b), a], -1)
     cross = call(aten.mul.Tensor, rotated, call(aten.unsqueeze.default, sin, 1))
-    return call(aten.reshape_as.default, call(aten.add.Tensor, direct, cross), x)
+    result = call(aten.add.Tensor, direct, cross)
+    if span < width:
+        result = call(aten.cat.default, [result, tail], -1)
+    return call(aten.reshape_as.default, result, x)
 
 
-def rotary(x, cos, sin):
-    return _rotate(_execute, x, cos, sin, len(x), cos.size(1))
+def rotary(x, cos, sin, width=None):
+    span = cos.size(1)
+    if width is None:
+        width = span
+    if not 0 < span <= width or span % 2:
+        raise ValueError("invalid rotary span")
+    return _rotate(_execute, x, cos, sin, len(x), width, span)
 
 
 def _attention(call, q, k, v, rows, width, repeat):
@@ -74,12 +85,13 @@ def fold_attention(graph, start):
     width = start.args[1][-1]
     if type(width) is not int or width <= 0 or columns % width:
         raise ValueError("invalid head width")
-    if start.next.target == aten.chunk.default:
+    if start.next.target in (aten.chunk.default, aten.slice.Tensor):
         cos, sin = operands(aten.unsqueeze.default)
-        if width % 2 or shape(cos) != (rows, width) or shape(sin) != shape(cos):
+        span = shape(cos)[1]
+        if not 0 < span <= width or span % 2 or shape(cos) != (rows, span) or shape(sin) != shape(cos):
             raise ValueError("invalid rotary tables")
-        end = _rotate(check, x, cos, sin, rows, width)
-        target, args = rotary, (x, cos, sin)
+        end = _rotate(check, x, cos, sin, rows, width, span)
+        target, args = rotary, (x, cos, sin) if width == span else (x, cos, sin, width)
     else:
         _, v, q = operands(aten.view.default)
         if shape(v) != shape(x) or shape(q)[0] != rows or shape(q)[1] % columns:

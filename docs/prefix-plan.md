@@ -2,6 +2,30 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Partial split-half rotation
+
+The shared graph uses `partial_rotary(x, cos, sin)` with an explicit
+`width` for the full head. The even table width describes the rotated
+prefix of each head. The remainder passes through unchanged. Using a
+distinct operation prevents older workers from treating the suffix as
+additional heads. Full rotations retain their existing representation
+and eligibility for private RMS fusion.
+
+The Torch frontend checks both slices, their common source and the final
+concatenation. ONNX uses opset 23 RotaryEmbedding with num_heads and
+rotary_embedding_dim. Static table construction can omit a write through
+a view only when the two slices have identical shape, dtype and bytes.
+
+Run from AxonMill with a matching MuxRT host and graph worker. The optional
+checkpoint check observes partial rotations inside the captured CPU forward.
+The native GPU runs use independent token fixtures with head widths 8 and
+256. Both reports check numerical behavior only.
+
+```sh
+python3 -B -m unittest builders.graph.test_partial_rotary
+python3 -B -m builders.graph.check_rotary "$HOST" "$WORKER" --checkpoint "$MODEL"
+```
+
 ## Qualification against Hyperflare inputs
 
 Use the [blocked scan audit](../evidence/blocked-scan/) to separate capture drift from changes introduced by offline planning. This candidate is experimental. Only MuxRT measurements of matched native deployments count toward first-token, decode and accuracy targets.

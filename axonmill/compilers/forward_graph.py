@@ -44,10 +44,23 @@ def static_values(program):
             # Some exporters lift the mask fill scalar and detach its copy.
             # Never change the original constant's autograd metadata.
             values[node] = values[node.args[0]].detach()
+        elif (node.op == "call_function" and node.target == aten.copy_.default
+              and node.args[0] in values):
+            # Multi-axis tables may assign strided slices through aliases.
+            # For shared positions only a byte-identical write is redundant.
+            # Never write into checkpoint storage, or ignore a dynamic update.
+            dst, src = args(node, aten.copy_.default, 2)
+            require(src in values, "dynamic write to static tensor")
+            left, right = values[dst], values[src]
+            require(left.shape == right.shape and left.dtype == right.dtype and
+                    torch.equal(left.flatten().clone(memory_format=torch.contiguous_format).view(torch.uint8),
+                                right.flatten().clone(memory_format=torch.contiguous_format).view(torch.uint8)),
+                    "non-identical write to static tensor")
+            values[node] = left
         elif (node.op == "call_function" and all(i in values for i in node.all_input_nodes)
               and node.target in (
                   aten.lift_fresh_copy.default, aten.arange.default, aten.add.Tensor, aten.sub.Tensor, aten.unsqueeze.default,
-                  aten.alias.default, aten.slice.Tensor, aten.diff.default, aten.ne.Scalar, aten.cumsum.default,
+                  aten.alias.default, aten.view.default, aten.select.int, aten.slice.Tensor, aten.diff.default, aten.ne.Scalar, aten.cumsum.default,
                   aten.expand.default, aten.new_ones.default, aten.index.Tensor, aten.le.Tensor,
                   aten.eq.Tensor, aten.to.dtype_layout, aten.to.dtype, aten.to.device,
                   aten.__and__.Tensor, aten.zeros.default, aten.where.ScalarOther, aten.mul.Tensor,
@@ -86,6 +99,15 @@ def heads(node, rows, width):
 
 
 def rotate_inputs(node, width):
+    source = None
+    if node.target == aten.cat.default:
+        parts, dim = args(node, aten.cat.default, 2)
+        require(dim == -1 and len(parts) == 2, "invalid rotary suffix")
+        node, tail = parts
+        source, axis, span, stop = args(tail, aten.slice.Tensor, 4)
+        require(axis == 3 and stop == 2**63-1 and type(span) is int and
+                0 < span < width and shape(source)[-1] == width, "invalid rotary span")
+        width = span
     direct, cross = args(node, aten.add.Tensor, 2)
     x, cos = args(direct, aten.mul.Tensor, 2)
     pair, sin = args(cross, aten.mul.Tensor, 2)
@@ -96,6 +118,11 @@ def rotate_inputs(node, width):
             and args(lo, aten.slice.Tensor, 4) == (x, 3, 0, width//2)
             and args(hi, aten.slice.Tensor, 4) == (x, 3, width//2, 2**63-1),
             "expected split-half rotary")
+    if source is not None:
+        require(args(x, aten.slice.Tensor, 4) == (source, 3, 0, width),
+                "rotary prefix and suffix must partition one head")
+        x = source
+    require(shape(cos)[-1] == shape(sin)[-1] == width, "invalid rotary table width")
     return x, cos, sin
 
 
@@ -212,7 +239,9 @@ def lower(program):
             if norm:
                 x = graph.call_function(group_rms, (x, weight(norm[0]), norm[1]))
             if idx < 2:
-                x = graph.call_function(rotary, (x, table(cos, "cos", width), table(sin, "sin", width)))
+                span = shape(cos)[-1]
+                params = (x, table(cos, "cos", span), table(sin, "sin", span))
+                x = graph.call_function(rotary, params if span == width else (*params, width))
             values.append(x)
         if sdpa:
             grouped = shape(parts[0][0]) != shape(parts[1][0])
