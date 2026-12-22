@@ -5,10 +5,11 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from statistics import median
 from tempfile import TemporaryDirectory
 
 from .choice_quality import reference_engine
-from .qualify_decoder import qualify_both
+from .qualify_decoder import LENGTHS, qualify_both
 from . import promotion
 from .select_regions import read_report
 
@@ -47,14 +48,53 @@ def evaluate(captures):
                 passed=all(r["passed"] for r in runs.values()))
 
 
+def plan_coverage(policy, reports, references):
+    """Estimate where switching plans could help, without changing qualification."""
+    winner = policy["selected"]
+    names = sorted(policy["scores"]["screen"])
+    eligible = [name for name in names
+                if all(not panel[name]["failures"] for panel in policy["scores"].values())
+                and reports[0]["artifacts"][name]["session_mib"] <= policy["max_session_mib"]]
+    if winner not in eligible:
+        raise ValueError("selected decoder is not eligible")
+    # Each replay has already been checked for identical launches and cases.
+    # Pair medians inside the same import, panel and launch order.
+    groups = []
+    for report in reports:
+        if report["generated"] != 16 or report["prompt_lengths"] != list(LENGTHS):
+            raise ValueError("plan coverage requires matched 16-token trials at all release lengths")
+        for start in range(0, len(report["runs"]), len(names)):
+            groups.append({r["name"]: r for r in report["runs"][start:start+len(names)]})
+    cells = {}
+    joint = set(eligible)
+    for phase, field in (("first", "first_ns"), ("decode", "next15_ns")):
+        for i, length in enumerate(LENGTHS):
+            targets = []
+            for peer in references.values():
+                measured = peer["by_prompt_tokens"][str(length)]
+                targets.extend(1/item[phase+"_speedup"] for item in [measured, *measured["by_order"].values()])
+            required = max(targets)
+            ratios = {name: [median(g[winner][field][i])/median(g[name][field][i]) for g in groups]
+                      for name in names}
+            floor = {name: min(ratios[name]) for name in eligible}
+            best = max(eligible, key=floor.get)
+            joint.intersection_update(name for name in eligible if floor[name] >= required)
+            cells[f"{phase}@{length}"] = dict(required=required, best_consistent=best,
+                consistent_gain=floor[best], fastest_observed_gain=max(map(max, ratios.values())))
+    return dict(plans=len(names), eligible=len(eligible), selected=winner,
+                cells=cells, consistent_candidates=sorted(joint))
+
+
 def arguments(parser):
+    parser.add_argument("--plan-coverage", action="store_true",
+                        help="estimate phase gaps across measured plans, implies --require-selection")
     parser.add_argument("--require-selection", action="store_true",
                         help="replay each plan selection and bind it to the external measurements")
     parser.add_argument("--workload", nargs=3, action="append", required=True,
                         metavar=("NAME", "LABELS", "DIRECTORY"))
 
 
-def load_workload(labels, directory, require_selection):
+def load_workload(labels, directory, require_selection, *, coverage=False):
     raw = Path(labels).read_bytes()
     try:
         questions = json.loads(gzip.decompress(raw) if raw.startswith(b"\x1f\x8b") else raw)
@@ -64,8 +104,9 @@ def load_workload(labels, directory, require_selection):
     captures = [json.loads(read_report(root/f"{engine}-{kind}.json.gz"))
                 for engine in ("vllm", "sglang") for kind in ("answers", "perf")]
     # qualify_both also requires the same native deployment across engines.
-    selection = (promotion.verify_selection(root, *captures[:2], hashlib.sha256(raw).hexdigest())
-                 if require_selection else None)
+    selection = (promotion.verify_selection(root, *captures[:2], hashlib.sha256(raw).hexdigest(),
+                                            include_trials=coverage)
+                 if require_selection or coverage else None)
     return (questions, *captures), selection
 
 
@@ -100,17 +141,22 @@ def publish_suite(captures, sources, host, destination):
 def run(args):
     captures, selections, sources = [], {}, {}
     runtime = getattr(args, "bundle_runtime", None)
+    coverage = getattr(args, "plan_coverage", False)
     for name, labels, directory, *source in args.workload:
         if runtime:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
                 raise ValueError("unsafe bundle name")
             sources[name] = Path(source[0])
-        records, selection = load_workload(labels, directory, args.require_selection or bool(runtime))
+        records, selection = load_workload(labels, directory, args.require_selection or bool(runtime), coverage=coverage)
         captures.append((name, *records))
         if selection is not None:
             selections[name] = selection
     report = evaluate(captures)
-    if args.require_selection or runtime:
+    if coverage:
+        report["plan_coverage"] = {
+            name: plan_coverage(*selection.pop("trials"), report["workloads"][name]["references"])
+            for name, selection in selections.items()}
+    if args.require_selection or runtime or coverage:
         report["selections"] = selections
     if runtime and report["passed"]:
         report["policy_sha256"] = publish_suite(captures, sources, runtime, args.output)

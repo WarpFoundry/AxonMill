@@ -209,7 +209,7 @@ def publish(source, destination, policy, *, runtime=None):
         return hashlib.sha256(data).hexdigest()
 
 
-def verify_selection(directory, quality, perf, labels_digest):
+def verify_selection(directory, quality, perf, labels_digest, *, include_trials=False):
     """Bind two internal measurements to the exact externally measured plan."""
     raw = (directory/"build.json").read_bytes()
     build = json.loads(raw)
@@ -238,7 +238,10 @@ def verify_selection(directory, quality, perf, labels_digest):
             or files["package/worker"] != identity["worker_sha256"]
             or files["package/weights.bin"] != identity["weights_sha256"]):
         raise ValueError("external comparison used another deployment")
-    return dict(selected=policy["selected"], build_sha256=hashlib.sha256(raw).hexdigest())
+    result = dict(selected=policy["selected"], build_sha256=hashlib.sha256(raw).hexdigest())
+    if include_trials:
+        result["trials"] = (policy, [run, json.loads(repeat)])
+    return result
 
 
 def run(args):

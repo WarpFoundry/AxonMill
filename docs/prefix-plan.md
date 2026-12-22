@@ -2706,6 +2706,21 @@ against the external captures, and reports the selected plan and build digest.
 Keep the original labels file intact, including its compression. The default
 mode also accepts historical external-only captures.
 
+To decide whether further plan search is promising, add `--plan-coverage`.
+This includes selection replay. It requires 16 generated IDs at lengths
+16, 128 and 512 in both internal reports. For each length and phase,
+`required` is the largest ratio of selected latency to peer latency
+across both engines, each order and pooled measurements. Values above
+one indicate a shortfall. Internal ratios divide selected latency by
+candidate latency using paired medians for the same import, panel and
+order. `consistent_gain` takes each eligible plan's lowest ratio and
+reports the highest of these minima. `fastest_observed_gain` includes
+even disqualified trials and individual favorable measurements for
+diagnosis. `consistent_candidates` lists eligible plans that clear all
+estimated timing targets together. Internal and external prompts differ.
+Always run full external checks before promoting a different plan.
+These estimates do not affect selection, release status or exit code.
+
 Each workload must use its own checkpoint and graph. Keep the device,
 runtime binaries, stream configuration, context capacity, reference versions
 and labeled question set fixed. Token IDs can differ between workloads.
