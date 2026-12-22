@@ -1,5 +1,6 @@
 """Check installed graph archives on CUDA with fresh, isolated deployment caches."""
 import argparse
+from axonmill.compilers.prefix import graph_command
 import json
 import os
 from pathlib import Path
@@ -41,9 +42,10 @@ def check(install, root):
         build = Path(tmp)
         shutil.copytree(install/"bin", build/"bin")
         shutil.copytree(install/"libexec/muxrt-graph", build/"libexec/muxrt-graph")
+        shutil.copytree(install/"libexec/axonmill", build/"libexec/axonmill")
         packet, expected = export(build)
         for fmt in formats:
-            subprocess.run([build/"bin/muxrt", "import", "--graph", build/f"test.{fmt}", root/fmt],
+            subprocess.run([*graph_command(build/"bin/muxrt"), build/f"test.{fmt}", root/fmt],
                            check=True, timeout=90, cwd=build)
 
     for fmt in formats:

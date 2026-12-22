@@ -178,7 +178,7 @@ def width_workloads(panel, capacity):
 
 def main(argv=None, *, host=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
-                                     prog="muxrt import --graph --measure-widths" if host else None)
+                                     prog="axonmill-graph --muxrt HOST --measure-widths" if host else None)
     if host is None:
         parser.add_argument("host", type=Path)
     else:

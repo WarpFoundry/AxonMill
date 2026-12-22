@@ -342,7 +342,7 @@ def compare(host, folders, panels, repeats, *, decoder=False, scheduler=None, ma
 
 def main(argv=None, *, host=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
-                                     prog="muxrt import --graph --measure" if host else None)
+                                     prog="axonmill-graph --muxrt HOST --measure" if host else None)
     if host is None:
         parser.add_argument("--host", type=Path, required=True)
     for opt in ("base", "screen", "holdout"):

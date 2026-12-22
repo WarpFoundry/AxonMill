@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from .prefix import graph_command
 from . import strategies
 from .select_regions import DEFAULT_SPEEDUP
 from .competition import measurement, measurement_argument, publish
@@ -15,7 +16,7 @@ from .prefix import graph_digest
 
 def build(host, source, folder, *, bounds, width, max_iterations=None):
     extra = ["--max-iterations", str(max_iterations)] if max_iterations is not None else []
-    subprocess.run([host, "import", "--graph", source, folder, "--row-range", *map(str, bounds),
+    subprocess.run([*graph_command(host), source, folder, "--row-range", *map(str, bounds),
                     "--batch-size", str(width), *extra], check=True, stdout=subprocess.DEVNULL, timeout=300)
 
 

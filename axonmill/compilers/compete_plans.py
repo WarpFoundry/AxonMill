@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 
+from .prefix import graph_command
 from . import prefix, strategies
 from .artifacts import WeightDigests
 from .select_regions import DEFAULT_SPEEDUP, score_argument
@@ -374,7 +375,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
     save(path, [plans[name] for name in names])
     for i, base in enumerate(bases):
         root = work/str(i)
-        subprocess.run([host, "import", "--graph", base, root, "--plan", path, "--stage-plans"],
+        subprocess.run([*graph_command(host), base, root, "--plan", path, "--stage-plans"],
                        check=True, timeout=300*len(names), stdout=subprocess.DEVNULL)
         group = {name: root/str(j) for j, name in enumerate(names)}
         # Only aliases within this trial group may enter the private pool.
@@ -479,7 +480,7 @@ def calibrate_native(host, base, stream, plans, inspect, collector, root, budget
         folder = Path(tmp)/"profile"
         path = Path(tmp)/"plan.json"
         save(path, plan)
-        subprocess.run([host, "import", "--graph", base, folder, "--plan", path],
+        subprocess.run([*graph_command(host), base, folder, "--plan", path],
                        check=True, stdout=subprocess.DEVNULL, timeout=300)
         verify_import(folder, plan, 1, budget)
         prefix.bind_stream(folder, stream)

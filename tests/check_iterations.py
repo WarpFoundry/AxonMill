@@ -11,6 +11,7 @@ import onnx
 from onnx import TensorProto as T, helper as h
 
 from .check_dynamic_rows import Projection
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers.native_regions import build, replay
 from fixtures.native_candidates import square
 from axonmill.compilers.strategies import bind_scheduler
@@ -49,7 +50,7 @@ def check(host, library, root):
     results = dict(lengths=lengths, iterations=counts)
     for fmt in ("pt2", "onnx"):
         base, target = root/fmt, root/(fmt+"-native")
-        subprocess.run([host, "import", "--graph", root/("input."+fmt), base, "--row-range", "1", "12",
+        subprocess.run([*graph_command(host), root/("input."+fmt), base, "--row-range", "1", "12",
                         "--batch-size", "4", "--max-iterations", "33"], check=True, timeout=120,
                        stdout=subprocess.DEVNULL)
         bind_scheduler(base, "round-robin")

@@ -110,7 +110,7 @@ def group(sources, destination, tasks, worker):
 
 
 def main(worker):
-    parser = argparse.ArgumentParser(prog="muxrt import --graph --group", description=__doc__)
+    parser = argparse.ArgumentParser(prog="axonmill-graph --muxrt HOST --group", description=__doc__)
     parser.add_argument("sources", nargs=2, type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--tasks", nargs=2, required=True)

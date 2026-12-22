@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
+from .prefix import graph_command
 from .artifacts import WeightDigests, check_libraries, library_files, sha
 from .prefix import graph_digest
 from .select_regions import DEFAULT_SPEEDUP, check_speedup, select, speedup_argument
@@ -21,7 +22,7 @@ def measure_installed(host, folders, panels, repeats, *, decoder=False, schedule
     """Request raw measurements from the same installation used to build the candidates."""
     if (matrix and not scheduler) or (decoder and scheduler) or (top_scores and not decoder):
         raise ValueError("choose one graph comparison mode")
-    command = [host, "import", "--graph", "--measure", "--base", folders["original"],
+    command = [*graph_command(host), "--measure", "--base", folders["original"],
                "--repeats", str(repeats)]
     for name, folder in folders.items():
         if name != "original":
@@ -151,7 +152,7 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
             save(evidence/"trials.json", plan_trials)
             save(staged/"prefix-plan.json", plan_trials["plans"][policy["selected"]])
         evidence.rename(staged/"competition")
-        command = [host, "import", "--graph", "--select", staged/"competition/policy.json",
+        command = [*graph_command(host), "--select", staged/"competition/policy.json",
                    staged, "--max-session-mib", str(budget)]
         # Verify a grouped deployment without inheriting any scheduler override.
         env = ({k: v for k, v in os.environ.items() if k not in ("MUXRT_POLICY", "EDGE_POLICY")}

@@ -311,7 +311,7 @@ class PromotionTest(unittest.TestCase):
         self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
 
     def install_stage_helper(self):
-        helper = self.root/"libexec/muxrt-graph/stage-runtime-v1"
+        helper = self.root/"libexec/axonmill/stage-runtime-v1"
         helper.parent.mkdir(parents=True)
         helper.write_text("""#!/usr/bin/env python3
 import hashlib, json, shutil, subprocess, sys

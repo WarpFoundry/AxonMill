@@ -9,6 +9,7 @@ import onnx
 from onnx import TensorProto as T, helper as h
 import torch
 
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers.native_regions import build, replay
 from fixtures.native_candidates import square
 
@@ -48,7 +49,7 @@ def check(host, library, root):
     for fmt in ("onnx", "pt2"):
         base = root/fmt
         source = root/("input."+fmt)
-        subprocess.run([host, "import", "--graph", source, base, "--row-range", "1", "8"], check=True)
+        subprocess.run([*graph_command(host), source, base, "--row-range", "1", "8"], check=True)
         if json.loads(replay(host, base, cases)) != expected:
             raise ValueError("incorrect dynamic graph")
         target = root/("candidate-"+fmt)

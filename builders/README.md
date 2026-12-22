@@ -13,4 +13,15 @@ decoder/bin/muxrt generate decoder "The capital of France is" 12
 
 For paired verification append `--from-graphs model.onnx model.pt2` to the bundle command. Use exports of the same model. For legacy custom calls see `python3 -m axonmill.compilers.upgrade_torch --help`.
 
-For an existing extracted build prefix run `builders/tools/install.sh "$PREFIX"` once. It installs the external importer in libexec/muxrt-graph/import and the bundle helper in bin. Then use `"$PREFIX/bin/muxrt" import --graph model.onnx new-deployment`. The runtime and native worker come from MuxRT. Never overlay these offline tools on a production deployment.
+## Use the frontends independently
+
+Extract matching MuxRT runtime and worker archives into a clean build prefix. Run the following from AxonMill. Only the offline tool reads raw exports. The host and the worker retain their original executable identity.
+
+```sh
+builders/tools/install.sh "$PREFIX"
+"$PREFIX/bin/axonmill-graph" --muxrt "$PREFIX/bin/muxrt" model.onnx onnx-package
+"$PREFIX/bin/axonmill-graph" --muxrt "$PREFIX/bin/muxrt" model.pt2 torch-package
+python3 -B -m builders.graph.check_runtime "$PREFIX"
+```
+
+The check exports a BF16 reference graph in both formats, deletes the temporary build installation, then verifies every output value using the native run and stream interfaces. The optimizer uses the importer beside the supplied host. Do not install the build tools on a serving machine.

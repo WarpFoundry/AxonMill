@@ -6,13 +6,14 @@ import subprocess
 import tempfile
 from time import perf_counter
 
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers import prefix
 from axonmill.compilers.artifacts import sha
 
 
 def check(host, source, root):
     base = root/"base"
-    command = [host, "import", "--graph"]
+    command = graph_command(host)
 
     def run(*args):
         subprocess.run([*command, *args], check=True, timeout=300, stdout=subprocess.DEVNULL)

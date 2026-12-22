@@ -389,7 +389,7 @@ def select_width(policy, host, folders, budget, read_package, *, by_plan, decode
 
 
 def main(argv=None, *, host=None):
-    prog = "muxrt import --graph --select" if host else None
+    prog = "axonmill-graph --muxrt HOST --select" if host else None
     parser = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument("policy", type=Path)
     if host is None:

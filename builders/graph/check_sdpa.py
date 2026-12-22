@@ -1,5 +1,6 @@
 """Exercise a plain Torch SDPA capture and its standard ONNX peer through installed tools."""
 import argparse
+from axonmill.compilers.prefix import graph_command
 import filecmp
 from pathlib import Path
 import subprocess
@@ -58,14 +59,14 @@ def check(host, tools, root):
     for source in (pt, on):
         dest = root/source.suffix[1:]
         base = root/(dest.name+"-base")
-        subprocess.run([host, "import", "--graph", source, base], check=True)
+        subprocess.run([*graph_command(host), source, base], check=True)
         full = plain(host, base, dict(token_ids=ids.tolist()))
         torch.testing.assert_close(torch.tensor(full["ok"]["values"]).reshape(48, 64),
                                    model(ids).float(), atol=0.0078125, rtol=0.01)
         if gold is None:
             subprocess.run([sys.executable, "-I", tools/"prefix.py", base, plan,
                             "--greedy", "--prefill-rows", "48"], check=True)
-        subprocess.run([host, "import", "--graph", source, dest, "--plan", plan], check=True)
+        subprocess.run([*graph_command(host), source, dest, "--plan", plan], check=True)
         samples, peak, turns = run(host, dest, cases, expected, "append")
         check_resume(host, dest, cases[0][0], expected[0][0], samples[0], capacity=len(ids))
         if gold is not None:
@@ -73,7 +74,7 @@ def check(host, tools, root):
             for name in ("weights.bin", "muxrt_model.json", "worker"):
                 assert filecmp.cmp(root/"pt2/package"/name, dest/"package"/name, shallow=False)
         multi = root/(dest.name+"-multi")
-        subprocess.run([host, "import", "--graph", source, multi, "--plan", plan,
+        subprocess.run([*graph_command(host), source, multi, "--plan", plan,
                         "--batch-size", "2", "--max-sessions", "3"], check=True)
         report = exercise(host, multi)
         if concurrent is not None:

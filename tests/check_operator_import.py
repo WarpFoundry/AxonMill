@@ -8,6 +8,7 @@ import tempfile
 
 import torch
 
+from axonmill.compilers.prefix import graph_command
 from .test_upgrade_onnx import fixture, provider
 
 
@@ -46,7 +47,7 @@ torch.export.save(torch.export.export(Model(), (x,)), sys.argv[1])
             cmd.extend(["--example", root/"0", "--example", root/"1"])
         report = json.loads(subprocess.check_output(cmd))
         folder = root/fmt
-        subprocess.run([host, "import", "--graph", destination, folder], check=True, stdout=sys.stderr)
+        subprocess.run([*graph_command(host), destination, folder], check=True, stdout=sys.stderr)
         if (folder/"package/weights.bin").stat().st_size < 16:
             raise ValueError("missing BF16 weights")
         report["package"] = {file.name: hashlib.sha256(file.read_bytes()).hexdigest()

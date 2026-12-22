@@ -452,6 +452,12 @@ def planning_mapping(folder):
     return json.loads((folder/"mapping.json").read_bytes())
 
 
+def graph_command(host):
+    """Use the offline importer paired with this native runtime."""
+    runtime = Path(host).resolve()
+    return [str(runtime.with_name("axonmill-graph")), "--muxrt", str(runtime)]
+
+
 def prepare_base(host, source, folder, **kwargs):
     """Use data-only preparation when advertised by the installed adapter."""
     adapter = Path(host).resolve().parent.parent/"libexec/muxrt-graph"
@@ -461,7 +467,7 @@ def prepare_base(host, source, folder, **kwargs):
         if marker.read_text().strip() != "graph-target-v1":
             raise ValueError("unknown graph target protocol")
         flags.append("--prepare-ir")
-    subprocess.run([host, "import", "--graph", source, folder, *flags], check=True, **kwargs)
+    subprocess.run([*graph_command(host), source, folder, *flags], check=True, **kwargs)
     if flags:
         _, identity = read_logical_graph(Path(folder))
         target_report(Path(folder), identity, adapter/"worker")
@@ -839,7 +845,7 @@ def inspect_candidates(host, base, plans, root, batch_size=1, *, max_sessions=No
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         source, result = Path(tmp)/"plans.json", Path(tmp)/"reports.json"
         source.write_text(json.dumps(plans if grouped else plans[0], allow_nan=False))
-        subprocess.run([str(host), "import", "--graph", str(base), str(result), "--plan", str(source),
+        subprocess.run([*graph_command(host), str(base), str(result), "--plan", str(source),
                         "--batch-size", str(batch_size), *session_args(max_sessions),
                         "--inspect-plans" if grouped else "--inspect-plan"],
                        check=True, **run_options)
@@ -948,14 +954,14 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    command = [str(muxrt.resolve(strict=True)), "import", "--graph"]
+    command = graph_command(muxrt)
     source = source.resolve(strict=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         base, final, plan = (Path(tmp) / name for name in ("base", "final", "plan.json"))
         if source.is_dir():
             base = source
         else:
-            prepare_base(command[0], str(source), str(base))
+            prepare_base(muxrt, str(source), str(base))
         if fit_history:
             if any(options.get(k) for k in ("window_history", "ring_history", "compact_scores")):
                 raise ValueError("automatic history selection conflicts with explicit bounds")
@@ -970,7 +976,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
                             "--batch-size", str(batch_size), *session_args(max_sessions)], check=True)
 
         def inspect(plans):
-            return inspect_candidates(command[0], base, plans, tmp, batch_size, max_sessions=max_sessions)
+            return inspect_candidates(muxrt, base, plans, tmp, batch_size, max_sessions=max_sessions)
 
         def prepare(plans):
             return prepare_memory(plans, inspect, batch_size, pack_scratch=pack_scratch,

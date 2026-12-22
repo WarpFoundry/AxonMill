@@ -9,6 +9,7 @@ import tempfile
 import torch
 
 from .check_dynamic_rows import Projection
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers.native_regions import build
 from fixtures.native_candidates import square
 from axonmill.compilers.strategies import bind_scheduler
@@ -25,7 +26,7 @@ def check(host, library, root):
     inputs = [((torch.arange(n*16).reshape(n, 16)+i)%11-5).bfloat16() for i, n in enumerate(lengths)]
     cases = [dict(values=x.flatten().tolist()) for x in inputs]
     base, target = root/"base", root/"native"
-    subprocess.run([host, "import", "--graph", source, base, "--row-range", "1", "12",
+    subprocess.run([*graph_command(host), source, base, "--row-range", "1", "12",
                     "--batch-size", "4"], check=True, timeout=120)
     bind_scheduler(base, "round-robin")
     build(host, base, target, library, None, cases, providers=[square])

@@ -3,6 +3,7 @@ import json
 import subprocess
 from tempfile import TemporaryDirectory
 
+from .prefix import graph_command
 from . import decoder_pair, prefix, select_regions, strategies
 from .artifacts import sha
 from .competition import save
@@ -52,7 +53,7 @@ class Selection:
             path = Path(tmp)/"plan.json"
             if save(path, self.plan) != self.receipt["files"]["prefix-plan.json"]:
                 raise ValueError("selected plan differs from the preview")
-            subprocess.run([host, "import", "--graph", source, first, "--plan", path], check=True)
+            subprocess.run([*graph_command(host), source, first, "--plan", path], check=True)
             path.rename(first/"prefix-plan.json")
         prefix.verify_import(first, self.plan, 1, self.budget)
         prefix.bind_stream(first, self.artifact.get("direct_stream"))

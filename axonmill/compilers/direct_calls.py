@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from .prefix import graph_command
 from .native_regions import check_libraries, iteration_coverage, replay, row_coverage, sha
 from .strategies import load
 
@@ -33,7 +34,7 @@ def build(host, source, output, library, providers, examples, expected, *, rows=
         staged = Path(tmp)/"candidate"
         path = Path(tmp)/"bindings.json"
         path.write_text(json.dumps(plan, allow_nan=False))
-        cmd = [host, "import", "--graph", source, staged, "--bindings", path, "--operator-library", library]
+        cmd = [*graph_command(host), source, staged, "--bindings", path, "--operator-library", library]
         for other in extra:
             cmd.extend(["--extra-library", other])
         if rows is not None:

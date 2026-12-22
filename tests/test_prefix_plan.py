@@ -343,7 +343,7 @@ class PrefixPlanTest(unittest.TestCase):
 
         def run(argv, check):
             self.assertTrue(check)
-            self.assertEqual(argv[:3], [str(self.weights), "import", "--graph"])
+            self.assertEqual(argv[:3], [str(self.weights.with_name("axonmill-graph")), "--muxrt", str(self.weights)])
             dest = Path(argv[4])
             if len(argv) == 5:
                 self.assertEqual(argv[3], str(self.weights))

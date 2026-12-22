@@ -10,6 +10,7 @@ import onnx
 from onnx import helper as h, numpy_helper, TensorProto as T
 import torch
 
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers.native_regions import build, replay, sha
 from fixtures.native_candidates import square
 
@@ -66,13 +67,13 @@ def check(host, library, root):
             if fmt == "onnx" or n != 3:
                 cmd.extend(["--example", folder if fmt == "onnx" else folder/"x.pt"])
         report = json.loads(subprocess.check_output(cmd, timeout=120))
-        invalid = subprocess.run([host, "import", "--graph", dest, root/"invalid", "--row-range", "1", "9"],
+        invalid = subprocess.run([*graph_command(host), dest, root/"invalid", "--row-range", "1", "9"],
                                  capture_output=True, timeout=120)
         if not invalid.returncode or b"row range exceeds" not in invalid.stderr or (root/"invalid").exists():
             raise ValueError("builder failed to enforce migrated bounds")
         report["widening_rejected"] = True
         base, target = root/fmt, root/(fmt+"-native")
-        subprocess.run([host, "import", "--graph", dest, base, "--row-range", "1", "8",
+        subprocess.run([*graph_command(host), dest, base, "--row-range", "1", "8",
                         "--max-iterations", "3"], check=True, timeout=120, stdout=subprocess.DEVNULL)
         build(host, base, target, library, None, cases, providers=[square])
         for folder, label in ((base, "standard"), (target, "native")):

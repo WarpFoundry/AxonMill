@@ -281,7 +281,7 @@ class DecoderPairTests(unittest.TestCase):
             (self.root/name).write_text(name)
         host = self.root/"bin/muxrt"
 
-        helper = self.root/"libexec/muxrt-graph/stage-runtime-v1"
+        helper = self.root/"libexec/axonmill/stage-runtime-v1"
         helper.parent.mkdir(parents=True)
         helper.touch()
 

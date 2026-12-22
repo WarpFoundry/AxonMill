@@ -16,7 +16,7 @@ usage() {
 }
 if [ -n "$host" ]; then
     version=$(cat "$tools/version")
-    smoke=$tools/smoke-decoder-bundle.sh
+    smoke=$here/../libexec/axonmill/smoke-decoder-bundle.sh
 else
     [ "$#" -ge 5 ] || usage
     version=$1

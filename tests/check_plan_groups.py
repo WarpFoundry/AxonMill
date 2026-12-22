@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from time import perf_counter_ns
 
+from axonmill.compilers.prefix import graph_command
 from axonmill.compilers import prefix
 
 
@@ -56,7 +57,7 @@ def check(host, base, work, reverse):
     bad = work/"bad.json"
     result = work/"result.json"
     bad.write_text(json.dumps([seed, dict(seed, prefill_rows=0), seed]))
-    failed = subprocess.run([host, "import", "--graph", base, result, "--plan", bad, "--inspect-plans"],
+    failed = subprocess.run([*graph_command(host), base, result, "--plan", bad, "--inspect-plans"],
                             capture_output=True, text=True, timeout=120)
     if not failed.returncode or "graph inspection failed" not in failed.stderr or result.exists():
         raise ValueError("invalid middle plan must fail native inspection atomically")

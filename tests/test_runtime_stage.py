@@ -14,7 +14,7 @@ class RuntimeStageTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         self.host = root / "bin/muxrt"
-        self.helper = root / "libexec/muxrt-graph/stage-runtime-v1"
+        self.helper = root / "libexec/axonmill/stage-runtime-v1"
         self.folder = root / "stage"
         self.folder.mkdir()
         for file in (self.host, self.helper):

@@ -82,7 +82,7 @@ python3 -m replays.benchmarks.graph_history "$HOST" "$planner"
 单图增量贪心解码可以分别设置驻留会话数和每步最多执行的请求数。流式调用等待续写时仍持有状态，其他会话可以先执行。
 
 ```sh
-"$HOST" import --graph decoder.onnx deployed --plan prefix-plan.json --batch-size 2 --max-sessions 4
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" decoder.onnx deployed --plan prefix-plan.json --batch-size 2 --max-sessions 4
 ```
 
 批宽为 1 到 8，未指定会话上限时沿用批宽。会话上限可从批宽设到 64，实际准入还受显存限制。
@@ -93,13 +93,13 @@ python3 -m replays.benchmarks.graph_history "$HOST" "$planner"
 同一计划的多个批宽可一次准备。输入可用未规划的逻辑图目录、Torch Export 或 ONNX。输出按参数顺序编号，下例的 0、1、2 分别对应批宽 1、2、4。
 
 ```sh
-muxrt import --graph BASE TRIALS --plan prefix-plan.json --max-sessions 4 --stage-widths 1 2 4
-muxrt import --graph --measure-widths TRIALS/0 TRIALS/1 TRIALS/2 --fixed-sessions 4
+axonmill-graph --muxrt "$HOST" BASE TRIALS --plan prefix-plan.json --max-sessions 4 --stage-widths 1 2 4
+axonmill-graph --muxrt "$HOST" --measure-widths TRIALS/0 TRIALS/1 TRIALS/2 --fixed-sessions 4
 ```
 
 批宽必须互异，介于 1 和 8 之间且不超过固定会话数。每个批宽单独送入原生工作进程检查。整组在所有检查通过后才交付。私有试验目录内可硬链接同一份权重，文件系统不支持时复制。试验期间不要原地修改权重。
 
-固定容量测量可使用 `muxrt import --graph --measure-widths serial pair quad --fixed-sessions 4`。
+固定容量测量可使用 `axonmill-graph --muxrt "$HOST" --measure-widths serial pair quad --fixed-sessions 4`。
 可附加 `--width-workloads widths.json` 指定[长短混合请求](../../replays/evidence/graph-checkpoint/mixed-widths/widths.json)。
 `decoder-width-workloads-v1` 至少包含两组不同的请求，按文件顺序执行。
 每组 `prompt_lengths` 指定各请求输入长度，`generated` 给出每个请求生成的 token 数。
@@ -107,7 +107,7 @@ muxrt import --graph --measure-widths TRIALS/0 TRIALS/1 TRIALS/2 --fixed-session
 测量报告用 `workloads_sha256` 记录规范化 JSON 摘要。未传文件时继续使用原有短请求。
 
 将批宽 1 放在首位，所有候选使用同一图、权重和会话容量。AxonMill 的
-`select-decoder-width-v1` 据此输出策略。用 `muxrt import --graph --select` 选择本地部署时，
+`select-decoder-width-v1` 据此输出策略。用 `axonmill-graph --muxrt "$HOST" --select` 选择本地部署时，
 设备、主程序、调度器和会话预算必须匹配。详见[测量与选包流程](../../replays/evidence/graph-checkpoint/fixed-widths/README.md)。
 [实测与复现](../../replays/evidence/graph-checkpoint/session-capacity/README.md)覆盖取消、复用和并发续写。
 
@@ -131,7 +131,7 @@ muxrt import /abs/checkpoint /abs/deployment --graph /abs/new.pt2
 ```sh
 python3 -m axonmill.compilers.upgrade_onnx input.onnx standard.onnx \
   --provider my_rules:register --example sample0 --example sample1
-muxrt import --graph standard.onnx deployment
+axonmill-graph --muxrt "$HOST" standard.onnx deployment
 ```
 
 样例目录按输入顺序存放 TensorProto 文件 input_0.pb、input_1.pb 等。支持静态输入或下述动态矩阵，
@@ -150,8 +150,8 @@ ONNX 的每个 `--example` 指向含 `input_0.pb` 的目录。生成的 ONNX 文
 ## 导入首维可变的 BF16 矩阵
 
 ```sh
-muxrt import --graph input.pt2 torch-deployment --row-range 1 8
-muxrt import --graph input.onnx onnx-deployment --row-range 1 8
+axonmill-graph --muxrt "$HOST" input.pt2 torch-deployment --row-range 1 8
+axonmill-graph --muxrt "$HOST" input.onnx onnx-deployment --row-range 1 8
 ```
 
 输入和输出必须共享一个符号行维度，列数各自固定。Torch 的区间须落在导出约束内，
@@ -179,7 +179,7 @@ AxonMill 的 `compete_matrices` 会按实际分组、输出、延迟、峰值和
 例如下列命令用于列宽为 4、行数可变的导出图。固定形状时省略行范围和批宽。
 
 ```sh
-muxrt import --graph step.onnx iterative --row-range 1 12 --batch-size 2 --max-iterations 5
+axonmill-graph --muxrt "$HOST" step.onnx iterative --row-range 1 12 --batch-size 2 --max-iterations 5
 echo '{"id":"a","model":"graph","task":"forward","input":{"values":[1,0,0,0],"iterations":3}}' | muxrt run iterative/deploy.json
 ```
 
@@ -198,7 +198,7 @@ Torch 的 `.pt2` 使用相同参数。部署上限为 2 到 4294967295 的整数
 例如在受信任的构建环境中运行
 
 ```sh
-muxrt import --graph input.pt2 deployment --bindings bindings.json \
+axonmill-graph --muxrt "$HOST" input.pt2 deployment --bindings bindings.json \
   --operator-library provider.so --row-range 1 8 --max-iterations 3
 ```
 
@@ -231,9 +231,9 @@ AxonMill 独立工具执行，详见[复算示例](../../replays/evidence/graph-
 各库仍实现 C ABI 1。工作进程在加载前检查编号连续性，按节点编号分派，并复用已加载的句柄。
 
 ```sh
-muxrt import --graph input.onnx direct --bindings pair.json \
+axonmill-graph --muxrt "$HOST" input.onnx direct --bindings pair.json \
   --operator-library first.so --extra-library second.so
-muxrt import --graph base candidate --plan regions-v2.json \
+axonmill-graph --muxrt "$HOST" base candidate --plan regions-v2.json \
   --operator-library second.so --retained-library first.so
 ```
 
@@ -245,7 +245,7 @@ muxrt import --graph base candidate --plan regions-v2.json \
 构建器在检查前核对各文件摘要。参见[双库回放及计划样例](../../replays/evidence/graph-checkpoint/library-slots/README.md)。
 
 ```sh
-muxrt import --graph base candidate --plan regions.json --operator-library /abs/provider.so
+axonmill-graph --muxrt "$HOST" base candidate --plan regions.json --operator-library /abs/provider.so
 ```
 
 regions.json 包含 version 1、graph_sha256、weights_sha256、library_sha256 和 regions。
@@ -265,7 +265,7 @@ ABI 1 支持 BF16 矩阵前向图，行数可以固定或指定范围。每次�
 
 若多个库都能替换同一段子图，可以使用 AxonMill 的 `compete_regions`
 分别构建、验证和测量，最终只发布一个部署目录。默认调用安装版测量命令，调用方可替换测量入口。
-MuxRT 通过已有的 `import --graph --select` 校验最终目录，在线执行无需加载
+AxonMill 通过 `axonmill-graph --muxrt "$HOST" --select` 校验最终目录，在线执行无需加载
 离线提供方。参见[双库选择与原图回退](../../replays/evidence/graph-checkpoint/region-competition/README.md)。
 
 直接导入只检查结构和 ABI。AxonMill 的 native_regions 命令另行比较原图和候选输出。
@@ -276,7 +276,7 @@ MuxRT 通过已有的 `import --graph --select` 校验最终目录，在线执�
 安装与宿主匹配的图构建器和 CUDA 探针。在单卡环境下，对本地可信部署执行
 
 ```sh
-muxrt import --graph --measure --base base --candidate trial candidate \
+axonmill-graph --muxrt "$HOST" --measure --base base --candidate trial candidate \
   --screen screen.json --holdout holdout.json --repeats 7 > run.json
 ```
 
@@ -299,7 +299,7 @@ AxonMill 的 select_regions 从筛选组选择候选，留出组未达标时回�
 [复验记录](../../replays/evidence/graph-checkpoint/region-selection/README.md)包含测量命令和原始数据。
 
 ```sh
-muxrt import --graph --select policy.json base first both --max-session-mib 64
+axonmill-graph --muxrt "$HOST" --select policy.json base first both --max-session-mib 64
 ```
 
 该命令输出唯一匹配的 deploy.json 路径。graph-static-v1 策略由可信的离线工具生成。
@@ -308,7 +308,7 @@ muxrt import --graph --select policy.json base first both --max-session-mib 64
 
 ## 单会话增量解码的多方案选择
 
-`muxrt import --graph --measure --decoder` 接收同一张逻辑图、相同权重及工作进程的多个物理计划。
+`axonmill-graph --muxrt "$HOST" --measure --decoder` 接收同一张逻辑图、相同权重及工作进程的多个物理计划。
 每组输入至少包含三个仅有 token_ids 的请求，筛选组和留出组按顺序匹配长度，
 至少覆盖两种长度，提示内容不得重复。每个请求先生成一个 token，随后在原会话续写 16 个。
 两段独立计时并核对全部输出，原始数据交给 AxonMill 的 select_regions 选择。
@@ -318,15 +318,15 @@ muxrt import --graph --select policy.json base first both --max-session-mib 64
 该进程不计入延迟和峰值内存。AxonMill 的 `--require-top-scores` 要求所有报告包含这些数据，
 逐项比对候选和原始计划。默认仍可使用旧报告。
 
-`muxrt import --graph --select` 接受 graph-decoder-v1 策略，按设备和制品摘要匹配
+`axonmill-graph --muxrt "$HOST" --select` 接受 graph-decoder-v1 策略，按设备和制品摘要匹配
 唯一部署目录。[三种分块的实测与命令](../../replays/evidence/graph-checkpoint/decoder-variants/README.md)
 包括输入、进程启动顺序、显存和延迟记录。此流程只覆盖单会话，批量请求沿用原有批处理验收。
 
 ## 多请求解码的批宽选择
 
 在同一张图、相同权重和工作进程下，以单会话为对照，用
-`muxrt import --graph --measure --bursts round-robin` 测量不同批宽。AxonMill 离线筛选，
-MuxRT 在 `import --graph --select` 时核对设备、驱动、宿主、部署文件和调度策略。
+`axonmill-graph --muxrt "$HOST" --measure --bursts round-robin` 测量不同批宽。AxonMill 离线筛选，
+AxonMill 在 `axonmill-graph --muxrt "$HOST" --select` 时核对设备、驱动、宿主、部署文件和调度策略。
 对没有写入调度器的旧版部署，选择和运行时都要保持 `export MUXRT_POLICY=round-robin`。
 会话预算按每槽容量乘以批宽计算，与整个进程组的显存采样峰值分开检查。
 
@@ -340,7 +340,7 @@ AxonMill 的 `compete_decoder` 接受归一化的 Torch 与 ONNX 基础部署。
 比较同一计划的合批宽度。每种流量独立生成一个目录。构建、测量和排名入口均可替换。
 
 发布前，MuxRT 核验设备、宿主、产物和总会话预算。AxonMill 逐条生成完整响应，
-与分段续写或合批对照的留出组逐请求核对。发布后用 `import --graph --select`
+与分段续写或合批对照的留出组逐请求核对。发布后用 `axonmill-graph --muxrt "$HOST" --select`
 校验目录内的 `competition/policy.json`。新版 AxonMill 在测量前把合批调度器写入 `deploy.json`，策略保存该文件的摘要。
 `run` 和 `serve` 自动使用部署中的调度器，显式配置冲突时拒绝启动。
 原生服务不需要加载离线报告，设备、预算和文件摘要仍需用上述选择命令检查。
@@ -397,7 +397,7 @@ python3 -m replays.benchmarks.graph_release "$HOST" "$OPTIMIZER" \
 
 ## 只保留一份运行包
 
-对常规 BF16 导出图，`muxrt import --graph decoder.pt2 source.json --inspect-source`
+对常规 BF16 导出图，`axonmill-graph --muxrt "$HOST" decoder.pt2 source.json --inspect-source`
 会写入 graph-source-v1 报告。将文件替换为 decoder.onnx 也可使用。
 graph_sha256 覆盖归一化后的逻辑图，weights_sha256 按原生顺序覆盖所有活跃权重，
 包括 ONNX 引用的外部数据。检查过程不写权重文件，不调用 GPU 工作进程。
@@ -484,7 +484,7 @@ root=$PWD
 
 ## 使用安装包
 
-Linux x86_64 可以选择轻量包 `muxrt-graph-runtime` 或完整主包。两者解压后的目录名相同，请在空目录里只安装一种。轻量包提供默认构建的宿主和 CUDA 探测程序，不包含聊天、图像、转录适配器、下载配方或模型插件。无导出图时直接导入标准检查点需要完整主包。轻量宿主配合图构建器，可使用 `import CHECKPOINT OUT --graph SOURCE` 处理构建器已安装的检查点类型。两种宿主都支持 `import --graph`。
+Linux x86_64 首版使用 decoder-runtime 和 decoder-builder。前者提供宿主与设备探针，后者提供原生工作进程。调度和生成阶段只需部署制品。
 
 在源码根目录构建并验证轻量包时，设置 `VERSION` 为版本号，`OUT` 为新建的空目录。宿主构建需要 Rust、g++、nlohmann-json 和 jq。构建 CUDA 工作进程需要 CUDA 工具链。最后一步需要 NVIDIA GPU、Torch 和 ONNX。
 
@@ -498,18 +498,18 @@ done
 python3 -IB builders/graph/check_runtime.py "$OUT/muxrt-$VERSION-linux-x86_64"
 ```
 
-将所选宿主和同版本 `muxrt-graph-builder` 解压到同一父目录。仅在构建机上激活装有对应框架的 Python 环境。进入解压后的主目录执行以下命令，各自使用新目标目录。
+解压同版本宿主与原生工作进程后，按照[安装说明](../README.md)安装 AxonMill 图前端。仅在构建机上激活装有对应框架的 Python 环境。进入解压后的主目录执行以下命令，各自使用新目标目录。
 
 ```sh
-bin/muxrt import --graph model.onnx onnx-base
-bin/muxrt import --graph model.pt2 torch-base
-bin/muxrt import --graph onnx-base candidate --plan plan.json
+bin/axonmill-graph --muxrt bin/muxrt model.onnx onnx-base
+bin/axonmill-graph --muxrt bin/muxrt model.pt2 torch-base
+bin/axonmill-graph --muxrt bin/muxrt onnx-base candidate --plan plan.json
 bin/muxrt run candidate/deploy.json < requests.jsonl
 ```
 
-前两条命令可以独立于 AxonMill 使用。第三条复用基础目录和外部计划，构建多个候选时无需再次读取原始模型。基础目录须来自无计划的图导入，并保留 mapping.json、package/muxrt_model.json 和 package/weights.bin。可以移除原 worker。重新打包仅提取逻辑图、来源映射和权重，按计划核对逻辑图及写入新包的权重摘要。新 worker 重新检查依赖、生成状态与执行计划，并计算资源额度。此步只需 Python 标准库。也可直接向带 `--plan` 的命令传入原始模型。
+前两条命令使用 AxonMill 的图前端，无需启用搜索策略。第三条复用基础目录和外部计划，构建多个候选时无需再次读取原始模型。基础目录须来自无计划的图导入，并保留 mapping.json、package/muxrt_model.json 和 package/weights.bin。可以移除原 worker。重新打包仅提取逻辑图、来源映射和权重，按计划核对逻辑图及写入新包的权重摘要。新 worker 重新检查依赖、生成状态与执行计划，并计算资源额度。此步只需 Python 标准库。也可直接向带 `--plan` 的命令传入原始模型。
 
-安装版使用 PATH 中的 `python3 -I -B`，忽略 PYTHONPATH 和用户站点目录，仅执行随导入器安装的 worker。请使用可信虚拟环境、安装包和模型。部署机只需要所选宿主包和生成的部署目录。可单独移除构建机的 `libexec/muxrt-graph`。
+离线导入器使用 PATH 中的 `python3 -I -B`，忽略 PYTHONPATH 和用户站点目录，仅执行随导入器安装的 worker。请使用可信虚拟环境、安装包和模型。部署机只需要所选宿主包和生成的部署目录。可单独移除构建机的 `libexec/muxrt-graph`。
 
 ## 从源码运行
 
@@ -737,12 +737,12 @@ python -m replays.benchmarks.graph_checkpoint target/release/muxrt "$tmp/worker"
     "$AXONMILL/axonmill/compilers/prefix.py" "$CHECKPOINT" "$exports" \
     --reference-accumulation fp32-serial --require-reference-match
 for f in onnx pt2; do
-  "$HOST" import --graph "$exports/decoder.$f" "$exports/base-$f"
+  "$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" "$exports/decoder.$f" "$exports/base-$f"
   python -I "$AXONMILL/axonmill/compilers/check_weights.py" "$CHECKPOINT" "$exports/base-$f"
 done
 python -I "$AXONMILL/axonmill/compilers/prefix.py" "$exports/base-onnx" "$exports/p32.json" \
     --greedy --pair-projections --prefill-rows 32
-"$HOST" import --graph "$exports/base-pt2" "$exports/paired" --plan "$exports/p32.json"
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" "$exports/base-pt2" "$exports/paired" --plan "$exports/p32.json"
 ```
 
 HOST 指向含图构建组件的安装版宿主。两个参考设置只改变 PyTorch 的浮点累加配置。原生内核、输入和计划保持不变。
@@ -806,7 +806,7 @@ manifest 描述该候选将生成的部署，mapping 包含当前 worker 的节�
 检查时仅运行安装版或显式指定的 worker，不执行基础包内的程序。权重参与摘要和原生检查，
 检查期间应保持基础包不变。检查结果不含可执行文件，发布时还会重新校验。
 
-离线优化器可用 `"$HOST" import --graph base reports.json --plan plans.json --inspect-plans`
+离线优化器可用 `"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" base reports.json --plan plans.json --inspect-plans`
 一次检查同一基础包的多份计划。输入为非空 JSON 数组，报告按输入顺序返回。
 每组只计算一次权重摘要。多份计划由匹配版本的原生 worker 在同一进程内检查，
 只读映射一次权重，基础图和批大小只传一次。各份计划独立计算执行图、状态和工作区。
@@ -822,7 +822,7 @@ manifest 描述该候选将生成的部署，mapping 包含当前 worker 的节�
 ```sh
 compiler="$AXONMILL/axonmill/compilers/prefix.py"
 python3 -I "$compiler" base plan.json --greedy --prefill-rows 512 --pair-projections --fuse-rms-rotary
-"$HOST" import --graph base inspection.json --plan plan.json --inspect-plan
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" base inspection.json --plan plan.json --inspect-plan
 python3 -I "$compiler" base optimized --muxrt "$HOST" --greedy --prefill-rows 512 \
   --pair-projections --fuse-rms-rotary --compact-diagnostics --max-session-mib 15
 ```
@@ -1486,7 +1486,7 @@ Rust SDK 可用 `with_stream_placement` 包住执行器创建与整个会话，`
 共享服务继续按调度器和预算运行。详见[安装包测量与离线复算](../../replays/evidence/graph-checkpoint/stream-profiles/README.md)。
 
 AxonMill 的 `compete-streams-v1` 比较同一单会话包的多个设置。部署文件与策略共同记录选中的配置。
-`muxrt import --graph --select` 复核配置，外部验收工具拒绝覆盖已选择的参数。
+`axonmill-graph --muxrt "$HOST" --select` 复核配置，外部验收工具拒绝覆盖已选择的参数。
 命令行临时修改参数后，旧的实测结果不再代表该次运行。
 内部测量、外部性能和质量对照共用 CPU 检查。每次测量记录父进程和宿主可用的逻辑 CPU 编号。
 pair 还按生效的 CPU 顺序记录 Linux 的物理插槽和核心编号。无法确认同插槽的两个不同物理核时，
@@ -1528,7 +1528,7 @@ token 和收到剩余 15 个 token 的耗时，分别核算两种进程启动顺
 `policy.json`。在目标设备上执行以下命令核对部署路径。
 
 ```sh
-"$HOST" import --graph --select "$RELEASE/policy.json" "$RELEASE" --max-session-mib "$BUDGET"
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" --select "$RELEASE/policy.json" "$RELEASE" --max-session-mib "$BUDGET"
 ```
 
 选择命令检查设备、宿主、制品和预算。部署已带 `direct_stream` 时，性能和质量脚本均使用
@@ -1801,7 +1801,7 @@ A 和 B 是本地受信任的单流 BF16 增量贪心部署目录，可来自 To
 不支持已绑定批处理或长度路由的图。以下路径均使用绝对路径，GROUP 应尚不存在。
 
 ```sh
-muxrt import --graph --group "$A" "$B" "$GROUP" --tasks small large
+axonmill-graph --muxrt "$HOST" --group "$A" "$B" "$GROUP" --tasks small large
 echo '{"id":"a","model":"graph-group","task":"small","input":{"token_ids":[1024,1025],"max_new_tokens":2}}' |
   muxrt run "$GROUP/deploy.json"
 ```
@@ -1990,8 +1990,8 @@ SCREEN 用绝对路径。基线和质量回放都用同一 `--cpu-placement` 和
 ```sh
 python -S -m axonmill.compilers.prefix "$BASE" "$OUT/a.json" --greedy
 python -S -m axonmill.compilers.prefix "$BASE" "$OUT/b.json" --greedy --parallel-linear
-muxrt import --graph "$BASE" "$OUT/a" --plan "$OUT/a.json"
-muxrt import --graph "$BASE" "$OUT/b" --plan "$OUT/b.json"
+axonmill-graph --muxrt "$HOST" "$BASE" "$OUT/a" --plan "$OUT/a.json"
+axonmill-graph --muxrt "$HOST" "$BASE" "$OUT/b" --plan "$OUT/b.json"
 taskset -c 3 python -m replays.benchmarks.graph_layouts "$HOST" "$OUT/a" "$OUT/b" --compare-plans 16 64 128 --token-start 1024 > "$OUT/ab.json"
 taskset -c 3 python -m replays.benchmarks.graph_layouts "$HOST" "$OUT/b" "$OUT/a" --compare-plans 16 64 128 --token-start 1024 > "$OUT/ba.json"
 ```
@@ -2612,7 +2612,7 @@ safetensors 检查点。每批约 4 MiB，至少读取一整行。支持 pread �
 内联 ONNX 仍需解析 protobuf，Torch 仍需加载导出程序。
 
 使用包含 torch、onnx、numpy、safetensors 的 Python 环境，在 Linux 上运行。
-两个目录参数分别指向对照和候选安装包的 libexec/muxrt-graph/graph。
+两个目录参数分别指向对照和候选安装包的 libexec/axonmill/graph。
 导出目录包含 denoiser.pt2、vae.pt2 及对应的 ONNX 文件和外部权重。
 
 ```sh
@@ -2638,8 +2638,8 @@ python3 -I -B replays/benchmarks/native_stock/spatial_import.py \
 需要重新测量。路由和选包都在部署前执行，在线运行无需 Python 或 AxonMill。
 
 ```sh
-bin/muxrt import --graph --route proposal.json plain compact shared --max-session-mib 16
-bin/muxrt import --graph --select decision.json plain shared --max-session-mib 16
+bin/axonmill-graph --muxrt bin/muxrt --route proposal.json plain compact shared --max-session-mib 16
+bin/axonmill-graph --muxrt bin/muxrt --select decision.json plain shared --max-session-mib 16
 ```
 
 第一条命令将两份执行计划和离线路由策略组装到新目录。第二条核对最终决策的
@@ -2715,7 +2715,7 @@ python3 -S -m replays.benchmarks.graph_route_trials "$HOST" "$OUT/plain" "$OUT/c
 
 第一项回放只允许 batch_rule 不同。第二项对照基础单计划。将第二项报告通过
 `--qualify "$OUT/trials.json"` 传给前面的 AxonMill 选图命令，另存 decision.json。
-若使用安装包，同一宿主的 `import --graph --route` 入口也支持此提案。
+若使用安装包，同一宿主的 `axonmill-graph --muxrt "$HOST" --route` 入口也支持此提案。
 正式选择遵循混合流量验收（见 MuxRT）。
 
 ## 替换离线策略
@@ -2776,9 +2776,9 @@ labels="$PWD/replays/evidence/agent-mix/channel/labels.json.gz"
 ## 批量构建离线候选
 
 ```sh
-muxrt import --graph BASE TRIALS --plan plans.json --stage-plans
-muxrt import --graph model.pt2 TORCH_TRIALS --plan plans.json --stage-plans
-muxrt import --graph model.onnx ONNX_TRIALS --plan plans.json --stage-plans
+axonmill-graph --muxrt "$HOST" BASE TRIALS --plan plans.json --stage-plans
+axonmill-graph --muxrt "$HOST" model.pt2 TORCH_TRIALS --plan plans.json --stage-plans
+axonmill-graph --muxrt "$HOST" model.onnx ONNX_TRIALS --plan plans.json --stage-plans
 ```
 
 基础包的 mapping.json 中 `stage_exports: true` 表明构建器也能直接从导出文件构建候选。

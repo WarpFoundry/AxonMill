@@ -627,7 +627,7 @@ policy on the intended host before serving, using the actual available
 session budget in MiB.
 
 ```sh
-"$HOST" import --graph --select "$NEW_RELEASE/policy.json" "$NEW_RELEASE" \
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" --select "$NEW_RELEASE/policy.json" "$NEW_RELEASE" \
   --max-session-mib "$SESSION_MIB"
 ```
 
@@ -692,7 +692,7 @@ def register(add):
 
 ```sh
 python3 -m axonmill.compilers.upgrade_torch input.pt2 standard.pt2 --provider my_rules:register
-muxrt import --graph standard.pt2 deployment
+axonmill-graph --muxrt "$HOST" standard.pt2 deployment
 ```
 
 Repeat --provider for independent libraries. The tool rejects duplicate
@@ -740,7 +740,7 @@ examples from the original workload. ONNX processing itself requires no Torch.
 ```sh
 python3 -m axonmill.compilers.upgrade_onnx input.onnx standard.onnx \
   --provider my_rules:register --example sample0 --example sample1
-muxrt import --graph standard.onnx deployment
+axonmill-graph --muxrt "$HOST" standard.onnx deployment
 ```
 
 The converter compares the reference and expanded values at every custom
@@ -806,7 +806,7 @@ from development and screening inputs. Run on the deployment GPU.
 ```sh
 python3 -B -m axonmill.compilers.select_regions first.json --repeat second.json \
   --max-session-mib 64 > policy.json
-muxrt import --graph --select policy.json "$BASE" "$ONE" "$TWO" --max-session-mib 64
+axonmill-graph --muxrt "$HOST" --select policy.json "$BASE" "$ONE" "$TWO" --max-session-mib 64
 ```
 
 The selector checks both launch orders, at least seven timings per input
@@ -1164,8 +1164,8 @@ python -m axonmill.compilers.upgrade_torch input.pt2 standard.pt2 \
 python -m axonmill.compilers.upgrade_onnx input.onnx standard.onnx \
   --provider tests.check_operator_import:register --row-range 1 8 \
   --example 1 --example 3 --example 8
-muxrt import --graph standard.pt2 torch-deploy --row-range 1 8
-muxrt import --graph standard.onnx onnx-deploy --row-range 1 8
+axonmill-graph --muxrt "$HOST" standard.pt2 torch-deploy --row-range 1 8
+axonmill-graph --muxrt "$HOST" standard.onnx onnx-deploy --row-range 1 8
 ```
 
 Run `python -Bm tests.check_dynamic_operator HOST LIBRARY` to generate
@@ -1284,7 +1284,7 @@ Run with AxonMill on PYTHONPATH and the matching MuxRT graph builder
 and CUDA probe installed alongside the host. The MuxRT checkout is
 unnecessary. The four competition commands (compete_regions,
 compete_decoder, compete_matrices and compete_plans) invoke
-`muxrt import --graph --measure` by default. The host reads the two
+`axonmill-graph --muxrt "$HOST" --measure` by default. The host reads the two
 temporary panels, checks deployment identities, runs the candidates
 in both orders and returns a JSON report. AxonMill validates the
 measurements, chooses a plan and asks that host to check the winner.
@@ -1382,7 +1382,7 @@ token and decode on the intended workload before choosing this layout.
 ## Runtime handoff
 
 For bundled previews and qualified deployments AxonMill invokes the installed
-MuxRT builder's `libexec/muxrt-graph/stage-runtime-v1` with the private stage
+AxonMill helper `libexec/axonmill/stage-runtime-v1` with the private stage
 and the SHA-256 of the host used at import. AxonMill checks the returned
 `decoder-runtime-v1` receipt and hashes the staged host before publishing.
 A missing or failed helper aborts publication. Bundling requires the builder package with

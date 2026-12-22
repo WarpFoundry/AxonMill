@@ -10,10 +10,10 @@ def main(worker=None):
     if sys.argv[1:2] == ["--group"]:
         from .group import main as package_group
         return package_group(worker)
-    policies = ("For co-resident decoders use --group --help. For measurements use --measure --help or --measure-widths --help. For measured policies use muxrt import --graph --route --help or "
-                "muxrt import --graph --select --help.") if worker else None
+    policies = ("For co-resident decoders use --group --help. For measurements use --measure --help or --measure-widths --help. For measured policies use axonmill-graph --muxrt HOST --route --help or "
+                "axonmill-graph --muxrt HOST --select --help.") if worker else None
     parser = argparse.ArgumentParser(epilog=policies,
-                                     prog="muxrt import --graph" if worker else None, allow_abbrev=False,
+                                     prog="axonmill-graph --muxrt HOST" if worker else None, allow_abbrev=False,
                                      description="Build a native MuxRT graph package")
     parser.add_argument("source", type=Path, help=".pt2, .onnx or unplanned base directory with --plan")
     parser.add_argument("destination", type=Path)

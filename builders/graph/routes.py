@@ -160,7 +160,7 @@ def package(policy, host, control, candidate, destination, budget, *, diagnostic
 
 
 def main(argv=None, *, host=None):
-    prog = "muxrt import --graph --route" if host else None
+    prog = "axonmill-graph --muxrt HOST --route" if host else None
     parser = argparse.ArgumentParser(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument("policy", type=Path)
     if host is None:

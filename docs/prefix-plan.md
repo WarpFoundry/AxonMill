@@ -774,7 +774,7 @@ MuxRT graph builder. They never invoke the base package's worker or read
 the original framework export.
 
 ```sh
-"$INSTALL/bin/muxrt" import --graph decoder.pt2 base
+"$INSTALL/bin/axonmill-graph" --muxrt "$INSTALL/bin/muxrt" decoder.pt2 base
 python3 -I axonmill/compilers/prefix.py base fast --muxrt "$INSTALL/bin/muxrt" --greedy
 python3 -I axonmill/compilers/prefix.py base control --muxrt "$INSTALL/bin/muxrt" --greedy --replay
 ```
@@ -1907,9 +1907,9 @@ prefill and decode nodes. The optimizer reads only data files.
 
 ```sh
 python3 -m axonmill.compilers.prefix_memory fast fast/prefix-plan.json packed.json
-"$HOST" import --graph base packed --plan packed.json
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" base packed --plan packed.json
 python3 -m axonmill.compilers.prefix_memory fast fast/prefix-plan.json compact.json --compact-diagnostics
-"$HOST" import --graph base compact --plan compact.json
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" base compact --plan compact.json
 ```
 
 The worker reports aligned byte bounds in mapping.json after operator
@@ -2582,8 +2582,8 @@ python3 -S -m axonmill.compilers.select_decoder panel0.json panel257.json \
   --fallback-control > proposal.json
 ```
 
-Check the schema. A decoder route goes to `muxrt import --graph --route`.
-A graph plan with selected control goes straight to `muxrt import --graph
+Check the schema. A decoder route goes to `axonmill-graph --muxrt "$HOST" --route`.
+A graph plan with selected control goes straight to `axonmill-graph --muxrt "$HOST"
 --select`. The optional fallback applies only when no length improves both
 phases repeatedly or the route exceeds the budget while control still fits.
 Overlapping prompt ranges, incomplete evidence and identity mismatches fail.
@@ -2821,9 +2821,9 @@ with the same session capacity, graph, worker and weights. Place width
 one first and keep the scheduler setting unchanged through deployment.
 
 ```sh
-"$HOST" import --graph --measure-widths serial pair quad --fixed-sessions 4 > widths.json
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" --measure-widths serial pair quad --fixed-sessions 4 > widths.json
 "$OPTIMIZER" select-decoder-width-v1 widths.json --max-session-mib 24 > policy.json
-"$HOST" import --graph --select policy.json serial pair quad --max-session-mib 24
+"$(dirname "$HOST")/axonmill-graph" --muxrt "$HOST" --select policy.json serial pair quad --max-session-mib 24
 ```
 
 AxonMill scores the worst median burst speedup across workloads and

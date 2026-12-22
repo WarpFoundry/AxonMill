@@ -14,7 +14,7 @@ class InstalledMeasurement(TestCase):
         temporary = []
 
         def capture(cmd):
-            self.assertEqual(cmd[:6], ["muxrt", "import", "--graph", "--measure", "--base", folders["original"]])
+            self.assertEqual(cmd[:6], [str(Path("axonmill-graph").resolve()), "--muxrt", str(Path("muxrt").resolve()), "--measure", "--base", folders["original"]])
             self.assertEqual(cmd[6:14], ["--repeats", "7", "--candidate", "second", folders["second"],
                                        "--candidate", "first", folders["first"]])
             for name, rows in panels.items():

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from .prefix import graph_command
 from .artifacts import check_libraries, library_files, sha
 from .operators import checked_rows
 from .prefix import graph_digest
@@ -116,7 +117,7 @@ def build(host, base, output, library, regions, examples, *, providers=()):
         path = Path(tmp)/"offer.json"
         path.write_text(json.dumps(plan, allow_nan=False))
         staged = Path(tmp)/"candidate"
-        command = [host, "import", "--graph", base, staged, "--plan", path,
+        command = [*graph_command(host), base, staged, "--plan", path,
                    "--operator-library", library, "--batch-size", str(width)]
         for index, name in enumerate(library_files(plan)):
             if index != plan.get("slot", 0):

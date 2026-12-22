@@ -7,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from .prefix import graph_command
 from . import prefix, text_assets
 from .artifacts import WeightDigests, sha
 from .runtime_bundle import bundle
@@ -191,7 +192,7 @@ def calibrate(host, source, first, plan, widths, sessions, budget, workloads=Non
     """Time the primary import, then let paired publication verify identical deployment bytes."""
     from . import compete_plans, select_batch
 
-    command = [host.resolve(strict=True), "import", "--graph"]
+    command = graph_command(host)
     folders = {1: first}
     pool = {}
     compete_plans.share_verified_weights(pool, first, plan["weights_sha256"])
@@ -294,7 +295,7 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
             checked = _check_source(host, peer, plan, root/"peer.json")
         else:
             if measure_plans is None:
-                subprocess.run([host.resolve(strict=True), "import", "--graph", peer, second,
+                subprocess.run([*graph_command(host), peer, second,
                                 "--plan", first/"prefix-plan.json", "--batch-size", str(batch_size),
                                 *prefix.session_args(max_sessions)], check=True)
                 prefix.bind_stream(second, options.get("direct_stream"))
@@ -365,7 +366,7 @@ def _source_identity(peer, plan):
 
 def _check_source(host, peer, plan, path):
     """Check the independently normalized peer without staging a second weight file."""
-    subprocess.run([host.resolve(strict=True), "import", "--graph", peer, path, "--inspect-source"], check=True)
+    subprocess.run([*graph_command(host), peer, path, "--inspect-source"], check=True)
     report = json.loads(path.read_bytes())
     if report != _source_identity(peer, plan):
         raise ValueError("peer graph or weights differ from selected plan")
