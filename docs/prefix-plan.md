@@ -2,6 +2,10 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Attention arithmetic and history
+
+Both causal_sdpa and causal_gqa use the same prefix dependencies and terminal query rules. Their logical graph hashes differ. Preserve the operator when comparing plans. Standard ONNX Attention with default scaling maps to causal_sdpa. The AxonMill exporter marks explicit BF16 steps with node metadata `muxrt.attention.arithmetic=bf16-steps`. Preserve this field through ONNX rewrites. For older unmarked explicit graphs without a separate query scale, export again from the original Torch source and regenerate plans with the updated importer. Existing packaged causal_gqa nodes retain their previous behavior.
+
 ## Build a text runtime from exported graphs
 
 Use one trusted BF16 greedy decoder graph or a pair and the matching tokenizer.

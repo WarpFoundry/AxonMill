@@ -235,7 +235,7 @@ class PrefillAttention:
             launches = []
             tail = graph.get("prefix", {}).get("prompt_tail") if len(self.expected) < len(blocks)-1 else None
             for i, node in enumerate(graph["nodes"][:tail]):
-                if node["op"] != "causal_gqa":
+                if node["op"] not in ("causal_gqa", "causal_sdpa"):
                     continue
                 width = node["width"]
                 if f"n{i}" in narrowed:
@@ -281,7 +281,7 @@ class PrefillAttention:
 class DecodeAttention:
     """Validate one kernel per causal node and decode turn, including warmup."""
     def __init__(self, graph, prompt_tokens):
-        self.widths = [node["width"] for node in graph["nodes"] if node["op"] == "causal_gqa"]
+        self.widths = [node["width"] for node in graph["nodes"] if node["op"] in ("causal_gqa", "causal_sdpa")]
         self.prompt = prompt_tokens
         self.cursor = 0
         self.schedule = {}

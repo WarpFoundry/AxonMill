@@ -670,7 +670,12 @@ class PrefixPlanTest(unittest.TestCase):
         ]
         self.ir["constants"]["w0"]["shape"] = [2, 4]
         self.weights.write_bytes(bytes(16))
-        self.assertEqual(self.plan()["history"], ["n1", "n2", "n3"])
+        eager = self.plan()
+        self.assertEqual(eager["history"], ["n1", "n2", "n3"])
+        self.ir["nodes"][-1]["op"] = "causal_sdpa"
+        sdpa = self.plan()
+        self.assertEqual(sdpa["history"], eager["history"])
+        self.assertNotEqual(sdpa["graph_sha256"], eager["graph_sha256"])
         self.assertEqual(self.plan(True)["history"], [])
 
     def test_gate_requires_one_use_and_survives_operand_order(self):

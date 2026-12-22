@@ -41,6 +41,12 @@ class TestStandardOnnx(unittest.TestCase):
         self.assertTrue(all(not n.domain for n in graph.graph.node))
         return graph
 
+    def test_explicit_rounding_survives_default_attention_scale(self):
+        model = self.save(Matrix(), torch.arange(64).view(4, 16).bfloat16())
+        op, = [n for n in model.graph.node if n.op_type == "Attention"]
+        self.assertEqual([(m.key, m.value) for m in op.metadata_props],
+                         [("muxrt.attention.arithmetic", "bf16-steps")])
+
     def test_external_weights_are_relocatable_and_repeatable(self):
         from axonmill.compilers.check_standard_onnx import audit
         x = torch.arange(64).view(4, 16).bfloat16()

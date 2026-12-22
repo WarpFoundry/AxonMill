@@ -96,7 +96,7 @@ def analyze(graph, force_replay=False):
                 kind = "rows"
             case ("linear" | "rms", "rows", "weight") | ("rotary", "rows", "weight", "weight") | ("silu", "rows"):
                 kind = "rows"
-            case ("causal_gqa", "rows", "rows", "rows"):
+            case ("causal_gqa" | "causal_sdpa", "rows", "rows", "rows"):
                 kind = "rows"
                 history.update(args[1:])
                 unrestricted.update(args[1:])
@@ -315,7 +315,7 @@ def terminal_rows(graph, proof, projections=False, *, terminal_query=False):
     for i in reversed(range(len(graph.nodes)-1)):
         node = graph.nodes[i]
         name = f"n{i}"
-        if terminal_query and node["op"] == "causal_gqa":
+        if terminal_query and node["op"] in ("causal_gqa", "causal_sdpa"):
             # Only the query result can shrink. The full K/V append must
             # remain outside the suffix, even when the query is also a key.
             if (name in demanded and name not in proof.history and proof.axes[i] == "rows"

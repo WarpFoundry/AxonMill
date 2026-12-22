@@ -11,7 +11,7 @@ from .graph_profile import check_omission, grouped_queries, parse_activity
 def audit(graph, replies, lines):
     if graph["prefix"]["page_rows"] != 16 or graph["prefix"]["fallback"] is not None:
         raise ValueError("expected incremental paged attention")
-    nodes = {i for i, op in enumerate(graph["nodes"]) if op["op"] == "causal_gqa"}
+    nodes = {i for i, op in enumerate(graph["nodes"]) if op["op"] in ("causal_gqa", "causal_sdpa")}
     if not nodes or not replies:
         raise ValueError("no attention workload")
     counts = Counter()

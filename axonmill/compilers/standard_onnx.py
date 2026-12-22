@@ -156,6 +156,10 @@ class Writer:
             y = emit("Attention", query, self.batch(k), self.batch(v), **options,
                      q_num_heads=shape(q)[1]//width, kv_num_heads=shape(k)[1]//width,
                      is_causal=1, softmax_precision=T.FLOAT)
+            if node.target is causal_gqa:
+                # Preserve intermediate rounding even when the default scale
+                # cannot be expressed by an exact power-of-two query factor.
+                self.nodes[-1].metadata_props.add(key="muxrt.attention.arithmetic", value="bf16-steps")
             return emit("Squeeze", y, self.constant([0]))
         match op, args:
             case "aten.embedding.default", (table, ids, *_):
