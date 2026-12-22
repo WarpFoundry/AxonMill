@@ -122,6 +122,28 @@ class CalibrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             prefix.verify_mapping({"terminal_query": True}, "graph", "weights", base=True)
 
+    def test_terminal_query_dag_preserves_shared_history_and_barriers(self):
+        def node(op, *args):
+            return dict(op=op, args=list(args), shape=[64, 64])
+        graph = SimpleNamespace(constants={"w": {}}, nodes=[
+            node("embedding", "w"), node("linear", "n0", "w"), node("linear", "n0", "w"),
+            node("causal_gqa", "n0", "n1", "n2"), node("linear", "n0", "w"),
+            node("causal_sdpa", "n4", "n1", "n2"), node("add", "n3", "n5"),
+            node("causal_gqa", "n6", "n1", "n2"), node("linear", "n7", "w")])
+        proof = prefix.Prefix(["rows"]*9, {"n1", "n2"}, None, {}, {})
+        def suffix():
+            return prefix.terminal_rows(graph, proof, True, terminal_query=True, query_dag=True)
+        self.assertEqual(suffix(), ["n3", "n4", "n5", "n6", "n7"])
+        graph.nodes[5]["args"][2] = "n3"
+        proof.history.add("n3")
+        self.assertEqual(suffix(), ["n4", "n5", "n6", "n7"])
+        graph.nodes[4]["op"] = "native"
+        self.assertEqual(suffix(), ["n5", "n6", "n7"])
+        proof.history.remove("n3")
+        self.assertEqual(suffix(), ["n6", "n7"])
+        graph.nodes[7]["args"][1] = "n6"
+        self.assertEqual(suffix(), [])
+
     def test_prefill_choices_compose_with_checked_decoder_replay(self):
         def node(op, *args):
             return dict(op=op, args=list(args), shape=[640, 512])
@@ -140,9 +162,9 @@ class CalibrationTests(unittest.TestCase):
             (base/"package/muxrt_model.json").write_text(json.dumps(manifest))
             request = strategies.Request(base, seed, 1, 128)
 
-            def proposals(supported=True, allow=True, timed="auto"):
+            def proposals(supported=True, allow=True, timed="auto", dag=False):
                 mapping = dict(ids, projection_layouts=dict(version=1, weights={}), terminal_query=True,
-                               decode_graph=True, unpaired_decode_graph=supported)
+                               decode_graph=True, unpaired_decode_graph=supported, terminal_query_dag=dag)
                 (base/"mapping.json").write_text(json.dumps(mapping))
                 return dict(compete_plans.cross_node(request, timed_prompt=timed, allow_replay=allow))
 
@@ -155,6 +177,12 @@ class CalibrationTests(unittest.TestCase):
                                                              decode_graph=True))
             self.assertEqual(choices["blocked_graph"]["prefill_rows"], 256)
             self.assertEqual(choices["terminal_query_graph"]["last_rows"][0], "n4")
+            self.assertNotIn("terminal_query_dag", choices)
+            self.assertEqual(proposals(dag=1), choices)
+            enhanced = proposals(dag=True)
+            self.assertEqual(enhanced["terminal_query"], choices["terminal_query"])
+            self.assertEqual(enhanced["terminal_query_dag"]["last_rows"], ["n3", "n4", "n5", "n6"])
+            self.assertEqual(enhanced["terminal_query_dag_graph"]["last_rows"][0], "n3")
             self.assertEqual(set(proposals(timed=None)), {"paired", "combined", "combined_graph"})
             self.assertNotIn("decode_graph", seed)
 

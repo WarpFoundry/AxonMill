@@ -305,7 +305,7 @@ def prompt_tail(nodes, history):
     return start if start < len(nodes) - 1 else None
 
 
-def terminal_rows(graph, proof, projections=False, *, terminal_query=False):
+def terminal_rows(graph, proof, projections=False, *, terminal_query=False, query_dag=False):
     """Walk backwards over a contiguous suffix whose consumers need only the final row."""
     allowed = {"add", "rms"}
     if projections:
@@ -321,6 +321,11 @@ def terminal_rows(graph, proof, projections=False, *, terminal_query=False):
             if (name in demanded and name not in proof.history and proof.axes[i] == "rows"
                     and len(node["args"]) == 3 and all(k in proof.history for k in node["args"][1:])):
                 selected.append(name)
+                if query_dag:
+                    # Only Q inherits last-row demand. Never follow K or V
+                    # into the append-only history, even at a branch join.
+                    demanded.add(node["args"][0])
+                    continue
             break
         if (node["op"] not in allowed or proof.axes[i] != "rows"
                 or name in proof.history or name not in demanded

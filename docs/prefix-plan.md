@@ -2371,8 +2371,8 @@ When the base mapping advertises `terminal_query` and the automatic
 projection walk reaches a causal attention result, AxonMill can extend
 the suffix by one query. The result must have only final-row demand, with
 no history of its own. Both key and value inputs must remain history
-writers. The walk stops here so that the query and KV producers keep the
-full prompt block. MuxRT independently checks the suffix and uses each
+writers. With this capability alone the walk stops here, leaving the
+query and KV producers at full prompt width. MuxRT independently checks the suffix and uses each
 request's last appended position, including for mixed-length batches.
 
 Automatic tuning keeps the ordinary candidates and compares
@@ -2381,6 +2381,23 @@ eligible. Older mappings omit this capability and keep the previous
 search. Selection still checks output IDs, top scores, memory and both
 timed phases. This changes prefill work only. Every decode turn was
 already a single query.
+
+### Multiple final queries
+
+If the base also advertises `terminal_query_dag: true`, automatic tuning
+offers a longer suffix when one exists. From each demanded causal result
+the planner propagates final-row demand only to Q. The existing row-local
+walk can then reach a preceding projection, independent branch or another
+causal reader. All K/V producers stay in the history set at full width.
+History writers, unproven operations, constant bias additions and unrelated
+nodes stop the walk. The planner recomputes projection pairs and residual
+fusions against the new boundary.
+
+`terminal_query_dag` and its eligible contiguous and replay variants
+use the existing `last_rows` format. The control and single-query plans
+stay in competition. The execution path is selected by measured plans,
+with the same output and timing gates as other automatic candidates.
+Reduced query counts alone are insufficient for promotion.
 
 ## Batched paged attention activity
 

@@ -108,11 +108,12 @@ def blocked_prefill(plan, nodes, longest):
     return None
 
 
-def terminal_variant(graph, proof, plan, packed, *, terminal_query=False):
+def terminal_variant(graph, proof, plan, packed, *, terminal_query=False, query_dag=False):
     """Rebuild fusions against the extended final-row dependency boundary."""
     if "last_logits" not in plan or proof.fallback is not None:
         return None
-    suffix = prefix.terminal_rows(graph, proof, projections=True, terminal_query=terminal_query)
+    suffix = prefix.terminal_rows(graph, proof, projections=True, terminal_query=terminal_query,
+                                  query_dag=query_dag)
     if len(suffix) <= len(plan.get("last_rows", ())):
         return None
     trial = dict(plan, last_rows=suffix)
@@ -211,6 +212,10 @@ def prefill_variants(graph, proof, combined, packed, mapping, timed_prompt):
         # and timing checks on both graph imports.
         if narrowed := terminal_variant(graph, proof, trial or combined, packed, terminal_query=True):
             yield "terminal_query", narrowed
+            if mapping.get("terminal_query_dag") is True:
+                extended = terminal_variant(graph, proof, narrowed, packed, terminal_query=True, query_dag=True)
+                if extended:
+                    yield "terminal_query_dag", extended
     if trial := blocked_prefill(combined, graph.nodes, timed_prompt):
         yield "blocked", trial
 
