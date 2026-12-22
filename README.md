@@ -7,15 +7,14 @@ this milestone.
 
 **BF16 release status (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
 reproduced the plan choices for both Torch Export and ONNX. Neither
-checkpoint passed external qualification. SmolLM2 selected a calibrated
-replay plan with bounded prefill storage out of ten candidates. Qwen3
-retained combined_graph out of six candidates. First-token latency passed
-9 of 12 comparisons and decode passed 2 of 12. The per-question accuracy
-check still failed.
-Prioritize whole-graph strategies that reduce decode time across both
-checkpoints. Keep the external quality, latency and memory checks in place.
-The paired report is in MuxRT under
-`replays/evidence/graph-checkpoint/bounded-prefill/`.
+checkpoint passed external qualification. In MuxRT preview 2b25b545,
+first-token latency passed 8 of 12 comparisons, decode passed 2 of 12
+and peak memory passed 4 of 4. Both checkpoints lost peer-correct answers.
+The 28 and 16 measured plans produced no consistent candidate across
+the estimated timing targets. Use `--plan-coverage` to inspect this
+comparison. Prioritize new execution capabilities shared across graphs
+and check numerical behavior before retuning. The paired report is in
+MuxRT under `replays/evidence/graph-checkpoint/text-suite/`.
 
 AxonMill proposes and evaluates plans offline. MuxRT executes them and
 owns live scheduling, KV state and continuation. Verify that incremental
