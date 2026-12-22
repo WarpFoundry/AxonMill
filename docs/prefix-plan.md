@@ -327,6 +327,15 @@ separate native inspection and budget check. Verified trial weights can
 share storage. The independent peer import still checks the winner before
 publication. Fixed-width builds do not need the new option.
 
+For a single deployment or runtime bundle, width calibration also builds
+and verifies the peer at the chosen width before discarding its temporary
+copy. The published deploy.json pins the measured scheduler. The source
+receipt covers the final deployment, width-policy.json and width-report.json.
+Use a matching MuxRT decoder builder for the installed wrapper
+`muxrt-build-decoder OPTIMIZER CHECKPOINT OUTPUT --measure-widths 4 4096 2 4`.
+Here 4 is the number of sessions, 4096 is their combined MiB limit, and
+2 and 4 are the widths to compare with width 1.
+
 The same option works with `--graph` and `--peer-graph`. MuxRT measures
 widths 1, 2 and 4 on the target GPU with four session slots throughout.
 The budget covers the combined session reservations. Keep the same

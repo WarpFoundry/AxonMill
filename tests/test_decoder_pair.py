@@ -99,6 +99,53 @@ class DecoderPairTests(unittest.TestCase):
         self.assertEqual(json.loads((self.dest/"pt2/mapping.json").read_text())["format"], ".pt2")
         self.assertFalse((self.dest/"onnx/package/weights.bin").samefile(self.dest/"pt2/package/weights.bin"))
 
+    def test_width_bundle_reimports_peer_and_binds_calibration(self):
+        def stage(folder, fmt):
+            (folder/"package").mkdir(parents=True)
+            for name in ("package/worker", "package/muxrt_model.json", "package/weights.bin", "deploy.json"):
+                (folder/name).write_text(name)
+            (folder/"mapping.json").write_text(json.dumps(dict(format=fmt)))
+            (folder/"deploy.json").write_text("{}")
+
+        def baseline(host, base, folder, **options):
+            stage(folder, "onnx")
+            plan = dict(generation="greedy", graph_sha256="b"*64, weights_sha256=sha(folder/"package/weights.bin"))
+            (folder/"prefix-plan.json").write_text(json.dumps(plan))
+
+        def calibrate(host, base, folder, *args):
+            for name in ("width-policy.json", "width-report.json"):
+                (folder/name).write_text(json.dumps(dict(scheduler="round-robin")))
+            return 2
+
+        def peer(cmd, check):
+            self.assertEqual(cmd[3], self.root/"graph.pt2")
+            self.assertEqual(cmd[-4:], ["--batch-size", "2", "--max-sessions", "4"])
+            stage(cmd[4], "pt2")
+            if damaged:
+                (cmd[4]/"package/muxrt_model.json").write_text("wrong width")
+
+        def build():
+            decoder_pair.build(self.root/"host", self.root/"graph.onnx", self.root/"graph.pt2",
+                               self.dest, planner=self.root/"planner", single=True,
+                               measure_widths=[2], max_sessions=4, max_session_mib=16)
+
+        with patch.object(decoder_pair.prefix, "prepare_base"), \
+                patch.object(decoder_pair.prefix, "build_deployment", baseline), \
+                patch.object(decoder_pair, "calibrate", calibrate), \
+                patch.object(decoder_pair.prefix, "verify_import"), \
+                patch.object(decoder_pair.subprocess, "run", peer):
+            damaged = True
+            with self.assertRaisesRegex(ValueError, "frontend deployment mismatch"):
+                build()
+            self.assertFalse(self.dest.exists())
+            damaged = False
+            build()
+        receipt = json.loads((self.dest/"sources.json").read_bytes())
+        self.assertEqual(json.loads((self.dest/"deploy.json").read_bytes())["scheduler"], "round-robin")
+        for name in ("width-policy.json", "width-report.json", "deploy.json"):
+            self.assertEqual(receipt["files"][name], sha(self.dest/name))
+        self.assertEqual(len(list(self.dest.rglob("weights.bin"))), 1)
+
     def test_width_choice_publishes_only_the_verified_winner(self):
         from axonmill.compilers import select_batch
         folder = self.root/"primary"

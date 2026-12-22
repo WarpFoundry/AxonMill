@@ -290,7 +290,7 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
             # Reinspect the source (including external tensors) after planning.
             # This checks consistency, never independent frontend agreement.
             checked = _check_source(host, source, plan, root/"source.json")
-        elif single and measure_plans is None:
+        elif single and measure_plans is None and measure_widths is None:
             checked = _check_source(host, peer, plan, root/"peer.json")
         else:
             if measure_plans is None:
@@ -304,8 +304,19 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
                 # and the original weight bytes against both plan digests.
                 checked = _source_identity(peer, plan)
         if single:
+            if measure_widths:
+                # After comparing independent imports, pin the measured scheduler
+                # on the published deployment before recording its final digest.
+                policy = json.loads((first/"width-policy.json").read_bytes())
+                path = first/"deploy.json"
+                deployment = json.loads(path.read_bytes())
+                deployment["scheduler"] = policy["scheduler"]
+                path.write_text(json.dumps(deployment, sort_keys=True, separators=(",", ":"))+"\n")
             files = {name: sha(first/name) for name in
                      ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json", "mapping.json")}
+            if measure_widths:
+                for name in ("width-policy.json", "width-report.json"):
+                    files[name] = sha(first/name)
             files["package/weights.bin"] = plan["weights_sha256"]
             schema = "decoder-source-only-v1" if peer is None else "decoder-sources-v1"
             receipt = dict(**common, schema=schema, checked=checked, files=files)
