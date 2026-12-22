@@ -58,3 +58,26 @@ class InteractionTest(unittest.TestCase):
         answers["c"]["answers"].reverse()
         with self.assertRaises(ValueError):
             interaction(answers, "blrc")
+
+
+class ShapeBoundsTest(unittest.TestCase):
+    def test_intersection_is_not_sufficient(self):
+        from axonmill.compilers.graph_trial import shape_bounds
+        rows = [dict(id=i, tokens=[1]*n) for i, n in enumerate([9, 10, 14, 16, 24])]
+        candidates = dict(a=dict(lost=[0, 2, 3]), b=dict(lost=[1, 3, 4]))
+        result = shape_bounds(rows, candidates, 8)
+        self.assertEqual(result["fixed"]["minimum_lost"], 3)
+        self.assertEqual(result["power_of_two"]["minimum_lost"], 2)
+        self.assertEqual(result["combined"]["minimum_lost"], 2)
+        self.assertEqual(result["unavoidable"], 1)
+        self.assertEqual(result["tail"]["groups"], 3)
+        candidates["c"] = dict(lost=[3, 4])
+        self.assertEqual(shape_bounds(rows, candidates, 8)["combined"]["minimum_lost"], 1)
+
+    def test_reject_unknown_or_duplicate_prompts(self):
+        from axonmill.compilers.graph_trial import shape_bounds
+        rows = [dict(id=3, tokens=[1])]
+        for panel, ids, tile in [(rows, [2], 8), (rows * 2, [], 8), (rows, [], 0),
+                                 ([dict(id=3, tokens=[])], [], 8)]:
+            with self.assertRaises(ValueError):
+                shape_bounds(panel, {"trial": dict(lost=ids)}, tile)

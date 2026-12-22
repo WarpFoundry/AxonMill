@@ -65,6 +65,37 @@ def interaction(answers, names):
     return result
 
 
+def shape_bounds(rows, candidates, tile):
+    """Optimistic lower bounds on losses. Never construct a label-dependent router."""
+    if type(tile) is not int or tile < 2 or not rows or not candidates:
+        raise ValueError("expected a tile width, prompts and measured plans")
+    sizes = {token(r["id"]): len(r["tokens"]) for r in rows}
+    if len(sizes) != len(rows) or not all(sizes.values()):
+        raise ValueError("duplicate or empty prompts")
+    misses = [set(map(token, c["lost"])) for c in candidates.values()]
+    if any(not m <= sizes.keys() for m in misses):
+        raise ValueError("losses outside the measured panel")
+
+    def bound(key):
+        buckets = {}
+        for i, length in sizes.items():
+            buckets.setdefault(key(length), set()).add(i)
+        counts = [min(len(group & loss) for loss in misses) for group in buckets.values()]
+        return dict(groups=len(counts), infeasible_groups=sum(c > 0 for c in counts),
+                    minimum_lost=sum(counts))
+
+    def extent(n):
+        return (n - 1).bit_length()
+
+    def tail(n):
+        remainder = n % tile
+        return 0 if not remainder else 1 if 2 * remainder <= tile else 2
+
+    return dict(tile=tile, plans=len(misses), unavoidable=len(set.intersection(*misses)),
+                fixed=bound(lambda n: 0), power_of_two=bound(extent),
+                tail=bound(tail), combined=bound(lambda n: (extent(n), tail(n))))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ["prompts", "questions", "source", "reference"]:
@@ -73,6 +104,7 @@ def main():
     parser.add_argument("--interaction", nargs=4, metavar=("BASE", "LEFT", "RIGHT", "JOINT"))
     parser.add_argument("--history", type=Path, action="append", default=[], metavar="QUALITY")
     parser.add_argument("--screen-only", action="store_true")
+    parser.add_argument("--coverage-tile", type=int, help="diagnose shape families without selecting plans")
     args = parser.parse_args()
 
     def read(path):
@@ -92,6 +124,9 @@ def main():
     retention = screen(questions, read(args.source), [peer], answers,
                        history=[json.loads(blob) for blob in history])
     summary = dict(retention=retention, history_sha256=[hashlib.sha256(blob).hexdigest() for blob in history])
+    if args.coverage_tile is not None:
+        summary["shape_bounds"] = shape_bounds(json.loads(questions)["rows"], retention["candidates"],
+                                               args.coverage_tile)
     if args.interaction:
         summary["interaction"] = interaction(answers, args.interaction)
     eligible = {k for k, row in retention["candidates"].items() if row["eligible"]}

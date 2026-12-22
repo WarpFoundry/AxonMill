@@ -118,3 +118,18 @@ prompts. Of those, 346 changed logits and 20 changed the selected ID.
 Switching all added tokens between ID 0 and ID 1 at fixed length changed
 no observed logits. Keep original row counts for this graph. The probe
 uses the trusted export with the reference recurrence implementation.
+
+## Can shape-based dispatch retain all required answers?
+
+Pass `--coverage-tile 16` to `graph_trial` to compute optimistic loss
+bounds after validating the candidate replay and reference panels. The
+report considers one fixed plan, lengths rounded up to powers of two,
+three tail categories (full, up to half a tile, or larger), and paired
+length and tail categories. For each group take the smallest observed
+number of missing required answers and sum these minima. A nonzero result
+rules out even an ideal dispatcher with one of the supplied plans per
+group on that panel.
+
+The bound ignores timing, invalid outputs and switching costs. It is not
+an accuracy estimate on unseen inputs. No plan assignment is produced.
+The ordinary eligibility and timing decisions still use complete trials.
