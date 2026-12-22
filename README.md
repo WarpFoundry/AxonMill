@@ -122,3 +122,11 @@ ID ends that run's prefix even if later IDs match. Log probability errors use
 only positions in the prefix shared by every run and the independent peer.
 Compare errors within a single invocation. Adding a candidate can change the
 denominator. These diagnostics cannot establish answer retention or speed.
+
+Run `python -m axonmill.compilers.graph_trial prompts.json questions.json source.json reference/ trial/`
+to check one or more native trial directories. Supply paired first.json and
+quality.json in reference/. Each trial contains trace.json, device.json and
+quality.json from the same worker and checkpoint. The checker verifies the
+panels, device first IDs and replay order, computes warm medians from raw
+intervals, and exits nonzero if no candidate retains all required answers.
+The caller must verify build identity. Passing only permits further service tests.
