@@ -36,3 +36,15 @@ class ReplayTest(unittest.TestCase):
         for bad in (x[0], x.float(), x * float("nan")):
             with self.assertRaises(ValueError):
                 compare(x, bad)
+
+    def test_reduction_audit_preserves_individual_changes(self):
+        from axonmill.compilers.reduction_audit import audit
+        panel = dict(letters={"A": 1}, rows=[dict(id=i, tokens=[i], answer="A") for i in (1, 2)])
+        ref = dict(samples=[dict(id=i, token=i) for i in (1, 2)])
+        predict = lambda ids, allow: (ids[0] if allow else 3 - ids[0], 1 if allow else 2)
+        result = audit(panel, ref, predict)
+        self.assertEqual((result["lost"], result["gained"]), ([1], [2]))
+        self.assertEqual(result["policies"]["disabled"]["ties"], 2)
+        ref["samples"].reverse()
+        with self.assertRaises(ValueError):
+            audit(panel, ref, predict)

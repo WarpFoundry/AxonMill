@@ -176,3 +176,21 @@ selected ID comes from the recorded logits. Verify checkpoint digests and
 selected IDs against the capture run. These measurements describe local
 differences from the export operations, not task accuracy or peer internals.
 Treat the binary files like private model inputs and delete after replay.
+
+For a trusted, matching Torch Export graph, append `--program decoder.pt2`.
+Replay checks the plan and parameter bytes, then runs the exported suffix
+from each complete block input and post-mixer residual. Each entry in
+`runs[].suffixes` has a `from_input` prediction and, when all rows were
+captured, a `from_post` prediction. A change between adjacent cuts shows
+sensitivity to replacing that interval, including interactions with
+preceding errors. It cannot identify a single faulty operation.
+
+The reference disables reduced-precision BF16 matrix reductions by
+default. Use `--allow-bf16-reduction` to match an export run with that
+PyTorch option enabled. The report records this setting. It affects
+both local and suffix comparisons and never changes the native trace.
+
+Run `python -m axonmill.compilers.reduction_audit decoder.pt2 questions.json reloaded.json`
+to measure the effect over an entire ordered panel using the same trusted
+program. Lost and gained IDs describe the change from allowing to disabling
+reduced-precision BF16 matrix reductions. The frozen reference stays intact.

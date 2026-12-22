@@ -40,12 +40,12 @@ def controls(stream, rows, channels):
 
 
 @torch.no_grad()
-def replay(stream, plan, weights):
+def replay(stream, plan, weights, suffix=None):
     dims = plan["dimensions"]
     hidden, eps = dims["hidden_size"], dims["rms_norm_eps"]
     n = rows_at(stream, hidden)
     require(n <= dims["max_position_embeddings"], "prompt exceeds capacity")
-    layers, summary = [], {}
+    layers, summary, suffixes = [], {}, []
     embedding = weights[plan["embedding"]]
 
     def read(role, cols, rows=n):
@@ -65,6 +65,8 @@ def replay(stream, plan, weights):
         w = {role: weights[key] for role, key in block.items() if role != "kind"}
         live = (n - 1) % 16 + 1 if i == len(plan["blocks"]) - 1 else n
         residual = read(1, hidden)
+        if suffix is not None:
+            suffixes.append(dict(from_input=suffix(block["input"], residual)))
         if i:
             measure("residual", residual, previous)
         unit = measure("input_norm", read(2, hidden), unit_rms(residual, w["input"], eps))
@@ -87,6 +89,8 @@ def replay(stream, plan, weights):
             proj = w["o"]
         output = measure("output", read(9, hidden, live), F.linear(mix, proj))
         added = residual[-live:] + output
+        if suffix is not None and live == n:
+            suffixes[-1]["from_post"] = suffix(block["post"], added)
         post = measure("post_norm", read(10, hidden, live), unit_rms(added, w["post"], eps))
         ref = F.silu(F.linear(post, w["gate"])) * F.linear(post, w["up"])
         act = measure("mlp_with_projections", read(11, ref.size(1), live), ref)
@@ -95,26 +99,40 @@ def replay(stream, plan, weights):
     unit = measure("final_norm", read(13, hidden, 1), unit_rms(previous[-1:], weights[plan["norm"]], eps))
     logits = measure("head", read(14, len(embedding), 1), F.linear(unit, embedding))
     require(not stream.read(1), "trailing records")
-    return dict(rows=n, selected=int(logits.argmax()), layers=layers, summary=summary)
+    result = dict(rows=n, selected=int(logits.argmax()), layers=layers, summary=summary)
+    if suffix is not None:
+        result["suffixes"] = suffixes
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("traces", type=Path, nargs="+")
+    parser.add_argument("--program", type=Path, help="trusted matching Torch Export for residual replay")
+    parser.add_argument("--allow-bf16-reduction", action="store_true",
+                        help="allow reduced precision in reference BF16 matrix reductions")
     args = parser.parse_args()
     config = args.checkpoint / "config.json"
     storage = args.checkpoint / "model.safetensors"
     plan = json.loads(config.read_text())
     require(plan["model_type"] == "muxrt_blocks_v1", "unsupported plan")
-    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = args.allow_bf16_reduction
     weights = load_file(storage, device="cuda:0")
+    suffix = None
+    if args.program:
+        from .residual_replay import ResidualReplay
+        suffix = ResidualReplay(torch.export.load(args.program), plan, weights)
     runs = []
     for path in args.traces:
         with path.open("rb") as stream:
-            runs.append(dict(trace_sha256=sha(path), **replay(stream, plan, weights)))
-    print(json.dumps(dict(config_sha256=sha(config), weights_sha256=sha(storage),
-                          fields=["different", "elements", "max_absolute"], runs=runs), allow_nan=False))
+            runs.append(dict(trace_sha256=sha(path), **replay(stream, plan, weights, suffix)))
+    report = dict(config_sha256=sha(config), weights_sha256=sha(storage),
+                  allow_bf16_reduced_precision_reduction=args.allow_bf16_reduction,
+                  fields=["different", "elements", "max_absolute"], runs=runs)
+    if args.program:
+        report["program_sha256"] = sha(args.program)
+    print(json.dumps(report, allow_nan=False))
 
 
 if __name__ == "__main__":

@@ -58,6 +58,27 @@ def tiny():
 
 
 class PlanTests(unittest.TestCase):
+    def test_residual_replay(self):
+        from axonmill.compilers.residual_replay import ResidualReplay
+        from axonmill.compilers.hybrid_export import unit_rms
+        graph, weights = from_export(self.program)
+        plan = lower(graph, weights)
+        replay = ResidualReplay(self.program, plan, weights)
+        x = torch.randn(16, 32, dtype=torch.bfloat16)
+        name = plan["norm"]
+        y = unit_rms(x, weights[name], plan["dimensions"]["rms_norm_eps"])
+        logits = nn.functional.linear(y, weights[plan["embedding"]])[-1].float()
+        prediction = replay(name, x)
+        self.assertEqual(prediction["token"], int(logits.argmax()))
+        self.assertAlmostEqual(prediction["logprob"], float(logits.log_softmax(0).max()))
+        for bad in (x[:-1], x[:, 1:], x.float(), x * float("nan")):
+            with self.assertRaises(ValueError):
+                replay(name, bad)
+        with self.assertRaisesRegex(ValueError, "different parameter"):
+            ResidualReplay(self.program, plan, {**weights, name: weights[name] + 1})
+        with self.assertRaisesRegex(ValueError, "different graph"):
+            ResidualReplay(self.program, {}, weights)
+
     @classmethod
     def setUpClass(cls):
         cls.program = torch.export.export(tiny(), (torch.arange(16),))

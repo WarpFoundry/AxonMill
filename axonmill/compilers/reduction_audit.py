@@ -1,0 +1,66 @@
+"""Compare two BF16 reduction policies on the same trusted Torch Export."""
+import argparse
+import json
+from pathlib import Path
+
+import torch
+
+from .artifacts import sha
+from .hybrid_plan import require
+from .retention import token
+
+
+def audit(panel, reference, predict):
+    rows = panel["rows"]
+    ids = [token(row["id"]) for row in rows]
+    require(ids and len(ids) == len(set(ids)) and
+            ids == [token(r["id"]) for r in reference["samples"]], "unaligned questions")
+    expected = [token(r["token"]) for r in reference["samples"]]
+    gold = [token(panel["letters"][r["answer"]]) for r in rows]
+    reports = {}
+    choices = []
+    for policy in (True, False):
+        outputs = [predict(r["tokens"], policy) for r in rows]
+        tokens = [token(i) for i, _ in outputs]
+        choices.append(tokens)
+        reports["allowed" if policy else "disabled"] = dict(
+            correct=sum(a == b for a, b in zip(tokens, gold)),
+            ties=sum(t > 1 for _, t in outputs),
+            changed_from_reference=[i for i, a, b in zip(ids, tokens, expected) if a != b],
+            tokens=tokens)
+    changes = [(i, a, b, g) for i, a, b, g in zip(ids, *choices, gold) if a != b]
+    return dict(total=len(rows), policies=reports, changed=len(changes),
+                lost=[i for i, a, b, g in changes if a == g],
+                gained=[i for i, a, b, g in changes if b == g])
+
+
+@torch.no_grad()
+def main():
+    from . import hybrid_export  # register exported operators
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("program", "panel", "reference"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    reference = json.loads(args.reference.read_text())
+    digest = sha(args.panel)
+    require(reference["panel_sha256"] == digest, "different panel")
+    model = torch.export.load(args.program).module().cuda()
+
+    def predict(ids, allow):
+        torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = allow
+        logits = model(torch.tensor(ids, device="cuda", dtype=torch.long))[-1]
+        require(logits.ndim == 1 and logits.dtype == torch.bfloat16 and
+                bool(logits.isfinite().all()), "invalid BF16 logits")
+        return int(logits.argmax()), int((logits == logits.max()).sum())
+
+    previous = torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction
+    try:
+        result = audit(json.loads(args.panel.read_text()), reference, predict)
+    finally:
+        torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = previous
+    print(json.dumps(dict(program_sha256=sha(args.program), panel_sha256=digest,
+                          reference_sha256=sha(args.reference), **result)))
+
+
+if __name__ == "__main__":
+    main()
