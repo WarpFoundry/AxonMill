@@ -82,3 +82,15 @@ the roles of Q, K, V and control matrices. The compiler never exchanges
 inputs to an operation. Duplicate producers, forward references, cycles
 and unused nodes fail before lowering. This covers graphs expressed using
 the supported operator boundaries above.
+
+## Frozen runtime regression
+
+After recording the native runtime and compiler versions, run
+`PYTHONPATH=. python tests/check_frozen_decoder.py NEW_DIRECTORY` on a CUDA
+build machine. Use a fresh directory. The fixture defines a seven-layer
+decoder using existing semantic operators. It saves the seeded weights,
+exports both graphs, verifies identical compiled checkpoints, and emits
+eleven prompts, full-prefix greedy predictions and the four highest
+source logits per step. The source uses no native state or serving code.
+Use the entire directory for the MuxRT verify-topology.sh regression.
+This synthetic graph does not measure language quality or service speed.
