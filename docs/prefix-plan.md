@@ -2,6 +2,20 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Matrix recurrence in the shared IR
+
+A `gated_delta` node consumes query, key, value, decay and gain matrices.
+The key width is explicit. Query/key heads can be shared across groups of
+value heads. Decay and gain are already activated. The planner protects
+each update from prompt-tail elimination and checks its installed FP32
+state size and recovery mode independently of KV and filter row windows.
+
+Run `python3 -B -m builders.graph.check_recurrence "$HOST" "$WORKER"`
+with the matching CUDA probe on PATH. The test constructs the shared IR
+directly and checks full recomputation, incremental generation, rejected
+continuations, cancellation and two interleaved sessions against a
+separate reference. It does not test extraction from framework graphs.
+
 ## Causal convolution history
 
 For static token-major BF16 matrices, both frontends can produce a

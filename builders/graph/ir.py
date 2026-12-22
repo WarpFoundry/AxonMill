@@ -17,6 +17,7 @@ from .libraries import filenames, hashes
 OPERANDS = {
     "input": 0, "embedding": 1, "transpose": 1, "relu": 1, "softmax": 1, "silu": 1,
     "causal_filter": 2,
+    "gated_delta": 5,
     "add": 2, "mul": 2, "matmul": 2, "linear": 2, "rms": 2, "rotary": 3, "causal_gqa": 3, "causal_sdpa": 3,
 }
 
@@ -91,6 +92,14 @@ class _Topology:
                     raise ValueError(f"{source}: invalid RMS normalization")
                 attrs["eps"] = eps
                 shape = a
+            elif op == "gated_delta":
+                width = attrs.get("width")
+                q, k, v, decay, gain = (self.shapes[x] for x in args)
+                if (type(width) is not int or not 1 <= width <= 128 or any(x in self.constants for x in args)
+                        or q != k or decay != gain or v[0] != q[0] or decay[0] != q[0]
+                        or q[1] % width or decay[1] % (q[1]//width) or v[1] % decay[1]):
+                    raise ValueError(f"{source}: incompatible matrix recurrence heads")
+                shape = v
             elif op == "causal_filter":
                 if args[0] in self.constants or args[1] not in self.constants or self.shapes[args[1]][1] != a[1]:
                     raise ValueError(f"{source}: invalid causal filter channels")
@@ -461,6 +470,8 @@ def _prepare(ir, plan, batch_size):
         if "sample" in history:
             raise ValueError("sample state is owned by the generation plan")
         declared.update(history)
+        if fallback is None:
+            declared.update(f"matrix{i}" for i, node in enumerate(ir["nodes"]) if node.get("op") == "gated_delta")
         # Consume the envelope once. Reject unrecognized optimizer requests
         # rather than publishing a deployment with a silently reduced policy.
         proof = {k: v for k, v in plan.items() if k not in _PLAN_ENVELOPE}

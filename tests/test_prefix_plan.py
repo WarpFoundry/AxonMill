@@ -399,6 +399,24 @@ class PrefixPlanTest(unittest.TestCase):
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
         return compile_plan(self.root, forced, greedy=greedy)
 
+    def test_matrix_reservation_and_prompt_cut(self):
+        matrix = dict(op="gated_delta", args=["n0"]*5, shape=[128, 16], width=8)
+        graph = dict(nodes=[dict(op="input", shape=[128, 16]), matrix,
+                            dict(op="relu", args=["n1"]), dict(op="linear", args=["n2", "w0"])])
+        self.assertEqual(prefix.prompt_tail(graph["nodes"], set()), 2)
+        plan = dict(history=[], prefill_rows=16, fallback=None)
+        state = dict(group=0, recovery="replay")
+        group = dict(kind="recurrent", layers=1, dtype="f32", bytes_per_seq=1536,
+                     bytes_per_token=0, format="delta-v1-matrix1")
+        target = dict(execution_plan=dict(states={"matrix1": state}), state_spec=dict(groups=[group]))
+        prefix.verify_history(target, graph, plan)
+        for key, value in (("bytes_per_seq", 512), ("dtype", "bf16"), ("bytes_per_token", 1)):
+            with self.subTest(key=key), patch.dict(group, {key: value}):
+                with self.assertRaisesRegex(ValueError, "matrix reservation"):
+                    prefix.verify_history(target, graph, plan)
+        with self.assertRaisesRegex(ValueError, "ownership"):
+            prefix.verify_history(target, graph, dict(plan, fallback="forced replay"))
+
     def test_filter_retains_longest_reader_and_unbounded_kv(self):
         self.ir["constants"] = dict(w0=dict(shape=[2, 2], offset=0), w1=dict(shape=[5, 2], offset=8))
         self.weights.write_bytes(bytes(28))

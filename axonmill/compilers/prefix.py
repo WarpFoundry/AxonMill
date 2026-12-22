@@ -97,6 +97,8 @@ def analyze(graph, force_replay=False):
                 kind = "rows"
             case ("linear" | "rms", "rows", "weight") | ("rotary", "rows", "weight", "weight") | ("silu", "rows"):
                 kind = "rows"
+            case ("gated_delta", "rows", "rows", "rows", "rows", "rows"):
+                kind = "rows"
             case ("causal_filter", "rows", "weight"):
                 kind = "rows"
                 x, taps = args
@@ -308,7 +310,7 @@ def prompt_tail(nodes, history):
     """Keep every state writer and external call, plus their topological predecessors."""
     start = 1  # Input validation must run even for a graph without history.
     for i, node in enumerate(nodes):
-        if f"n{i}" in history or node["op"] == "native":
+        if f"n{i}" in history or node["op"] in ("native", "gated_delta"):
             start = i + 1
     return start if start < len(nodes) - 1 else None
 
@@ -676,6 +678,9 @@ def verify_history(target, graph, proposal):
     states = target["execution_plan"]["states"]
     groups = target.get("state_spec", {}).get("groups", [])
     history = set(proposal["history"])
+    matrices = {f"matrix{i}": node for i, node in enumerate(graph["nodes"])
+                if node.get("op") == "gated_delta" and proposal.get("fallback") is None}
+    history.update(matrices)
     if proposal.get("generation"):
         history.add("sample")
     if set(states) != history or len(groups) != len(history):
@@ -697,6 +702,15 @@ def verify_history(target, graph, proposal):
             raise ValueError("invalid page group")
         seen.add(index)
         group = groups[index]
+        if name in matrices:
+            node = matrices[name]
+            length = proposal.get("prefill_rows", 1)
+            expected_bytes = 4*(node["width"]+length)*node["shape"][1]
+            if (group != dict(kind="recurrent", layers=1, dtype="f32", bytes_per_token=0,
+                              bytes_per_seq=expected_bytes, format="delta-v1-"+name)
+                    or state.get("recovery") != "replay"):
+                raise ValueError("invalid recurrent matrix reservation")
+            continue
         direct = group["format"] == f"direct-rows-v1-16-{name}"
         if proposal.get("contiguous_history") and name not in proposal.get("history_windows", {}):
             if direct_format is not None and direct_format != direct:

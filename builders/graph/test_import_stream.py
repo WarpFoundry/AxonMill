@@ -11,6 +11,19 @@ from .ir import Graph, SourceGraph, _stage_weights, inspect_plan, inspect_plans,
 
 
 class ImportStreamTest(unittest.TestCase):
+    def test_matrix_recurrence_head_shapes(self):
+        g = SourceGraph()
+        x = g.input("x", [17, 12])
+        w = g.bind("gate", [4, 12], lambda: bytes(96))
+        y = g.emit("y", "linear", [x, w])
+        args = [x, x, x, y, y]
+        for width, operands in ((0, args), (129, args), (True, args), (4, args),
+                                (6, [x, y, x, y, y]), (6, [x, x, x, y, w])):
+            with self.subTest(width=width), self.assertRaisesRegex(ValueError, "matrix recurrence"):
+                g.emit("bad", "gated_delta", operands, width=width)
+        out = g.emit("update", "gated_delta", args, width=6)
+        self.assertEqual(g.finish(out).nodes[-1], dict(op="gated_delta", args=args, shape=[17, 12], width=6))
+
     def test_matrix_operand_count_before_shape_inference(self):
         g = SourceGraph()
         x = g.input("x", [2, 2])
