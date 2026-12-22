@@ -250,6 +250,7 @@ class PromotionTest(unittest.TestCase):
         host.parent.mkdir()
         host.write_text('#!/bin/sh\nif test "$2" = --help; then echo generate; exit; fi\ntest "$1" = generate && test -f "$2/policy.json"\n')
         host.chmod(0o755)
+        self.install_stage_helper()
         for filename in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
             (self.root/filename).write_text(filename)
         labels = self.root/"labels.gz"
@@ -309,6 +310,23 @@ class PromotionTest(unittest.TestCase):
             self.assertEqual(sha(output/name/"bin/muxrt"), sha(host))
         self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
 
+    def install_stage_helper(self):
+        helper = self.root/"libexec/muxrt-graph/stage-runtime-v1"
+        helper.parent.mkdir(parents=True)
+        helper.write_text("""#!/usr/bin/env python3
+import hashlib, json, shutil, subprocess, sys
+from pathlib import Path
+stage = Path(sys.argv[1])
+host = stage/"bin/muxrt"
+host.parent.mkdir()
+shutil.copy(Path(__file__).resolve().parents[2]/"bin/muxrt", host)
+subprocess.run([host, "generate", stage], check=True)
+files = {key: hashlib.sha256((stage/key).read_bytes()).hexdigest()
+         for key in ("bin/muxrt", "policy.json", "text.json", "deploy.json")}
+(stage/"runtime.json").write_text(json.dumps(dict(schema="decoder-runtime-v1", files=files)))
+""")
+        helper.chmod(0o755)
+
     def test_dual_reference_runtime_publication(self):
         import subprocess
         from axonmill.compilers.build_optimizer import build
@@ -321,6 +339,7 @@ class PromotionTest(unittest.TestCase):
         host.parent.mkdir()
         host.write_text('#!/bin/sh\nif test "$2" = --help; then echo generate; exit; fi\ntest "$1" = generate && test -f "$2/text.json" && test -f "$2/policy.json"\n')
         host.chmod(0o755)
+        self.install_stage_helper()
         for name in ("bin/muxrt-cuda-probe", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
             (self.root/name).write_text(name)
         _, *reports = self.profile_trial("x")

@@ -215,13 +215,15 @@ class DecoderPairTests(unittest.TestCase):
             (self.root/name).write_text(name)
         host = self.root/"bin/muxrt"
 
+        helper = self.root/"libexec/muxrt-graph/stage-runtime-v1"
+        helper.parent.mkdir(parents=True)
+        helper.touch()
+
         def stage(host, graph, peer, pair, **options):
             self.assertTrue(options["single"])
             pair.mkdir()
             (pair/"package").mkdir()
-            graph = dict(nodes=[dict(shape=[64])])
-            manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
-            (pair/"package/muxrt_model.json").write_text(json.dumps(manifest))
+            (pair/"package/muxrt_model.json").write_text("{}")
             (pair/"sources.json").write_text(json.dumps(dict(host_sha256=digest)))
 
         def publish():
@@ -241,21 +243,21 @@ class DecoderPairTests(unittest.TestCase):
                 publish()
             self.assertFalse(self.dest.exists())
 
-            def mismatch(cmd, **kwargs):
-                from types import SimpleNamespace
-                if cmd[1] == "generate" and cmd[2] == "--help":
-                    return SimpleNamespace(stdout=b"generate [--stream]")
-                return SimpleNamespace(stdout=b"partial" if "--stream" in cmd else b"whole")
+            def invoke(cmd, **kwargs):
+                if cmd[0] != helper:
+                    return
+                _, folder, expected = cmd
+                self.assertEqual(expected, digest)
+                (folder/"bin").mkdir()
+                files = {}
+                for name in ("bin/muxrt", "bin/muxrt-cuda-probe"):
+                    (folder/name).write_bytes((self.root/name).read_bytes())
+                    files[name] = sha(folder/name)
+                (folder/"runtime.json").write_text(json.dumps(dict(schema="decoder-runtime-v1", files=files)))
 
-            run.side_effect = mismatch
-            with self.assertRaisesRegex(ValueError, "streamed text differs"):
-                publish()
-            self.assertFalse(self.dest.exists())
-            run.side_effect = None
-            run.return_value.stdout = b"generate"
+            run.side_effect = invoke
             publish()
-            binary, mode, folder, *_ = run.call_args.args[0]
-            self.assertEqual((binary, mode), (folder/"bin/muxrt", "generate"))
+            self.assertEqual(run.call_args.args[0][0], helper)
             files = json.loads((self.dest/"runtime.json").read_bytes())["files"]
             self.assertEqual(files["bin/muxrt"], digest)
             self.assertEqual(files["bin/muxrt-cuda-probe"], sha(self.root/"bin/muxrt-cuda-probe"))

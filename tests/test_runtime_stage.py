@@ -23,6 +23,14 @@ class RuntimeStageTests(unittest.TestCase):
         self.expected = sha(self.host)
 
     @patch("subprocess.run")
+    def test_missing_builder_never_copies_host(self, run):
+        self.helper.unlink()
+        with self.assertRaisesRegex(FileNotFoundError, "stage-runtime-v1"):
+            bundle(self.host, self.folder, self.expected)
+        run.assert_not_called()
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    @patch("subprocess.run")
     def test_stage_failure_never_falls_back(self, run):
         run.side_effect = subprocess.CalledProcessError(1, "stage")
         with self.assertRaises(subprocess.CalledProcessError):

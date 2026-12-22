@@ -1380,8 +1380,9 @@ For bundled previews and qualified deployments AxonMill invokes the installed
 MuxRT builder's `libexec/muxrt-graph/stage-runtime-v1` with the private stage
 and the SHA-256 of the host used at import. AxonMill checks the returned
 `decoder-runtime-v1` receipt and hashes the staged host before publishing.
-A failed helper aborts publication. Only older installations without the
-helper use the legacy copy and generation checks.
+A missing or failed helper aborts publication. Bundling requires the builder package with
+`stage-runtime-v1`. The builder owns runtime file selection and smoke generation.
+Previously bundled deployments can still run independently.
 
 ### Compare independent and combined decode branches
 
