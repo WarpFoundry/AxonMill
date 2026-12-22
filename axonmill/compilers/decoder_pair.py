@@ -39,6 +39,8 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
 
 def from_exports(host, source, peer, assets, output, *, planner, **options):
     """Use trusted, independently exported graphs and a local text asset directory."""
+    if peer is None:
+        options["single"] = True
     return _publish(host, assets, output, planner=planner, sources=(source, peer),
                     capacity=None, attention=None, text=True, **options)
 
@@ -232,7 +234,10 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
           max_session_mib=None, measure_plans=None, measure_widths=None, width_workloads=None, restore=None, **options):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    if ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
+    if peer is None:
+        if not single or source.suffix not in (".onnx", ".pt2") or not source.is_file():
+            raise ValueError("expected one .onnx or .pt2 file for single deployment")
+    elif ({source.suffix, peer.suffix} != {".onnx", ".pt2"} or not source.is_file()
             or not peer.is_file() or source.samefile(peer)):
         raise ValueError("expected independent .onnx and .pt2 files")
     if width_workloads is not None:
@@ -245,14 +250,15 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         if batch_size != 1 or measure_plans is not None or options.get("direct_stream"):
             raise ValueError("width measurement requires a serial baseline without direct stream")
     tools = dict(host_sha256=sha(host), planner_sha256=sha(planner))
-    sources = {path.suffix[1:]: path for path in (source, peer)}
+    sources = {path.suffix[1:]: path for path in (source, peer) if path is not None}
     digests = {key: sha(path) for key, path in sources.items()}
-    if len(set(digests.values())) != 2:
+    if len(set(digests.values())) != len(sources):
         raise ValueError("identical source files")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         root = Path(tmp)/"pair"
-        first, second = (root/key for key in sources)
+        first = root/source.suffix[1:]
+        second = root/peer.suffix[1:] if peer is not None else None
         if restore is not None:
             if single or measure_plans is not None or measure_widths is not None or batch_size != 1:
                 raise ValueError("restore requires independent unmodified decoder imports")
@@ -260,7 +266,7 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         elif measure_plans is not None:
             if batch_size != 1 or max_sessions not in (None, 1) or not max_session_mib:
                 raise ValueError("measured plans require a single session and --max-session-mib")
-            measured(host, [source, peer], first, measure_plans, max_session_mib,
+            measured(host, list(sources.values()), first, measure_plans, max_session_mib,
                      paired_output=second, **options)
         else:
             prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
@@ -272,7 +278,11 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
         if measure_widths:
             batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib, width_workloads)
         common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
-        if single and measure_plans is None:
+        if peer is None:
+            # Reinspect the source (including external tensors) after planning.
+            # This checks consistency, never independent frontend agreement.
+            checked = _check_source(host, source, plan, root/"source.json")
+        elif single and measure_plans is None:
             checked = _check_source(host, peer, plan, root/"peer.json")
         else:
             if measure_plans is None:
@@ -289,7 +299,8 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
             files = {name: sha(first/name) for name in
                      ("deploy.json", "prefix-plan.json", "package/worker", "package/muxrt_model.json", "mapping.json")}
             files["package/weights.bin"] = plan["weights_sha256"]
-            receipt = dict(**common, schema="decoder-sources-v1", checked=checked, files=files)
+            schema = "decoder-source-only-v1" if peer is None else "decoder-sources-v1"
+            receipt = dict(**common, schema=schema, checked=checked, files=files)
             mapping = json.loads((first/"mapping.json").read_bytes())
             if "physical_plan_sha256" in mapping:
                 from .select_batch import digest

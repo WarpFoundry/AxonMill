@@ -17,7 +17,7 @@ class DecoderPairTests(unittest.TestCase):
             (root/name).write_text(name)
         self.dest = root/"output"
 
-    def build(self, fault=None, *, single=False):
+    def build(self, fault=None, *, single=False, solo=False):
         def stage(folder, fmt):
             package = folder/"package"
             package.mkdir(parents=True)
@@ -34,10 +34,10 @@ class DecoderPairTests(unittest.TestCase):
 
         def peer(command, check):
             self.assertTrue(check)
-            self.assertEqual(command[3], self.root/"graph.onnx")
+            self.assertEqual(command[3], self.root/("graph.pt2" if solo else "graph.onnx"))
             if single:
                 self.assertEqual(command[5:], ["--inspect-source"])
-                data = dict(schema="graph-source-v1", format="onnx", graph_sha256="a"*64,
+                data = dict(schema="graph-source-v1", format=command[3].suffix[1:], graph_sha256="a"*64,
                             weights_sha256=sha(command[4].parent/"pt2/package/weights.bin"))
                 if fault:
                     fault(data)
@@ -52,7 +52,7 @@ class DecoderPairTests(unittest.TestCase):
         with patch.object(decoder_pair.prefix, "build_deployment", side_effect=plan) as build, \
                 patch.object(decoder_pair.prefix, "verify_import") as verify, \
                 patch.object(decoder_pair.subprocess, "run", side_effect=peer):
-            decoder_pair.build(self.root/"host", self.root/"graph.pt2", self.root/"graph.onnx",
+            decoder_pair.build(self.root/"host", self.root/"graph.pt2", None if solo else self.root/"graph.onnx",
                                self.dest, planner=self.root/"planner", greedy=True, single=single,
                                batch_size=2, max_sessions=4, max_session_mib=12)
             build.assert_called_once()
@@ -389,6 +389,16 @@ class DecoderPairTests(unittest.TestCase):
                 self.assertEqual((dest/"exports/decoder.data").exists(), keep)
                 with self.assertRaises(FileExistsError):
                     run()
+
+    def test_one_source_rechecks_weights_without_claiming_peer_validation(self):
+        with self.assertRaises(ValueError):
+            self.build(lambda d: d.update(weights_sha256="b"*64), single=True, solo=True)
+        self.assertFalse(self.dest.exists())
+        self.build(single=True, solo=True)
+        report = json.loads((self.dest/"sources.json").read_bytes())
+        self.assertEqual(report["schema"], "decoder-source-only-v1")
+        self.assertEqual(report["checked"]["format"], "pt2")
+        self.assertEqual(set(report["sources"]), {"pt2"})
 
     def test_single_deployment_checks_both_sources(self):
         before = set(self.root.iterdir())

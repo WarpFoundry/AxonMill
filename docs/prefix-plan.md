@@ -4,9 +4,13 @@ AxonMill owns dependency analysis, correctness conditions, graph rewrites and of
 
 ## Build a text runtime from exported graphs
 
-Use a trusted BF16 greedy decoder pair and its matching tokenizer.
+Use one trusted BF16 greedy decoder graph or a pair and the matching tokenizer.
+For one file, omit `--peer-graph decoder.pt2` below and supply either
+format with `--graph`. The builder reinspects the same source after planning,
+including any external tensors. Its `decoder-source-only-v1` receipt records
+one format and cannot be used to restore a verified pair.
 Keep any ONNX external data beside the graph at its declared relative
-path. Either format can be primary. The two graph importers still run in
+path. Either format can be primary. The selected graph importers run in
 the build environment. The model class and original checkpoint weights
 are unnecessary for this path.
 
@@ -19,7 +23,7 @@ decoder/bin/muxrt generate decoder "The capital of France is" 12
 
 ASSETS contains tokenizer.json and config.json with vocab_size and
 eos_token_id. Supply generation_config.json when it overrides EOS IDs.
-The importer checks graph and weight identity across formats. AxonMill
+With a pair, the importer checks graph and weight identity across formats. AxonMill
 checks vocabulary width and binds the tokenizer digest to the manifest.
 A matching vocabulary size alone cannot prove that the tokenizer maps
 each token correctly. Use the tokenizer from the exporting model.

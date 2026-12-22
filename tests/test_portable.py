@@ -126,9 +126,8 @@ class PortableTests(unittest.TestCase):
     def test_checkpoint_mode_requires_explicit_capacity_and_local_input(self):
         command = ("decoder-v1", "--muxrt", "host", "--output", "dest")
         for args, message in (
-                (("--graph", "a", "--text-assets", "."), "requires --graph and --peer-graph"),
-                (("--checkpoint", ".", "--text-assets", "."), "requires --graph and --peer-graph"),
-                (("--graph", "a", "--peer-graph", "b", "--bundle-runtime"), "paired graphs"),
+                (("--checkpoint", ".", "--text-assets", "."), "requires --graph"),
+                (("--graph", "a", "--peer-graph", "b", "--bundle-runtime"), "with --text-assets"),
                 (("--graph", "a", "--peer-graph", "b", "--text-assets", ".", "--capacity", "64"),
                  "only for checkpoint export"),
                 (("--checkpoint", ".", "--fast-decode", "--auto-tune"), "fixed single-session"),

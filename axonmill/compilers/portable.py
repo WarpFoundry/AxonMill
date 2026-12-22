@@ -143,8 +143,8 @@ def build_decoder(args, options, custom):
             raise ValueError("expected a nonempty array of check prompts")
         options["check_prompts"] = cases
     if args.measure_plans or args.auto_tune:
-        if not (args.checkpoint or args.peer_graph):
-            raise ValueError("plan measurement requires --checkpoint or --peer-graph")
+        if not (args.checkpoint or args.peer_graph or args.text_assets):
+            raise ValueError("plan measurement requires --checkpoint or --peer-graph or --text-assets")
         if args.batch_size != 1 or args.max_sessions not in (None, 1) or not args.max_session_mib:
             raise ValueError("measured plans require a single session and --max-session-mib")
         if options.pop("fit_history"):
@@ -156,10 +156,10 @@ def build_decoder(args, options, custom):
         if not args.bundle_runtime or "measure_plans" not in options:
             raise ValueError("--save-trials requires a measured runtime bundle")
         options["save_trials"] = args.save_trials
-    if args.text_assets and not (args.graph and args.peer_graph):
-        raise ValueError("--text-assets requires --graph and --peer-graph")
+    if args.text_assets and not args.graph:
+        raise ValueError("--text-assets requires --graph")
     if args.bundle_runtime and not (args.checkpoint or args.text_assets):
-        raise ValueError("--bundle-runtime requires --checkpoint or paired graphs with --text-assets")
+        raise ValueError("--bundle-runtime requires --checkpoint or --graph with --text-assets")
     if args.single_deployment and not (args.checkpoint or args.peer_graph):
         raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
     if args.attention and not args.checkpoint:
@@ -291,7 +291,7 @@ def main(*, register_extra=None):
     source.add_argument("--graph", type=Path)
     source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
     cmd.add_argument("--text-assets", type=Path,
-                     help="attach tokenizer and config from this directory to a supplied graph pair")
+                     help="attach tokenizer and config from this directory to one graph or a graph pair")
     cmd.add_argument("--attention", choices=("eager", "sdpa"), help="checkpoint capture backend")
     cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
     cmd.add_argument("--audit-weights", action="store_true",
