@@ -112,3 +112,13 @@ See the [workflow](docs/workflow.md) for setup and deployment and the [quantizat
 The [kernel comparison](docs/kernel-strategies.md) defines matched Triton, TVM and cross-operator fusion experiments.
 
 The [full-depth CUDA study](evidence/fivefold/README.md) records paired timings, held-out KL and replay commands for the fivefold throughput target.
+
+### Greedy prefix diagnostics
+
+Run `python -m axonmill.compilers.prefix_alignment prompts.json first.json candidate.json`
+with a paired timing report and one or more named native traces from the same
+prompt panel. The local baseline participates in every comparison. A different
+ID ends that run's prefix even if later IDs match. Log probability errors use
+only positions in the prefix shared by every run and the independent peer.
+Compare errors within a single invocation. Adding a candidate can change the
+denominator. These diagnostics cannot establish answer retention or speed.
