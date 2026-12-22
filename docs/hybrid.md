@@ -171,3 +171,24 @@ reference function to avoid automatic dispatch to an installed accelerator.
 Record the program and operator digests, framework versions and reduction
 policy from `source_replay`. Keep the original reference if a new environment
 changes the results.
+
+### Greedy ranking diagnostics
+
+Run `python -m axonmill.compilers.rank_alignment PANEL SOURCE CANDIDATE NATIVE PEER --live PAIRED_QUALITY`.
+Repeat --live for the other graph and --history for earlier independent
+captures, using the same files as graph_trial. The first live capture supplies
+the peer token and forward score for every question. CANDIDATE is the
+forward/reverse quality report for the worker under test.
+
+NATIVE and PEER are JSON Lines in panel order followed by its reverse.
+Each native line is a list of [token, raw logit] pairs. Each peer line has
+token, lp and top, where top contains [token, log probability] pairs.
+Use a fixed width of at least two, sorted by descending score and ascending ID.
+Keep the peer's actual selected token on ties. Native rankings must repeat
+exactly. The diagnostic records peer ranking drift even if the ID is stable.
+
+Within each row, subtract scores from the maximum so log-softmax offsets
+cancel. A missing ID has an unknown gap bounded below by the gap to the last
+returned token. Only positive lower bounds prove a selection cannot be
+recovered by changing the tie policy. This command has no promotion path.
+Use graph_trial and installed service checks for acceptance.
