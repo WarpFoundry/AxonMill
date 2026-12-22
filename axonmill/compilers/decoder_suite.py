@@ -9,7 +9,7 @@ from statistics import median
 from tempfile import TemporaryDirectory
 
 from .choice_quality import reference_engine
-from .qualify_decoder import LENGTHS, qualify_both
+from .qualify_decoder import LENGTHS, divergence, qualify_both
 from . import promotion
 from .select_regions import read_report
 
@@ -36,7 +36,11 @@ def evaluate(captures):
         if common is not None and common != binding:
             raise ValueError("different engine, hardware, questions or reference versions")
         common = binding
-        runs[name] = dict(checkpoint_sha256=checkpoint, graph_sha256=graph,
+        drift = dict(plan_sha256=identity.get("plan_sha256"), seed=p["seed"],
+                     prompts_sha256=p["prompts_sha256"],
+                     references={reference_engine(quality): divergence(labels, quality, timings)
+                                 for quality, timings in ((q, p), (q2, p2))})
+        runs[name] = dict(divergence=drift, checkpoint_sha256=checkpoint, graph_sha256=graph,
                           panel_sha256=labels["prefix"], **result)
     if len(runs) < 2:
         raise ValueError("expected at least two workloads")

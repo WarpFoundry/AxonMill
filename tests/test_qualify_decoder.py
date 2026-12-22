@@ -79,6 +79,18 @@ class QualificationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different engine"):
             evaluate(inputs)
 
+    def test_each_peer_has_its_own_first_difference(self):
+        from axonmill.compilers.qualify_decoder import divergence
+        q, p, other, timing = self.paired()
+        for run in timing["runs"][1:3]:
+            run["samples"][0]["ids"][:3] = [1, 1, 1]
+        other["answers"]["pt2"] = [2]
+        self.assertEqual(divergence(self.labels, q, p)["generations"][0]["phase"], "prefill")
+        report = divergence(self.labels, other, timing)
+        self.assertEqual(report["generations"][0], dict(case=6, length=16, consumed=19,
+                         prefix=[1, 1, 1], step=3, phase="decode", tokens=dict(muxrt=1, sglang=2)))
+        self.assertEqual(report["choices"][0]["lost"], ["pt2"])
+
     def test_common_history_only(self):
         from axonmill.compilers.decoder_drift import diagnose
         q, p, other, timing = self.paired()

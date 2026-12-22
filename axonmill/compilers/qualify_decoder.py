@@ -115,6 +115,36 @@ def qualify(labels, quality, perf):
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 
+def first_difference(streams):
+    prefix = []
+    for values in zip(*streams.values(), strict=True):
+        if len(set(values)) > 1:
+            return dict(prefix=prefix, step=len(prefix), tokens=dict(zip(streams, values)))
+        prefix.append(values[0])
+
+
+def divergence(labels, quality, perf):
+    """Locate mismatches in one validated pair, stopping at its own common history."""
+    engine = reference_engine(quality)
+    answers = quality["answers"]
+    choices, generations = [], []
+    for i, row in enumerate(labels["rows"]):
+        tokens = {key: answers[key][i] for key in ("onnx", "pt2", engine)}
+        if len(set(tokens.values())) > 1:
+            gold = labels["letters"][row["answer"]]
+            lost = [name for name in ("onnx", "pt2") if tokens[name] != gold == tokens[engine]]
+            choices.append(dict(index=i, id=row["id"], gold=gold, tokens=tokens, lost=lost))
+    native, peer = perf["runs"][:2]
+    for left, right in zip(native["samples"], peer["samples"], strict=True):
+        diff = first_difference({"muxrt": left["ids"], engine: right["ids"]})
+        if diff:
+            step = diff["step"]
+            generations.append(dict(case=left["case"], length=left["length"],
+                                    phase="decode" if step else "prefill",
+                                    consumed=left["length"] + step, **diff))
+    return dict(choices=choices, generations=generations)
+
+
 def qualify_both(labels, quality, perf, second_quality, second_perf):
     """Require both peers on the same dual-export deployment and workload."""
     results = {}

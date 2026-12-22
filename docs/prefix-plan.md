@@ -2754,6 +2754,19 @@ against the external captures, and reports the selected plan and build digest.
 Keep the original labels file intact, including its compression. The default
 mode also accepts historical external-only captures.
 
+Each workload includes a `divergence` record for offline replay. The
+selector first verifies that the native histories, questions and deployment
+are the same across reference runs. It compares each reference separately
+against the native output. A difference with one reference cannot truncate
+the comparison with the other. Each generation record contains the measured
+case, prompt length, zero-based step, shared generated prefix, first differing
+IDs and consumed input count before sampling. Step zero is prefill. The
+choice records preserve both frontend IDs, the reference ID, the expected
+ID and which frontends lost a reference-correct answer. Attach the plan
+digest, prompt digest and seed to replay these boundaries in MuxRT.
+Historical reports without a plan digest can be inspected but cannot
+authorize a deployment replay. Diagnostics do not change promotion criteria.
+
 To decide whether further plan search is promising, add `--plan-coverage`.
 This includes selection replay. It requires 16 generated IDs at lengths
 16, 128 and 512 in both internal reports. For each length and phase,

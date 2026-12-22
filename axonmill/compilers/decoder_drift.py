@@ -5,17 +5,9 @@ import json
 from pathlib import Path
 
 from .choice_quality import reference_engine
-from .qualify_decoder import qualify_both
+from .qualify_decoder import first_difference, qualify_both
 from .score_differences import diagnostic_cases, eager_logits, eager_model, margin
 from .select_regions import read_report
-
-
-def first_difference(streams):
-    prefix = []
-    for values in zip(*streams.values(), strict=True):
-        if len(set(values)) > 1:
-            return dict(prefix=prefix, step=len(prefix), tokens=dict(zip(streams, values)))
-        prefix.append(values[0])
 
 
 def diagnose(labels, q, p, q2, p2):
