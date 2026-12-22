@@ -153,7 +153,7 @@ def replay(report, source, panel, labels, perf, *, answers=None):
 def compare_capture(report, checkpoint, panel, exports, labels, quality, answers, receipt, forward_trace=None):
     import torch
     from .artifacts import sha
-    from .capture_drift import check_replacement, forward_winners, probe, verify_sources
+    from .capture_drift import capture_attention, check_replacement, forward_winners, probe, verify_sources
 
     rows = verify_panel(panel.read_bytes(), labels)
     sources = quality["sources"]
@@ -169,15 +169,17 @@ def compare_capture(report, checkpoint, panel, exports, labels, quality, answers
         report["native_forward"] = dict(trace_sha256=hashlib.sha256(raw).hexdigest(),
                                         worker=trace["worker"], manifest=trace["manifest"],
                                         **compare_panel(labels, answers, native))
-    model = eager_model(checkpoint, quality["identities"]["pt2"], report)
-    program = torch.export.load(pt2).module().cuda()
+    exported = torch.export.load(pt2)
+    attention = capture_attention(exported)
+    program = exported.module().cuda()
+    model = eager_model(checkpoint, quality["identities"]["pt2"], report, attention=attention)
     capacity = quality["capacity"]
-    winners = {"eager": [], "padded": [], "pt2": []}
+    winners = {attention: [], "padded": [], "pt2": []}
     changes = []
     for i, row in enumerate(rows):
         tokens = row["tokens"]
         padded, captured, count, error = probe(model, program, tokens, capacity)
-        winners["eager"].append(int(eager_logits(model, tokens).argmax()))
+        winners[attention].append(int(eager_logits(model, tokens).argmax()))
         winners["padded"].append(padded)
         winners["pt2"].append(captured)
         if count:

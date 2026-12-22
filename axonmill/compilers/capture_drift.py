@@ -23,6 +23,19 @@ def check_replacement(quality, pair):
     return pair["sources"]
 
 
+def capture_attention(program):
+    """Recognize the two attention forms emitted by the decoder exporter."""
+    from .decoder_attention import causal_gqa, causal_sdpa
+    from .decoder_graph import logical_graph
+
+    forms = {causal_gqa: "eager", causal_sdpa: "sdpa"}
+    found = {forms[n.target] for n in logical_graph(program.graph).nodes
+             if n.op == "call_function" and n.target in forms}
+    if len(found) != 1:
+        raise ValueError("ambiguous or missing capture attention")
+    return found.pop()
+
+
 def probe(model, program, tokens, capacity, *, device="cuda"):
     import torch
 

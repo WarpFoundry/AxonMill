@@ -3177,8 +3177,11 @@ python3 -Bm axonmill.compilers.decoder_drift "$LABELS" \
 ```
 
 The exports mode replaces the ordinary BF16/FP32 replay with three BF16
-controls. It records unrestricted greedy IDs for unpadded eager, right-padded
-eager and reloaded PT2. On the latter two it compares all vocabulary scores
+controls. The verified PT2 graph determines the checkpoint attention
+implementation. The diagnostic recognizes the same logical attention
+calls as the ONNX writer and rejects missing or mixed forms. It records
+unrestricted greedy IDs for the unpadded checkpoint (stage `eager` or
+`sdpa`), right-padded checkpoint and reloaded PT2. On the latter two it compares all vocabulary scores
 at the last real token. It verifies the ONNX source and any external
 weight file without executing an ONNX backend. To compare a new PT2
 lowering against frozen engine records, use the new export directory

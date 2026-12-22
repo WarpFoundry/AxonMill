@@ -5,6 +5,30 @@ from axonmill.compilers.capture_drift import check_replacement, probe
 
 
 class CaptureTest(unittest.TestCase):
+    def test_attention_comes_from_decoder_calls_not_unrelated_softmax(self):
+        import torch
+        from axonmill.compilers.capture_drift import capture_attention
+        from axonmill.compilers.decoder_attention import causal_gqa, causal_sdpa
+
+        class Sample(torch.nn.Module):
+            def forward(self, x):
+                y = x.softmax(-1)
+                for mode in modes:
+                    y = y + (causal_gqa(x, x, x, 8) if mode == "eager"
+                             else causal_sdpa(x, x, x, 8, False))
+                return y
+
+        x = torch.ones(4, 16, dtype=torch.bfloat16)
+        for modes in ([], ["eager"], ["sdpa"], ["sdpa", "eager"]):
+            program = torch.export.export(Sample(), (x,))
+            before = str(program.graph)
+            if len(modes) == 1:
+                self.assertEqual(capture_attention(program), modes[0])
+            else:
+                with self.assertRaisesRegex(ValueError, "ambiguous or missing"):
+                    capture_attention(program)
+            self.assertEqual(str(program.graph), before)
+
     def test_bind_replacement(self):
         quality = dict(identities={"onnx": dict(manifest_sha256="m", weights_sha256="w")},
                        sources={"onnx": "a", "pt2": "b"})

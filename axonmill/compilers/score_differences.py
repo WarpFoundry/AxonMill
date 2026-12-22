@@ -54,7 +54,7 @@ def compare(reference, trace):
                 tied_leaders=sum(min(r["muxrt"]["lead"], r["vllm"]["lead"]) == 0 for r in results))
 
 
-def eager_model(source, package, report):
+def eager_model(source, package, report, *, attention="eager"):
     """Full-prefix, uncached Transformers control. Only run on the audited checkpoint."""
     import torch
     import transformers
@@ -75,9 +75,9 @@ def eager_model(source, package, report):
             raise ValueError("different checkpoint")
     torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
     model = transformers.AutoModelForCausalLM.from_pretrained(
-        source, local_files_only=True, dtype=torch.bfloat16, attn_implementation="eager").eval().cuda()
+        source, local_files_only=True, dtype=torch.bfloat16, attn_implementation=attention).eval().cuda()
     report["control"] = dict(torch=str(torch.__version__), transformers=transformers.__version__,
-                             gpu=torch.cuda.get_device_name(), attention="eager", cache=False, dtype="bf16")
+                             gpu=torch.cuda.get_device_name(), attention=attention, cache=False, dtype="bf16")
     return model
 
 
