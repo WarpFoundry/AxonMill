@@ -57,14 +57,13 @@ def bounded_prefill(weights, constants, budget_mib, *, min_rows, limit):
 
 def linear_backends(request, *, mode="cublas", linear_min_rows=None, prefill_weight_mib=None):
     """Compare whole-graph and terminal-only bindings against the unmodified seed."""
-    manifest = json.loads((request.base/"package/muxrt_model.json").read_bytes())
-    graph = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    graph = prefix.planning_graph(request.base)
     plan = request.plan
     if graph_digest(graph) != plan["graph_sha256"]:
         raise ValueError("base graph changed since analysis")
     groups = prefix.linear_weights(graph["nodes"], plan)
     if mode in ("cublas-prefill-packed", "cublas-prefill-shared"):
-        mapping = json.loads((request.base/"mapping.json").read_bytes())
+        mapping = prefix.planning_mapping(request.base)
         prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
         if plan.get("decode_graph") and (mapping.get("decode_graph") is not True
                                          or mapping.get("graph_prefill") is not True):
@@ -148,7 +147,7 @@ def independent_branches(request):
     if (plan.get("decode_graph") is not True or not plan.get("parallel_linear")
             or "scratch_slots" in plan or "linear_dispatch" in plan):
         return
-    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    mapping = prefix.planning_mapping(request.base)
     prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     trial = plan.copy()
     del trial["parallel_linear"]
@@ -158,7 +157,7 @@ def independent_branches(request):
 
 def seed_graph(request):
     """Replay the seed as-is when the operator disables graph fusions."""
-    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    mapping = prefix.planning_mapping(request.base)
     plan = request.plan
     prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     return decode_graph(plan, mapping)
@@ -168,12 +167,11 @@ def cross_node(request, *, timed_prompt=None, allow_replay=False):
     """Discover legal projection and normalization combinations from the base graph."""
     # Reuse the seed's dependency proof. Neither alternative reads weight data.
     path = request.base
-    manifest = json.loads((path/"package/muxrt_model.json").read_bytes())
-    data = manifest["targets"]["cuda"]["worker_options"]["graph"]
+    data = prefix.planning_graph(path)
     plan = request.plan
     if graph_digest(data) != plan["graph_sha256"]:
         raise ValueError("base graph changed since analysis")
-    mapping = json.loads((path/"mapping.json").read_bytes())
+    mapping = prefix.planning_mapping(path)
     prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     shapes = {name: entry["shape"] for name, entry in data["constants"].items()}
     graph = SimpleNamespace(nodes=data["nodes"], constants=data["constants"], shapes=shapes)
@@ -228,7 +226,7 @@ def fast_decode(request):
 
 def reserved_decode(request):
     """Require replay with a load-time session arena. Never downgrade silently."""
-    mapping = json.loads((request.base/"mapping.json").read_bytes())
+    mapping = prefix.planning_mapping(request.base)
     if mapping.get("reserved_session") is not True:
         raise ValueError("worker does not offer a reserved session")
     for name, plan in fast_decode(request):
@@ -360,7 +358,7 @@ def qualify(host, bases, candidates, screen, work, *, plans, costs, rejected, bu
         if base in private_bases:
             # No strategy or measurement callback needs the temporary source
             # after every trial has been independently verified.
-            (base/"package/weights.bin").unlink()
+            (base/("weights.bin" if (base/"graph.json").exists() else "package/weights.bin")).unlink()
         groups.append(group)
     return groups, rejected
 
@@ -512,7 +510,9 @@ def add_dispatch(profile, host, base, stream, plans, costs, inspect):
         return dict(qualified=False)
     if (profile["hardware"] != graph_profile.hardware() or profile.get("direct_stream") != stream
             or profile["host_sha256"] != graph_profile.file_sha(host)
-            or profile["worker_sha256"] != graph_profile.file_sha(base/"package/worker")
+            or profile["worker_sha256"] != graph_profile.file_sha(
+                Path(host).resolve().parent.parent/"libexec/muxrt-graph/worker"
+                if (base/"graph.json").exists() else base/"package/worker")
             or profile["weights_sha256"] != plans["original"]["weights_sha256"]):
         raise ValueError("dispatch profile does not match deployment")
     reports = inspect(list(plans.values()))
@@ -582,12 +582,11 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
                 bases.append(source)
             else:
                 folder = root/str(i)
-                subprocess.run([host, "import", "--graph", source, folder], check=True, timeout=300,
-                               stdout=subprocess.DEVNULL)
+                prefix.prepare_base(host, source, folder, timeout=300, stdout=subprocess.DEVNULL)
                 bases.append(folder)
                 private_bases.add(folder)
                 if i == 0:
-                    mapping = json.loads((folder/"mapping.json").read_bytes())
+                    mapping = prefix.planning_mapping(folder)
                     direct_exports = mapping.get("stage_exports") is True
         inspect = partial(prefix.inspect_candidates, host, bases[0], root=root,
                           timeout=300, stdout=subprocess.DEVNULL)
@@ -600,8 +599,7 @@ def compete(host, sources, output, panels, measure, budget, repeats, *, provider
         automatic = panels == "auto"
         generated = 16 if automatic or release_budget else 17
         if automatic:
-            manifest = json.loads((bases[0]/"package/muxrt_model.json").read_bytes())
-            panels = calibration_panels(manifest["targets"]["cuda"]["worker_options"]["graph"])
+            panels = calibration_panels(prefix.planning_graph(bases[0]))
         request = strategies.Request(bases[0], seed, 1, budget)
         plans, rejected, costs = explore(request, providers, searches,
                                          partial(inspect_group, host, bases[0], root=root), prepare=prepare)

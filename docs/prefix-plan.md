@@ -3120,3 +3120,16 @@ No CUDA deployment, framework, worker, hardware capabilities or measured
 policy is required here. The planner checks the digests while deriving
 the incremental plan. Device-aware selection remains a separate stage.
 Pass the same IR directory and plan to the MuxRT builder for final validation.
+
+### Target-aware build inputs
+
+For a matching installed MuxRT builder, fixed and measured decoder builds
+use `--prepare-ir` to stage logical graph data and a graph-target-v1
+capability report. AxonMill checks the report against the installed worker
+and logical identities before proposing plans. The adapter advertises the
+protocol through libexec/muxrt-graph/target-ir-v1. Older builders retain
+the unplanned deployment input path. A malformed advertised report fails
+the build. It never triggers silent fallback.
+
+The standalone plan-ir-v1 command remains independent of the target
+report. Device-dependent proposals are inspected by MuxRT before use.

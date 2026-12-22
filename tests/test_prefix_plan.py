@@ -89,6 +89,21 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir = dict(version=1, dtype="bf16", constants={"w0": dict(shape=[2, 2], offset=0)},
                        nodes=[dict(op=op, args=args, shape=[2, 2]) for op, args in nodes])
 
+    def test_target_report_is_bound_to_worker_graph_and_weights(self):
+        identity = dict(graph_sha256="a"*64, weights_sha256="b"*64)
+        record = dict(schema="graph-target-v1", worker_sha256=hashlib.sha256(b"cuda").hexdigest(),
+                      capabilities=dict(identity, decode_graph=True))
+        worker = self.root/"worker"
+        worker.write_bytes(b"cuda")
+        (self.root/"target.json").write_text(json.dumps(record))
+        self.assertTrue(prefix.target_report(self.root, identity, worker)["decode_graph"])
+        for key in identity:
+            with self.assertRaises(ValueError):
+                prefix.target_report(self.root, dict(identity, **{key: "c"*64}), worker)
+        worker.write_bytes(b"different")
+        with self.assertRaisesRegex(ValueError, "worker changed"):
+            prefix.target_report(self.root, identity, worker)
+
     def test_graph_only_analysis_rejects_mutation_and_device_offers(self):
         folder = self.root/"ir"
         folder.mkdir()

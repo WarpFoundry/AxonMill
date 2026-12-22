@@ -420,6 +420,49 @@ def read_logical_graph(folder):
     return ir, {k: record[k] for k in ("graph_sha256", "weights_sha256")}
 
 
+def target_report(folder, identity, worker=None):
+    """Read target hints separately from logical graph data."""
+    record = json.loads((folder/"target.json").read_bytes())
+    if (not isinstance(record, dict) or record.get("schema") != "graph-target-v1"
+            or set(record) != {"schema", "worker_sha256", "capabilities"}):
+        raise ValueError("invalid graph target report")
+    target = record["capabilities"]
+    verify_mapping(target, identity["graph_sha256"], identity["weights_sha256"])
+    if worker is not None:
+        from .artifacts import sha
+        if sha(worker) != record["worker_sha256"]:
+            raise ValueError("target worker changed")
+    return target
+
+
+def planning_graph(folder):
+    if (folder/"graph.json").exists():
+        return read_logical_graph(folder)[0]
+    return json.loads((folder/"package/muxrt_model.json").read_bytes())["targets"]["cuda"]["worker_options"]["graph"]
+
+
+def planning_mapping(folder):
+    if (folder/"graph.json").exists():
+        _, identity = read_logical_graph(folder)
+        return target_report(folder, identity) if (folder/"target.json").exists() else identity
+    return json.loads((folder/"mapping.json").read_bytes())
+
+
+def prepare_base(host, source, folder, **kwargs):
+    """Use data-only preparation when advertised by the installed adapter."""
+    adapter = Path(host).resolve().parent.parent/"libexec/muxrt-graph"
+    marker = adapter/"target-ir-v1"
+    flags = []
+    if marker.is_file():
+        if marker.read_text().strip() != "graph-target-v1":
+            raise ValueError("unknown graph target protocol")
+        flags.append("--prepare-ir")
+    subprocess.run([host, "import", "--graph", source, folder, *flags], check=True, **kwargs)
+    if flags:
+        _, identity = read_logical_graph(Path(folder))
+        target_report(Path(folder), identity, adapter/"worker")
+
+
 def plan_ir(args):
     if not (args.source/"graph.json").is_file():
         raise ValueError("expected a bf16-graph-v1 directory")
@@ -440,6 +483,8 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     if (folder/"graph.json").exists():
         package = folder
         ir, mapping = read_logical_graph(folder)
+        if (pair_projections or parallel_linear or linear_provider) and (folder/"target.json").exists():
+            mapping = target_report(folder, mapping)
     else:
         package = folder/"package"
         manifest = json.loads((package/"muxrt_model.json").read_text())
@@ -855,8 +900,7 @@ def seed_plan(base, options, inspect, prepare, budget, batch_size=1, max_session
     seed = compile_plan(base, **dict(options, prefill_rows=512))
     if "prefill_rows" not in seed:
         raise ValueError("automatic prefill requires an incremental graph")
-    manifest = json.loads((base/"package/muxrt_model.json").read_bytes())
-    capacity = manifest["targets"]["cuda"]["worker_options"]["graph"]["nodes"][0]["shape"][0]
+    capacity = planning_graph(base)["nodes"][0]["shape"][0]
     proposals = list(prefill_candidates(seed, capacity, options.get("ring_history")))
     plans = prepare(proposals) if prepare else proposals
     trials = []
@@ -900,7 +944,7 @@ def build_deployment(muxrt, source, output, batch_size=1, max_session_mib=None, 
         if source.is_dir():
             base = source
         else:
-            subprocess.run([*command, str(source), str(base)], check=True)
+            prepare_base(command[0], str(source), str(base))
         if fit_history:
             if any(options.get(k) for k in ("window_history", "ring_history", "compact_scores")):
                 raise ValueError("automatic history selection conflicts with explicit bounds")
