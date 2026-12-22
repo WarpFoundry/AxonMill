@@ -18,6 +18,20 @@ def report(lengths):
 
 
 class DecoderSelection(TestCase):
+    def test_order_regression_blocks_only_the_affected_length(self):
+        a, b = (dict(report([4, 8]), token_start=n) for n in (0, 8))
+        for row in b["reports"]["4"]["samples"]:
+            if row["mode"] == "candidate" and row["pair"] % 2 and row["pair"] < 16:
+                row["next16_ms"] = 170
+        choice = route(a, b, 5)
+        self.assertEqual(choice["lengths"], [8])
+        details = choice["screening"]["results"]["4"]
+        self.assertEqual(details["rejected"], ["decode.candidate_first"])
+        self.assertEqual(details["phases"]["decode"]["pooled"]["wins"], 16)
+        fallback = route(a, b, 2, fallback_control=True)
+        self.assertEqual(fallback["screening"], choice["screening"])
+        self.assertEqual(fallback["route_session_mib"], 5)
+
     def test_route_requires_disjoint_prompts_and_both_phases(self):
         a = dict(report([4, 8]), token_start=0)
         b = dict(report([4, 8]), token_start=8)

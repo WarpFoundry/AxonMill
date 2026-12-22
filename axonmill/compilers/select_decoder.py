@@ -103,8 +103,12 @@ def same_deployment(screen, panel):
         raise ValueError("different vocabularies")
 
 
+def improved(metric):
+    return metric["speedup"] > 1 and metric["wins"] * 2 > metric["pairs"]
+
+
 def faster(panel):
-    return all(m["speedup"] > 1 and m["wins"]*2 > m["pairs"] for m in panel.values())
+    return all(improved(m) for m in panel.values())
 
 
 def decision(evidence, budget, index, *, shared=None, **details):
@@ -123,12 +127,51 @@ def decision(evidence, budget, index, *, shared=None, **details):
                 selected="shared" if shared else ("control", "candidate")[index], **details)
 
 
+def screen_lengths(panels, rounds):
+    """Keep both pooled and order-specific gates for every exact prompt size."""
+    source = panels[0]
+    nodes = source["physical_nodes"]
+    if (not isinstance(nodes, list) or len(nodes) != 2 or any(
+            not isinstance(plan, dict) or type(plan.get(phase)) is not int or plan[phase] < 1
+            for plan in nodes for phase in ("prefill", "decode"))):
+        raise ValueError("incomplete decoder phases")
+    results = {}
+    for key in source["reports"]:
+        phases = {}
+        for phase, field in (("prefill", "first_ms"), ("decode", "next16_ms")):
+            groups = {}
+            for label, parity in (("pooled", None), ("control_first", 0), ("candidate_first", 1)):
+                ratios, wins = [], []
+                for panel, metrics in zip(panels, rounds, strict=True):
+                    if parity is None:
+                        ratios.append(metrics[key][phase]["speedup"])
+                        wins.append(metrics[key][phase]["wins"])
+                        continue
+                    # measure() already verified the 24 alternating pairs.
+                    rows = panel["reports"][key]["samples"]
+                    control = [r[field] for r in rows if r["mode"] == "baseline"][parity::2]
+                    trial = [r[field] for r in rows if r["mode"] == "candidate"][parity::2]
+                    ratios.append(median(control) / median(trial))
+                    wins.append(sum(b < a for a, b in zip(control, trial, strict=True)))
+                groups[label] = dict(speedup=min(ratios), wins=min(wins),
+                                     pairs=24 if parity is None else 12)
+            phases[phase] = groups
+        rejected = [f"{phase}.{order}" for phase, groups in phases.items()
+                    for order, metric in groups.items() if not improved(metric)]
+        results[key] = dict(phases=phases, rejected=rejected)
+    return dict(schema="decoder-screen-v1", panels=len(panels), results=results,
+                plans_sha256=list(source["plans_sha256"]), physical_nodes=nodes,
+                hardware=source["hardware"], host_sha256=source["host_sha256"],
+                batch_size=source.get("batch_size", 1))
+
+
 def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False,
           fallback_control=False, shared_attention=False):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
-    for panel in (screen, holdout, *additional):
+    panels = (screen, holdout, *additional)
+    for panel in panels:
         metrics = measure(panel)
         same_deployment(screen, panel)
         if metrics.keys() != screen["reports"].keys():
@@ -141,7 +184,8 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
             raise ValueError("invalid or overlapping prompt ranges")
         intervals.append((start, end))
         rounds.append(metrics)
-    lengths = sorted(int(n) for n in screen["reports"] if all(faster(r[n]) for r in rounds))
+    screening = screen_lengths(panels, rounds)
+    lengths = sorted(int(n) for n, row in screening["results"].items() if not row["rejected"])
     width = screen.get("batch_size", 1)
     if shared_attention and (not shared_worker or width == 1 or unanimous):
         raise ValueError("shared attention requires per-request multi-session routing")
@@ -155,7 +199,8 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
                   "no repeated phase improvements, retain control")
         if not fallback_control:
             raise ValueError(reason)
-        return decision(screen, budget, 0, reason=reason, screened_lengths=lengths)
+        return decision(screen, budget, 0, reason=reason, screened_lengths=lengths,
+                        screening=screening, route_session_mib=total)
     schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
     extra = {}
     if width > 1:
@@ -163,7 +208,7 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
         if shared_attention:
             schema = "decoder-attention-v1"
         extra["batch_size"] = width
-    return dict(schema=schema, **extra, lengths=lengths, total_session_mib=total,
+    return dict(schema=schema, **extra, lengths=lengths, screening=screening, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
                 logical_sha256=screen["logical_sha256"], files_sha256=screen["files_sha256"],
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
