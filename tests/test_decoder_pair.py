@@ -300,6 +300,35 @@ class DecoderPairTests(unittest.TestCase):
             ranking="decode-first", screened="candidate", holdout={"decode_speedup": 1.1}))
         self.assertEqual(receipt["host_sha256"], "host")
 
+    def test_text_bundle_from_supplied_graphs_never_recaptures(self):
+        assets = self.root/"assets"
+        assets.mkdir()
+        (assets/"tokenizer.json").write_text("{}")
+        def publish(vocab):
+            (assets/"config.json").write_text(json.dumps(dict(vocab_size=vocab, eos_token_id=2)))
+            decoder_pair.from_exports(self.root/"host", self.root/"graph.pt2", self.root/"graph.onnx",
+                                      assets, self.dest, planner=self.root/"planner", bundle_runtime=True)
+        def stage(host, source, peer, pair, **options):
+            self.assertEqual((source, peer), (self.root/"graph.pt2", self.root/"graph.onnx"))
+            self.assertTrue(options["single"])
+            (pair/"package").mkdir(parents=True)
+            nodes = [dict(shape=[64, 8]), dict(shape=[64, 1024])]
+            data = dict(targets=dict(cuda=dict(worker_options=dict(graph=dict(nodes=nodes)))))
+            (pair/"package/muxrt_model.json").write_text(json.dumps(data))
+            (pair/"sources.json").write_text('{"host_sha256":"host"}')
+        with patch.object(decoder_pair, "build", stage), patch.object(decoder_pair, "bundle") as bundle, \
+                patch.object(decoder_pair, "child", side_effect=AssertionError("unexpected export")):
+            with self.assertRaisesRegex(ValueError, "vocabulary"):
+                publish(512)
+            self.assertFalse(self.dest.exists())
+            bundle.assert_not_called()
+            publish(1024)
+            bundle.assert_called_once()
+        self.assertEqual((self.dest/"tokenizer.json").read_text(), "{}")
+        self.assertFalse((self.dest/"exports").exists())
+        self.assertFalse((self.dest/"weight-audit.json").exists())
+        self.assertTrue((self.root/"graph.pt2").exists())
+
     def test_checked_checkpoint_publication(self):
         def stage(host, graph, peer, pair, **options):
             pair.mkdir()

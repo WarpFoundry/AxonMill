@@ -130,8 +130,8 @@ def build_decoder(args, options, custom):
             raise ValueError("--dispatch-profile requires measured plans")
         options["dispatch_profile"] = json.loads(args.dispatch_profile.read_bytes())
     if args.check_texts:
-        if not args.checkpoint or not (args.measure_plans or args.auto_tune):
-            raise ValueError("--check-texts requires a measured checkpoint")
+        if not (args.checkpoint or args.text_assets) or not (args.measure_plans or args.auto_tune):
+            raise ValueError("--check-texts requires a measured checkpoint or text assets")
         options["check_texts"] = json.loads(args.check_texts.read_bytes())
         if options["check_texts"] is None:
             raise ValueError("expected a text panel")
@@ -156,8 +156,10 @@ def build_decoder(args, options, custom):
         if not args.bundle_runtime or "measure_plans" not in options:
             raise ValueError("--save-trials requires a measured runtime bundle")
         options["save_trials"] = args.save_trials
-    if args.bundle_runtime and not args.checkpoint:
-        raise ValueError("--bundle-runtime requires --checkpoint")
+    if args.text_assets and not (args.graph and args.peer_graph):
+        raise ValueError("--text-assets requires --graph and --peer-graph")
+    if args.bundle_runtime and not (args.checkpoint or args.text_assets):
+        raise ValueError("--bundle-runtime requires --checkpoint or paired graphs with --text-assets")
     if args.single_deployment and not (args.checkpoint or args.peer_graph):
         raise ValueError("--single-deployment requires --checkpoint or --peer-graph")
     if args.attention and not args.checkpoint:
@@ -170,6 +172,12 @@ def build_decoder(args, options, custom):
                                      keep_exports=args.keep_exports, text=args.text,
                                      bundle_runtime=args.bundle_runtime, single=args.single_deployment,
                                      audit_weights=args.audit_weights, **options)
+    elif args.text_assets:
+        if args.keep_exports or args.capacity is not None:
+            raise ValueError("--keep-exports and --capacity are only for checkpoint export")
+        decoder_pair.from_exports(args.muxrt, args.graph, args.peer_graph, args.text_assets, args.output,
+                                  planner=Path(sys.argv[0]), single=args.single_deployment,
+                                  bundle_runtime=args.bundle_runtime, audit_weights=args.audit_weights, **options)
     elif args.audit_weights or args.text or args.keep_exports or args.capacity is not None:
         raise ValueError("--audit-weights, --text, --keep-exports and --capacity require --checkpoint")
     elif args.peer_graph:
@@ -282,6 +290,8 @@ def main(*, register_extra=None):
     source = cmd.add_mutually_exclusive_group(required=True)
     source.add_argument("--graph", type=Path)
     source.add_argument("--checkpoint", type=Path, help="export a local BF16 decoder to both formats")
+    cmd.add_argument("--text-assets", type=Path,
+                     help="attach tokenizer and config from this directory to a supplied graph pair")
     cmd.add_argument("--attention", choices=("eager", "sdpa"), help="checkpoint capture backend")
     cmd.add_argument("--capacity", type=int, help="total token capacity for checkpoint export")
     cmd.add_argument("--audit-weights", action="store_true",

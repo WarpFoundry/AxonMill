@@ -29,11 +29,24 @@ def audit(checkpoint, package, peer=None):
     return json.loads(subprocess.check_output(command))
 
 
-def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=None, keep_exports=False, text=False,
-                    single=False, audit_weights=False, bundle_runtime=False, save_trials=None, **options):
+def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=None, **options):
     """Export once in the build environment, releasing Torch before import."""
     if type(capacity) is not int or capacity < 1:
         raise ValueError("checkpoint export requires a positive --capacity")
+    return _publish(host, checkpoint, output, planner=planner, capacity=capacity,
+                    attention=attention, sources=None, **options)
+
+
+def from_exports(host, source, peer, assets, output, *, planner, **options):
+    """Use trusted, independently exported graphs and a local text asset directory."""
+    return _publish(host, assets, output, planner=planner, sources=(source, peer),
+                    capacity=None, attention=None, text=True, **options)
+
+
+def _publish(host, checkpoint, output, *, planner, capacity, attention, sources, keep_exports=False,
+             text=False, single=False, audit_weights=False, bundle_runtime=False, save_trials=None, **options):
+    if sources and keep_exports:
+        raise ValueError("supplied graphs remain at their original paths")
     if not checkpoint.is_dir():
         raise ValueError("expected a local checkpoint directory")
     if output.exists() or output.is_symlink():
@@ -58,16 +71,23 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
     profile = text_assets.settings(checkpoint) if text else None
     if texts is not None:
         options["check_prompts"] = json.loads(subprocess.check_output(
-            child("text_assets", checkpoint, str(capacity)), input=json.dumps(texts).encode()))
+            child("text_assets", checkpoint, str(capacity) if capacity else "auto"), input=json.dumps(texts).encode()))
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         exports = Path(tmp)/"exports"
         pair = Path(tmp)/"pair"
-        command = child("export_decoder", checkpoint, exports, "--capacity", str(capacity))
-        if attention:
-            command.extend(["--attention", attention])
-        subprocess.run(command, check=True)
-        build(host, exports/"decoder.onnx", exports/"decoder.pt2", pair, planner=planner, single=single, **options)
+        if sources is None:
+            command = child("export_decoder", checkpoint, exports, "--capacity", str(capacity))
+            if attention:
+                command.extend(["--attention", attention])
+            subprocess.run(command, check=True)
+            source, peer = exports/"decoder.onnx", exports/"decoder.pt2"
+        else:
+            source, peer = sources
+        build(host, source, peer, pair, planner=planner, single=single, **options)
+        if sources:
+            primary = pair if single else pair/source.suffix[1:]
+            text_assets.verify_graph(checkpoint, primary, options.get("check_prompts", ()))
         if audit_weights:
             report = audit(checkpoint, pair) if single else audit(checkpoint, pair/"onnx", pair/"pt2")
             (pair/"weight-audit.json").write_text(json.dumps(report, indent=2)+"\n")

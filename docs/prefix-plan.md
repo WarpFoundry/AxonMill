@@ -2,6 +2,37 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Build a text runtime from exported graphs
+
+Use a trusted BF16 greedy decoder pair and its matching tokenizer.
+Keep any ONNX external data beside the graph at its declared relative
+path. Either format can be primary. The two graph importers still run in
+the build environment. The model class and original checkpoint weights
+are unnecessary for this path.
+
+```sh
+"$OPTIMIZER" decoder-v1 --muxrt "$HOST" \
+  --graph decoder.onnx --peer-graph decoder.pt2 --text-assets "$ASSETS" \
+  --fast-decode --bundle-runtime --output decoder
+decoder/bin/muxrt generate decoder "The capital of France is" 12
+```
+
+ASSETS contains tokenizer.json and config.json with vocab_size and
+eos_token_id. Supply generation_config.json when it overrides EOS IDs.
+The importer checks graph and weight identity across formats. AxonMill
+checks vocabulary width and binds the tokenizer digest to the manifest.
+A matching vocabulary size alone cannot prove that the tokenizer maps
+each token correctly. Use the tokenizer from the exporting model.
+
+Capacity comes from the supplied graphs. Keep the source files outside
+the deployment. The optimizer builds a fresh plan for the installed
+worker and accepts the same auto-tuning options. Previous measurements
+do not transfer across worker changes. To audit against original
+safetensors too, use the full local checkpoint as ASSETS and add
+`--audit-weights`. Release qualification still requires the audited
+checkpoint and two independent imports. The checkpoint restoration
+command expects ONNX-first measured checkpoint exports.
+
 ## Build from a local checkpoint
 
 The portable optimizer can export and import a matched decoder pair in a

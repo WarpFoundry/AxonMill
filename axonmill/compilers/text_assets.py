@@ -47,6 +47,17 @@ def deployed(folder):
     return data
 
 
+def verify_graph(assets, folder, checks):
+    """Bind the asset vocabulary and prompt limits to the imported greedy graph."""
+    config = json.loads((assets/"config.json").read_bytes())
+    manifest = json.loads((folder/"package/muxrt_model.json").read_bytes())
+    nodes = manifest["targets"]["cuda"]["worker_options"]["graph"]["nodes"]
+    if nodes[-1]["shape"][1] != config["vocab_size"]:
+        raise ValueError("text vocabulary differs from the graph output")
+    if any(len(case["token_ids"]) + 1 > nodes[0]["shape"][0] for case in checks):
+        raise ValueError("check text exceeds graph capacity")
+
+
 def check_cases(checkpoint, texts, capacity):
     """Encode an independent unlabeled panel with muxrt generate semantics."""
     if not isinstance(texts, list) or not texts or any(not isinstance(t, str) or not t for t in texts):
@@ -59,7 +70,7 @@ def check_cases(checkpoint, texts, capacity):
     cases = []
     for text in texts:
         ids = tokenizer.encode(text, add_special_tokens=True).ids
-        if not ids or len(ids) + 1 > capacity:
+        if not ids or (capacity is not None and len(ids) + 1 > capacity):
             raise ValueError("check text must leave room for one prediction")
         if tuple(ids) in seen:
             raise ValueError("duplicate encoded check text")
@@ -71,4 +82,5 @@ def check_cases(checkpoint, texts, capacity):
 if __name__ == "__main__":
     from pathlib import Path
     import sys
-    print(json.dumps(check_cases(Path(sys.argv[1]), json.load(sys.stdin), int(sys.argv[2]))))
+    capacity = None if sys.argv[2] == "auto" else int(sys.argv[2])
+    print(json.dumps(check_cases(Path(sys.argv[1]), json.load(sys.stdin), capacity)))
