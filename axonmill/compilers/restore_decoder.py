@@ -19,6 +19,9 @@ def read(root, name):
 class Selection:
     def __init__(self, root, host, planner):
         receipt = self.receipt = json.loads(read(root, "sources"))
+        self.attention = receipt.get("capture_attention", "eager")
+        if self.attention not in ("eager", "sdpa"):
+            raise ValueError("invalid preview capture attention")
         if (receipt["schema"] != "decoder-sources-v1" or receipt["planned_from"] != "onnx"
                 or receipt["host_sha256"] != sha(host) or receipt["planner_sha256"] != sha(planner)):
             raise ValueError("expected the original checkpoint builder and planner")
@@ -69,5 +72,5 @@ class Selection:
 def restore(args):
     selection = Selection(args.trials, args.muxrt, args.optimizer)
     decoder_pair.from_checkpoint(args.muxrt, args.checkpoint, args.output, planner=args.optimizer,
-        capacity=args.capacity, keep_exports=True, text=True, audit_weights=True, restore=selection,
+        capacity=args.capacity, attention=selection.attention, keep_exports=True, text=True, audit_weights=True, restore=selection,
         max_session_mib=selection.budget, direct_stream=selection.artifact.get("direct_stream"))

@@ -105,6 +105,8 @@ def _publish(host, checkpoint, output, *, planner, capacity, attention, sources,
                 # only needs the winner and a record of where it was chosen.
                 evidence = (pair/"competition").rename(Path(tmp)/"competition")
                 policy = json.loads((evidence/"policy.json").read_bytes())
+                if sources is None:
+                    receipt["capture_attention"] = attention or "eager"
                 receipt["tuning"] = {key: policy[key] for key in
                                      ("selected", "hardware", "max_session_mib")}
                 receipt["tuning"]["graph_sha256"] = policy["artifact"]["graph_sha256"]

@@ -278,7 +278,7 @@ class DecoderPairTests(unittest.TestCase):
                 patch.object(decoder_pair.text_assets, "settings", return_value={}), \
                 patch.object(decoder_pair, "bundle"):
             def publish(save_trials=None):
-                decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64, save_trials=save_trials,
+                decoder_pair.from_checkpoint(self.root/"host", self.root, self.dest, capacity=64, attention="sdpa", save_trials=save_trials,
                                              planner=self.root/"planner", bundle_runtime=True,
                                              measure_plans="auto", max_session_mib=128)
             physical = "c"*64
@@ -297,6 +297,7 @@ class DecoderPairTests(unittest.TestCase):
             self.assertEqual(json.loads((reports/"policy.json").read_bytes())["selected"], "candidate")
         self.assertFalse((self.dest/"competition").exists())
         receipt = json.loads((self.dest/"sources.json").read_bytes())
+        self.assertEqual(receipt["capture_attention"], "sdpa")
         self.assertEqual(receipt["tuning"], dict(
             summary, graph_sha256="a"*64, protected_graph_sha256="b"*64,
             ranking="decode-first", screened="candidate", holdout={"decode_speedup": 1.1}))

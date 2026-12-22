@@ -80,6 +80,13 @@ and either implicit causality or a static full lower triangular boolean
 mask. Export checks every logit against the CPU source at capture capacity
 with zero tolerance. GPU quality and speed require separate measurements.
 
+Measured checkpoint bundles record `capture_attention` in `sources.json`.
+`restore-decoder-v1` reuses this option before verifying the original
+ONNX and Torch exports and the selected package. Missing values in legacy
+receipts default to eager. An older SDPA run without this field may fail
+identity checks and require a new build. External graph inputs retain
+their supplied semantics.
+
 An application can also supply its own evaluation module directly.
 
 ```python

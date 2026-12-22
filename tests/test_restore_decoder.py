@@ -2,12 +2,14 @@
 import gzip
 import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from tempfile import TemporaryDirectory
 import unittest
 
 from axonmill.compilers.artifacts import sha
 from axonmill.compilers.competition import save
-from axonmill.compilers.restore_decoder import Selection
+from axonmill.compilers.restore_decoder import Selection, restore
 from axonmill.compilers.select_regions import replay_policy
 from .test_select_regions import scored
 
@@ -44,6 +46,20 @@ class RestoreTests(unittest.TestCase):
 
     def restore(self):
         return Selection(self.root, self.host, self.tool)
+
+    def test_capture_mode_is_preserved_and_validated(self):
+        self.assertEqual(self.restore().attention, "eager")
+        path = self.root/"sources.json"
+        receipt = json.loads(path.read_bytes())
+        save(path, dict(receipt, capture_attention="sdpa"))
+        self.assertEqual(self.restore().attention, "sdpa")
+        with patch("axonmill.compilers.decoder_pair.from_checkpoint") as export:
+            restore(SimpleNamespace(trials=self.root, muxrt=self.host, optimizer=self.tool,
+                                    checkpoint=self.root, output=self.root/"output", capacity=640))
+        self.assertEqual(export.call_args.kwargs["attention"], "sdpa")
+        save(path, dict(receipt, capture_attention=["sdpa"]))
+        with self.assertRaisesRegex(ValueError, "capture attention"):
+            self.restore()
 
     def test_mixed_compression_and_preview_identity(self):
         selection = self.restore()
