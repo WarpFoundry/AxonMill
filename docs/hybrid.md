@@ -192,3 +192,11 @@ cancel. A missing ID has an unknown gap bounded below by the gap to the last
 returned token. Only positive lower bounds prove a selection cannot be
 recovered by changing the tie policy. This command has no promotion path.
 Use graph_trial and installed service checks for acceptance.
+
+For an engine upgrade, pass `--preserve-local` to `graph_trial` with
+the installed release as the reference directory. The local side of its
+verified quality capture supplies the prior choices. The report separates
+lost and gained answers, changed choices and changed selected-token log
+probabilities. An unscored trial reports null for the last count. Losing
+a prior correct answer blocks promotion even when aggregate accuracy
+increases. Independent peer and source checks still apply.

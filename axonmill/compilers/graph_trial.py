@@ -44,6 +44,27 @@ def schedules(traces, answers, runs):
             for names in groups.values()]
 
 
+def local_changes(reference, report):
+    """Compare to the installed engine after screen has bound both to the panel."""
+    answers = answer_signature(report["answers"])
+    lost, gained = [], []
+    changed = 0
+    scores = 0 if answers and answers[0][2] is not None else None
+    for row, (key, chosen, logprob) in zip(reference["samples"], answers, strict=True):
+        if key != token(row["id"]):
+            raise ValueError("different local prompt order")
+        previous, gold = token(row["local"]), token(row["answer"])
+        if chosen != previous:
+            changed += 1
+            if previous == gold:
+                lost.append(key)
+            if chosen == gold:
+                gained.append(key)
+        if scores is not None:
+            scores += row["local_logprob"] != logprob
+    return dict(changed=changed, score_changes=scores, lost=lost, gained=gained)
+
+
 def interaction(answers, names):
     """Count changes to the same prompt without using its expected answer."""
     if len(set(names)) != 4 or len(names) != 4 or not set(names) <= answers.keys():
@@ -106,6 +127,8 @@ def main():
     parser.add_argument("--repeat-peer", type=Path, action="append", default=[], metavar="QUALITY",
                         help="require matching live peer choices and log probabilities across graph imports")
     parser.add_argument("--screen-only", action="store_true")
+    parser.add_argument("--preserve-local", action="store_true",
+                        help="also retain correct local choices from the reference capture")
     parser.add_argument("--verify-source", type=Path, metavar="TRUSTED_PT2",
                         help="replay the frozen panel in the current offline environment before promotion")
     parser.add_argument("--coverage-tile", type=int, help="diagnose shape families without selecting plans")
@@ -134,6 +157,12 @@ def main():
                        history=[json.loads(blob) for blob in history])
     summary = dict(retention=retention, history_sha256=[hashlib.sha256(blob).hexdigest() for blob in history])
     summary["repeat_peer_sha256"] = [hashlib.sha256(blob).hexdigest() for blob in repeats]
+    if args.preserve_local:
+        changes = {name: local_changes(peer, report) for name, report in answers.items()}
+        summary["local_changes"] = changes
+        for name, delta in changes.items():
+            if delta["lost"]:
+                retention["candidates"][name]["eligible"] = False
     if args.verify_source:
         from .reduction_audit import verify_source
         check = verify_source(args.verify_source, questions, source)

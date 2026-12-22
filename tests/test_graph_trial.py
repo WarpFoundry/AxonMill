@@ -93,3 +93,57 @@ class ScoredAnswersTest(unittest.TestCase):
         self.assertEqual(schedules(traces, choices, runs), [
             dict(members=["a"], frontier=["a"]), dict(members=["b", "d"], frontier=["b"]),
             dict(members=["c"], frontier=["c"])])
+
+
+class LocalChangesTest(unittest.TestCase):
+    def test_equal_totals_hide_local_regression(self):
+        from axonmill.compilers.graph_trial import local_changes
+
+        reference = dict(samples=[dict(id=i, answer=1, local=t, local_logprob=-1.)
+                                  for i, t in enumerate([1, 2, 3, 1])])
+        trial = dict(answers=[dict(id=i, token=t, correct=True)
+                              for i, t in enumerate([2, 1, 2, 1])])
+        self.assertEqual(local_changes(reference, trial),
+                         dict(changed=3, score_changes=None, lost=[0], gained=[1]))
+        for i, row in enumerate(trial["answers"]):
+            row["logprob"] = -2. if i == 3 else -1.
+        self.assertEqual(local_changes(reference, trial)["score_changes"], 1)
+        trial["answers"].reverse()
+        with self.assertRaises(ValueError):
+            local_changes(reference, trial)
+
+    def test_optional_upgrade_check_rejects_local_only_loss(self):
+        import hashlib
+        import json
+        import tempfile
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from unittest.mock import patch
+        from axonmill.compilers.graph_trial import main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            trial = root / "trial"
+            trial.mkdir()
+            tok = "f" * 64
+            labels = dict(tokenizer=tok, letters=dict(A=1, B=2),
+                          rows=[dict(id=7, choices=2, answer="A")])
+            raw = json.dumps(labels).encode()
+            digest = hashlib.sha256(raw).hexdigest()
+            (root / "questions").write_bytes(raw)
+            (root / "prompts").write_text(json.dumps(dict(local_source_sha256={"tokenizer.json": tok})))
+            (root / "source").write_text(json.dumps(dict(panel_sha256=digest, samples=[dict(id=7, token=2)])))
+            capture = dict(panel_sha256=digest, text_tokenizer_sha256=tok, mode="quality",
+                           peer="18789", greedy_verified=True, clamps_before=[0]*3, clamps_after=[0]*3,
+                           samples=[dict(id=7, answer=1, local=1, peer=2, local_logprob=-1, peer_logprob=-2)])
+            (root / "quality.json").write_text(json.dumps(capture))
+            report = dict(panel_sha256=digest, tokenizer=tok, orders=["forward", "reverse"],
+                          answers=[dict(id=7, token=2)])
+            (trial / "quality.json").write_text(json.dumps(report))
+            args = ["graph_trial", *(str(root / name) for name in ("prompts", "questions", "source")),
+                    str(root), str(trial), "--screen-only"]
+            for flags, expected in [([], 0), (["--preserve-local"], 1)]:
+                with patch("sys.argv", args + flags), redirect_stdout(StringIO()), self.assertRaises(SystemExit) as err:
+                    main()
+                self.assertEqual(err.exception.code, expected)
