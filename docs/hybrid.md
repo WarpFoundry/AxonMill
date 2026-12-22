@@ -145,3 +145,29 @@ faster plan with different numerical behavior could eliminate a slower
 one that preserved the original scores. Scores must be finite and at most
 zero. Older ID-only captures remain comparable within their own groups.
 No score can compensate for losing a required answer.
+
+### Reproduce the frozen numerical reference
+
+Use a trusted Torch Export from the same build and the original question and
+source files. Include the second live graph capture separately from history.
+
+```sh
+python -m axonmill.compilers.graph_trial prompts.json questions.json source.json \
+  paired/pt2 candidate --repeat-peer paired/onnx/quality.json \
+  --verify-source graphs/decoder.pt2 --screen-only
+```
+
+Append the applicable `--history` entries. The replay checks **every** source
+choice, including incorrect choices. A changed choice disqualifies all
+candidates without modifying the required answers. A matching replay alone
+does not certify weight identity, token scores, throughput or native accuracy.
+Without the replay flag the tool only uses the supplied source answers.
+
+Torch 2.14.0+cu130 and Transformers 5.25.1 with the reference Torch recurrence
+reproduced the 384 frozen BF16 choices on RTX 5060 Ti. In this environment
+the reference converts Q and K to FP32 before normalization. Transformers
+5.5.4 can normalize BF16 tensors first. The offline operator unwraps the
+reference function to avoid automatic dispatch to an installed accelerator.
+Record the program and operator digests, framework versions and reduction
+policy from `source_replay`. Keep the original reference if a new environment
+changes the results.

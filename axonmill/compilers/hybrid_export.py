@@ -29,8 +29,11 @@ def delta_filter(qkv: Tensor, z: Tensor, a: Tensor, b: Tensor, kernel: Tensor,
     q, k, v = (x.reshape(1, rows, heads, -1) for x in
                packed.split((heads*key, heads*key, z.size(1)), -1))
     log_decay = -rate.float().exp() * F.softplus(a.float() + bias)
-    out, _ = torch_chunk_gated_delta_rule(q, k, v, log_decay[None], b.sigmoid()[None],
-                                         use_qk_l2norm_in_kernel=True)
+    # The offline reference must not silently switch to an installed FLA kernel.
+    # Newer Transformers versions wrap the Torch routine in a device dispatcher.
+    from inspect import unwrap
+    reference = unwrap(torch_chunk_gated_delta_rule)
+    out, _ = reference(q, k, v, log_decay[None], b.sigmoid()[None], use_qk_l2norm_in_kernel=True)
     x = out.float()
     x = (x * (x.square().mean(-1, keepdim=True) + eps).rsqrt()).to(qkv.dtype)
     return ((scale * x).reshape_as(z) * F.silu(z.float())).to(z.dtype)

@@ -106,6 +106,8 @@ def main():
     parser.add_argument("--repeat-peer", type=Path, action="append", default=[], metavar="QUALITY",
                         help="require matching live peer choices and log probabilities across graph imports")
     parser.add_argument("--screen-only", action="store_true")
+    parser.add_argument("--verify-source", type=Path, metavar="TRUSTED_PT2",
+                        help="replay the frozen panel in the current offline environment before promotion")
     parser.add_argument("--coverage-tile", type=int, help="diagnose shape families without selecting plans")
     args = parser.parse_args()
 
@@ -127,10 +129,18 @@ def main():
     live = [peer] + [verified_capture(json.loads(blob), peer["text_tokenizer_sha256"]) for blob in repeats]
     if any(item["peer"] != peer["peer"] for item in live):
         parser.error("different live peer endpoints")
-    retention = screen(questions, read(args.source), live, answers,
+    source = args.source.read_bytes()
+    retention = screen(questions, json.loads(source), live, answers,
                        history=[json.loads(blob) for blob in history])
     summary = dict(retention=retention, history_sha256=[hashlib.sha256(blob).hexdigest() for blob in history])
     summary["repeat_peer_sha256"] = [hashlib.sha256(blob).hexdigest() for blob in repeats]
+    if args.verify_source:
+        from .reduction_audit import verify_source
+        check = verify_source(args.verify_source, questions, source)
+        summary["source_replay"] = check
+        if check["changed"]:
+            for candidate in retention["candidates"].values():
+                candidate["eligible"] = False
     if args.coverage_tile is not None:
         summary["shape_bounds"] = shape_bounds(json.loads(questions)["rows"], retention["candidates"],
                                                args.coverage_tile)
