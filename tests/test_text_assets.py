@@ -26,6 +26,27 @@ class TextAssetsTest(unittest.TestCase):
                          dict(profile, manifest_sha256="a"*64))
         self.assertEqual((self.dest/"tokenizer.json").read_text(), "{}")
 
+    def test_composite_checkpoint_uses_the_language_vocabulary(self):
+        path = self.root/"config.json"
+        config = dict(vocab_size=128, eos_token_id=3, text_config=dict(vocab_size=42, eos_token_id=2))
+        path.write_text(json.dumps(config))
+        self.assertEqual(text_assets.settings(self.root)["eos_token_ids"], [2])
+        package = self.dest/"package"
+        package.mkdir()
+        graph = dict(nodes=[dict(shape=[8, 42])])
+        manifest = dict(targets=dict(cuda=dict(worker_options=dict(graph=graph))))
+        (package/"muxrt_model.json").write_text(json.dumps(manifest))
+        text_assets.verify_graph(self.root, self.dest, [])
+        config["text_config"] = dict(vocab_size=128)
+        path.write_text(json.dumps(config))
+        self.assertEqual(text_assets.settings(self.root)["eos_token_ids"], [3])
+        with self.assertRaisesRegex(ValueError, "differs"):
+            text_assets.verify_graph(self.root, self.dest, [])
+        for text in (None, [], {}, dict(vocab_size=True)):
+            path.write_text(json.dumps(dict(config, text_config=text)))
+            with self.assertRaises(ValueError):
+                text_assets.settings(self.root)
+
     def test_invalid_or_changed_assets(self):
         profile = text_assets.settings(self.root)
         (self.root/"tokenizer.json").write_text('{"changed":true}')

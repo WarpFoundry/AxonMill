@@ -5,14 +5,26 @@ import shutil
 from .artifacts import sha
 
 
-def settings(checkpoint):
+def _decoder_config(checkpoint):
     config = json.loads((checkpoint/"config.json").read_bytes())
+    if not isinstance(config, dict):
+        raise ValueError("invalid decoder config")
+    text = config.get("text_config", config)
+    if not isinstance(text, dict):
+        raise ValueError("invalid text_config")
+    vocab = text.get("vocab_size")
+    if type(vocab) is not int or not 0 < vocab <= 2**32:
+        raise ValueError("invalid decoder vocabulary")
+    return vocab, text.get("eos_token_id", config.get("eos_token_id"))
+
+
+def settings(checkpoint):
+    vocab, default_eos = _decoder_config(checkpoint)
     generation = checkpoint/"generation_config.json"
     overrides = json.loads(generation.read_bytes()) if generation.is_file() else {}
-    eos = overrides.get("eos_token_id", config.get("eos_token_id"))
+    eos = overrides.get("eos_token_id", default_eos)
     ids = eos if isinstance(eos, list) else [eos]
-    vocab = config["vocab_size"]
-    if (type(vocab) is not int or not 0 < vocab <= 2**32 or not ids
+    if (not ids
             or any(type(i) is not int or not 0 <= i < vocab for i in ids)):
         raise ValueError("invalid decoder vocabulary or EOS IDs")
     return dict(schema="decoder-text-v1", tokenizer_sha256=sha(checkpoint/"tokenizer.json"),
@@ -49,10 +61,10 @@ def deployed(folder):
 
 def verify_graph(assets, folder, checks):
     """Bind the asset vocabulary and prompt limits to the imported greedy graph."""
-    config = json.loads((assets/"config.json").read_bytes())
+    vocab, _ = _decoder_config(assets)
     manifest = json.loads((folder/"package/muxrt_model.json").read_bytes())
     nodes = manifest["targets"]["cuda"]["worker_options"]["graph"]["nodes"]
-    if nodes[-1]["shape"][1] != config["vocab_size"]:
+    if nodes[-1]["shape"][1] != vocab:
         raise ValueError("text vocabulary differs from the graph output")
     if any(len(case["token_ids"]) + 1 > nodes[0]["shape"][0] for case in checks):
         raise ValueError("check text exceeds graph capacity")

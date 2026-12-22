@@ -6,6 +6,16 @@ AxonMill owns dependency analysis, correctness conditions, graph rewrites and of
 
 Both causal_sdpa and causal_gqa use the same prefix dependencies and terminal query rules. Their logical graph hashes differ. Preserve the operator when comparing plans. Standard ONNX Attention with default scaling maps to causal_sdpa. The AxonMill exporter marks explicit BF16 steps with node metadata `muxrt.attention.arithmetic=bf16-steps`. Preserve this field through ONNX rewrites. For older unmarked explicit graphs without a separate query scale, export again from the original Torch source and regenerate plans with the updated importer. Existing packaged causal_gqa nodes retain their previous behavior.
 
+## Text assets in composite checkpoints
+
+When config.json contains a text_config object, the decoder uses that
+vocabulary for both EOS validation and graph output width. The generation
+configuration overrides the text EOS value, with the root EOS as fallback.
+The local Qwen3.5-0.8B checkpoint resolves vocabulary 248320 and EOS 248044.
+The 528-row full forward still fails during lowering at a reshape outside
+the supported attention pattern. Asset validation alone does not establish
+support for recurrent or mixed-attention execution.
+
 ## Build a text runtime from exported graphs
 
 Use one trusted BF16 greedy decoder graph or a pair and the matching tokenizer.
