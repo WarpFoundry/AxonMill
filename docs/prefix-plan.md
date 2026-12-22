@@ -3403,3 +3403,22 @@ This diagnostic materializes a quadratic attention matrix. It implies
 `--details` and records `eager_bf16_differing`. It leaves the original
 reference and token parity criterion intact. Agreement only identifies a
 matching arithmetic path for the observed inputs.
+
+### Repeated service quality screening
+
+Run from the AxonMill root on a fixed model, tokenizer, peer build and policy.
+
+    python -m axonmill.compilers.retention "$QUESTIONS" "$SOURCE" \
+        --peer "$RUN1/quality.json" --peer "$RUN2/quality.json" \
+        --order-errors "$RUN2/order-check.txt" --candidate trial "$NATIVE"
+
+Use the prepared question bytes, reloaded source predictions, raw paired
+quality files and native forward/reverse quality.sh reports. Repeat --candidate
+for additional plans. Use --order-errors only for failed runs from this same
+panel. Copy the probe's question lines into that file. They can block a
+decision and add observed positives, never authorize a candidate.
+A wrong choice on any question previously answered correctly by the
+source or any peer run rejects the trial. Peer disagreement blocks all
+trials even when scores tie. Exit 1 means no candidate survives. This is
+a prefilter. Device identity, timing, deployment parity and memory still
+require separate checks.
