@@ -2,17 +2,10 @@
 import argparse
 import hashlib
 import json
-import math
 from pathlib import Path
 import statistics
 
-from .retention import token
-
-
-def score(value):
-    if type(value) not in (float, int) or not math.isfinite(value) or value > 0:
-        raise ValueError("invalid log probability")
-    return value
+from .retention import score, token
 
 
 def summarize(raw, reference, run):

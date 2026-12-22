@@ -1,11 +1,12 @@
 """Join device measurements and greedy trace diagnostics with answer retention."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from statistics import median
 
 from .prefix_alignment import compare, trace
-from .retention import screen, token
+from .retention import screen, token, verified_capture
 
 
 def measure(prompts, run, device):
@@ -70,6 +71,8 @@ def main():
         parser.add_argument(key, type=Path)
     parser.add_argument("trials", type=Path, nargs="+")
     parser.add_argument("--interaction", nargs=4, metavar=("BASE", "LEFT", "RIGHT", "JOINT"))
+    parser.add_argument("--history", type=Path, action="append", default=[], metavar="QUALITY")
+    parser.add_argument("--screen-only", action="store_true")
     args = parser.parse_args()
 
     def read(path):
@@ -83,21 +86,32 @@ def main():
     questions = args.questions.read_bytes()
     if json.loads(questions)["tokenizer"] != fixture["local_source_sha256"]["tokenizer.json"]:
         parser.error("tokenizers differ")
+    peer = verified_capture(read(args.reference / "quality.json"), fixture["local_source_sha256"]["tokenizer.json"])
+    answers = {k: read(p / "quality.json") for k, p in dirs.items()}
+    history = [path.read_bytes() for path in args.history]
+    retention = screen(questions, read(args.source), [peer], answers,
+                       history=[json.loads(blob) for blob in history])
+    summary = dict(retention=retention, history_sha256=[hashlib.sha256(blob).hexdigest() for blob in history])
+    if args.interaction:
+        summary["interaction"] = interaction(answers, args.interaction)
+    eligible = {k for k, row in retention["candidates"].items() if row["eligible"]}
+    if args.screen_only:
+        print(json.dumps(dict(summary, ready_for_timing=sorted(eligible)), indent=2))
+        raise SystemExit(0 if eligible else 1)
+
     traces = {k: read(p / "trace.json") for k, p in dirs.items()}
     reference = read(args.reference / "first.json")
-    peer = read(args.reference / "quality.json")
-    if peer["peer"] != reference["peer"] or peer["greedy_verified"] is not True:
-        parser.error("different peer or unverified sampling")
+    if peer["peer"] != reference["peer"]:
+        parser.error("different timing peer")
     result = compare(raw, reference, traces)
-    answers = {k: read(p / "quality.json") for k, p in dirs.items()}
-    result["retention"] = screen(questions, read(args.source), [peer], answers)
-    if args.interaction:
-        result["interaction"] = interaction(answers, args.interaction)
+    result.update(summary)
     for key, path in dirs.items():
         result["runs"][key]["device_ms"] = measure(fixture["samples"], traces[key], read(path / "device.json"))
     result["observed_schedules"] = schedules(traces, answers, result["runs"])
+    result["ready_for_service_test"] = sorted(
+        k for group in result["observed_schedules"] for k in group["frontier"] if k in eligible)
     print(json.dumps(result, indent=2))
-    if not any(row["eligible"] for row in result["retention"]["candidates"].values()):
+    if not result["ready_for_service_test"]:
         raise SystemExit(1)
 
 

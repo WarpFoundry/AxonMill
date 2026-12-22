@@ -51,3 +51,38 @@ class RetentionTest(unittest.TestCase):
         self.peer["panel_sha256"] = "0"*64
         with self.assertRaises(ValueError):
             self.check()
+
+    def archived(self):
+        return dict(self.peer, text_tokenizer_sha256="f"*64, greedy_verified=True,
+                    clamps_before=[0, 0, 0], clamps_after=[0, 0, 0],
+                    samples=[dict(row, local=2, local_logprob=-1., peer_logprob=-2., peer=1)
+                             for row in self.peer["samples"]])
+
+    def test_archive_adds_requirements_without_replacing_current(self):
+        archive = self.archived()
+        def run(peers):
+            return screen(self.raw, self.source, peers, {"test": self.candidate}, history=[archive])
+        with self.assertRaises(ValueError):
+            run([])
+        self.candidate["answers"][2]["token"] = 2
+        result = run([self.peer])
+        self.assertEqual(result["historical_only"], [2])
+        self.assertEqual(result["candidates"]["test"]["lost"], [2])
+        self.assertFalse(result["candidates"]["test"]["eligible"])
+        self.candidate["answers"][2]["token"] = 1
+        self.assertTrue(run([self.peer])["candidates"]["test"]["eligible"])
+        self.assertFalse(run([self.peer, archive])["candidates"]["test"]["eligible"])
+
+    def test_unverified_archive(self):
+        for field, value in (("peer", "self"), ("peer", "65536"), ("mode", "timing"),
+                             ("text_tokenizer_sha256", "x"), ("clamps_before", [1, 0, 0]),
+                             ("clamps_after", [0, 0, False]), ("greedy_verified", False),
+                             ("panel_sha256", "bad"), ("samples", [])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                screen(self.raw, self.source, [self.peer], {"test": self.candidate},
+                       history=[dict(self.archived(), **{field: value})])
+        for field, value in (("id", 2), ("answer", 2), ("peer_logprob", float("nan")), ("peer", True)):
+            bad = self.archived()
+            bad["samples"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                screen(self.raw, self.source, [self.peer], {"test": self.candidate}, history=[bad])

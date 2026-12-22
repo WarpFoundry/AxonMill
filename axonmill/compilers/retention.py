@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 
@@ -12,7 +13,30 @@ def token(value):
     return value
 
 
-def screen(raw, source, peers, candidates, diagnostics=()):
+def score(value):
+    if type(value) not in (float, int) or not math.isfinite(value) or value > 0:
+        raise ValueError("invalid log probability")
+    return value
+
+
+def verified_capture(report, tokenizer):
+    port = report["peer"]
+    counts = report["clamps_before"]
+    if (report["mode"] != "quality" or report["greedy_verified"] is not True
+            or report["text_tokenizer_sha256"] != tokenizer
+            or not isinstance(port, str) or not re.fullmatch("[1-9][0-9]{0,4}", port)
+            or int(port) > 65535 or not isinstance(counts, list) or len(counts) != 3
+            or not isinstance(report["clamps_after"], list)
+            or list(map(token, counts)) != list(map(token, report["clamps_after"]))):
+        raise ValueError("unverified greedy capture")
+    for row in report["samples"]:
+        for side in ("local", "peer"):
+            token(row[side])
+            score(row[side + "_logprob"])
+    return report
+
+
+def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
     labels = json.loads(raw)
     digest = hashlib.sha256(raw).hexdigest()
     rows = labels["rows"]
@@ -52,6 +76,16 @@ def screen(raw, source, peers, candidates, diagnostics=()):
 
     required.update(key for key in ids if gold[key] in observed[key])
     unstable = [key for key in ids if len(observed[key]) > 1]
+    # Archive entries constrain every candidate, but never establish
+    # reproducibility of a live run or stand in for one.
+    current = required.copy()
+    for report in history:
+        verified_capture(report, labels["tokenizer"])
+        for row in align(report, "samples"):
+            if token(row["answer"]) != gold[row["id"]]:
+                raise ValueError("different archived answer")
+            if row["peer"] == row["answer"]:
+                required.add(row["id"])
     results = {}
     for name, report in candidates.items():
         if report["orders"] != ["forward", "reverse"] or report["tokenizer"] != labels["tokenizer"]:
@@ -71,7 +105,8 @@ def screen(raw, source, peers, candidates, diagnostics=()):
         results[name] = dict(correct=len(correct), lost=lost, invalid=invalid,
                              eligible=not (lost or invalid or unstable or diagnostics))
     return dict(panel_sha256=digest, required=len(required), unstable_peer=unstable,
-                failed_probes=bool(diagnostics), candidates=results)
+                failed_probes=bool(diagnostics), candidates=results,
+                historical_only=sorted(required - current))
 
 
 def main():

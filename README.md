@@ -134,7 +134,18 @@ The observed_schedules field groups trials with matching generated IDs,
 log probabilities and question answers. The frontier lists schedules for
 which no other member matches or improves every measured device median
 and improves at least one. These groups describe the supplied panels only.
-A group can contain only rejected trials. Check retention separately.
+A group can contain only rejected trials. Use ready_for_service_test to
+select eligible members of the measured frontiers.
+
+Add --history QUALITY for each archived greedy capture from the same
+checkpoint and hardware. The report fingerprints these files. Correct
+peer choices from any archive remain mandatory. Historical local workers
+are never ranked against a live run. Archives cannot replace live evidence.
+Use --screen-only before collecting trace.json and device.json. This reads
+only the quality reports from the reference and candidate directories,
+returns ready_for_timing, and exits 1 when that list is empty. Repeat the
+same history arguments for the measured run. Use retention --peer for
+strict stability checks across fresh repeats of the same experiment.
 
 With four distinct trial directory names, add
 `--interaction BASE LEFT RIGHT JOINT` to compare two changes alone and
