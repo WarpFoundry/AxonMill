@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.graph_trial import measure, schedules
+from axonmill.compilers.graph_trial import interaction, measure, schedules
 
 
 class DeviceTrace(unittest.TestCase):
@@ -42,3 +42,19 @@ class ScheduleTest(unittest.TestCase):
         del runs["a"]["device_ms"][16]
         with self.assertRaises(ValueError):
             schedules(traces, choices, runs)
+
+
+class InteractionTest(unittest.TestCase):
+    def test_joint_effects(self):
+        answers = {name: dict(answers=[dict(id=i, token=t) for i, t in enumerate(tokens)])
+                   for name, tokens in zip("blrc", [[1, 1, 1, 1], [1, 2, 2, 1],
+                                                    [1, 1, 3, 2], [2, 1, 4, 2]])}
+        self.assertEqual(interaction(answers, "blrc"),
+                         dict(trials=list("blrc"), total=4, left_changed=2, right_changed=2,
+                              joint_changed=3, joint_only=1, restored=1, novel_joint_choice=2))
+        for names in ("blrx", "blrr", "blr"):
+            with self.assertRaises(ValueError):
+                interaction(answers, names)
+        answers["c"]["answers"].reverse()
+        with self.assertRaises(ValueError):
+            interaction(answers, "blrc")

@@ -43,11 +43,33 @@ def schedules(traces, answers, runs):
             for names in groups.values()]
 
 
+def interaction(answers, names):
+    """Count changes to the same prompt without using its expected answer."""
+    if len(set(names)) != 4 or len(names) != 4 or not set(names) <= answers.keys():
+        raise ValueError("expected distinct baseline, left, right and joint trials")
+    result = dict(trials=list(names), total=0, left_changed=0, right_changed=0,
+                  joint_changed=0, joint_only=0, restored=0, novel_joint_choice=0)
+    columns = [answers[name]["answers"] for name in names]
+    for rows in zip(*columns, strict=True):
+        if len({token(r["id"]) for r in rows}) != 1:
+            raise ValueError("different prompt order")
+        base, left, right, joint = (token(r["token"]) for r in rows)
+        result["total"] += 1
+        result["left_changed"] += left != base
+        result["right_changed"] += right != base
+        result["joint_changed"] += joint != base
+        result["joint_only"] += left == right == base and joint != base
+        result["restored"] += joint == base and (left != base or right != base)
+        result["novel_joint_choice"] += joint not in (base, left, right)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ["prompts", "questions", "source", "reference"]:
         parser.add_argument(key, type=Path)
     parser.add_argument("trials", type=Path, nargs="+")
+    parser.add_argument("--interaction", nargs=4, metavar=("BASE", "LEFT", "RIGHT", "JOINT"))
     args = parser.parse_args()
 
     def read(path):
@@ -69,6 +91,8 @@ def main():
     result = compare(raw, reference, traces)
     answers = {k: read(p / "quality.json") for k, p in dirs.items()}
     result["retention"] = screen(questions, read(args.source), [peer], answers)
+    if args.interaction:
+        result["interaction"] = interaction(answers, args.interaction)
     for key, path in dirs.items():
         result["runs"][key]["device_ms"] = measure(fixture["samples"], traces[key], read(path / "device.json"))
     result["observed_schedules"] = schedules(traces, answers, result["runs"])

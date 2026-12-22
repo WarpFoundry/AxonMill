@@ -136,6 +136,16 @@ which no other member matches or improves every measured device median
 and improves at least one. These groups describe the supplied panels only.
 A group can contain only rejected trials. Check retention separately.
 
+With four distinct trial directory names, add
+`--interaction BASE LEFT RIGHT JOINT` to compare two changes alone and
+together. The caller supplies the design and verifies which changes each
+build includes. Counts compare first choices on the same question IDs.
+`joint_only` counts changed choices when both individual runs matched the
+base. `restored` counts returns to the base after either change alone
+diverged. `novel_joint_choice` counts joint choices absent from all three
+other runs, including the joint-only cases. These diagnostics ignore the
+answer key and have no effect on eligibility.
+
 For a BF16 decoder combining attention and gated delta blocks, see [verified hybrid checkpoints](docs/hybrid.md).
 
 ### Hybrid operand replay
