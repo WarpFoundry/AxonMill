@@ -13,8 +13,8 @@ from .runtime_bundle import bundle
 
 
 def child(module, *args):
-    # Only export and parameter inspection need the build environment's
-    # site packages. Both entry points ignore PYTHONPATH and the caller's cwd.
+    # Tokenization, export and parameter inspection need the build environment's
+    # site packages. These entry points ignore PYTHONPATH and the caller's cwd.
     root = Path(__file__).resolve().parents[2]
     return [sys.executable, "-I", "-B", "-c",
             'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); '
@@ -50,7 +50,15 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
         if keep_exports:
             raise ValueError("--bundle-runtime excludes --keep-exports")
         single = text = True
+    texts = options.pop("check_texts", None)
+    if texts is not None:
+        if not options.get("measure_plans") or "check_prompts" in options:
+            raise ValueError("text checks require measured plans and a single panel")
+        text = True
     profile = text_assets.settings(checkpoint) if text else None
+    if texts is not None:
+        options["check_prompts"] = json.loads(subprocess.check_output(
+            child("text_assets", checkpoint, str(capacity)), input=json.dumps(texts).encode()))
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         exports = Path(tmp)/"exports"
@@ -84,6 +92,11 @@ def from_checkpoint(host, checkpoint, output, *, planner, capacity, attention=No
                 tuning["ranking"] = policy.get("ranking", "custom" if options.get("selector") else "balanced")
                 tuning["screened"] = policy["screened"]
                 tuning["holdout"] = policy["scores"]["holdout"][policy["selected"]]
+                if "check_prompts" in options:
+                    expected = prefix.graph_digest(list(map(prefix.graph_digest, options["check_prompts"])))
+                    if policy.get("check_cases_sha256") != expected:
+                        raise ValueError("selection did not check the requested panel")
+                    tuning["check_cases_sha256"] = expected
                 if "protected_graph_sha256" in policy:
                     receipt["tuning"]["protected_graph_sha256"] = policy["protected_graph_sha256"]
                 (pair/"sources.json").write_text(json.dumps(receipt, indent=2)+"\n")

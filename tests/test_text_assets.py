@@ -35,3 +35,26 @@ class TextAssetsTest(unittest.TestCase):
             (self.root/"generation_config.json").write_text(json.dumps(dict(eos_token_id=eos)))
             with self.subTest(eos=eos), self.assertRaises(ValueError):
                 text_assets.settings(self.root)
+
+
+class TextPanelTest(unittest.TestCase):
+    def test_invalid_panel_before_loading_optional_dependencies(self):
+        for invalid in [[], [1], ["ok", ""], "prompt"]:
+            with self.assertRaisesRegex(ValueError, "array"):
+                text_assets.check_cases(None, invalid, 5)
+
+    def test_native_encoding_and_limits(self):
+        from unittest.mock import Mock, patch
+        tokenizer = Mock()
+        tokenizer.encode.return_value.ids = [4, 8]
+        module = Mock()
+        module.Tokenizer.from_file.return_value = tokenizer
+        with patch.dict("sys.modules", tokenizers=module):
+            self.assertEqual(text_assets.check_cases(Path("."), ["a"], 3), [{"token_ids": [4, 8]}])
+            tokenizer.encode.assert_called_once_with("a", add_special_tokens=True)
+            tokenizer.no_padding.assert_called_once()
+            tokenizer.no_truncation.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                text_assets.check_cases(Path("."), ["a", "b"], 3)
+            with self.assertRaisesRegex(ValueError, "room"):
+                text_assets.check_cases(Path("."), ["a"], 2)

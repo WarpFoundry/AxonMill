@@ -56,6 +56,14 @@ class RestoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "original"):
             self.restore()
 
+    def test_cannot_claim_unmeasured_checks(self):
+        path = self.root/"sources.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["tuning"]["check_cases_sha256"] = "f"*64
+        save(path, receipt)
+        with self.assertRaisesRegex(ValueError, "preview receipt"):
+            self.restore()
+
     def test_changed_or_ambiguous_measurement(self):
         original = self.root/"run-0.json"
         original.write_bytes(original.read_bytes()+b" ")

@@ -45,3 +45,30 @@ def deployed(folder):
     if data.get("tokenizer_sha256") != sha(folder/"tokenizer.json"):
         raise ValueError("different text tokenizer")
     return data
+
+
+def check_cases(checkpoint, texts, capacity):
+    """Encode an independent unlabeled panel with muxrt generate semantics."""
+    if not isinstance(texts, list) or not texts or any(not isinstance(t, str) or not t for t in texts):
+        raise ValueError("expected a nonempty array of nonempty strings")
+    from tokenizers import Tokenizer
+    tokenizer = Tokenizer.from_file(str(checkpoint/"tokenizer.json"))
+    tokenizer.no_truncation()
+    tokenizer.no_padding()
+    seen = set()
+    cases = []
+    for text in texts:
+        ids = tokenizer.encode(text, add_special_tokens=True).ids
+        if not ids or len(ids) + 1 > capacity:
+            raise ValueError("check text must leave room for one prediction")
+        if tuple(ids) in seen:
+            raise ValueError("duplicate encoded check text")
+        seen.add(tuple(ids))
+        cases.append(dict(token_ids=ids))
+    return cases
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+    print(json.dumps(check_cases(Path(sys.argv[1]), json.load(sys.stdin), int(sys.argv[2]))))

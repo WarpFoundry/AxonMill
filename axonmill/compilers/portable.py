@@ -129,6 +129,12 @@ def build_decoder(args, options, custom):
         if not (args.measure_plans or args.auto_tune):
             raise ValueError("--dispatch-profile requires measured plans")
         options["dispatch_profile"] = json.loads(args.dispatch_profile.read_bytes())
+    if args.check_texts:
+        if not args.checkpoint or not (args.measure_plans or args.auto_tune):
+            raise ValueError("--check-texts requires a measured checkpoint")
+        options["check_texts"] = json.loads(args.check_texts.read_bytes())
+        if options["check_texts"] is None:
+            raise ValueError("expected a text panel")
     if args.check_prompts:
         if not (args.measure_plans or args.auto_tune):
             raise ValueError("--check-prompts requires --measure-plans or --auto-tune")
@@ -310,7 +316,10 @@ def main(*, register_extra=None):
                      help="measure decoder widths with decoder-width-workloads-v1 JSON")
     cmd.add_argument("--measure-widths", type=int, nargs="+", metavar="WIDTH",
                      help="compare against width one at fixed --max-sessions on the deployment GPU")
-    cmd.add_argument("--check-prompts", type=Path,
+    checks = cmd.add_mutually_exclusive_group()
+    checks.add_argument("--check-texts", type=Path,
+                        help="check first tokens on an independent JSON array of prompts using the checkpoint tokenizer")
+    checks.add_argument("--check-prompts", type=Path,
                      help="require equal first tokens on a separate unlabeled panel")
     cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
                      help="measure complete decoder plans on both imports before selecting one")

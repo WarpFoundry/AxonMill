@@ -347,7 +347,19 @@ control always participates. Duplicate and over-budget alternatives are
 removed before timing. With no eligible alternative the command fails
 without publishing. Omit the measurement option for a fixed build.
 
-For an independent correctness check, add `--check-prompts checks.json`.
+For a measured checkpoint build, pass `--check-texts texts.json` to
+`decoder-v1` or the installed `muxrt-build-decoder`. Use a JSON array of
+strings, for example `["A bicycle has", "用一句话介绍月球。"]`. Reuse the
+same text across checkpoints. AxonMill runs the checkpoint tokenizer
+in an isolated build process with special tokens enabled and padding
+and truncation disabled, matching native generation. Every encoded prompt
+must be unique and leave room for one token. The build environment needs
+the Python tokenizers package. The deployed runtime has no new dependency.
+For a runtime bundle, `sources.json` records the ordered token panel
+digest in `tuning.check_cases_sha256`. Restoration checks this against
+the selection recomputed from both import reports.
+
+For pretokenized inputs instead, add `--check-prompts checks.json`.
 Supply a nonempty JSON array such as `[{"token_ids":[9,11,4]}]`. Use
 distinct, unlabeled prompts from the model's own tokenizer. Exclude all
 timing cases and reserve the release questions for later evaluation.

@@ -35,6 +35,7 @@ class Selection:
         self.artifact = policy["artifact"]
         tuning = receipt["tuning"]
         if (policy["host_sha256"] != receipt["host_sha256"] or tuning["selected"] != policy["selected"]
+                or tuning.get("check_cases_sha256") != policy.get("check_cases_sha256")
                 or tuning["graph_sha256"] != self.artifact["graph_sha256"]
                 or receipt.get("physical_plan_sha256", tuning["graph_sha256"]) != tuning["graph_sha256"]
                 or receipt["checked"] != decoder_pair._source_identity(root/"decoder.pt2", self.plan)):
