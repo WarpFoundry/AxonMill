@@ -257,11 +257,22 @@ def reserved_trials(request):
 
 
 def session_trials(request):
-    """Measure identical replay plans with dynamic and preallocated storage."""
+    """Isolate layout, replay and reservation on each eligible structure."""
     for name, reserved in reserved_trials(request):
         dynamic = reserved.copy()
         del dynamic["reserved_session"]
-        yield name.removesuffix("_reserved"), dynamic
+        replay = name.removesuffix("_reserved")
+        direct = dynamic.copy()
+        del direct["decode_graph"]
+        if replay == "combined_graph":
+            if "contiguous_history" not in request.plan:
+                paged = direct.copy()
+                del paged["contiguous_history"]
+                yield "combined", paged
+            yield "combined_contiguous", direct
+        else:
+            yield "contiguous", direct
+        yield replay, dynamic
         yield name, reserved
 
 

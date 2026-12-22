@@ -624,6 +624,8 @@ class MeasuredPlans(unittest.TestCase):
                 self.assertEqual(list(compete_plans.reserved_decode(request)),
                                  [("combined_graph_reserved", dict(trial, reserved_session=True))])
                 self.assertEqual(list(compete_plans.session_trials(request)), [
+                    ("combined", self.seed),
+                    ("combined_contiguous", dict(self.seed, contiguous_history=True)),
                     ("combined_graph", trial),
                     ("combined_graph_reserved", dict(trial, reserved_session=True))])
                 self.assertNotIn("reserved_session", trial)
@@ -638,12 +640,17 @@ class MeasuredPlans(unittest.TestCase):
             replay = dict(self.seed, contiguous_history=True, decode_graph=True)
             with patch.object(compete_plans, "cross_node", return_value=[]) as propose:
                 choices = dict(compete_plans.session_trials(request))
-                self.assertEqual(choices, dict(seed_graph=replay, seed_graph_reserved=dict(replay, reserved_session=True)))
+                self.assertEqual(choices, dict(
+                    contiguous=dict(self.seed, contiguous_history=True),
+                    seed_graph=replay, seed_graph_reserved=dict(replay, reserved_session=True)))
                 with self.assertRaisesRegex(ValueError, "replayable"):
                     list(compete_plans.reserved_decode(request))
                 paired = dict(replay, parallel_linear={"n1": "n2"})
                 propose.return_value = [("combined_graph", paired)]
                 trials = dict(compete_plans.session_trials(request))
+                self.assertEqual(trials["combined"], dict(self.seed, parallel_linear={"n1": "n2"}))
+                self.assertEqual(trials["combined_contiguous"], dict(trials["combined"], contiguous_history=True))
+                self.assertEqual(trials["combined_graph"], dict(trials["combined_contiguous"], decode_graph=True))
                 self.assertEqual(trials["combined_graph"], paired)
                 self.assertEqual(trials["combined_graph_reserved"], dict(paired, reserved_session=True))
                 self.assertEqual(dict(compete_plans.reserved_trials(request)),

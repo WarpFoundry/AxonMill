@@ -203,10 +203,19 @@ the direct contiguous seed even when cross-node rewrites are enabled.
 `--no-fusion` still excludes cross-node rewrites. Older workers keep the
 paired-only path.
 
-With `--auto-tune --reserve-session`, AxonMill measures dynamic and
-load-time allocation on both the replayable seed and the combined plan.
-The original direct execution remains the control. Without tuning the fixed
-reservation still requires a replayable combined plan. A transformation can
+With `--auto-tune --reserve-session`, AxonMill measures these controls
+when both structures support replay and the input uses paged history.
+
+| Structure | Direct | Direct contiguous | Replay contiguous | Replay preallocated |
+|---|---|---|---|---|
+| Seed | original | contiguous | seed_graph | seed_graph_reserved |
+| Cross-node | combined | combined_contiguous | combined_graph | combined_graph_reserved |
+
+Compare adjacent columns within the same import, prompt and timing order
+to isolate layout, replay and arena allocation. Compare rows in the same
+column to evaluate cross-node rewrites. Selection compares every complete
+candidate with the original. Pairwise timing changes are diagnostic only.
+Without tuning the fixed reservation still requires a replayable combined plan. A transformation can
 change workspace demand independently of replay. Each proposed combination
 undergoes its own device inspection and both timing orders. Identical plans
 are deduplicated before measurement.

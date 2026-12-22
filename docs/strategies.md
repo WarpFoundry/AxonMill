@@ -158,7 +158,12 @@ one physical plan field and verifies that the importer preserves it.
 The CUDA worker owns the allocation and lifetime. The same option on
 `muxrt-build-decoder` also requests a weight audit and standalone runtime.
 With `--auto-tune --max-session-mib 128 --reserve-session` compare the
-original, combined replay and reserved replay plans on both graph imports.
+seed and combined structures on both graph imports. For each eligible
+structure compare ordinary execution, contiguous history, replay using
+the same contiguous layout and replay with a reserved arena. The focused
+search has up to eight distinct plans including the original before
+provider expansion. With an already contiguous seed it preserves that
+layout. The full default search supplies the direct controls itself.
 Add `--linear-provider cublas-prefill-shared --linear-min-rows 128` to also
 test shared prompt storage for each eligible layout. This uses the existing
 provider expansion and keeps native decode. Each trial has its own physical
