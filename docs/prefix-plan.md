@@ -1896,12 +1896,13 @@ tokenizer, device description and reference configuration. Only the
 generation length changes. It recomputes scores and medians from predictions
 and ABBA samples. Each of 16, 128 and 512 input tokens must reach 1.00x
 first-token speed and 1.00x decode speed with no peak memory increase.
-Policy `decoder-parity-v2` checks both phase ratios in the pooled panel
+Policy `decoder-parity-v3` checks both phase ratios in the pooled panel
 and separately in the first two and last two ABBA runs. Each order uses
 eight paired cases per length. The checker derives all medians from raw
 samples and ignores the producer’s summaries. Equality passes.
-The fused and plain answers must match and the fused total must meet or
-exceed vLLM. Random prompt ID differences remain visible separately.
+The fused and plain answers must match. Every question answered correctly
+by the reference must remain correct, even when the total improves.
+Random prompt ID differences remain visible separately.
 With --require-pass, exit 1 rejects a measured candidate and exit 2 signals
 invalid inputs. This single-stream screen uses first-token latency as a
 prefill proxy. Release still requires direct throughput and wider task tests.

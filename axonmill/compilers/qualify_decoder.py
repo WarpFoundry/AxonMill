@@ -7,7 +7,7 @@ import re
 from statistics import median
 
 from .placement import check_placement
-from .choice_quality import native_pair, reference_engine, score, validate
+from .choice_quality import native_pair, parity_failures, reference_engine, score, validate
 from .select_prefill import measure
 from .select_regions import read_report, stream_profile
 
@@ -89,10 +89,7 @@ def qualify(labels, quality, perf):
     names = native_pair(quality)
     engine = reference_engine(quality)
     result = score(labels, quality["answers"], names, engine)
-    parity = "frontend_ids_equal" if names[0] == "onnx" else "fusion_ids_equal"
-    failures = [k for k in (parity, "no_score_drop_vs_"+engine) if not result[k]]
-    if names[0] == "onnx" and result["changes_from"][engine]["lost"]:
-        failures.append("lost_reference_answers")
+    failures = parity_failures(result, engine)
     metrics = {}
     for length in LENGTHS:
         key, item = measure(perf, length)
@@ -111,7 +108,7 @@ def qualify(labels, quality, perf):
         for name in ("first_speedup", "decode_speedup"):
             if item[name] < 1.0 or any(pair[name] < 1.0 for pair in item["by_order"].values()):
                 failures.append(f"{name}@{length}")
-    return dict(policy="decoder-frontends-v1" if names[0] == "onnx" else "decoder-parity-v2", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
+    return dict(policy="decoder-frontends-v1" if names[0] == "onnx" else "decoder-parity-v3", manifest_sha256=perf["identity"]["manifest_sha256"], quality=result,
                 by_prompt_tokens=metrics, failures=failures, passed=not failures)
 
 

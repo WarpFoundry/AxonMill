@@ -95,12 +95,20 @@ def score(labels, answers, names=("plain", "fused"), reference="vllm"):
     return result
 
 
+def parity_failures(result, reference):
+    parity = "frontend_ids_equal" if "frontend_ids_equal" in result else "fusion_ids_equal"
+    failures = [k for k in (parity, "no_score_drop_vs_"+reference) if not result[k]]
+    if result["changes_from"][reference]["lost"]:
+        failures.append("lost_reference_answers")
+    return failures
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("labels", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--require-parity", action="store_true",
-                        help="require equal native IDs and no aggregate score drop, retaining reference answers in frontend mode")
+                        help="require equal native IDs and retain every correct reference answer")
     args = parser.parse_args()
     with gzip.open(args.labels, "rt") as f:
         labels = json.load(f)
@@ -109,8 +117,5 @@ if __name__ == "__main__":
     reference = reference_engine(report)
     result = score(labels, report["answers"], native_pair(report), reference)
     print(json.dumps(result, indent=2))
-    if args.require_parity:
-        identical = result.get("frontend_ids_equal", result.get("fusion_ids_equal"))
-        lost = "frontend_ids_equal" in result and result["changes_from"][reference]["lost"]
-        if not identical or not result["no_score_drop_vs_"+reference] or lost:
-            raise SystemExit(1)
+    if args.require_parity and parity_failures(result, reference):
+        raise SystemExit(1)

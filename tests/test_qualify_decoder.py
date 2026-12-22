@@ -238,6 +238,13 @@ class QualificationTest(unittest.TestCase):
         q["answers"]["onnx"] = [1, 2]
         self.assertIn("frontend_ids_equal", qualify(self.labels, q, self.perf)["failures"])
 
+    def test_fusion_cannot_trade_correct_answers_for_higher_score(self):
+        self.labels["rows"].extend(dict(id=i, answer="A", choices=2, subject="math") for i in (1, 2))
+        self.quality["answers"] = dict(plain=[2, 1, 1], fused=[2, 1, 1], vllm=[1, 2, 2])
+        result = qualify(self.labels, self.quality, self.perf)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["failures"], ["lost_reference_answers"])
+
     def test_thresholds_and_recomputation(self):
         self.assertTrue(qualify(self.labels, self.quality, self.perf)["passed"])
         self.perf["medians"] = {"first_speedup": 99}
@@ -249,7 +256,7 @@ class QualificationTest(unittest.TestCase):
         self.quality["answers"]["fused"] = [2]
         result = qualify(self.labels, self.quality, self.perf)
         self.assertFalse(result["passed"])
-        self.assertCountEqual(result["failures"], ["fusion_ids_equal", "no_score_drop_vs_vllm",
+        self.assertCountEqual(result["failures"], ["fusion_ids_equal", "no_score_drop_vs_vllm", "lost_reference_answers",
                                                    "peak_mib", "first_speedup@512", "decode_speedup@512"])
 
     def test_equal_rates_pass_at_every_length(self):
@@ -258,7 +265,7 @@ class QualificationTest(unittest.TestCase):
                 row.update(first_ms=10, remaining_ms=20)
         result = qualify(self.labels, self.quality, self.perf)
         self.assertTrue(result["passed"])
-        self.assertEqual(result["policy"], "decoder-parity-v2")
+        self.assertEqual(result["policy"], "decoder-parity-v3")
         for run in self.perf["runs"][::3]:
             for row in run["samples"]:
                 if row["length"] == 128:

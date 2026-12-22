@@ -470,7 +470,7 @@ python3 -S -m replays.benchmarks.graph_release "$HOST" "$OPTIMIZER" \
 发布前需单独核对检查点与性能和质量（见 MuxRT）。
 
 保留历史判定。当前 `graph_baseline` 将两种启动顺序分别写入 `by_order`。
-AxonMill 的 `decoder-parity-v2` 直接读取原始请求，分别检验合并样本与两个启动顺序下的首 token 和后续解码耗时。
+AxonMill 的 `decoder-parity-v3` 直接读取原始请求，分别检验合并样本与两个启动顺序下的首 token 和后续解码耗时。融合前后答案必须一致，且保留对照答对的每道题。
 各项允许持平，任一项退化都会拒绝候选。参见历史样本复算（见 MuxRT）。
 以下命令对当前示例应返回 1，表示实测未达标。输入无效时返回 2。
 
