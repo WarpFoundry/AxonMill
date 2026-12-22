@@ -1367,9 +1367,9 @@ without its matching reduction or a dense FP32 launch fails validation.
 A prefix v1 proposal names the unplanned graph and the BF16 weights.
 Read the base mapping once and validate both digests before taking any
 projection offer from it. This also applies to forced replay and plans
-without paired projections. A legacy base without a mapping or with only
-source names can still be analyzed. A partial identity or an unbound
-projection offer fails validation.
+without paired projections. Standalone analysis can still read a base
+with no mapping. If a mapping exists, it must bind both identities.
+Regenerate older source-name-only mappings from the original graph.
 
 The inspection and final mappings must identify the graph with its
 prefix policy applied. Check that graph digest separately from the
@@ -3152,7 +3152,10 @@ Pass the same IR directory and plan to the MuxRT builder for final validation.
 For a matching installed MuxRT builder, fixed and measured decoder builds
 use `--prepare-ir` to stage logical graph data and a graph-target-v1
 capability report. AxonMill checks the report against the installed worker
-and logical identities before proposing plans. The adapter advertises the
+and logical identities before proposing plans. A worker digest is required
+even when the caller only inspects the report offline. Workspace and scratch
+costs come from inspection of the physical candidate. A capacity or layout
+offer alone cannot establish that cost. The adapter advertises the
 protocol through libexec/muxrt-graph/target-ir-v1. Older builders retain
 the unplanned deployment input path. A malformed advertised report fails
 the build. It never triggers silent fallback.

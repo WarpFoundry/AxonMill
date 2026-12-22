@@ -100,6 +100,11 @@ class PrefixPlanTest(unittest.TestCase):
         for key in identity:
             with self.assertRaises(ValueError):
                 prefix.target_report(self.root, dict(identity, **{key: "c"*64}), worker)
+        for bad in (None, "cuda", "x"*64):
+            (self.root/"target.json").write_text(json.dumps(dict(record, worker_sha256=bad)))
+            with self.assertRaises(ValueError):
+                prefix.target_report(self.root, identity)
+        (self.root/"target.json").write_text(json.dumps(record))
         worker.write_bytes(b"different")
         with self.assertRaisesRegex(ValueError, "worker changed"):
             prefix.target_report(self.root, identity, worker)
@@ -307,10 +312,9 @@ class PrefixPlanTest(unittest.TestCase):
     def test_mapping_identity_without_pairing(self):
         plan = self.plan()
         path = self.root / "mapping.json"
-        for mapping in ({}, {"sources": {}}, {k: plan[k] for k in ("graph_sha256", "weights_sha256")}):
-            path.write_text(json.dumps(mapping))
-            self.assertEqual(compile_plan(self.root), plan)
-        for mapping in ({"graph_sha256": plan["graph_sha256"]}, {"projection_layouts": {}},
+        path.write_text(json.dumps({k: plan[k] for k in ("graph_sha256", "weights_sha256")}))
+        self.assertEqual(compile_plan(self.root), plan)
+        for mapping in ({}, {"sources": {}}, {"graph_sha256": plan["graph_sha256"]}, {"projection_layouts": {}},
                         dict(graph_sha256=plan["graph_sha256"], weights_sha256="stale")):
             path.write_text(json.dumps(mapping))
             with self.assertRaisesRegex(ValueError, "do not match"):

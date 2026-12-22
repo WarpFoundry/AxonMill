@@ -251,10 +251,6 @@ def graph_digest(graph):
 def verify_mapping(mapping, graph_sha256, weights_sha256, *, base=False):
     if not isinstance(mapping, dict):
         raise ValueError("invalid graph mapping")
-    # Legacy base graphs can lack digests. Never infer capabilities from
-    # an unbound offer or treat a partial identity as a legacy package.
-    if base and not mapping.keys() & {"graph_sha256", "weights_sha256", "projection_layouts", "terminal_query", "decode_graph", "unpaired_decode_graph", "reserved_session", "graph_prefill"}:
-        return
     if mapping.get("graph_sha256") != graph_sha256 or mapping.get("weights_sha256") != weights_sha256:
         if base:
             raise ValueError("mapping digests do not match the base")
@@ -426,6 +422,9 @@ def target_report(folder, identity, worker=None):
     if (not isinstance(record, dict) or record.get("schema") != "graph-target-v1"
             or set(record) != {"schema", "worker_sha256", "capabilities"}):
         raise ValueError("invalid graph target report")
+    worker_id = record["worker_sha256"]
+    if not isinstance(worker_id, str) or len(worker_id) != 64 or len(bytes.fromhex(worker_id)) != 32:
+        raise ValueError("invalid target worker digest")
     target = record["capabilities"]
     verify_mapping(target, identity["graph_sha256"], identity["weights_sha256"])
     if worker is not None:
@@ -492,7 +491,11 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
             raise ValueError("expected an unoptimized BF16 graph v1")
         ir = manifest["targets"]["cuda"]["worker_options"]["graph"]
         path = folder/"mapping.json"
-        mapping = json.loads(path.read_bytes()) if path.is_file() else {}
+        mapping = None
+        if path.exists():
+            mapping = json.loads(path.read_bytes())
+            if not isinstance(mapping, dict):
+                raise ValueError("invalid graph mapping")
     if ir["version"] != 1 or ir["dtype"] != "bf16" or "prefix" in ir or not ir["nodes"]:
         raise ValueError("expected an unoptimized BF16 graph v1")
     constants = ir["constants"]
@@ -548,7 +551,10 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     plan = dict(version=1, graph_sha256=graph_digest(ir),
                 weights_sha256=digest.hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
-    verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
+    if mapping is None:
+        mapping = {}  # Standalone analysis has no device offers.
+    else:
+        verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     if fuse and fuse_rms_rotary and (rotations := find_rms_rotary(graph, proof)):
         plan["rms_rotary"] = rotations
     if fuse and (gates := find_gates(graph.nodes, proof)):
