@@ -77,6 +77,42 @@ class PlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "sequence axis"):
                     lower(graph, weights)
 
+    def test_verified_bundle(self):
+        from unittest.mock import patch
+        from axonmill.compilers.hybrid_bundle import build
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tokenizer.json").write_text("{}")
+            output = root / "model"
+            with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
+                report = build(root, output, 16)
+            self.assertEqual(set(report["exports"]), {"decoder.pt2", "decoder.onnx"})
+            self.assertEqual(set(report["checkpoint"]), {"model.safetensors", "config.json", "tokenizer.json"})
+            self.assertEqual(set(root.iterdir()), {output, root / "tokenizer.json"})
+            with self.assertRaisesRegex(ValueError, "destination exists"):
+                build(root, output, 16)
+
+    def test_reject_tensor_mismatch(self):
+        from unittest.mock import patch
+        from axonmill.compilers.hybrid_bundle import build
+
+        def corrupt(ep, path):
+            write_onnx(ep, path)
+            with (path.parent / "model.safetensors").open("r+b") as f:
+                f.seek(-1, 2)
+                value = f.read(1)[0]
+                f.seek(-1, 2)
+                f.write(bytes([value ^ 1]))
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tokenizer.json").write_text("{}")
+            with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program), \
+                    patch("axonmill.compilers.hybrid_bundle.write_onnx", side_effect=corrupt), \
+                    self.assertRaisesRegex(ValueError, "different tensor bytes"):
+                build(root, root / "model", 16)
+            self.assertEqual(set(root.iterdir()), {root / "tokenizer.json"})
+
     def test_pair(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

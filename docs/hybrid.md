@@ -5,6 +5,28 @@ alternating full attention and gated delta blocks. Its source adapter
 currently reads the Qwen3.5 language layout. It preserves FP32 recurrence
 parameters directly from SafeTensors. Use trusted local graphs only.
 
+## One deployable checkpoint
+
+For an installed native MuxRT decoder runtime, run the following from the
+AxonMill root on a trusted build machine. Choose a new output directory.
+
+```sh
+python3 -m axonmill.compilers.hybrid_bundle "$CHECKPOINT" verified --capacity 1024 > build.json
+```
+
+The command reloads both serialized exports and independently lowers their
+operator graphs. It compares plans, tensor names, shapes, dtypes and bytes
+before moving the ONNX external SafeTensors file into the final checkpoint.
+Only the checkpoint directory and the redirected fingerprint report remain.
+The temporary directory is a sibling of the output and needs space for
+both graph formats. A failed comparison discards the staged files.
+
+Copy the verified directory to the target and run
+`bin/muxrt chat /path/to/verified "What is the capital of France?" 16`.
+For paired benchmarking, retain both independent artifacts as described below.
+
+## Separate exports
+
 ```sh
 python3 -m axonmill.compilers.hybrid_export "$CHECKPOINT" graphs --capacity 1024
 for kind in pt2 onnx; do

@@ -130,3 +130,5 @@ quality.json from the same worker and checkpoint. The checker verifies the
 panels, device first IDs and replay order, computes warm medians from raw
 intervals, and exits nonzero if no candidate retains all required answers.
 The caller must verify build identity. Passing only permits further service tests.
+
+For a BF16 decoder combining attention and gated delta blocks, see [verified hybrid checkpoints](docs/hybrid.md).
