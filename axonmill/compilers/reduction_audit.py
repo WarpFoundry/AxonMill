@@ -28,7 +28,11 @@ def check_choices(panel, reference, predict):
 
 @torch.no_grad()
 def verify_source(program, questions, source):
-    import transformers
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        installed = version("transformers")
+    except PackageNotFoundError:
+        installed = None
     from . import hybrid_export
     reference = json.loads(source)
     digest = hashlib.sha256(questions).hexdigest()
@@ -47,7 +51,7 @@ def verify_source(program, questions, source):
     return dict(program_sha256=program_sha, panel_sha256=digest,
                 reference_sha256=hashlib.sha256(source).hexdigest(),
                 operators_sha256=sha(Path(hybrid_export.__file__)),
-                torch=torch.__version__, cuda=torch.version.cuda, transformers=transformers.__version__,
+                torch=torch.__version__, cuda=torch.version.cuda, transformers=installed, scan="fp32-block64",
                 gpu=torch.cuda.get_device_name(), cudnn=torch.backends.cudnn.version(),
                 allow_bf16_reduction=torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction,
                 **result)

@@ -163,14 +163,13 @@ candidates without modifying the required answers. A matching replay alone
 does not certify weight identity, token scores, throughput or native accuracy.
 Without the replay flag the tool only uses the supplied source answers.
 
-Torch 2.14.0+cu130 and Transformers 5.25.1 with the reference Torch recurrence
-reproduced the 384 frozen BF16 choices on RTX 5060 Ti. In this environment
-the reference converts Q and K to FP32 before normalization. Transformers
-5.5.4 can normalize BF16 tensors first. The offline operator unwraps the
-reference function to avoid automatic dispatch to an installed accelerator.
-Record the program and operator digests, framework versions and reduction
-policy from `source_replay`. Keep the original reference if a new environment
-changes the results.
+The reference delta scan in hybrid_export uses a 64-row FP32 causal solve.
+Q and K become FP32 before normalization. The scan rounds its output to the
+value dtype. Transformers is only needed to load the original model for
+export. A trusted exported graph can be replayed without Transformers or FLA.
+The PyTorch version and CUDA stack still affect numerical results. Check the
+program and operator digests, framework versions, scan and reduction policy
+in `source_replay`. Keep the frozen choices when an environment disagrees.
 
 ### Greedy ranking diagnostics
 

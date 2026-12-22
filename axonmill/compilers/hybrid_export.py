@@ -19,21 +19,63 @@ def _unit_shape(x, scale, eps):
     return torch.empty_like(x)
 
 
+def reference_scan(q: Tensor, k: Tensor, v: Tensor, decay: Tensor, beta: Tensor) -> Tensor:
+    """Causal delta recurrence with a zero initial state, in [batch, time, head, channel] order.
+
+    The block size and FP32 boundaries are part of the offline numerical
+    reference. Keep the block solve independent of installed model libraries.
+    """
+    tile = 64
+    length = q.size(1)
+    if length == 0:
+        raise ValueError("expected a nonempty sequence")
+    pad = (-length) % tile
+
+    def blocks(x):
+        rows = x.transpose(1, 2).contiguous().float()
+        return F.pad(rows, (0, 0, 0, pad)).unflatten(2, (-1, tile))
+
+    def unit(x):
+        return x * torch.rsqrt(x.square().sum(-1, keepdim=True) + 1e-6)
+
+    queries = unit(blocks(q)) * (q.size(-1) ** -0.5)
+    keys, values = unit(blocks(k)), blocks(v)
+    rate = blocks(beta.unsqueeze(-1))
+    log_prefix = blocks(decay.unsqueeze(-1)).squeeze(-1).cumsum(-1)
+    prefix = log_prefix.exp().unsqueeze(-1)
+    distance = log_prefix.unsqueeze(-1) - log_prefix.unsqueeze(-2)
+    future = torch.ones((tile, tile), device=q.device, dtype=torch.bool).triu(1)
+    causal = distance.masked_fill(future, -torch.inf).exp()
+
+    # Each row corrects the prediction made by all earlier writes. Solve
+    # once for the value term and once for the incoming state's coefficient.
+    write = rate * keys
+    system = (write @ keys.mT) * causal
+    target = torch.linalg.solve_triangular(system, rate * values, upper=False, unitriangular=True)
+    read = torch.linalg.solve_triangular(system, write * prefix, upper=False, unitriangular=True)
+    weights = (queries @ keys.mT) * causal
+    last = log_prefix[..., -1:]
+    carry = keys * (last - log_prefix).exp().unsqueeze(-1)
+    initial = queries * prefix
+    state = keys.new_zeros((*keys.shape[:2], keys.size(-1), values.size(-1)))
+    result = []
+    for i in range(keys.size(2)):
+        change = target[:, :, i] - read[:, :, i] @ state
+        result.append(initial[:, :, i] @ state + weights[:, :, i] @ change)
+        state = last[:, :, i].exp().unsqueeze(-1) * state + carry[:, :, i].mT @ change
+    return torch.cat(result, dim=2)[:, :, :length].transpose(1, 2).to(v.dtype).contiguous()
+
+
 @torch.library.custom_op("axonmill::delta_filter", mutates_args=())
 def delta_filter(qkv: Tensor, z: Tensor, a: Tensor, b: Tensor, kernel: Tensor,
                  bias: Tensor, rate: Tensor, scale: Tensor, key: int, eps: float) -> Tensor:
-    from transformers.models.qwen3_5.modeling_qwen3_5 import torch_chunk_gated_delta_rule
     rows, heads = a.shape
     conv = F.conv1d(qkv.T[None], kernel, padding=kernel.size(-1)-1, groups=qkv.size(1))
     packed = F.silu(conv[..., :rows]).transpose(1, 2)
     q, k, v = (x.reshape(1, rows, heads, -1) for x in
                packed.split((heads*key, heads*key, z.size(1)), -1))
     log_decay = -rate.float().exp() * F.softplus(a.float() + bias)
-    # The offline reference must not silently switch to an installed FLA kernel.
-    # Newer Transformers versions wrap the Torch routine in a device dispatcher.
-    from inspect import unwrap
-    reference = unwrap(torch_chunk_gated_delta_rule)
-    out, _ = reference(q, k, v, log_decay[None], b.sigmoid()[None], use_qk_l2norm_in_kernel=True)
+    out = reference_scan(q, k, v, log_decay[None], b.sigmoid()[None])
     x = out.float()
     x = (x * (x.square().mean(-1, keepdim=True) + eps).rsqrt()).to(qkv.dtype)
     return ((scale * x).reshape_as(z) * F.silu(z.float())).to(z.dtype)
