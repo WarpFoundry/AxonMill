@@ -209,7 +209,16 @@ def attention_variant(params, queries, width, rows, end):
     raise ValueError("incompatible attention specialization")
 
 
-def attention_binding(name, params, queries, width, rows, end):
+def attention_binding(name, params, queries, width, rows, end, sdpa=False):
+    # New workers encode the arithmetic as the fourth template argument.
+    variant = params.replace(" ", "")
+    if sdpa:
+        if name != "causal_attention" or variant != f"<{queries},0,0,true>":
+            raise ValueError("expected standard SDPA arithmetic")
+        return 0, 0, 0
+    if variant.count(",") == 3 and variant.endswith(",false>"):
+        params = variant[:-7] + ">"
+
     if name == "direct_attention":
         if params != "<64>" or width != 64 or queries != 1 or not 1 <= end <= 128:
             raise ValueError("incompatible short direct attention")
@@ -224,6 +233,7 @@ def grouped_queries(first, rows, width):
 class PrefillAttention:
     """Correlate grouped and single-query kernels with prompt blocks and head widths."""
     def __init__(self, graph, blocks):
+        self.arithmetic = []
         self.expected = []
         self.cursor = 0
         self.schedule = {}
@@ -233,11 +243,13 @@ class PrefillAttention:
         for rows in blocks:
             end = first+rows
             launches = []
+            arithmetic = []
             tail = graph.get("prefix", {}).get("prompt_tail") if len(self.expected) < len(blocks)-1 else None
             for i, node in enumerate(graph["nodes"][:tail]):
                 if node["op"] not in ("causal_gqa", "causal_sdpa"):
                     continue
                 width = node["width"]
+                arithmetic.append(node["op"] == "causal_sdpa")
                 if f"n{i}" in narrowed:
                     launches.append((end-1, 1, width, 1))
                     continue
@@ -245,8 +257,11 @@ class PrefillAttention:
                 if grouped:
                     launches.append((first, grouped, width, 8))
                 if grouped < rows:
+                    if grouped:
+                        arithmetic.append(arithmetic[-1])
                     launches.append((first+grouped, rows-grouped, width, 1))
             self.expected.append(launches)
+            self.arithmetic.append(arithmetic)
             first = end
 
     def observe(self, step, measured, name, params, ns):
@@ -261,7 +276,8 @@ class PrefillAttention:
         if self.cursor >= len(launches):
             raise ValueError("unexpected prefill attention launch")
         first, rows, width, queries = launches[self.cursor]
-        fixed, workers, direct = attention_binding(name, params, queries, width, rows, first+rows)
+        fixed, workers, direct = attention_binding(name, params, queries, width, rows, first+rows,
+                                                   self.arithmetic[step][self.cursor])
         key = (step, self.cursor)
         binding = (first, rows, width, queries, fixed or direct, workers, direct)
         if self.schedule.setdefault(key, binding) != binding:
@@ -282,6 +298,8 @@ class DecodeAttention:
     """Validate one kernel per causal node and decode turn, including warmup."""
     def __init__(self, graph, prompt_tokens):
         self.widths = [node["width"] for node in graph["nodes"] if node["op"] in ("causal_gqa", "causal_sdpa")]
+        self.sdpa = [node["op"] == "causal_sdpa" for node in graph["nodes"]
+                     if node["op"] in ("causal_gqa", "causal_sdpa")]
         self.prompt = prompt_tokens
         self.cursor = 0
         self.schedule = {}
@@ -298,7 +316,7 @@ class DecodeAttention:
         if self.cursor >= len(self.widths):
             raise ValueError("unexpected decode attention launch")
         width = self.widths[self.cursor]
-        staged = attention_binding(name, params, 1, width, 1, self.prompt+step+1)
+        staged = attention_binding(name, params, 1, width, 1, self.prompt+step+1, self.sdpa[self.cursor])
         key = (step, self.cursor)
         if self.schedule.setdefault(key, staged) != staged:
             raise ValueError("unstable decode attention binding")
@@ -418,8 +436,26 @@ class OverlappingKernels(ValueError):
     """The trace cannot be attributed to a single serial schedule."""
 
 
+def _intervals(events, durations):
+    """Partition one step by the active kernel names, including nested intervals."""
+    active = Counter()
+    previous = events[0][0]
+    for at, delta, name in sorted(events):
+        if at > previous and active:
+            durations[tuple(sorted(active.elements()))] += at-previous
+        active[name] += delta
+        if not active[name]:
+            del active[name]
+        previous = at
+
+
 def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, attention=None,
-              prefill_attention=None, skip_prompt_logits=False, page_maps=None, copies=None):
+              prefill_attention=None, skip_prompt_logits=False, page_maps=None, copies=None,
+              decode_overlap=False):
+    if decode_overlap and bindings is not None:
+        raise ValueError("overlap diagnostics cannot attribute projections by launch order")
+    durations = Counter()
+    edges = []
     if min(repeats, decode, prefill) < 1:
         raise ValueError("nonempty phases required")
     steps = prefill+decode
@@ -448,10 +484,14 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
     previous = turns = 0
     start = None
     for begin, end, name, params in sorted(events):
-        if begin < previous:
+        overlap_mode = decode_overlap and turns % steps >= prefill
+        # Each measured interval must stay inside one decoder turn. A nested
+        # kernel must never move the enclosing step's right edge backwards.
+        closes_early = name == "argmax_token" and end < previous
+        if begin < previous and (not overlap_mode or start is None or closes_early):
             raise OverlappingKernels("expected non-overlapping kernel intervals")
         idle = begin - previous
-        previous = end
+        previous = max(previous, end)
         if partial and name != "argmax_token":
             raise ValueError("unfinished greedy reduction")
         partial = name == "argmax"
@@ -499,6 +539,8 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
             cursor += 1
         # Exclude one complete warmup request.
         if turns >= steps:
+            if overlap_mode:
+                edges.extend(((begin, 1, name), (end, -1, name)))
             category = "causal_attention" if name == "direct_attention" else name
             totals[phase][category] += end-begin
             launches[phase][category] += 1
@@ -518,6 +560,9 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                 if gap is not None:
                     group = "with_map_pages" if mapped else "without_map_pages"
                     gaps[phase][group].append(gap)
+                if overlap_mode:
+                    _intervals(edges, durations)
+                    edges.clear()
                 totals[phase]["span"] += end-start
                 if (turns+1) % steps in (0, prefill):
                     elapsed[phase] += end-phase_start
@@ -542,17 +587,26 @@ def summarize(lines, repeats, decode, prefill=1, gathers=None, bindings=None, at
                        launches={k: launches[phase][k]/repeats for k in ns},
                        specializations={k: dict(launches=n/repeats, kernel_us=variant_ns[phase][k]/repeats/1000)
                                         for k, n in variants[phase].items()})
+        busy = sum(ns.values())
+        if decode_overlap and phase == "decode":
+            if sum(len(k)*v for k, v in durations.items()) != busy:
+                raise ValueError("inconsistent kernel durations")
+            busy = sum(durations.values())
+            overlap = {"+".join(k): v/repeats/1000 for k, v in sorted(durations.items()) if len(k) > 1}
+            request.update(kernel_union_us=busy/repeats/1000, overlap_us=sum(overlap.values()),
+                           overlap_by_kernels_us=overlap, peak_concurrency=max(map(len, durations)),
+                           kernel_fraction=busy/elapsed[phase])
         if copies is not None:
             # A copy can overlap kernel work. Never subtract it from the gaps.
             hits = [(a, b, size) for start, stop in windows[phase]
                     for a, b, _, size in copies if a < stop and b > start]
             if any(not any(lo <= a < b <= hi for lo, hi in windows[phase]) for a, b, _ in hits):
                 raise ValueError("copy crosses phase boundary")
-            request.update(kernel_fraction=sum(ns.values()) / elapsed[phase],
+            request.update(kernel_fraction=busy / elapsed[phase],
                            copy_count=len(hits)/repeats, copy_bytes=sum(c[2] for c in hits)/repeats)
         result[phase] = dict(steps=count, mean_request=request, mean_span_us=span/count/1000,
                              step_gaps={k: _gap_stats(v) for k, v in samples.items()},
-                             mean_gap_us=(span-sum(ns.values()))/count/1000,
+                             mean_gap_us=(span-busy)/count/1000,
                              mean_sampling_us=(ns["argmax"]+ns["argmax_token"])/count/1000,
                              mean_kernel_us={k: v/count/1000 for k, v in ns.most_common()})
     if attention is not None:
@@ -736,6 +790,8 @@ def calibrate(command, env, job, *, observe=None):
 
 def qualify(control, trial, minimum_gain=5):
     """Require independent GPU evidence for every dispatch changed by event timing."""
+    if any("kernel_union_us" in r.get("decode", {}).get("mean_request", {}) for r in (control, trial)):
+        raise ValueError("overlap diagnostics cannot qualify a dispatch")
     if type(minimum_gain) is not int or not 5 <= minimum_gain < 100:
         raise ValueError("minimum gain must be 5..99 percent")
     for key in ("hardware", "host_sha256", "worker_sha256", "weights_sha256", "graph_sha256", "plan_sha256",
@@ -890,6 +946,8 @@ def collect(argv=None):
     parser.add_argument("--decode-steps", type=int, default=16)
     parser.add_argument("--verify-page-maps", choices=("eager", "deferred"),
                         help="check every page directory launch against actual prompt blocks and decode positions")
+    parser.add_argument("--decode-overlap", action="store_true",
+                        help="report the union of kernel intervals within each replayed decode step")
     parser.add_argument("--trace-copies", action="store_true",
                         help="count explicit CUDA copies inside each measured GPU phase")
     parser.add_argument("--worker-turns", action="store_true",
@@ -909,6 +967,8 @@ def collect(argv=None):
                         help="profile cached choices without measuring missing entries")
     args = parser.parse_args(argv)
     cache = args.calibrate_projections or args.reuse_projections
+    if args.decode_overlap and (cache or args.verify_projections or args.worker_turns):
+        parser.error("--decode-overlap is diagnostic only and requires no projection or worker tracing")
     if not 5 <= args.minimum_gain < 100 or (args.minimum_gain != 5 and not args.calibrate_projections):
         parser.error("--minimum-gain requires calibration and a percentage from 5 through 99")
     if args.filter_regressions and not args.calibrate_projections:
@@ -1042,6 +1102,8 @@ def profile(args, parser, cache, *, expected=None):
     artifacts = DecoderArtifacts(args.package, args.host)
     target = artifacts.target
     graph = target["worker_options"]["graph"]
+    if args.decode_overlap and (not graph["prefix"].get("decode_graph") or "direct_stream" not in artifacts.identity):
+        parser.error("--decode-overlap requires a direct stream with decode graph replay")
     skip = graph["prefix"].get("skip_prompt_logits", False)
     if (args.prompt_tokens < 1 or decode < 1 or args.prompt_tokens+decode > graph["nodes"][0]["shape"][0]
             or graph["prefix"]["page_rows"] != 16):
@@ -1098,7 +1160,8 @@ def profile(args, parser, cache, *, expected=None):
         lines, copies = split_activity(lines) if args.trace_copies else (lines, None)
         report = summarize(lines, repeats, decode, len(blocks),
                            [(n+15)//16 for n in blocks], bindings,
-                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps, copies=copies)
+                           DecodeAttention(graph, args.prompt_tokens), PrefillAttention(graph, blocks), skip_prompt_logits=skip, page_maps=maps, copies=copies,
+                           decode_overlap=args.decode_overlap)
         if args.worker_turns:
             report["requested_cpu_placement"] = env.get("MUXRT_CPU_PLACEMENT", "inherit")
             markers = (Path(folder)/"turns").read_text().splitlines()

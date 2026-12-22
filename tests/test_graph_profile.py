@@ -261,6 +261,52 @@ class ActivityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize(lines, 1, 1)
 
+    def test_overlap_partition_and_order_independent_counts(self):
+        rows = self.lines + ["31600 33000 graph::rotate()", "32000 32800 graph::rotate()",
+                             "12000 13200 graph::rotate()"]  # Warmup is excluded.
+        with self.assertRaisesRegex(ValueError, "non-overlapping"):
+            summarize(rows, 1, 1)
+        report = summarize(rows[::-1], 1, 1, decode_overlap=True, copies=[])
+        decode = report["decode"]
+        req = decode["mean_request"]
+        self.assertEqual(decode["mean_gap_us"], 1)
+        self.assertEqual(req["kernel_union_us"], 4)
+        self.assertEqual(req["kernel_fraction"], .8)
+        self.assertEqual(req["peak_concurrency"], 3)
+        self.assertEqual(req["overlap_us"], 1.4)
+        self.assertEqual(req["overlap_by_kernels_us"], {
+            "rotate+tiled_projection": .6, "rotate+rotate+tiled_projection": .8})
+        self.assertEqual(req["kernel_us"]["rotate"], 2.2)
+        with self.assertRaisesRegex(ValueError, "cannot qualify"):
+            qualify(report, report)
+
+    def test_overlap_rejects_crossing_turns_or_ambiguous_bindings(self):
+        for bad in ("22000 22500 graph::rotate()", "24999 31000 graph::rotate()",
+                    "33000 37000 graph::rotate()", "incomplete"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                summarize(self.lines+[bad], 1, 1, decode_overlap=True)
+        with self.assertRaisesRegex(ValueError, "launch order"):
+            summarize(self.lines, 1, 1, bindings=[[], []], decode_overlap=True)
+
+    def test_overlap_without_concurrent_launches(self):
+        result = summarize(self.lines, 1, 1, decode_overlap=True)["decode"]["mean_request"]
+        self.assertEqual(result["peak_concurrency"], 1)
+        self.assertEqual(result["overlap_us"], 0)
+
+    def test_attention_arithmetic_matches_worker_templates(self):
+        graph = dict(nodes=[dict(op="causal_sdpa", width=64), dict(op="causal_gqa", width=64)])
+        pre = PrefillAttention(graph, [9])
+        for params in ("<8, 0, 0, true>", "<1,0,0,true>", "<8,64,0,false>", "<1,0,0,false>"):
+            pre.observe(0, True, "causal_attention", params, 100)
+        pre.observe(0, True, "argmax_token", "", 20)
+        dec = DecodeAttention(graph, 16)
+        with self.assertRaisesRegex(ValueError, "SDPA"):
+            dec.observe(0, True, "causal_attention", "<1,0,0,false>", 100)
+        dec.observe(0, True, "causal_attention", "<1,0,0,true>", 100)
+        with self.assertRaisesRegex(ValueError, "specialization"):
+            dec.observe(0, True, "causal_attention", "<1,0,0,true>", 100)
+        dec.observe(0, True, "causal_attention", "<1,64,0,false>", 100)
+
     def test_specializations_preserve_totals(self):
         self.lines[7] = "21500 23500 void graph::causal_attention<8>(int)"
         self.lines[10] = "31500 33500 void graph::causal_attention<1>(int)"

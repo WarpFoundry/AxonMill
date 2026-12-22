@@ -1012,7 +1012,25 @@ g++ -O2 -shared -fPIC -I"$CUPTI_ROOT/include" -I"$CUDA_HOME/include" \
 python -m axonmill.compilers.graph_profile "$HOST" "$PACKAGE" "$TMPDIR/activity.so"
 ```
 
-The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
+The package directory contains deploy.json and mapping.json. Five requests use prompt IDs 0 through 15 and generate 17 greedy IDs. One complete warmup is excluded. Each measured request has one prefill step followed by 16 feedback steps. The default parser expects graph namespace symbols and single-stream execution. It rejects overlapping kernels, reported drops, missing step boundaries and inconsistent generated IDs. Mean span runs from the first embedding kernel through sampling. Gaps include all intervals between kernels in that span. The profile excludes host preparation, transfer after sampling and service latency. Use separate uninstrumented paired measurements before drawing performance conclusions.
+
+For a single-session direct stream deployment with decode graph replay, add
+`--decode-overlap --decode-steps 15 --trace-copies`. The diagnostic accepts
+overlap within one decode step. Setup, prompt, step boundaries, sampling
+completion and collector drop checks remain strict. The arithmetic of
+each attention launch must agree with its graph node. The diagnostic cannot
+be used for per-projection attribution, calibration or dispatch qualification.
+
+Under `decode.mean_request`, `kernel_us` retains inclusive per-kernel time.
+`kernel_union_us` counts each covered interval once. `overlap_us` counts
+time with two or more active kernel records once, even for nested intervals.
+`overlap_by_kernels_us` partitions that time by the sorted multiset of names.
+The `kernel_fraction` and per-step `mean_gap_us` use the union. The latter
+excludes inter-step gaps. Device timestamps can overlap slightly even for
+dependent launches. Neither overlap nor kernel coverage measures achieved
+speedup or SM utilization. Compare outputs and uninstrumented end-to-end
+timings separately before changing an execution policy.
+
 
 Add `--trace-copies` with the matching collector to record explicit CUDA
 memcpy operations during each phase. The report gives mean copy counts and
