@@ -9,7 +9,11 @@ Qualify BF16 before evaluating FP4. Use both Torch export and ONNX for
 the same checkpoint. Keep diffusion and mixed-service experiments outside
 this milestone.
 
-**BF16 release status (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
+**Primary target.** Reach Hyperflare on the same GPU and checkpoint without losing accuracy. Compare first-token and next-15-token median latency separately at 16, 128 and 512 input tokens for both graph sources. Require equivalent service timing and no lost correct answers. A mixed-precision run with FP8 KV cannot qualify BF16.
+
+AxonMill must represent recurrent state, causal convolution history and KV updates through graph contracts. MuxRT owns their lifetime. Use Qwen3.5-0.8B as a validation case. Matched native qualification is pending.
+
+**Earlier vLLM and SGLang regression results (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
 reproduced the plan choices for both Torch Export and ONNX. Neither
 checkpoint passed external qualification. In MuxRT preview 2b25b545,
 first-token latency passed 8 of 12 comparisons, decode passed 2 of 12
@@ -23,7 +27,7 @@ MuxRT under `replays/evidence/graph-checkpoint/text-suite/`.
 AxonMill proposes and evaluates plans offline. MuxRT executes them and
 owns live scheduling, KV state and continuation. Verify that incremental
 generation matches fresh-prefix execution and test concurrent sessions
-before comparing against vLLM and SGLang. Match weights, precision,
+before comparing native MuxRT against Hyperflare. Match weights, precision,
 pruning, sampling, speculation and prefix reuse across engines.
 
 The checkpoint exporter captures the original forward. For a custom module
