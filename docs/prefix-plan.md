@@ -3104,3 +3104,19 @@ This diagnostic does not choose a deployment or certify performance.
 ```sh
 python3 -Bm axonmill.compilers.capture_drift "$EXPORTS" "$PANEL" "$QUALITY" "$FORWARD_TRACE"
 ```
+
+## Plan from logical graph data
+
+Run `axonmill plan-ir-v1 IR plan.json --greedy --prefill-rows 512` with
+the standalone optimizer. The fixed-shape BF16 input is a directory
+containing graph.json and weights.bin. The JSON envelope contains schema
+`bf16-graph-v1`, graph, sources, graph_sha256 and weights_sha256. The
+logical graph contains version 1, dtype bf16, constants and nodes.
+The graph digest covers Python's sorted, finite JSON serialization of
+the graph alone. The weights digest covers the complete raw BF16 file.
+A producer can use MuxRT's offline `--export-ir` adapter for ONNX or PT2.
+
+No CUDA deployment, framework, worker, hardware capabilities or measured
+policy is required here. The planner checks the digests while deriving
+the incremental plan. Device-aware selection remains a separate stage.
+Pass the same IR directory and plan to the MuxRT builder for final validation.

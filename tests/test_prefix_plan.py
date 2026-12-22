@@ -89,6 +89,25 @@ class PrefixPlanTest(unittest.TestCase):
         self.ir = dict(version=1, dtype="bf16", constants={"w0": dict(shape=[2, 2], offset=0)},
                        nodes=[dict(op=op, args=args, shape=[2, 2]) for op, args in nodes])
 
+    def test_graph_only_analysis_rejects_mutation_and_device_offers(self):
+        folder = self.root/"ir"
+        folder.mkdir()
+        weights = folder/"weights.bin"
+        weights.write_bytes(self.weights.read_bytes())
+        record = dict(schema="bf16-graph-v1", graph=self.ir, sources={},
+                      graph_sha256=prefix.graph_digest(self.ir),
+                      weights_sha256=hashlib.sha256(weights.read_bytes()).hexdigest())
+        (folder/"graph.json").write_text(json.dumps(record))
+        with patch("subprocess.run", side_effect=AssertionError):
+            self.assertEqual(compile_plan(folder)["weights_sha256"], record["weights_sha256"])
+        (folder/"mapping.json").write_text("{}")
+        with self.assertRaises(ValueError):
+            compile_plan(folder)
+        (folder/"mapping.json").unlink()
+        weights.write_bytes(bytes(8))
+        with self.assertRaises(ValueError):
+            compile_plan(folder)
+
     def imported(self, dest, expected, width=1, mutate=None):
         (dest / "deploy.json").write_text("{}")
         (dest / "package").mkdir()

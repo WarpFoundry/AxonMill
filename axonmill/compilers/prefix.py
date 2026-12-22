@@ -404,6 +404,31 @@ def packed_prefill_weights(groups, plan, mapping, constants):
     return {weight for weight, readers in groups.items() if weight in allowed and readers - tail}
 
 
+def read_logical_graph(folder):
+    """Only accept inert graph data. Never infer target capabilities from it."""
+    record = json.loads((folder/"graph.json").read_bytes())
+    if (not isinstance(record, dict) or record.get("schema") != "bf16-graph-v1"
+            or set(record) != {"schema", "graph", "sources", "graph_sha256", "weights_sha256"}
+            or not isinstance(record["sources"], dict) or (folder/"package").exists()
+            or (folder/"mapping.json").exists()):
+        raise ValueError("invalid logical graph envelope")
+    ir = record["graph"]
+    if (not isinstance(ir, dict) or set(ir) != {"version", "dtype", "constants", "nodes"}
+            or not isinstance(ir["nodes"], list) or any(n["op"] == "native" for n in ir["nodes"])
+            or graph_digest(ir) != record["graph_sha256"]):
+        raise ValueError("invalid logical graph or digest")
+    return ir, {k: record[k] for k in ("graph_sha256", "weights_sha256")}
+
+
+def plan_ir(args):
+    if not (args.source/"graph.json").is_file():
+        raise ValueError("expected a bf16-graph-v1 directory")
+    plan = compile_plan(args.source, greedy=args.greedy, prefill_rows=args.prefill_rows,
+                        fuse=not args.no_fusion)
+    with args.output.open("x") as out:
+        out.write(json.dumps(plan, sort_keys=True, allow_nan=False)+"\n")
+
+
 def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, fuse=True,
                  all_logits=False, pair_projections=False, diagnostic_logits_bytes=None, fuse_rms_rotary=False,
                  terminal_projections=False, skip_prompt_logits=False, fuse_residual_rms=False,
@@ -411,11 +436,19 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
                  linear_min_rows=None,
                  coalesce_rows=None):
     """Read data only. Never load a worker, model code or a Python runtime binding."""
-    package = Path(folder) / "package"
-    manifest = json.loads((package / "muxrt_model.json").read_text())
-    ir = manifest["targets"]["cuda"]["worker_options"]["graph"]
-    if (manifest["abi"] != 1 or ir["version"] != 1 or ir["dtype"] != "bf16"
-            or "prefix" in ir or not ir["nodes"]):
+    folder = Path(folder)
+    if (folder/"graph.json").exists():
+        package = folder
+        ir, mapping = read_logical_graph(folder)
+    else:
+        package = folder/"package"
+        manifest = json.loads((package/"muxrt_model.json").read_text())
+        if manifest["abi"] != 1:
+            raise ValueError("expected an unoptimized BF16 graph v1")
+        ir = manifest["targets"]["cuda"]["worker_options"]["graph"]
+        path = folder/"mapping.json"
+        mapping = json.loads(path.read_bytes()) if path.is_file() else {}
+    if ir["version"] != 1 or ir["dtype"] != "bf16" or "prefix" in ir or not ir["nodes"]:
         raise ValueError("expected an unoptimized BF16 graph v1")
     constants = ir["constants"]
     shapes = {}
@@ -470,8 +503,6 @@ def compile_plan(folder, force_replay=False, *, greedy=False, prefill_rows=128, 
     plan = dict(version=1, graph_sha256=graph_digest(ir),
                 weights_sha256=digest.hexdigest(), axes=proof.axes,
                 history=sorted(proof.history), fallback=proof.fallback)
-    path = Path(folder) / "mapping.json"
-    mapping = json.loads(path.read_bytes()) if path.is_file() else {}
     verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
     if fuse and fuse_rms_rotary and (rotations := find_rms_rotary(graph, proof)):
         plan["rms_rotary"] = rotations
