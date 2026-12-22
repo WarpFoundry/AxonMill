@@ -62,6 +62,21 @@ class PlanTests(unittest.TestCase):
     def setUpClass(cls):
         cls.program = torch.export.export(tiny(), (torch.arange(16),))
 
+    def test_dynamic_token_bound(self):
+        rows = torch.export.Dim("tokens", min=1, max=1024)
+        ep = torch.export.export(tiny(), (torch.arange(16),), dynamic_shapes=({0: rows},))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            torch.export.save(ep, root/"decoder.pt2")
+            write_onnx(ep, root/"decoder.onnx")
+            for ext in ("pt2", "onnx"):
+                graph, weights = read_graph(root/f"decoder.{ext}")
+                plan = lower(graph, weights)
+                self.assertEqual(plan["dimensions"]["max_position_embeddings"], 1024)
+                graph.graph.output[0].type.tensor_type.shape.dim[0].dim_param = "other"
+                with self.assertRaisesRegex(ValueError, "sequence axis"):
+                    lower(graph, weights)
+
     def test_pair(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

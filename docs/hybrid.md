@@ -26,3 +26,9 @@ The native runtime validates the resulting parameter types and shapes.
 This is a bounded graph dialect. Generic unmodified exports with different
 operator boundaries need their own rewrite rules. Use `python3 -m unittest
 discover -s tests -p test_hybrid_plan.py` for CPU validation.
+
+Token length is dynamic from 1 through the requested capacity for exports
+with capacity greater than one. The ONNX sequence axis is named tokens
+and the model metadata contains axonmill.max_tokens. Both importers
+validate the sequence axis and bound. Execute a prompt at its original
+length. Padding to capacity can change reduction order and predictions.

@@ -60,9 +60,18 @@ def from_export(program):
         if op == "Gemm":
             attrs["transB"] = 1
         nodes.append(H.make_node(op, inputs, [node.name], domain=DOMAIN if names else "", **attrs))
-    graph = H.make_graph(nodes, "gated_blocks", [H.make_tensor_value_info(ids, T.INT64, list(x.shape))],
-                         [H.make_tensor_value_info(logits, T.BFLOAT16, list(y.shape))])
-    return H.make_model(graph, opset_imports=[H.make_opsetid("", 24), H.make_opsetid(DOMAIN, 1)]), weights
+    rows = x.shape[0]
+    symbolic = isinstance(rows, torch.SymInt)
+    if symbolic:
+        limits = program.range_constraints[rows.node.expr]
+        require(int(limits.lower) == 1 and int(limits.upper) <= 8192, "unsupported token range")
+        rows = "tokens"
+    graph = H.make_graph(nodes, "gated_blocks", [H.make_tensor_value_info(ids, T.INT64, [rows])],
+                         [H.make_tensor_value_info(logits, T.BFLOAT16, [rows, y.shape[1]])])
+    model = H.make_model(graph, opset_imports=[H.make_opsetid("", 24), H.make_opsetid(DOMAIN, 1)])
+    if symbolic:
+        H.set_model_props(model, {"axonmill.max_tokens": str(limits.upper)})
+    return model, weights
 
 
 def write_onnx(program, path):
@@ -112,7 +121,15 @@ def lower(model, weights):
     ids, = graph.input
     logits, = graph.output
     x, y = ids.type.tensor_type, logits.type.tensor_type
-    rows, = (d.dim_value for d in x.shape.dim)
+    axis, = x.shape.dim
+    require(len(y.shape.dim) == 2 and y.shape.dim[0] == axis, "mismatched sequence axis")
+    if axis.dim_param:
+        require(axis.dim_param == "tokens", "unknown sequence axis")
+        limit, = model.metadata_props
+        require(limit.key == "axonmill.max_tokens" and limit.value.isdecimal(), "missing token bound")
+        rows = int(limit.value)
+    else:
+        rows = axis.dim_value
     require(x.elem_type == T.INT64 and y.elem_type == T.BFLOAT16 and 1 <= rows <= 8192,
             "invalid decoder signature")
     nodes = iter(graph.node)
@@ -144,7 +161,7 @@ def lower(model, weights):
     plan = dict(model_type="muxrt_blocks_v1", architectures=["GatedHybridDecoder"], blocks=[])
     state, _ = take("Gather", (plan, "embedding"), ids.name)
     vocab, width = weights[plan["embedding"]].shape
-    require([d.dim_value for d in y.shape.dim] == [rows, vocab], "invalid logits shape")
+    require(y.shape.dim[1].dim_value == vocab, "invalid logits shape")
     dims = dict(hidden_size=width, vocab_size=vocab, max_position_embeddings=rows,
                 attention_bias=False, attn_output_gate=True, hidden_act="silu", tie_word_embeddings=True)
     plan["dimensions"] = dims

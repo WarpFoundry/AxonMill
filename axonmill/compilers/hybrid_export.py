@@ -135,7 +135,10 @@ def capture(source, capacity):
     if not 1 <= capacity <= min(model.config.max_position_embeddings, 8192):
         raise ValueError("invalid capacity")
     adapter = Hybrid(model).eval()
-    return torch.export.export(adapter, (torch.arange(capacity),))
+    if capacity == 1:
+        return torch.export.export(adapter, (torch.arange(1),))
+    rows = torch.export.Dim("tokens", min=1, max=capacity)
+    return torch.export.export(adapter, (torch.arange(min(16, capacity)),), dynamic_shapes=({0: rows},))
 
 
 if __name__ == "__main__":
