@@ -93,3 +93,33 @@ class StandardSDPA(unittest.TestCase):
             dot.kwargs = kwargs
             with self.assertRaisesRegex(ValueError, "SDPA"):
                 logical_graph(program.graph)
+
+    def test_shared_heads_survive_until_the_last_valid_reader(self):
+        from axonmill.compilers.decoder_attention import causal_sdpa
+
+        class Readers(torch.nn.Module):
+            def forward(self, x):
+                h = x.view(4, -1, 4).transpose(0, 1)
+                a = torch.nn.functional.scaled_dot_product_attention(h, h, h, is_causal=True)
+                hidden = a.transpose(0, 1).reshape_as(x)
+                if mode == "mixed":
+                    return hidden + h.transpose(0, 1).reshape_as(x)
+                q = hidden.view(4, -1, 4).transpose(0, 1)
+                b = torch.nn.functional.scaled_dot_product_attention(q, h, h, is_causal=mode == "valid")
+                return b.transpose(0, 1).reshape_as(hidden)
+
+        x = torch.randn(4, 16).bfloat16()
+        for mode in ("valid", "mixed", "noncausal"):
+            program = torch.export.export(Readers(), (x,))
+            original = str(program.graph)
+            if mode == "valid":
+                graph = logical_graph(program.graph)
+                calls = [n for n in graph.nodes if n.op == "call_function"]
+                self.assertEqual([n.target for n in calls], [causal_sdpa]*2)
+                self.assertEqual(calls[1].args[:3], (calls[0], *calls[0].args[1:3]))
+                output, = torch.fx.GraphModule({}, graph)(x)
+                self.assertTrue(torch.equal(output, Readers()(x)))
+            else:
+                with self.assertRaisesRegex(ValueError, "SDPA"):
+                    logical_graph(program.graph)
+            self.assertEqual(str(program.graph), original)

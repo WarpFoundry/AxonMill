@@ -3179,3 +3179,13 @@ the build. It never triggers silent fallback.
 
 The standalone plan-ir-v1 command remains independent of the target
 report. Device-dependent proposals are inspected by MuxRT before use.
+
+### Shared attention inputs
+
+A head transpose may feed several causal SDPA calls, including queries
+that depend on earlier attention results. The exporter retains the view
+until its last reader has been folded. Every reader must satisfy the
+same causal, scale, layout and dropout checks. A non-attention use of
+the transpose still rejects the fold. Each result must have its own
+transpose and query-shaped restore. The planner deduplicates history
+by matrix producer identity. Sharing a key does not imply shared values.

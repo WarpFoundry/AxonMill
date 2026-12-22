@@ -113,8 +113,8 @@ def fold_sdpa(graph, node):
 
     def head(t):
         if (t.target != aten.transpose.int or t.args[1:] != (0, 1)
-                or t.kwargs or len(t.users) != 1):
-            raise ValueError("expected private SDPA head transpose")
+                or t.kwargs or any(u.target != aten.scaled_dot_product_attention.default for u in t.users)):
+            raise ValueError("expected SDPA-only head transpose")
         view = t.args[0]
         if (view.target != aten.view.default or len(view.args) != 2 or view.kwargs
                 or len(view.users) != 1):
@@ -146,6 +146,8 @@ def fold_sdpa(graph, node):
     graph.erase_node(out)
     graph.erase_node(node)
     for transposed in inputs:
+        if transposed.users:
+            continue  # A later attention still reads the same head view.
         view = transposed.args[0]
         graph.erase_node(transposed)
         graph.erase_node(view)
