@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.check_resident import validate_cases, validate_slots
+from axonmill.compilers.check_resident import source_graph, validate_cases, validate_slots
 
 
 class Service(unittest.TestCase):
@@ -33,6 +33,19 @@ class Service(unittest.TestCase):
                     [dict(rows[0], outputs={}), rows[1]], [rows[0], dict(rows[1], late_error="")]):
             with self.assertRaises(ValueError):
                 validate_slots(bad, self.cases)
+
+    def test_private_storage_must_be_proven_only_on_source(self):
+        shared = dict(prefix=dict(contiguous_history=True))
+        record = dict(source_decode_graph=True, source_reserved_session=True)
+        identity = {}
+        original = source_graph(shared, record, identity)
+        self.assertEqual(original["prefix"], dict(contiguous_history=True, decode_graph=True, reserved_session=True))
+        self.assertEqual(identity, record)
+        self.assertEqual(shared["prefix"], dict(contiguous_history=True))
+        for graph, info in ((original, {}), (shared, dict(source_reserved_session=True)),
+                            (shared, dict(record, source_reserved_session=1)), (dict(prefix={}), record)):
+            with self.assertRaises(ValueError):
+                source_graph(graph, info, {})
 
     def test_service(self):
         self.assertEqual(self.validate(), 102)

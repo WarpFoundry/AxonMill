@@ -42,6 +42,23 @@ def validate_cases(binding, tasks, cases):
     return len(turns)
 
 
+def source_graph(graph, record, identity):
+    """Reconstruct private storage and capture flags without modifying the shared graph."""
+    prefix = graph["prefix"]
+    if "decode_graph" in prefix or "reserved_session" in prefix:
+        raise ValueError("single-session resource in a shared graph")
+    flags = {}
+    for flag in ("decode_graph", "reserved_session"):
+        marker = "source_" + flag
+        if marker in record:
+            if record[marker] is not True:
+                raise ValueError("invalid source replay marker")
+            flags[flag] = identity[marker] = True
+    if "reserved_session" in flags and ("decode_graph" not in flags or prefix.get("contiguous_history") is not True):
+        raise ValueError("invalid source reservation")
+    return dict(graph, prefix=dict(prefix, **flags))
+
+
 def check_package(binding, group, service):
     folder = group/"package"
     path = folder/"muxrt_model.json"
@@ -63,18 +80,11 @@ def check_package(binding, group, service):
         slots.append(model["session_mib"])
         identity = {k: model[k] for k in ("graph_sha256", "weights_sha256",
                     "manifest_sha256", "worker_sha256", "session_mib", "direct_stream") if k in model}
-        graph = item["graph"]
-        if "decode_graph" in graph["prefix"] or "reserved_session" in graph["prefix"]:
-            raise ValueError("single-session resource in a shared graph")
-        if "source_decode_graph" in mapping[task]:
-            if mapping[task]["source_decode_graph"] is not True:
-                raise ValueError("invalid source replay marker")
-            identity["source_decode_graph"] = True
-            graph = dict(graph, prefix=dict(graph["prefix"], decode_graph=True))
+        graph = source_graph(item["graph"], mapping[task], identity)
         if (item["task"] != task or sha(weights) != model["weights_sha256"]
                 or mapping[task] != identity):
             raise ValueError("unexpected source decoder")
-        # Restore only the recorded single-session flag before comparing the original plan.
+        # Compare the exact scalar identity, including any reconstructed storage policy.
         scalar = dict(native_worker="worker", session_mib={"$device": slots[-1]},
                       resident_mib={"$device": 448+(n+1048575)//1048576, "cpu:0": 256},
                       work_mib={"$device": 16}, worker_options=dict(graph=graph),
