@@ -148,26 +148,20 @@ def match(start):
     return region, inputs
 
 
+def _offer(node):
+    try:
+        return match(node)
+    except Mismatch:
+        return None
+
+
+def scan_rule():
+    from .captured_regions import RegionRule
+    return RegionRule("blocked-to-recurrent", aten.pad.default, _offer, recurrent_rows)
+
+
 def candidate(program):
     """Produce a separate callable and keep the source program for A/B checks."""
-    module = program.module()
-    graph = module.graph
-    replacements = []
-    for node in list(graph.nodes):
-        if node.target != aten.pad.default:
-            continue
-        try:
-            region, inputs = match(node)
-        except Mismatch:
-            continue
-        replacements.append((region, inputs))
-    for region, inputs in replacements:
-        with graph.inserting_before(region[0]):
-            output = graph.call_function(recurrent_rows, tuple(inputs))
-            output.meta = region[-1].meta.copy()
-        region[-1].replace_all_uses_with(output)
-        for node in reversed(region):
-            graph.erase_node(node)
-    graph.lint()
-    module.recompile()
-    return module, [len(region) for region, _ in replacements]
+    from .captured_regions import propose
+    module, regions = propose(program, [scan_rule()])
+    return module, [region.count for region in regions]

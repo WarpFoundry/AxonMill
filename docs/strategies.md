@@ -1467,3 +1467,26 @@ both packages, and the parameters against the checkpoint. A change
 to export bytes, selected plan, worker or weights requires a fresh
 measured build. Keep the reports for reproducibility. The restored
 pair and exports are temporary inputs to the external comparison.
+
+## Captured forward regions
+
+Use `axonmill.compilers.captured_regions.propose` to evaluate an ordered
+list of trusted rewrites before lowering. A rule supplies a unique name, an
+FX start target, a matcher, and a replacement callable. The matcher returns
+None to pass the same start to the next strategy. A successful match returns
+the contiguous nodes and the positional inputs. Each rule owns its semantic
+checks, including aliasing, mutation and rounding. The planner checks the
+boundary, allows multiple readers of the final value and rejects escaping
+intermediate results. It applies disjoint regions in reverse order so a
+later replacement always consumes the chosen producer.
+
+```python
+from axonmill.compilers.captured_regions import propose
+from axonmill.compilers.chunk_scan import scan_rule
+
+alternative, selections = propose(program, [scan_rule()])
+```
+
+The callable is for offline evaluation. A successful match does not qualify
+numerics, establish backend support or publish an artifact. For the blocked
+scan regression run the commands in evidence/blocked-scan/README.md.
