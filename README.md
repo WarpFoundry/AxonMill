@@ -1,5 +1,7 @@
 # AxonMill
 
+The [offline graph frontends](builders/README.md) now ship here. Install them into a private build prefix before using a native MuxRT worker archive.
+
 The current release target is **autoregressive inference on one NVIDIA GPU**.
 Qualify BF16 before evaluating FP4. Use both Torch export and ONNX for
 the same checkpoint. Keep diffusion and mixed-service experiments outside
