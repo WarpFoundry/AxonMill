@@ -2,6 +2,10 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Qualification against Hyperflare inputs
+
+Use the [blocked scan audit](../evidence/blocked-scan/) to separate capture drift from changes introduced by offline planning. This candidate is experimental. Only MuxRT measurements of matched native deployments count toward first-token, decode and accuracy targets.
+
 ## Matrix recurrence in the shared IR
 
 A `gated_delta` node consumes query, key, value, decay and gain matrices.

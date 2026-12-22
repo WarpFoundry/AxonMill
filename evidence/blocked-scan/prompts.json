@@ -1,0 +1,1092 @@
+{
+  "torch": "2.14.0+cu130",
+  "device": "cuda",
+  "panel_sha256": "76cdcc112d51102959c9b3b3a1ddf479ba5f6869fe28506ea7fc65f5d294eab7",
+  "weights": {
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "results": [
+    {
+      "length": 16,
+      "nodes": 19420,
+      "proposed_nodes": 3436,
+      "regions": [
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889,
+        889
+      ],
+      "samples": [
+        {
+          "index": 0,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.1875
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.4921875
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.4921875
+          }
+        },
+        {
+          "index": 3,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.1015625
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.25
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.25
+          }
+        },
+        {
+          "index": 6,
+          "capture": {
+            "changed": [
+              11
+            ],
+            "last_changed": false,
+            "max_absolute": 0.1875
+          },
+          "rewrite": {
+            "changed": [
+              11
+            ],
+            "last_changed": false,
+            "max_absolute": 0.15625
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.16015625
+          }
+        },
+        {
+          "index": 9,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.1982421875
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.203125
+          }
+        },
+        {
+          "index": 12,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.1875
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.25
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.1953125
+          }
+        },
+        {
+          "index": 15,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.2890625
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.171875
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          }
+        },
+        {
+          "index": 18,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.25
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          }
+        },
+        {
+          "index": 21,
+          "capture": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          },
+          "rewrite": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21875
+          },
+          "combined": {
+            "changed": [],
+            "last_changed": false,
+            "max_absolute": 0.21514892578125
+          }
+        }
+      ]
+    },
+    {
+      "length": 128,
+      "nodes": 19726,
+      "proposed_nodes": 3454,
+      "regions": [
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905,
+        905
+      ],
+      "samples": [
+        {
+          "index": 1,
+          "capture": {
+            "changed": [
+              88,
+              126
+            ],
+            "last_changed": false,
+            "max_absolute": 0.46875
+          },
+          "rewrite": {
+            "changed": [
+              16,
+              53,
+              126
+            ],
+            "last_changed": false,
+            "max_absolute": 0.65625
+          },
+          "combined": {
+            "changed": [
+              16,
+              53,
+              88
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3125
+          }
+        },
+        {
+          "index": 4,
+          "capture": {
+            "changed": [
+              91,
+              93
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          },
+          "rewrite": {
+            "changed": [
+              4,
+              91,
+              95,
+              105,
+              112
+            ],
+            "last_changed": false,
+            "max_absolute": 0.359375
+          },
+          "combined": {
+            "changed": [
+              4,
+              93,
+              95,
+              105,
+              112
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          }
+        },
+        {
+          "index": 7,
+          "capture": {
+            "changed": [
+              8,
+              18,
+              38,
+              53,
+              103
+            ],
+            "last_changed": false,
+            "max_absolute": 0.328125
+          },
+          "rewrite": {
+            "changed": [
+              8,
+              53,
+              115
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          },
+          "combined": {
+            "changed": [
+              18,
+              38,
+              103,
+              115
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          }
+        },
+        {
+          "index": 10,
+          "capture": {
+            "changed": [
+              55
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          },
+          "rewrite": {
+            "changed": [
+              111
+            ],
+            "last_changed": false,
+            "max_absolute": 0.341796875
+          },
+          "combined": {
+            "changed": [
+              55,
+              111
+            ],
+            "last_changed": false,
+            "max_absolute": 0.341796875
+          }
+        },
+        {
+          "index": 13,
+          "capture": {
+            "changed": [
+              43
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3125
+          },
+          "rewrite": {
+            "changed": [
+              31,
+              43,
+              70,
+              80,
+              119
+            ],
+            "last_changed": false,
+            "max_absolute": 0.421875
+          },
+          "combined": {
+            "changed": [
+              31,
+              43,
+              70,
+              80,
+              119
+            ],
+            "last_changed": false,
+            "max_absolute": 0.28125
+          }
+        },
+        {
+          "index": 16,
+          "capture": {
+            "changed": [
+              27,
+              34,
+              63,
+              69,
+              92,
+              113
+            ],
+            "last_changed": false,
+            "max_absolute": 0.265625
+          },
+          "rewrite": {
+            "changed": [
+              27,
+              63,
+              69,
+              113
+            ],
+            "last_changed": false,
+            "max_absolute": 0.328125
+          },
+          "combined": {
+            "changed": [
+              34,
+              92
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3125
+          }
+        },
+        {
+          "index": 19,
+          "capture": {
+            "changed": [
+              8,
+              16,
+              45,
+              106,
+              115
+            ],
+            "last_changed": false,
+            "max_absolute": 0.34375
+          },
+          "rewrite": {
+            "changed": [
+              8,
+              9,
+              35,
+              45,
+              106
+            ],
+            "last_changed": false,
+            "max_absolute": 0.359375
+          },
+          "combined": {
+            "changed": [
+              9,
+              16,
+              35,
+              115
+            ],
+            "last_changed": false,
+            "max_absolute": 0.30078125
+          }
+        },
+        {
+          "index": 22,
+          "capture": {
+            "changed": [
+              22,
+              113
+            ],
+            "last_changed": false,
+            "max_absolute": 0.25
+          },
+          "rewrite": {
+            "changed": [
+              42,
+              43,
+              56,
+              111,
+              113
+            ],
+            "last_changed": false,
+            "max_absolute": 0.27294921875
+          },
+          "combined": {
+            "changed": [
+              22,
+              42,
+              43,
+              56,
+              111
+            ],
+            "last_changed": false,
+            "max_absolute": 0.4375
+          }
+        }
+      ]
+    },
+    {
+      "length": 512,
+      "nodes": 21562,
+      "proposed_nodes": 3454,
+      "regions": [
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007,
+        1007
+      ],
+      "samples": [
+        {
+          "index": 2,
+          "capture": {
+            "changed": [
+              73,
+              95,
+              102,
+              105,
+              135,
+              143,
+              215,
+              232,
+              288,
+              295,
+              328,
+              346,
+              361,
+              374,
+              410,
+              454,
+              492
+            ],
+            "last_changed": false,
+            "max_absolute": 0.359375
+          },
+          "rewrite": {
+            "changed": [
+              95,
+              135,
+              278,
+              283,
+              328,
+              331,
+              352,
+              354,
+              374,
+              389,
+              444,
+              454,
+              482,
+              492
+            ],
+            "last_changed": false,
+            "max_absolute": 0.328125
+          },
+          "combined": {
+            "changed": [
+              73,
+              102,
+              105,
+              143,
+              215,
+              232,
+              278,
+              283,
+              288,
+              295,
+              331,
+              346,
+              352,
+              354,
+              361,
+              389,
+              410,
+              444,
+              454,
+              482
+            ],
+            "last_changed": false,
+            "max_absolute": 0.38671875
+          }
+        },
+        {
+          "index": 5,
+          "capture": {
+            "changed": [
+              54,
+              190,
+              197,
+              215,
+              221,
+              245,
+              288,
+              332,
+              363,
+              375,
+              382,
+              395,
+              419,
+              431,
+              437
+            ],
+            "last_changed": false,
+            "max_absolute": 0.390625
+          },
+          "rewrite": {
+            "changed": [
+              55,
+              131,
+              138,
+              195,
+              197,
+              213,
+              280,
+              288,
+              329,
+              332,
+              363,
+              365,
+              372,
+              375,
+              382,
+              395,
+              408,
+              412,
+              453,
+              477
+            ],
+            "last_changed": false,
+            "max_absolute": 0.453125
+          },
+          "combined": {
+            "changed": [
+              54,
+              55,
+              131,
+              138,
+              190,
+              195,
+              213,
+              215,
+              221,
+              245,
+              280,
+              329,
+              365,
+              372,
+              408,
+              412,
+              419,
+              431,
+              437,
+              453,
+              477
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3359375
+          }
+        },
+        {
+          "index": 8,
+          "capture": {
+            "changed": [
+              143,
+              180,
+              184,
+              234,
+              248,
+              275,
+              286,
+              295,
+              339,
+              341,
+              391,
+              413,
+              482
+            ],
+            "last_changed": false,
+            "max_absolute": 0.5
+          },
+          "rewrite": {
+            "changed": [
+              87,
+              156,
+              248,
+              279,
+              286,
+              295,
+              339,
+              413,
+              427,
+              452,
+              455,
+              482,
+              484,
+              505
+            ],
+            "last_changed": false,
+            "max_absolute": 0.375
+          },
+          "combined": {
+            "changed": [
+              87,
+              143,
+              156,
+              180,
+              184,
+              234,
+              275,
+              279,
+              286,
+              341,
+              391,
+              427,
+              452,
+              455,
+              484,
+              505
+            ],
+            "last_changed": false,
+            "max_absolute": 0.40234375
+          }
+        },
+        {
+          "index": 11,
+          "capture": {
+            "changed": [
+              42,
+              50,
+              55,
+              56,
+              95,
+              134,
+              172,
+              182,
+              192,
+              197,
+              260,
+              309,
+              391,
+              398,
+              399,
+              400,
+              401,
+              426,
+              483
+            ],
+            "last_changed": false,
+            "max_absolute": 0.2890625
+          },
+          "rewrite": {
+            "changed": [
+              42,
+              55,
+              56,
+              95,
+              134,
+              144,
+              172,
+              180,
+              182,
+              188,
+              196,
+              309,
+              316,
+              329,
+              360,
+              391,
+              398,
+              399,
+              410,
+              426,
+              442,
+              455,
+              483
+            ],
+            "last_changed": false,
+            "max_absolute": 0.359375
+          },
+          "combined": {
+            "changed": [
+              50,
+              144,
+              180,
+              188,
+              192,
+              196,
+              197,
+              260,
+              316,
+              329,
+              360,
+              400,
+              401,
+              410,
+              442,
+              455
+            ],
+            "last_changed": false,
+            "max_absolute": 0.37109375
+          }
+        },
+        {
+          "index": 14,
+          "capture": {
+            "changed": [
+              31,
+              55,
+              83,
+              101,
+              103,
+              104,
+              126,
+              154,
+              172,
+              200,
+              273,
+              274,
+              301,
+              308,
+              394,
+              395,
+              444,
+              454,
+              460,
+              493
+            ],
+            "last_changed": false,
+            "max_absolute": 0.42724609375
+          },
+          "rewrite": {
+            "changed": [
+              101,
+              104,
+              115,
+              126,
+              131,
+              172,
+              200,
+              273,
+              274,
+              297,
+              394,
+              395,
+              398,
+              460,
+              481,
+              485,
+              493
+            ],
+            "last_changed": false,
+            "max_absolute": 0.36474609375
+          },
+          "combined": {
+            "changed": [
+              31,
+              55,
+              83,
+              103,
+              115,
+              131,
+              154,
+              273,
+              297,
+              301,
+              308,
+              394,
+              398,
+              444,
+              454,
+              481,
+              485
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3125
+          }
+        },
+        {
+          "index": 17,
+          "capture": {
+            "changed": [
+              15,
+              54,
+              71,
+              110,
+              144,
+              182,
+              212,
+              229,
+              256,
+              266,
+              287,
+              328,
+              373,
+              396,
+              422,
+              442,
+              497
+            ],
+            "last_changed": false,
+            "max_absolute": 0.34375
+          },
+          "rewrite": {
+            "changed": [
+              15,
+              29,
+              71,
+              146,
+              182,
+              222,
+              287,
+              328,
+              421,
+              478,
+              497
+            ],
+            "last_changed": false,
+            "max_absolute": 0.474609375
+          },
+          "combined": {
+            "changed": [
+              29,
+              54,
+              110,
+              144,
+              146,
+              182,
+              212,
+              222,
+              229,
+              256,
+              266,
+              373,
+              396,
+              421,
+              422,
+              442,
+              478
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3515625
+          }
+        },
+        {
+          "index": 20,
+          "capture": {
+            "changed": [
+              22,
+              30,
+              34,
+              75,
+              80,
+              107,
+              115,
+              117,
+              121,
+              129,
+              130,
+              153,
+              156,
+              203,
+              238,
+              248,
+              257,
+              258,
+              266,
+              294,
+              315,
+              329,
+              332,
+              356,
+              452
+            ],
+            "last_changed": false,
+            "max_absolute": 0.375
+          },
+          "rewrite": {
+            "changed": [
+              30,
+              34,
+              75,
+              80,
+              107,
+              121,
+              143,
+              153,
+              200,
+              238,
+              257,
+              258,
+              279,
+              294,
+              332,
+              342,
+              356,
+              369,
+              446,
+              452,
+              480
+            ],
+            "last_changed": false,
+            "max_absolute": 0.34375
+          },
+          "combined": {
+            "changed": [
+              22,
+              115,
+              117,
+              129,
+              130,
+              143,
+              156,
+              200,
+              203,
+              248,
+              266,
+              279,
+              315,
+              329,
+              342,
+              356,
+              369,
+              446,
+              480
+            ],
+            "last_changed": false,
+            "max_absolute": 0.34765625
+          }
+        },
+        {
+          "index": 23,
+          "capture": {
+            "changed": [
+              20,
+              41,
+              67,
+              82,
+              83,
+              97,
+              105,
+              141,
+              178,
+              233,
+              335,
+              341,
+              408,
+              409,
+              437,
+              448,
+              459,
+              464
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3515625
+          },
+          "rewrite": {
+            "changed": [
+              15,
+              20,
+              44,
+              67,
+              83,
+              97,
+              105,
+              124,
+              149,
+              159,
+              232,
+              233,
+              272,
+              273,
+              308,
+              341,
+              408,
+              409,
+              418,
+              434,
+              459
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3125
+          },
+          "combined": {
+            "changed": [
+              15,
+              41,
+              44,
+              82,
+              124,
+              141,
+              149,
+              159,
+              178,
+              232,
+              233,
+              272,
+              273,
+              308,
+              335,
+              418,
+              434,
+              437,
+              448,
+              464
+            ],
+            "last_changed": false,
+            "max_absolute": 0.3359375
+          }
+        }
+      ]
+    }
+  ]
+}
