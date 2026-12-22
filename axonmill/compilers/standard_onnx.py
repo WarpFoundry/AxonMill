@@ -10,9 +10,11 @@ import torch
 
 if __package__:
     from . import decoder_graph
+    from . import delta_scan
     from .decoder_attention import causal_gqa, causal_sdpa, rotary
 else:
     import decoder_graph
+    import delta_scan
     from decoder_attention import causal_gqa, causal_sdpa, rotary
 
 
@@ -124,6 +126,45 @@ class Writer:
 
     def batch(self, x):
         return self.emit("Unsqueeze", self.ref(x), self.constant([0]))
+
+    def scan(self, match):
+        args, dims, views, output = match
+        heads, width, values = dims
+        if any(x.meta["val"].dtype != torch.bfloat16 for x in args):
+            raise ValueError("expected BF16 scan inputs")
+        delta_scan.validate_layout([shape(x) for x in args], dims, views, output)
+
+        def bf(name, dims):
+            return h.make_tensor_value_info(name, T.BFLOAT16, dims)
+
+        def matrix(name):
+            return h.make_tensor_value_info(name, T.FLOAT, dims)
+
+        # Scope all locals to avoid shadowing a checkpoint parameter.
+        prefix = f"delta_{len(self.nodes)}_"
+        inputs = [matrix(prefix+"state"), bf(prefix+"q", [heads, width]),
+                  bf(prefix+"k", [heads, width]), bf(prefix+"v", [heads, values]),
+                  bf(prefix+"decay", [heads]), bf(prefix+"gain", [heads])]
+        operations = []
+        for (op, *sources), dest in delta_scan.RULES.items():
+            edges = [prefix+x for x in sources]
+            target = [prefix+dest]
+            if op in ("float", "bf16"):
+                n = h.make_node("Cast", edges, target, to=T.FLOAT if op == "float" else T.BFLOAT16)
+            elif op in ("sub", "add"):
+                n = h.make_node(op.title(), edges, target)
+            else:
+                n = h.make_node("Einsum", edges, target, equation=op)
+            operations.append(n)
+        body = h.make_graph(operations, prefix+"body", inputs,
+                            [matrix(prefix+"next"), bf(prefix+"output", [heads, values])])
+        initial = self.emit("ConstantOfShape", self.constant(dims))
+        sequence = [self.emit("Reshape", self.ref(x), self.constant(view))
+                    for x, view in zip(args[:3], views)]
+        out = prefix+"rows"
+        self.nodes.append(h.make_node("Scan", [initial, *sequence, *map(self.ref, args[3:])],
+                                      [prefix+"final", out], body=body, num_scan_inputs=5))
+        return self.emit("Reshape", out, self.constant(output))
 
     def lower(self, node):
         op, args = str(node.target), node.args
@@ -262,7 +303,13 @@ class Writer:
     def _model(self, path):
         if [s.kind.name for s in self.program.graph_signature.output_specs] != ["USER_OUTPUT"]:
             raise ValueError("expected a single immutable output")
-        for node in decoder_graph.logical_graph(self.program.graph).nodes:
+        graph = decoder_graph.logical_graph(self.program.graph)
+        scans = delta_scan.torch_scans(graph.nodes, self.program.graph_module)
+        for node in graph.nodes:
+            if node in scans:
+                if scans[node] is not None:
+                    self.refs[node] = self.scan(scans[node])
+                continue
             if node.op == "placeholder":
                 if self.specs[node.name].kind.name == "USER_INPUT":
                     self.inputs.append(info(node.name, node))

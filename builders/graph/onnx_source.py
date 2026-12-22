@@ -196,9 +196,16 @@ def onnx_graph(path, *, row_range=None, bindings=None):
         else:
             refs[w.name] = graph.bind_chunks(w.name, list(w.dims),
                                              lambda tensor=w: initializer(tensor, chunk_bytes=4 << 20))
+    from axonmill.compilers.delta_scan import onnx_scans, emit
+    scans = onnx_scans(g) if row_range is None else {}
     ops = {"MatMul": "matmul", "Add": "add", "Mul": "mul",
            "Relu": "relu", "Transpose": "transpose", "Softmax": "softmax"}
     for node in g.node:
+        if node.output[0] in scans:
+            name = node.output[0]
+            if scans[name] is not None:
+                refs[name] = emit(graph, refs, name, scans[name])
+            continue
         name, = node.output
         if node.domain:
             if bindings is None or node.attribute or getattr(node, "overload", ""):

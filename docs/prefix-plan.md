@@ -16,6 +16,34 @@ directly and checks full recomputation, incremental generation, rejected
 continuations, cancellation and two interleaved sessions against a
 separate reference. It does not test extraction from framework graphs.
 
+### Import a recurrent decoder from either graph format
+
+The offline frontends recognize a static forward scan with an FP32
+zero matrix per head. Each scan takes token-major BF16 query, key, value,
+multiplicative decay and gain. Query and key have the same number of
+heads as value. Only the row outputs may escape. The graph must provide
+any input normalization, scaling and gate activation before the scan.
+
+The Torch frontend checks the loop body in a serialized higher-order
+scan. The ONNX frontend checks the standard Scan body, direction, shapes
+and initialization. Both prove the same cast, Einsum, subtraction and
+addition dependencies. The ONNX writer emits that body using standard
+operators and a zero ConstantOfShape. Unsupported loops, exposed final
+state, nonzero starts and reverse scans fail import. An unrolled or
+chunked training implementation needs its own equivalence check.
+
+Run from the AxonMill checkout with a matching MuxRT host and worker.
+The fixture in `builders/graph/test_scan.py` builds a small token decoder
+and an independent ONNX graph. The GPU check also tests the writer's
+ONNX round trip with external weights. It compares both serialized
+formats against the original computation, then checks the service,
+resident SDK, cancellation and replacement across two sessions.
+
+```sh
+python3 -B -m unittest builders.graph.test_scan
+python3 -B -m builders.graph.check_scan "$HOST" "$WORKER"
+```
+
 ## Causal convolution history
 
 For static token-major BF16 matrices, both frontends can produce a

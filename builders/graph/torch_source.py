@@ -26,7 +26,7 @@ def weight_chunks(tensor, limit=4 << 20):
         del flat
 
 
-def nodes(path, *, row_range=None):
+def nodes(path, *, row_range=None, scans=None):
     """Read standard Torch exports without installing process-wide operator schemas."""
     import torch
 
@@ -35,6 +35,9 @@ def nodes(path, *, row_range=None):
     except RuntimeError as exc:
         raise ValueError(f"cannot load Torch export: {exc} For legacy custom operators, "
                          "migrate to standard ATen operations before import") from exc
+    if scans is not None and row_range is None:
+        from axonmill.compilers.delta_scan import torch_scans
+        scans.update(torch_scans(program.graph.nodes, program.graph_module))
     signature = program.graph_signature
     if [spec.kind.name for spec in signature.output_specs] != ["USER_OUTPUT"]:
         raise ValueError("expected one immutable output")
@@ -191,7 +194,13 @@ def torch_graph(path, *, row_range=None, bindings=None):
            "aten.transpose.int": "transpose", "aten.t.default": "transpose"}
     if bindings is not None:
         bindings.declare_torch(torch)
-    for n, target, value in nodes(path, row_range=row_range):
+    from axonmill.compilers.delta_scan import emit
+    scans = {}
+    for n, target, value in nodes(path, row_range=row_range, scans=scans):
+        if n in scans:
+            if scans[n] is not None:
+                refs[n] = emit(graph, refs, n.name, scans[n])
+            continue
         if n.op == "output":
             result, = torch.utils._pytree.tree_leaves(n.args)
             return graph.finish(refs[result], row_range=row_range)
