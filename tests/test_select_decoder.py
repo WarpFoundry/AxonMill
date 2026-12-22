@@ -132,6 +132,27 @@ class DecoderSelection(TestCase):
         with self.assertRaises(ValueError):
             qualify(policy, dict(replay, policy=dict(policy, hardware="other")))
 
+    def test_device_budget(self):
+        a, b = (dict(report([4, 8]), token_start=n) for n in (0, 8))
+        with self.assertRaisesRegex(ValueError, "device"):
+            route(a, b, 5, max_device_mib=1000)
+        for panel in (a, b):
+            panel["device_reservation"] = dict(resident_mib=449, work_mib=16)
+        self.assertEqual(route(a, b, 5, max_device_mib=935)["total_device_mib"], 935)
+        with self.assertRaisesRegex(ValueError, "device budget"):
+            route(a, b, 5, max_device_mib=934)
+        fallback = route(a, b, 5, max_device_mib=467, fallback_control=True)
+        self.assertEqual((fallback["selected"], fallback["route_device_mib"],
+                          fallback["total_device_mib"]), ("control", 935, 467))
+        with self.assertRaisesRegex(ValueError, "device budget"):
+            route(a, b, 5, max_device_mib=466, fallback_control=True)
+        self.assertEqual(route(a, b, 5, shared_worker=True)["total_device_mib"], 468)
+        a["batch_size"] = b["batch_size"] = 4
+        self.assertEqual(route(a, b, 12, shared_worker=True, max_device_mib=525)["total_device_mib"], 525)
+        b["device_reservation"]["resident_mib"] += 1
+        with self.assertRaisesRegex(ValueError, "changed device"):
+            route(a, b, 12, shared_worker=True)
+
     def test_batched_shared_route(self):
         a, b = (dict(report([4, 8]), batch_size=4, token_start=n) for n in (0, 8))
         for other, budget in ((dict(b, batch_size=2), 12), (b, 11)):

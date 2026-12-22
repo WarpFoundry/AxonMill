@@ -95,6 +95,9 @@ def same_deployment(screen, panel):
                 "plans_sha256", "session_mib", "physical_nodes"):
         if screen[key] != panel[key]:
             raise ValueError(f"changed {key} across decoder panels")
+    if ("device_reservation" in screen) != ("device_reservation" in panel) or (
+            screen.get("device_reservation") != panel.get("device_reservation")):
+        raise ValueError("changed device reservation across decoder panels")
     if any(screen.get(k) != panel.get(k) for k in ("token_period", "capacity")):
         raise ValueError("different cyclic prompt settings")
     if screen.get("batch_size", 1) != panel.get("batch_size", 1):
@@ -111,6 +114,20 @@ def faster(panel):
     return all(improved(m) for m in panel.values())
 
 
+def device_cost(report, sessions, copies, limit):
+    """Charge once per worker and reserve independent work for every lane."""
+    grant = report.get("device_reservation")
+    if "device_reservation" not in report and limit is None:
+        return {}  # Historical measurements can still be replayed offline.
+    if (not isinstance(grant, dict) or set(grant) != {"resident_mib", "work_mib"}
+            or any(type(n) is not int or n <= 0 for n in grant.values())
+            or limit is not None and (type(limit) is not int or limit <= 0)):
+        raise ValueError("invalid device reservation or budget")
+    total = sessions + copies * (grant["resident_mib"] + report.get("batch_size", 1) * grant["work_mib"])
+    return dict(device_reservation=grant, total_device_mib=total,
+                max_device_mib=total if limit is None else limit)
+
+
 def decision(evidence, budget, index, *, shared=None, **details):
     """Bind a final choice to the screened host, artifacts and admission width."""
     width = evidence.get("batch_size", 1)
@@ -118,7 +135,10 @@ def decision(evidence, budget, index, *, shared=None, **details):
     total = width * (max(memory) if shared else memory[index])
     if type(budget) is not int or total > budget:
         raise ValueError("no qualified decoder plan within budget")
-    return dict(schema="graph-routed-plan-v1" if width > 1 else "graph-plan-v1",
+    cost = device_cost(evidence, total, 1, evidence.get("max_device_mib"))
+    if cost and cost["total_device_mib"] > cost["max_device_mib"]:
+        raise ValueError("selected decoder exceeds device budget")
+    return dict(**cost, schema="graph-routed-plan-v1" if width > 1 else "graph-plan-v1",
                 batch_size=width, max_session_mib=budget, total_session_mib=total,
                 graph_sha256=shared or evidence["plans_sha256"][index],
                 hardware=evidence["hardware"], host_sha256=evidence["host_sha256"],
@@ -166,7 +186,7 @@ def screen_lengths(panels, rounds):
 
 
 def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanimous=False,
-          fallback_control=False, shared_attention=False):
+          fallback_control=False, shared_attention=False, max_device_mib=None):
     """Offer exact lengths only after independent prompts pass both phase gates."""
     rounds = []
     intervals = []
@@ -194,13 +214,20 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
     if width > 1 and not shared_worker:
         raise ValueError("multi-session routes require a shared worker")
     total = width * (max if shared_worker else sum)(screen["session_mib"])
-    if not lengths or type(budget) is not int or budget < total:
-        reason = ("insufficient session budget for both profiles" if lengths else
-                  "no repeated phase improvements, retain control")
+    cost = device_cost(screen, total, 1 if shared_worker else 2, max_device_mib)
+    reason = None
+    if not lengths:
+        reason = "no repeated phase improvements, retain control"
+    elif type(budget) is not int or budget < total:
+        reason = "insufficient session budget for both profiles"
+    elif cost and cost["total_device_mib"] > cost["max_device_mib"]:
+        reason = "insufficient device budget for both profiles"
+    if reason:
         if not fallback_control:
             raise ValueError(reason)
-        return decision(screen, budget, 0, reason=reason, screened_lengths=lengths,
-                        screening=screening, route_session_mib=total)
+        details = dict(route_device_mib=cost["total_device_mib"]) if cost else {}
+        return decision(dict(screen, max_device_mib=max_device_mib), budget, 0, reason=reason,
+                        screened_lengths=lengths, screening=screening, route_session_mib=total, **details)
     schema = "decoder-shared-lengths-v1" if shared_worker else "decoder-lengths-v1"
     extra = {}
     if width > 1:
@@ -208,7 +235,7 @@ def route(screen, holdout, budget, *, additional=(), shared_worker=False, unanim
         if shared_attention:
             schema = "decoder-attention-v1"
         extra["batch_size"] = width
-    return dict(schema=schema, **extra, lengths=lengths, screening=screening, total_session_mib=total,
+    return dict(schema=schema, **extra, **cost, lengths=lengths, screening=screening, total_session_mib=total,
                 max_session_mib=budget, hardware=screen["hardware"], host_sha256=screen["host_sha256"],
                 logical_sha256=screen["logical_sha256"], files_sha256=screen["files_sha256"],
                 plans_sha256=screen["plans_sha256"], session_mib=screen["session_mib"])
@@ -388,6 +415,7 @@ if __name__ == "__main__":
     parser.add_argument("holdout", type=Path)
     parser.add_argument("additional", nargs="*", type=Path)
     parser.add_argument("--max-session-mib", type=int, required=True)
+    parser.add_argument("--max-device-mib", type=int, help="cap all device reservations for a route")
     parser.add_argument("--route-lengths", action="store_true",
                         help="match repeated lengths measured with disjoint prompt IDs")
     parser.add_argument("--shared-worker", action="store_true",
@@ -402,6 +430,8 @@ if __name__ == "__main__":
     parser.add_argument("--qualify", type=Path, action="append",
                         help="require each supplied paired mixed-burst replay to pass")
     args = parser.parse_args()
+    if args.max_device_mib is not None and not args.route_lengths:
+        parser.error("--max-device-mib requires --route-lengths")
     if args.fallback_control and (not args.route_lengths or args.qualify):
         parser.error("--fallback-control requires --route-lengths without --qualify")
     if args.shared_attention and not args.shared_worker:
@@ -415,7 +445,7 @@ if __name__ == "__main__":
     try:
         options = {}
         if args.route_lengths:
-            options.update(shared_worker=args.shared_worker, unanimous=args.unanimous,
+            options.update(max_device_mib=args.max_device_mib, shared_worker=args.shared_worker, unanimous=args.unanimous,
                            fallback_control=args.fallback_control, shared_attention=args.shared_attention)
         decide = route if args.route_lengths else select
         policy = decide(json.loads(args.screen.read_bytes()), json.loads(args.holdout.read_bytes()),

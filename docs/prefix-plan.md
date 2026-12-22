@@ -2167,7 +2167,24 @@ prefill and decode node counts, device, host and admission width. Its
 panels for audit. This summary cannot authenticate the measurements.
 A fallback decision includes both the proposed route reservation in
 `route_session_mib` and the retained plan's `total_session_mib`. These
-figures cover session reservations only. Resident memory is separate.
+figures cover session reservations only.
+
+For a device-wide ceiling, pass `--max-device-mib N` with
+`--route-lengths`. Current MuxRT comparison panels also carry
+`device_reservation` with identical per-worker `resident_mib` and
+per-lane `work_mib` across the two profiles. The selector charges
+one resident allocation plus work for every lane per worker, then
+adds the session total. A shared worker counts once. Two independent
+workers count twice even when they read the same weights file.
+This is a conservative reservation. Measure peak usage separately.
+
+Without an explicit device ceiling the policy sets `max_device_mib`
+to the calculated `total_device_mib`. MuxRT recomputes the charge and
+can enforce a lower local ceiling. With `--fallback-control`, a rejected
+combination records `route_device_mib` and charges only the control in
+`total_device_mib`. If the control also exceeds the limit, selection fails.
+Old panels without the grant can be replayed offline without the flag.
+Remeasure before packaging a new route.
 
 For a long context with a small vocabulary, set `--token-period P` on
 both MuxRT graph_layouts panels. Prompt position i uses token_start
