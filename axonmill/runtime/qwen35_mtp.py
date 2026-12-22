@@ -71,10 +71,13 @@ class MTPHead(nn.Module):
 
 
 class Decoder:
+    yield_requested = None
+
     def __init__(self, target, context, options):
         from . import speculative_gdn
 
         self.target = target
+        self.yield_requested = getattr(target, "yield_requested", None)
         self.prefill_forward = None
         backbone = target.model.model
         self.body = getattr(backbone, "language_model", backbone)
@@ -184,13 +187,14 @@ class Decoder:
             return limited(state, budget_ms) if budget_ms is not None and callable(limited) else self.target.step(state)
         if self.rounds == 1 or not state.generated:
             return self._step_once(state, budget_ms=budget_ms)
-        from runtime.speculation import decode_slice
+        from .verification import decode_slice
         budget = self.slice_ms if budget_ms is None else min(budget_ms, self.slice_ms)
         steps = state.steps
         start = perf_counter()
         # No other session can replay the graph within this synchronous worker turn.
         advance = partial(self._step_once, borrow=True) if self.verifier_output_scope == "turn" else self._step_once
-        result = decode_slice(advance, state, max_rounds=self.rounds, budget_ms=budget)
+        result = decode_slice(advance, state, max_rounds=self.rounds, budget_ms=budget,
+                              yield_requested=self.yield_requested)
         if state.borrowed_verification and "output" not in result:
             self.own_verification(state)
         if state.task == "rsi-generate":
@@ -257,7 +261,7 @@ class Decoder:
         state.borrowed_verification = False
 
     def verify(self, state, borrow=False):
-        from runtime.speculation import greedy_commit
+        from .verification import greedy_commit
 
         remaining = state.limit - len(state.generated)
         width = min(self.width, remaining - 1)

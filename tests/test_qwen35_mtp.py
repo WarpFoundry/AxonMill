@@ -6,7 +6,6 @@ import unittest
 
 @unittest.skipUnless(importlib.util.find_spec("transformers"), "requires the optional model worker")
 class QwenMTPTest(unittest.TestCase):
-    @unittest.skipUnless(importlib.util.find_spec("runtime"), "requires the MuxRT cooperative worker")
     def test_multiround_turn_owns_borrowed_verifier_outputs_before_yield(self):
         from types import SimpleNamespace
         from unittest.mock import Mock

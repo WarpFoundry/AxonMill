@@ -83,7 +83,7 @@ class Decoder:
     def step(self, s):
         if hasattr(s, "fallback"):
             return {"phase": "forward", "output": self.base(*s.fallback)}
-        from runtime.speculation import greedy_commit
+        from .verification import greedy_commit
         initial = not s.emitted
         if initial:
             ids = torch.tensor([s.ids], device=self.model.device)

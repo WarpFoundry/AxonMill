@@ -9,7 +9,7 @@ from transformers.masking_utils import create_causal_mask
 
 
 def bind(decoder, group, *, check_urgent_each_layer=False):
-    from runtime.cooperation import yield_requested
+    yield_requested = getattr(decoder, "yield_requested", None)
     from .dense_verifier import CursorCache
 
     if type(group) is not int or group < 1:
@@ -44,7 +44,7 @@ def bind(decoder, group, *, check_urgent_each_layer=False):
             count = cursor.layer - first
             if cursor.layer < depth:
                 boundary = count % group == 0
-                urgent = (boundary or check_urgent_each_layer) and yield_requested()
+                urgent = yield_requested is not None and (boundary or check_urgent_each_layer) and yield_requested()
                 if urgent or (boundary and budget_ms is not None and (perf_counter() - start) * 1000 >= budget_ms):
                     torch.cuda.current_stream(cursor.hidden.device).synchronize()
                     return dict(phase="prefill_layers", next_phase="prefill_layers",
