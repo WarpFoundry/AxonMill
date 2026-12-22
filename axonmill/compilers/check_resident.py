@@ -13,25 +13,26 @@ def sha(path):
 
 
 def validate_cases(binding, tasks, cases):
+    count = binding.get("decode", 16) + 1
     expected = [(0, 32), (0, 64), (1, 32), (1, 64), (0, 32), (1, 64)]
     seen, turns, matched = {}, set(), set()
     for i, ((index, length), case) in enumerate(zip(expected, cases, strict=True)):
         name = "ab"[index]
         model = binding["models"][name]
         start = binding["token_start"]
-        prompt = dict(token_ids=list(range(start, start+length)), max_new_tokens=17)
+        prompt = dict(token_ids=list(range(start, start+length)), max_new_tokens=count)
         request = dict(task=tasks[index], model="graph-group", input=prompt,
                        id=str(i) if i < 4 else f"mixed-{index*3}")
         ids = case["actual"]
-        tokens(ids, 17, model["vocab"])
-        tokens(case["expected"], 17, model["vocab"])
+        tokens(ids, count, model["vocab"])
+        tokens(case["expected"], count, model["vocab"])
         if (case["request"] != request or case["expected"] != ids
                 or seen.setdefault((index, length), ids) != ids):
             raise ValueError("service output or input differs from isolated reference")
         if length == binding["length"] and ids == model["ids"]:
             matched.add(name)
         trace = case["turns"]
-        if (len(trace) != 17 or any(type(t) is not int or t < 0 for t in trace)
+        if (len(trace) != count or any(type(t) is not int or t < 0 for t in trace)
                 or sorted(set(trace)) != trace or turns.intersection(trace)):
             raise ValueError("invalid service turns")
         turns.update(trace)
@@ -60,14 +61,23 @@ def check_package(binding, group, service):
         n = weights.stat().st_size
         size += n
         slots.append(model["session_mib"])
+        identity = {k: model[k] for k in ("graph_sha256", "weights_sha256",
+                    "manifest_sha256", "worker_sha256", "session_mib", "direct_stream") if k in model}
+        graph = item["graph"]
+        if "decode_graph" in graph["prefix"] or "reserved_session" in graph["prefix"]:
+            raise ValueError("single-session resource in a shared graph")
+        if "source_decode_graph" in mapping[task]:
+            if mapping[task]["source_decode_graph"] is not True:
+                raise ValueError("invalid source replay marker")
+            identity["source_decode_graph"] = True
+            graph = dict(graph, prefix=dict(graph["prefix"], decode_graph=True))
         if (item["task"] != task or sha(weights) != model["weights_sha256"]
-                or mapping[task] != {k: model[k] for k in ("graph_sha256", "weights_sha256",
-                    "manifest_sha256", "worker_sha256", "session_mib")}):
+                or mapping[task] != identity):
             raise ValueError("unexpected source decoder")
-        # Reconstruct the scalar package from the actual grouped graph and state.
+        # Restore only the recorded single-session flag before comparing the original plan.
         scalar = dict(native_worker="worker", session_mib={"$device": slots[-1]},
                       resident_mib={"$device": 448+(n+1048575)//1048576, "cpu:0": 256},
-                      work_mib={"$device": 16}, worker_options=dict(graph=item["graph"]),
+                      work_mib={"$device": 16}, worker_options=dict(graph=graph),
                       execution_plan=item["execution_plan"], state_spec=item["state_spec"])
         source = dict(abi=1, model="graph", tasks=["forward"], files=["weights.bin", "worker"],
                       targets=dict(cuda=scalar))
@@ -86,15 +96,33 @@ def check_package(binding, group, service):
                 replay_length=binding["length"], tasks=tasks)
 
 
-def check(binding, group, service):
+def validate_slots(rows, cases):
+    for row, drop, queued, survivor in zip(rows, (0, 3), (1, 2), (3, 0), strict=True):
+        def key(i):
+            return f"slot-{drop}-{i}"
+
+        expected = {key(i): cases[i]["expected"] for i in (queued, survivor)}
+        if (row["before"] != [key(0), key(3)] or row["cancelled"] != key(drop)
+                or row["queued"] != key(queued) or row["after"] != sorted(expected)
+                or row["late_error"] != "unknown session " + key(drop)
+                or row["outputs"] != expected or row["remaining"] != []):
+            raise ValueError("invalid cancellation or continuation")
+    return len(rows)
+
+
+def check(binding, group, service, *, require_slots=False):
     package = check_package(binding, group, service)
-    return dict(package, matched_tokens=validate_cases(binding, package["tasks"], service["cases"]))
+    report = dict(package, matched_tokens=validate_cases(binding, package["tasks"], service["cases"]))
+    if require_slots or "slots" in service:
+        report["slot_reuses"] = validate_slots(service.get("slots", []), service["cases"])
+    return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("plain", "reduced", "group", "service"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--require-slots", action="store_true")
     args = parser.parse_args()
     report = compare(read(args.plain), read(args.reduced))
-    print(json.dumps(check(report["binding"], args.group, read(args.service)), indent=2))
+    print(json.dumps(check(report["binding"], args.group, read(args.service), require_slots=args.require_slots), indent=2))

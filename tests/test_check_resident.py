@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.check_resident import validate_cases
+from axonmill.compilers.check_resident import validate_cases, validate_slots
 
 
 class Service(unittest.TestCase):
@@ -19,6 +19,20 @@ class Service(unittest.TestCase):
 
     def validate(self):
         return validate_cases(self.binding, self.tasks, self.cases)
+
+    def test_slot_reuse_needs_both_orders_and_isolated_outputs(self):
+        rows = []
+        for drop, queued, other in ((0, 1, 3), (3, 2, 0)):
+            prefix = f"slot-{drop}-"
+            outputs = {prefix+str(i): self.cases[i]["expected"] for i in (other, queued)}
+            rows.append(dict(before=[prefix+"0", prefix+"3"], after=sorted(outputs),
+                             cancelled=prefix+str(drop), queued=prefix+str(queued), outputs=outputs,
+                             remaining=[], late_error="unknown session "+prefix+str(drop)))
+        self.assertEqual(validate_slots(rows, self.cases), 2)
+        for bad in (rows[:1], rows[::-1], [rows[0], dict(rows[1], remaining=["leak"])],
+                    [dict(rows[0], outputs={}), rows[1]], [rows[0], dict(rows[1], late_error="")]):
+            with self.assertRaises(ValueError):
+                validate_slots(bad, self.cases)
 
     def test_service(self):
         self.assertEqual(self.validate(), 102)
