@@ -138,6 +138,16 @@ def _rotary_chunks(initializer, tensor, limit=4 << 20):
         del half, data
 
 
+def _filter_bytes(initializer, tensor):
+    import numpy as np
+
+    # Transpose BF16 bits exactly, with bounded staging for small depthwise kernels.
+    if tensor.dims[0]*tensor.dims[2]*2 > 4 << 20:
+        raise ValueError("depthwise filter exceeds 4 MiB")
+    raw = b"".join(initializer(tensor, chunk_bytes=4 << 20))
+    return np.frombuffer(raw, dtype="<u2").reshape(tensor.dims[0], tensor.dims[2]).T.tobytes()
+
+
 def onnx_graph(path, *, row_range=None, bindings=None):
     import onnx
 
@@ -168,11 +178,17 @@ def onnx_graph(path, *, row_range=None, bindings=None):
     # Keep layout-only values separate from native matrix references. An
     # unsupported consumer cannot silently drop a batch or reinterpret a table.
     tables, batched, axes = {}, {}, set()
+    taps, channel_first, filtered = {}, {}, {}
+    kernels = {node.input[1] for node in g.node if not node.domain and node.op_type == "Conv" and len(node.input) == 2}
     factors, queries, pointwise = {}, {}, {}
     layouts, grouped, normalized = {}, {}, {}
     for w in g.initializer:
         if w.data_type != onnx.TensorProto.BFLOAT16 or w.name in refs:
             raise ValueError(f"{w.name}: expected immutable BF16 initializer")
+        if row_range is None and w.name in kernels and len(w.dims) == 3 and w.dims[1] == 1:
+            taps[w.name] = graph.bind(w.name, [w.dims[2], w.dims[0]],
+                                      lambda tensor=w: _filter_bytes(initializer, tensor))
+            continue
         if len(w.dims) == 3 and w.dims[0] == 1 and tokens:
             # ONNX split-half RoPE stores only one copy of each angle.
             tables[w.name] = graph.bind_chunks(w.name, [w.dims[1], 2*w.dims[2]],
@@ -222,6 +238,25 @@ def onnx_graph(path, *, row_range=None, bindings=None):
             continue
         if kind == "Squeeze" and len(args) == 2 and not attrs and args[1] in axes and args[0] in batched:
             refs[name] = batched[args[0]]
+            continue
+        if kind == "Transpose" and attrs == {"perm": [0, 2, 1]} and len(args) == 1:
+            if args[0] in batched:
+                channel_first[name] = batched[args[0]]
+                continue
+            if args[0] in filtered:
+                batched[name] = filtered[args[0]]
+                continue
+        if kind == "Conv":
+            if len(args) != 2 or args[0] not in channel_first or args[1] not in taps:
+                raise ValueError(f"{name}: expected bias-free depthwise filter")
+            data, kernel = channel_first[args[0]], taps[args[1]]
+            length, channels = graph.shapes[kernel]
+            if (attrs.pop("group", 1) != channels or attrs.pop("pads", None) != [length-1, 0]
+                    or attrs.pop("kernel_shape", [length]) != [length] or attrs.pop("strides", [1]) != [1]
+                    or attrs.pop("dilations", [1]) != [1] or attrs.pop("auto_pad", b"NOTSET") != b"NOTSET"
+                    or attrs):
+                raise ValueError(f"{name}: invalid causal depthwise convolution")
+            filtered[name] = graph.emit(name, "causal_filter", [data, kernel])
             continue
         if kind == "RotaryEmbedding":
             if (len(args) != 3 or args[0] not in batched or any(i not in tables for i in args[1:])

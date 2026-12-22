@@ -87,6 +87,7 @@ def analyze(graph, force_replay=False):
     masks, readers = {}, []
     producers = {}
     unrestricted = set()
+    required = {}
     for i, node in enumerate(graph.nodes):
         name = f"n{i}"
         args = node["args"]
@@ -96,6 +97,14 @@ def analyze(graph, force_replay=False):
                 kind = "rows"
             case ("linear" | "rms", "rows", "weight") | ("rotary", "rows", "weight", "weight") | ("silu", "rows"):
                 kind = "rows"
+            case ("causal_filter", "rows", "weight"):
+                kind = "rows"
+                x, taps = args
+                length, channels = graph.shapes[taps]
+                if channels != node["shape"][1]:
+                    raise ValueError(f"{name}: invalid causal filter channels")
+                history.add(x)
+                required[x] = max(required.get(x, 0), length)
             case ("causal_gqa" | "causal_sdpa", "rows", "rows", "rows"):
                 kind = "rows"
                 history.update(args[1:])
@@ -145,7 +154,6 @@ def analyze(graph, force_replay=False):
             reason = reason or f"{node}: expected a nonempty finite causal support in each mask row"
     if reason:
         return Prefix(axes, set(), reason, {}, {})
-    required = {}
     for producer, mask in readers:
         required[producer] = max(required.get(producer, 0), spans[mask])
     # A shared K can have an unrestricted reader while a particular

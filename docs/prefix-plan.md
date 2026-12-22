@@ -2,6 +2,32 @@
 
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
+## Causal convolution history
+
+For static token-major BF16 matrices, both frontends can produce a
+`causal_filter` node from a depthwise convolution with no bias, one
+output per channel, unit stride and unit dilation. The Torch Export
+pattern transposes the matrix, pads by K−1 on both sides, takes the
+first T results and transposes back. The ONNX pattern adds a batch
+axis, changes to channel-first layout, pads only on the left by K−1,
+then reverses the layout changes. ONNX kernel staging is limited to
+4 MiB. Both paths store the same BF16 bytes in [K,C] order.
+
+The planner keeps the longest span required by any reader, including
+the current row. Full attention on the same producer disables trimming.
+Use `ring_history=True` for a bounded allocation when page reuse saves
+space. The runtime independently checks the required span before use.
+
+Run the following from the AxonMill checkout with the matching native
+host, CUDA probe and graph worker installed. The first check covers
+both source formats. The GPU check also runs a separate synthetic
+decoder with a filter branch and a full attention branch.
+
+```sh
+python3 -B -m unittest builders.graph.test_filter tests.test_prefix_plan
+python3 -B -m builders.graph.check_filter "$HOST" "$WORKER"
+```
+
 ## Attention arithmetic and history
 
 Both causal_sdpa and causal_gqa use the same prefix dependencies and terminal query rules. Their logical graph hashes differ. Preserve the operator when comparing plans. Standard ONNX Attention with default scaling maps to causal_sdpa. The AxonMill exporter marks explicit BF16 steps with node metadata `muxrt.attention.arithmetic=bf16-steps`. Preserve this field through ONNX rewrites. For older unmarked explicit graphs without a separate query scale, export again from the original Torch source and regenerate plans with the updated importer. Existing packaged causal_gqa nodes retain their previous behavior.

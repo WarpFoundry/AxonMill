@@ -399,6 +399,18 @@ class PrefixPlanTest(unittest.TestCase):
         (self.root / "package/muxrt_model.json").write_text(json.dumps(manifest))
         return compile_plan(self.root, forced, greedy=greedy)
 
+    def test_filter_retains_longest_reader_and_unbounded_kv(self):
+        self.ir["constants"] = dict(w0=dict(shape=[2, 2], offset=0), w1=dict(shape=[5, 2], offset=8))
+        self.weights.write_bytes(bytes(28))
+        nodes = self.ir["nodes"] = [dict(op=op, args=args, shape=[193, 2]) for op, args in [
+            ("input", []), ("causal_filter", ["n0", "w1"]), ("causal_filter", ["n0", "w0"]),
+            ("add", ["n1", "n2"])]]
+        self.plan()
+        self.assertEqual(compile_plan(self.root, ring_history=True)["history_windows"], {"n0": 5})
+        nodes.append(dict(op="causal_gqa", args=["n3", "n0", "n0"], shape=[193, 2], width=2))
+        self.plan()
+        self.assertNotIn("history_windows", compile_plan(self.root, ring_history=True))
+
     def test_residual_rms(self):
         self.weights.write_bytes(bytes(40))
         self.ir["constants"] = dict(w0=dict(shape=[4, 4], offset=0), w1=dict(shape=[1, 4], offset=32))

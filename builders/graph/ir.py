@@ -16,6 +16,7 @@ from .libraries import filenames, hashes
 # Matrix operands only. Source-specific scalar attributes are decoded by each frontend.
 OPERANDS = {
     "input": 0, "embedding": 1, "transpose": 1, "relu": 1, "softmax": 1, "silu": 1,
+    "causal_filter": 2,
     "add": 2, "mul": 2, "matmul": 2, "linear": 2, "rms": 2, "rotary": 3, "causal_gqa": 3, "causal_sdpa": 3,
 }
 
@@ -89,6 +90,10 @@ class _Topology:
                         or self.shapes[args[1]] != [1, width]):
                     raise ValueError(f"{source}: invalid RMS normalization")
                 attrs["eps"] = eps
+                shape = a
+            elif op == "causal_filter":
+                if args[0] in self.constants or args[1] not in self.constants or self.shapes[args[1]][1] != a[1]:
+                    raise ValueError(f"{source}: invalid causal filter channels")
                 shape = a
             elif op == "rotary":
                 table = self.shapes[args[1]]

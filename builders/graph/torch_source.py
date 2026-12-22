@@ -138,6 +138,39 @@ def _torch_norm(start, pending):
     pending[end] = data, mul.args[0], dims[0], eps, grouped
 
 
+def _filter_end(start, data, taps, graph):
+    """Match [T,C] -> [C,T] -> padded depthwise convolution -> crop -> [T,C]."""
+    def swap(node):
+        if node.op != "call_function" or node.kwargs:
+            return False
+        if str(node.target) in ("aten.numpy_T.default", "aten.t.default"):
+            return len(node.args) == 1
+        return (str(node.target) == "aten.transpose.int" and len(node.args) == 3
+                and all(type(i) is int and -2 <= i < 2 for i in node.args[1:])
+                and node.args[1] % 2 != node.args[2] % 2)
+
+    if not swap(start) or len(start.users) != 1:
+        return None
+    conv, = start.users
+    if str(conv.target) != "aten.conv1d.default":
+        return None
+    rows, channels = graph.shapes[data]
+    kernel = taps.get(conv.args[1])
+    if kernel is None or conv.kwargs or len(conv.users) != 1:
+        raise ValueError("expected one cropped depthwise convolution")
+    length, width = graph.shapes[kernel]
+    if width != channels or conv.args != (start, conv.args[1], None, [1], [length-1], [1], channels):
+        raise ValueError("invalid causal depthwise convolution")
+    crop, = conv.users
+    if (str(crop.target) != "aten.slice.Tensor" or crop.kwargs or len(crop.users) != 1
+            or crop.args not in ((conv, 1, 0, rows), (conv, 1, 0, rows, 1))):
+        raise ValueError("expected causal prefix crop")
+    end, = crop.users
+    if not swap(end):
+        raise ValueError("expected token-major filter result")
+    return conv, crop, end, kernel
+
+
 def torch_graph(path, *, row_range=None, bindings=None):
     import torch
 
@@ -147,6 +180,7 @@ def torch_graph(path, *, row_range=None, bindings=None):
     validate_row_range(row_range)
     graph, refs = SourceGraph(), {}
     pending = {}
+    taps, filters = {}, {}
     heads = {}
     tokens = None
     weights = {}
@@ -176,11 +210,23 @@ def torch_graph(path, *, row_range=None, bindings=None):
                 continue
             if value.dtype != torch.bfloat16:
                 raise ValueError(f"{n.name}: expected BF16 weight")
+            if row_range is None and value.ndim == 3 and value.shape[1] == 1:
+                taps[n] = graph.bind_chunks(target, [value.shape[2], value.shape[0]],
+                                            lambda t=value: weight_chunks(t[:, 0, :].T))
+                continue
             alias = (value.device, value.data_ptr(), tuple(value.shape), value.stride())
             if alias not in weights:
                 weights[alias] = graph.bind_chunks(target, list(value.shape),
                                                    lambda tensor=value: weight_chunks(tensor))
             refs[n] = weights[alias]
+        elif n in filters:
+            if filters[n] is not None:
+                refs[n] = graph.emit(n.name, "causal_filter", filters[n])
+        elif (taps and n.op == "call_function" and n.args and isinstance(n.args[0], torch.fx.Node)
+              and n.args[0] in refs and (match := _filter_end(n, refs[n.args[0]], taps, graph))):
+            conv, crop, end, kernel = match
+            filters[conv] = filters[crop] = None
+            filters[end] = [refs[n.args[0]], kernel]
         elif bindings is not None and n.op == "call_function" and str(n.target) in bindings.rules:
             if n.kwargs:
                 raise ValueError("expected positional native inputs")
