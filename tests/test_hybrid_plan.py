@@ -145,6 +145,39 @@ class PlanTests(unittest.TestCase):
             for name in ("config.json", "model.safetensors"):
                 self.assertEqual((root/"pt2"/name).read_bytes(), (root/"onnx"/name).read_bytes())
 
+    def test_storage_contract_both_formats(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            torch.export.save(self.program, root/"decoder.pt2")
+            write_onnx(self.program, root/"decoder.onnx")
+            for ext in ("pt2", "onnx"):
+                graph, weights = read_graph(root/f"decoder.{ext}")
+                delta, attention = lower(graph, weights)["blocks"]
+                for block, role, mutate in (
+                        (delta, "rate", lambda x: x.bfloat16()),
+                        (delta, "scale", lambda x: x.bfloat16()),
+                        (delta, "bias", lambda x: x.float()),
+                        (delta, "filter", lambda x: x.squeeze(1)),
+                        (delta, "qkv", lambda x: x[:-1]),
+                        (attention, "q", lambda x: x[:-1]),
+                        (attention, "k", lambda x: x[:-1]),
+                        (attention, "v", lambda x: x[:, :-1]),
+                        (attention, "kn", lambda x: x[:-1]),
+                        (attention, "up", lambda x: x.T)):
+                    with self.subTest(format=ext, role=role):
+                        name = block[role]
+                        with self.assertRaisesRegex(ValueError, "invalid"):
+                            lower(graph, {**weights, name: mutate(weights[name])})
+
+    def test_reject_nonfinite_rms(self):
+        model, weights = from_export(self.program)
+        for op in model.graph.node:
+            for attr in op.attribute:
+                if attr.name == "eps":
+                    attr.f = float("inf")
+        with self.assertRaisesRegex(ValueError, "invalid UnitRMS attributes"):
+            lower(model, weights)
+
     def test_reject_wrong_residual(self):
         model, weights = from_export(self.program)
         add = next(n for n in model.graph.node if n.op_type == "Add")

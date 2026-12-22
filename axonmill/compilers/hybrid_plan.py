@@ -1,6 +1,7 @@
 """Normalize two trusted offline graph formats into an ordered gated block plan."""
 import argparse
 import json
+import math
 from pathlib import Path
 import shutil
 import tempfile
@@ -147,6 +148,7 @@ def dependency_order(graph, sources, output):
 
 def lower(model, weights):
     """Consume every operator once. Additional or rewired edges fail closed."""
+    import torch
     graph = model.graph
     require([(i.domain, i.version) for i in model.opset_import] == [("", 24), (DOMAIN, 1)]
             and not model.functions and not graph.sparse_initializer, "unsupported graph version")
@@ -180,11 +182,20 @@ def lower(model, weights):
         attributes = {a.name: H.get_attribute_value(a) for a in n.attribute}
         expected = set(attrs) if op != "Gemm" else {"transB"}
         require(len(n.attribute) == len(expected) and attributes.keys() == expected
-                and (op != "Gemm" or attributes["transB"] == 1), f"invalid {op} attributes")
+                and (op != "Gemm" or attributes["transB"] == 1)
+                and all(type(v) is (float if k in ("theta", "eps") else int)
+                        and math.isfinite(v) and v > 0 for k, v in attributes.items()),
+                f"invalid {op} attributes")
         for edge, actual in zip(edges, n.input):
             if isinstance(edge, tuple):
                 owner, role = edge
                 require(actual in weights and actual not in used, f"invalid {role} binding")
+                dtype = torch.float32 if role in ("rate", "scale") else torch.bfloat16
+                rank = (3 if role == "filter" else 1 if role in
+                        ("input", "post", "norm", "qn", "kn", "bias", "rate", "scale") else 2)
+                tensor = weights[actual]
+                require(tensor.dtype == dtype and tensor.ndim == rank and all(tensor.shape),
+                        f"invalid {role} storage, expected rank {rank} {dtype}")
                 used.add(actual)
                 owner[role] = actual
             else:
@@ -198,6 +209,10 @@ def lower(model, weights):
     dims = dict(hidden_size=width, vocab_size=vocab, max_position_embeddings=rows,
                 attention_bias=False, attn_output_gate=True, hidden_act="silu", tie_word_embeddings=True)
     plan["dimensions"] = dims
+
+    def shapes(owner, **expected):
+        for role, shape in expected.items():
+            require(tuple(weights[owner[role]].shape) == shape, f"invalid {role} shape")
 
     def agree(**fields):
         for name, value in fields.items():
@@ -228,6 +243,11 @@ def lower(model, weights):
                   linear_key_head_dim=a["key"], linear_value_head_dim=weights[block["scale"]].numel(),
                   linear_conv_kernel_dim=weights[block["filter"]].shape[-1], rms_norm_eps=a["eps"])
             mixed = linear(y, "out")
+            value = heads * dims["linear_value_head_dim"]
+            packed = 2 * heads * a["key"] + value
+            shapes(block, qkv=(packed, width), z=(value, width), a=(heads, width),
+                   b=(heads, width), filter=(packed, 1, dims["linear_conv_kernel_dim"]),
+                   rate=(heads,), out=(width, value))
         else:
             block["kind"] = "gqa"
             projections = [linear(h, r) for r in ("q", "k", "v")]
@@ -238,13 +258,22 @@ def lower(model, weights):
                   rope_parameters=dict(rope_type="default", rope_theta=a["theta"],
                                        partial_rotary_factor=a["span"]/dim))
             mixed = linear(y, "o")
+            heads, kv = dims["num_attention_heads"], dims["num_key_value_heads"]
+            require(heads and kv and heads % kv == 0 and a["span"] <= dim and a["span"] % 2 == 0,
+                    "invalid attention grouping or rotary span")
+            shapes(block, q=(2 * heads * dim, width), k=(kv * dim, width), v=(kv * dim, width),
+                   kn=(dim,), o=(width, heads * dim))
         state, _ = take("Add", state, mixed)
         h = norm(block, "post")
         gate, _ = take("Swish", linear(h, "gate"))
         product, _ = take("Mul", gate, linear(h, "up"))
         state, _ = take("Add", state, linear(product, "down"))
         agree(intermediate_size=weights[block["gate"]].size(0))
+        inner = dims["intermediate_size"]
+        shapes(block, input=(width,), post=(width,), gate=(inner, width),
+               up=(inner, width), down=(width, inner))
     output, _ = take("Gemm", norm(plan, "norm"), plan["embedding"])
+    shapes(plan, norm=(width,))
     require(output == logits.name and next(nodes, None) is None and used == weights.keys(),
             "unconsumed graph outputs or parameters")
     return plan
