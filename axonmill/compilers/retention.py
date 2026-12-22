@@ -61,13 +61,18 @@ def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
 
     required = {r["id"] for r in align(source, "samples") if token(r["token"]) == gold[r["id"]]}
     observed = {key: set() for key in ids}
+    scores = {key: set() for key in ids}
     for report in peers:
         if report["mode"] != "quality" or report["peer"] == "self":
             raise ValueError("expected independent peer answers")
+        fields = {"peer_logprob" in row for row in report["samples"]}
+        if len(fields) > 1:
+            raise ValueError("partial live peer scores")
         for row in align(report, "samples"):
             if token(row["answer"]) != gold[row["id"]]:
                 raise ValueError("different correct answer")
             observed[row["id"]].add(token(row["peer"]))
+            scores[row["id"]].add(score(row["peer_logprob"]) if "peer_logprob" in row else None)
 
     # Failed probes are negative evidence only. A diagnostic cannot supply
     # a complete reference or make a candidate eligible for publication.
@@ -85,6 +90,7 @@ def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
 
     required.update(key for key in ids if gold[key] in observed[key])
     unstable = [key for key in ids if len(observed[key]) > 1]
+    drift = [key for key in ids if len(scores[key]) > 1]
     # Archive entries constrain every candidate, but never establish
     # reproducibility of a live run or stand in for one.
     current = required.copy()
@@ -111,8 +117,8 @@ def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
                 correct.add(key)
         lost = sorted(required - correct)
         results[name] = dict(correct=len(correct), lost=lost, invalid=invalid,
-                             eligible=not (lost or invalid or unstable or diagnostics))
-    return dict(panel_sha256=digest, required=len(required), unstable_peer=unstable,
+                             eligible=not (lost or invalid or unstable or drift or diagnostics))
+    return dict(panel_sha256=digest, required=len(required), unstable_peer=unstable, peer_score_drift=drift,
                 failed_probes=bool(diagnostics), candidates=results,
                 historical_only=sorted(required - current))
 

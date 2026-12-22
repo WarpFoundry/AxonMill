@@ -103,6 +103,8 @@ def main():
     parser.add_argument("trials", type=Path, nargs="+")
     parser.add_argument("--interaction", nargs=4, metavar=("BASE", "LEFT", "RIGHT", "JOINT"))
     parser.add_argument("--history", type=Path, action="append", default=[], metavar="QUALITY")
+    parser.add_argument("--repeat-peer", type=Path, action="append", default=[], metavar="QUALITY",
+                        help="require matching live peer choices and log probabilities across graph imports")
     parser.add_argument("--screen-only", action="store_true")
     parser.add_argument("--coverage-tile", type=int, help="diagnose shape families without selecting plans")
     args = parser.parse_args()
@@ -121,9 +123,14 @@ def main():
     peer = verified_capture(read(args.reference / "quality.json"), fixture["local_source_sha256"]["tokenizer.json"])
     answers = {k: read(p / "quality.json") for k, p in dirs.items()}
     history = [path.read_bytes() for path in args.history]
-    retention = screen(questions, read(args.source), [peer], answers,
+    repeats = [path.read_bytes() for path in args.repeat_peer]
+    live = [peer] + [verified_capture(json.loads(blob), peer["text_tokenizer_sha256"]) for blob in repeats]
+    if any(item["peer"] != peer["peer"] for item in live):
+        parser.error("different live peer endpoints")
+    retention = screen(questions, read(args.source), live, answers,
                        history=[json.loads(blob) for blob in history])
     summary = dict(retention=retention, history_sha256=[hashlib.sha256(blob).hexdigest() for blob in history])
+    summary["repeat_peer_sha256"] = [hashlib.sha256(blob).hexdigest() for blob in repeats]
     if args.coverage_tile is not None:
         summary["shape_bounds"] = shape_bounds(json.loads(questions)["rows"], retention["candidates"],
                                                args.coverage_tile)

@@ -37,6 +37,20 @@ class RetentionTest(unittest.TestCase):
             self.assertEqual(out["unstable_peer"], [2])
             self.assertFalse(out["candidates"]["graph"]["eligible"])
 
+    def test_live_score_drift(self):
+        for row in self.peer["samples"]:
+            row["peer_logprob"] = -0.25
+        other = deepcopy(self.peer)
+        self.assertTrue(self.check([self.peer, other])["candidates"]["graph"]["eligible"])
+        other["samples"][1]["peer_logprob"] = -0.26
+        result = self.check([self.peer, other])
+        self.assertEqual(result["unstable_peer"], [])
+        self.assertEqual(result["peer_score_drift"], [1])
+        self.assertFalse(result["candidates"]["graph"]["eligible"])
+        del other["samples"][1]["peer_logprob"]
+        with self.assertRaisesRegex(ValueError, "partial live peer scores"):
+            self.check([self.peer, other])
+
     def test_local_order_error(self):
         out = self.check(logs=["question 0 local 1 -> 2 peer 2 -> 2"])
         self.assertFalse(out["candidates"]["graph"]["eligible"])
