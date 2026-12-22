@@ -41,15 +41,20 @@ def _delta_shape(qkv, z, a, b, kernel, bias, rate, scale, key, eps):
     return torch.empty_like(z)
 
 
+def rotary_factors(pos: Tensor, span: int, theta: float, dtype: torch.dtype):
+    """Use the same frequency and rounding boundaries in export and replay."""
+    inv = 1 / (theta ** (torch.arange(0, span, 2, device=pos.device).float() / span))
+    phase = torch.outer(pos, inv)[:, None]
+    return phase.cos().to(dtype), phase.sin().to(dtype)
+
+
 @torch.library.custom_op("axonmill::gated_gqa", mutates_args=())
 def gated_gqa(query: Tensor, key: Tensor, value: Tensor, qn: Tensor, kn: Tensor,
               span: int, theta: float, eps: float) -> Tensor:
     rows, width = query.size(0), qn.numel()
     q, gate = query.view(rows, -1, 2*width).chunk(2, -1)
     pos = torch.arange(rows, device=q.device, dtype=torch.float32)
-    inv = 1 / (theta ** (torch.arange(0, span, 2, device=q.device).float() / span))
-    phase = torch.outer(pos, inv)[:, None]
-    c, s = phase.cos().to(q.dtype), phase.sin().to(q.dtype)
+    c, s = rotary_factors(pos, span, theta, q.dtype)
 
     def rotate(x, w):
         x = unit_rms(x.reshape(rows, -1, width), w, eps)

@@ -54,3 +54,20 @@ with capacity greater than one. The ONNX sequence axis is named tokens
 and the model metadata contains axonmill.max_tokens. Both importers
 validate the sequence axis and bound. Execute a prompt at its original
 length. Padding to capacity can change reduction order and predictions.
+
+## Rotary factor parity
+
+The native BF16 decoder probe rotates unit pairs at consecutive positions.
+Compare its binary output against the same CUDA factors used in GatedGQA.
+
+```sh
+python3 -m axonmill.compilers.rotary_replay rotations.bin > rotations.json
+```
+
+The stream contains ten BF16 records in order, for widths 32, 64, 96,
+128 and 256, each with bases 10000 and 10000000. Each record starts with
+three little-endian uint64 values giving the base, 8192 rows and the width.
+Each row stores cosine then sine halves. A valid comparison returns 1 if
+any numerical difference is present and records the first affected row.
+Check the exit status and the report together. This isolates positions and
+frequency rounding. It does not compare attention outputs or model accuracy.
