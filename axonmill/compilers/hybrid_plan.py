@@ -1,0 +1,222 @@
+"""Normalize two trusted offline graph formats into an ordered gated block plan."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+import onnx
+from onnx import TensorProto as T, helper as H
+from safetensors.torch import save_file, load_file
+
+DOMAIN = "org.axonmill.decoder"
+WEIGHTS = "model.safetensors"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def from_export(program):
+    """Translate dataflow, preserving parameter identity and explicit residual edges."""
+    import torch
+    aten, custom = torch.ops.aten, torch.ops.axonmill
+    ops = {
+        aten.embedding.default: ("Gather", 2, ()),
+        aten.linear.default: ("Gemm", 2, ()),
+        aten.add.Tensor: ("Add", 2, ()),
+        aten.mul.Tensor: ("Mul", 2, ()),
+        aten.silu.default: ("Swish", 1, ()),
+        custom.unit_rms.default: ("UnitRMS", 2, ("eps",)),
+        custom.delta_filter.default: ("DeltaFilter", 8, ("key", "eps")),
+        custom.gated_gqa.default: ("GatedGQA", 5, ("span", "theta", "eps")),
+    }
+    sig = program.graph_signature
+    require(len(sig.user_inputs) == len(sig.user_outputs) == 1, "expected one sequence and logits")
+    ids, = sig.user_inputs
+    logits, = sig.user_outputs
+    by_name = {n.name: n for n in program.graph.nodes}
+    x, y = (by_name[k].meta["val"] for k in (ids, logits))
+    require(x.ndim == 1 and x.dtype == torch.int64 and y.ndim == 2 and
+            y.shape[0] == x.shape[0] and y.dtype == torch.bfloat16, "invalid decoder signature")
+    nodes, weights = [], {}
+    for node in program.graph.nodes:
+        if node.op == "placeholder":
+            if node.name != ids:
+                if not node.users and node.name in sig.inputs_to_buffers:
+                    continue
+                key = sig.inputs_to_parameters[node.name]
+                weights[node.name] = program.state_dict[key].detach().contiguous()
+            continue
+        if node.op == "output":
+            require(node.args == ((by_name[logits],),), "unexpected graph output")
+            continue
+        require(node.op == "call_function" and node.target in ops and not node.kwargs,
+                f"unsupported operation {node.target}")
+        op, count, names = ops[node.target]
+        inputs = [n.name for n in node.args[:count]]
+        attrs = dict(zip(names, node.args[count:], strict=True))
+        if op == "Gemm":
+            attrs["transB"] = 1
+        nodes.append(H.make_node(op, inputs, [node.name], domain=DOMAIN if names else "", **attrs))
+    graph = H.make_graph(nodes, "gated_blocks", [H.make_tensor_value_info(ids, T.INT64, list(x.shape))],
+                         [H.make_tensor_value_info(logits, T.BFLOAT16, list(y.shape))])
+    return H.make_model(graph, opset_imports=[H.make_opsetid("", 24), H.make_opsetid(DOMAIN, 1)]), weights
+
+
+def write_onnx(program, path):
+    """Use one contiguous external data file, also readable as SafeTensors."""
+    model, weights = from_export(program)
+    storage = path.parent / WEIGHTS
+    require(not storage.exists() and not path.exists(), "output exists")
+    save_file(weights, storage)
+    for tensor in initializers(storage):
+        model.graph.initializer.append(tensor)
+    onnx.save(model, path)
+    onnx.checker.check_model(str(path))
+
+
+def initializers(storage):
+    with storage.open("rb") as f:
+        size = int.from_bytes(f.read(8), "little")
+        require(0 < size <= 16 << 20, "unexpected tensor header")
+        entries = json.loads(f.read(size))
+    for name, desc in entries.items():
+        start, end = desc["data_offsets"]
+        t = T(name=name, dims=desc["shape"], data_type={"BF16": T.BFLOAT16, "F32": T.FLOAT}[desc["dtype"]],
+              data_location=T.EXTERNAL)
+        for key, value in (("location", WEIGHTS), ("offset", size+8+start), ("length", end-start)):
+            t.external_data.add(key=key, value=str(value))
+        yield t
+
+
+def read_graph(path):
+    if path.suffix == ".pt2":
+        import torch
+        from . import hybrid_export
+        return from_export(torch.export.load(path))
+    require(path.suffix == ".onnx", "expected .pt2 or .onnx")
+    model = onnx.load(path, load_external_data=False)
+    storage = path.parent / WEIGHTS
+    require(list(model.graph.initializer) == list(initializers(storage)), "invalid external tensor bindings")
+    onnx.checker.check_model(str(path))
+    return model, load_file(storage)
+
+
+def lower(model, weights):
+    """Consume every operator once. Additional or rewired edges fail closed."""
+    graph = model.graph
+    require([(i.domain, i.version) for i in model.opset_import] == [("", 24), (DOMAIN, 1)]
+            and not model.functions and not graph.sparse_initializer, "unsupported graph version")
+    ids, = graph.input
+    logits, = graph.output
+    x, y = ids.type.tensor_type, logits.type.tensor_type
+    rows, = (d.dim_value for d in x.shape.dim)
+    require(x.elem_type == T.INT64 and y.elem_type == T.BFLOAT16 and 1 <= rows <= 8192,
+            "invalid decoder signature")
+    nodes = iter(graph.node)
+    used = set()
+    values = set(weights)
+    require(ids.name and ids.name not in values, "invalid sequence input")
+    values.add(ids.name)
+
+    def take(op, *edges, attrs=()):
+        n = next(nodes, None)
+        require(n is not None and n.op_type == op and n.domain == (DOMAIN if attrs else "")
+                and len(n.input) == len(edges) and len(n.output) == 1 and n.output[0]
+                and n.output[0] not in values, f"expected {op}")
+        values.add(n.output[0])
+        attributes = {a.name: H.get_attribute_value(a) for a in n.attribute}
+        expected = set(attrs) if op != "Gemm" else {"transB"}
+        require(len(n.attribute) == len(expected) and attributes.keys() == expected
+                and (op != "Gemm" or attributes["transB"] == 1), f"invalid {op} attributes")
+        for edge, actual in zip(edges, n.input):
+            if isinstance(edge, tuple):
+                owner, role = edge
+                require(actual in weights and actual not in used, f"invalid {role} binding")
+                used.add(actual)
+                owner[role] = actual
+            else:
+                require(edge == actual, f"unexpected {op} edge")
+        return n.output[0], attributes
+
+    plan = dict(model_type="muxrt_blocks_v1", architectures=["GatedHybridDecoder"], blocks=[])
+    state, _ = take("Gather", (plan, "embedding"), ids.name)
+    vocab, width = weights[plan["embedding"]].shape
+    require([d.dim_value for d in y.shape.dim] == [rows, vocab], "invalid logits shape")
+    dims = dict(hidden_size=width, vocab_size=vocab, max_position_embeddings=rows,
+                attention_bias=False, attn_output_gate=True, hidden_act="silu", tie_word_embeddings=True)
+    plan["dimensions"] = dims
+
+    def agree(**fields):
+        for name, value in fields.items():
+            require(dims.setdefault(name, value) == value, f"inconsistent {name}")
+
+    def norm(owner, role):
+        value, a = take("UnitRMS", state, (owner, role), attrs=("eps",))
+        agree(rms_norm_eps=a["eps"])
+        return value
+
+    kinds = [n.op_type for n in graph.node if n.op_type in ("DeltaFilter", "GatedGQA")]
+    require(1 < len(kinds) <= 256 and len(set(kinds)) == 2, "expected mixed decoder")
+    for kind in kinds:
+        block = {}
+        plan["blocks"].append(block)
+        h = norm(block, "input")
+
+        def linear(src, role):
+            return take("Gemm", src, (block, role))[0]
+
+        if kind == "DeltaFilter":
+            block["kind"] = "delta"
+            projections = [linear(h, r) for r in ("qkv", "z", "a", "b")]
+            params = [(block, r) for r in ("filter", "bias", "rate", "scale")]
+            y, a = take(kind, *projections, *params, attrs=("key", "eps"))
+            heads = weights[block["bias"]].numel()
+            agree(linear_num_key_heads=heads, linear_num_value_heads=heads,
+                  linear_key_head_dim=a["key"], linear_value_head_dim=weights[block["scale"]].numel(),
+                  linear_conv_kernel_dim=weights[block["filter"]].shape[-1], rms_norm_eps=a["eps"])
+            mixed = linear(y, "out")
+        else:
+            block["kind"] = "gqa"
+            projections = [linear(h, r) for r in ("q", "k", "v")]
+            y, a = take(kind, *projections, (block, "qn"), (block, "kn"), attrs=("span", "theta", "eps"))
+            dim = weights[block["qn"]].numel()
+            agree(head_dim=dim, num_attention_heads=weights[block["q"]].size(0)//(2*dim),
+                  num_key_value_heads=weights[block["k"]].size(0)//dim, rms_norm_eps=a["eps"],
+                  rope_parameters=dict(rope_type="default", rope_theta=a["theta"],
+                                       partial_rotary_factor=a["span"]/dim))
+            mixed = linear(y, "o")
+        state, _ = take("Add", state, mixed)
+        h = norm(block, "post")
+        gate, _ = take("Swish", linear(h, "gate"))
+        product, _ = take("Mul", gate, linear(h, "up"))
+        state, _ = take("Add", state, linear(product, "down"))
+        agree(intermediate_size=weights[block["gate"]].size(0))
+    output, _ = take("Gemm", norm(plan, "norm"), plan["embedding"])
+    require(output == logits.name and next(nodes, None) is None and used == weights.keys(),
+            "unconsumed graph outputs or parameters")
+    return plan
+
+
+def compile_graph(path, tokenizer, output):
+    model, weights = read_graph(path)
+    plan = lower(model, weights)
+    require(not output.exists(), "destination exists")
+    with tempfile.TemporaryDirectory(dir=output.parent) as work:
+        stage = Path(work) / "artifact"
+        stage.mkdir()
+        save_file(weights, stage / WEIGHTS)
+        shutil.copyfile(tokenizer, stage / "tokenizer.json")
+        (stage / "config.json").write_text(json.dumps(plan, indent=2, allow_nan=False))
+        stage.rename(output)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("graph", type=Path)
+    cli.add_argument("tokenizer", type=Path)
+    cli.add_argument("output", type=Path)
+    args = cli.parse_args()
+    compile_graph(args.graph, args.tokenizer, args.output)
