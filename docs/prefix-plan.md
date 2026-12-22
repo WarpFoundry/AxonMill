@@ -3189,3 +3189,18 @@ same causal, scale, layout and dropout checks. A non-attention use of
 the transpose still rejects the fold. Each result must have its own
 transpose and query-shaped restore. The planner deduplicates history
 by matrix producer identity. Sharing a key does not imply shared values.
+
+### Distinguishing local and accumulated numerical drift
+
+`node_error --details` includes all logical nodes under `comparisons`.
+The propagated columns compare a complete Torch replay with the device
+capture. The local columns (`differing`, `max_absolute_error`) re-evaluate
+one node with the exact native inputs. A changed output with zero local
+error can therefore be traced back through the producer edges.
+
+For short prefixes, `--compare-eager` additionally evaluates causal SDPA
+with explicit BF16 scores and probabilities on the captured operands.
+This diagnostic materializes a quadratic attention matrix. It implies
+`--details` and records `eager_bf16_differing`. It leaves the original
+reference and token parity criterion intact. Agreement only identifies a
+matching arithmetic path for the observed inputs.

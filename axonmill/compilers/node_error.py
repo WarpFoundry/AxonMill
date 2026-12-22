@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import torch
 
 from .decoder_graph import logical_graph, rms
-from .decoder_attention import rotary
+from .decoder_attention import causal_gqa, causal_sdpa, rotary
 from .upgrade_torch import load_capture
 
 
@@ -61,11 +61,25 @@ def rms_sensitivity(node, observed, actual, difference):
     return probes
 
 
-def compare(program, params, case, nodes, stream, original, details):
+def node_detail(index, node, observed, actual, diff, isolated, compare_eager):
+    """Separate propagated error from changes with identical operand bits."""
+    row = dict(index=index, source=node.name, differing=int(isolated.count_nonzero()),
+               max_absolute_error=float(isolated.max()), propagated_elements=int(diff.count_nonzero()),
+               propagated_max=float(diff.max()))
+    if compare_eager and node.target is causal_sdpa:
+        q, k, v, width, _ = torch.fx.map_arg(node.args, observed.__getitem__)
+        eager = causal_gqa(q, k, v, width)
+        if not torch.isfinite(eager).all():
+            raise ValueError(f"nonfinite eager comparison at {index}")
+        row["eager_bf16_differing"] = int(eager.ne(actual).count_nonzero())
+    return row
+
+
+def compare(program, params, case, nodes, stream, original, details, compare_eager=False):
     ids = torch.tensor(case["tokens"], device="cuda")
     expected, observed = params.copy(), params.copy()
     local_counts, affected = Counter(), Counter()
-    first, changes = None, []
+    first, changes, comparisons = None, [], []
     by_shape = Counter()
     index = 0
     for node in program.graph.nodes:
@@ -92,6 +106,8 @@ def compare(program, params, case, nodes, stream, original, details):
         if first is None and diff.any():
             first = dict(index=index, source=node.name, differing=int(diff.count_nonzero()),
                          max_absolute_error=float(diff.max()))
+        if details:
+            comparisons.append(node_detail(index, node, observed, actual, diff, isolated, compare_eager))
         count = int(isolated.count_nonzero())
         if count:
             local_counts[spec["op"]] += count
@@ -115,7 +131,7 @@ def compare(program, params, case, nodes, stream, original, details):
                 reference_id=int(a.argmax()), native_id=int(b.argmax()), first=first,
                 max_logit_error=float((a.float()-b.float()).abs().max()),
                 local_elements=local_counts, local_nodes=affected, projection_elements=by_shape,
-                **(dict(differences=changes) if details else {}))
+                **(dict(differences=changes, comparisons=comparisons) if details else {}))
 
 
 @contextmanager
@@ -141,7 +157,8 @@ def accumulation(mode):
 
 
 @torch.no_grad()
-def audit(source, folder, controls=False, details=False):
+def audit(source, folder, controls=False, details=False, *, compare_eager=False):
+    details = details or compare_eager
     index = json.loads((folder/"index.json").read_text())
     if index["version"] != 1 or hashlib.sha256(source.read_bytes()).hexdigest() != index["source_sha256"]:
         raise ValueError("wrong capture version or source digest")
@@ -171,7 +188,7 @@ def audit(source, folder, controls=False, details=False):
                                  any(original.get(k, settings[k]) != settings[k]
                                      for k in ("split_k", "reduced_precision"))):
                 raise ValueError("reference precision changed")
-            results = [compare(replay, params, case, index["nodes"], stream, mode == base, details)
+            results = [compare(replay, params, case, index["nodes"], stream, mode == base, details, compare_eager)
                        for case in index["observations"]]
             if stream.read(1):
                 raise ValueError("unexpected trailing data")
@@ -187,5 +204,8 @@ if __name__ == "__main__":
     parser.add_argument("capture", type=Path)
     parser.add_argument("--accumulation-controls", action="store_true")
     parser.add_argument("--details", action="store_true")
+    parser.add_argument("--compare-eager", action="store_true",
+                        help="also replay SDPA with explicit BF16 intermediates (quadratic storage)")
     args = parser.parse_args()
-    print(json.dumps(audit(args.program, args.capture, args.accumulation_controls, args.details), indent=2))
+    print(json.dumps(audit(args.program, args.capture, args.accumulation_controls, args.details,
+                           compare_eager=args.compare_eager), indent=2))
