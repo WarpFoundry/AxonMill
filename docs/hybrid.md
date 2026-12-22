@@ -94,3 +94,27 @@ eleven prompts, full-prefix greedy predictions and the four highest
 source logits per step. The source uses no native state or serving code.
 Use the entire directory for the MuxRT verify-topology.sh regression.
 This synthetic graph does not measure language quality or service speed.
+
+## Testing a proposed padded shape
+
+For a trusted causal export with one vocabulary vector per input position,
+compare the last real position at its original length with the same position
+after rounding up to a physical tile size. Choose a tile that fits the export
+bound. Run the check offline on the device used for qualification.
+
+```sh
+python3 -m axonmill.compilers.prefix_shapes graphs/decoder.pt2 questions.json reloaded.json --tile 16 > shape.json
+```
+
+The original argmax must match every recorded reference ID in order.
+The check does not read the gold answer field. It compares complete BF16
+vectors and repeats padded requests with another suffix at the same shape.
+Exit 1 with a complete report rejects the shape for exact replay. Passing
+these probes alone cannot prove equivalence for arbitrary suffixes.
+
+The [16-row probe](../evidence/prefix-shapes/tile16.json) on RTX 5060 Ti,
+Qwen3.5-0.8B, Torch 2.14.0 and Transformers 5.25.1 extended 349 of 384
+prompts. Of those, 346 changed logits and 20 changed the selected ID.
+Switching all added tokens between ID 0 and ID 1 at fixed length changed
+no observed logits. Keep original row counts for this graph. The probe
+uses the trusted export with the reference recurrence implementation.
