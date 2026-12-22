@@ -3,6 +3,7 @@ import json
 import shutil
 
 from .artifacts import sha
+from .check_panel import steps
 
 
 def _decoder_config(checkpoint):
@@ -66,28 +67,36 @@ def verify_graph(assets, folder, checks):
     nodes = manifest["targets"]["cuda"]["worker_options"]["graph"]["nodes"]
     if nodes[-1]["shape"][1] != vocab:
         raise ValueError("text vocabulary differs from the graph output")
-    if any(len(case["token_ids"]) + 1 > nodes[0]["shape"][0] for case in checks):
+    if any(len(case["token_ids"]) + steps(case) > nodes[0]["shape"][0] for case in checks):
         raise ValueError("check text exceeds graph capacity")
 
 
 def check_cases(checkpoint, texts, capacity):
     """Encode an independent unlabeled panel with muxrt generate semantics."""
-    if not isinstance(texts, list) or not texts or any(not isinstance(t, str) or not t for t in texts):
+    if not isinstance(texts, list) or not texts:
         raise ValueError("expected a nonempty array of nonempty strings")
+    panels = []
+    for item in texts:
+        if isinstance(item, str):
+            item = {"text": item}
+        if (not isinstance(item, dict) or set(item) - {"text", "check_steps"}
+                or not isinstance(item.get("text"), str) or not item["text"]):
+            raise ValueError("expected an array of strings or text checks")
+        panels.append((item["text"], steps(item)))
     from tokenizers import Tokenizer
     tokenizer = Tokenizer.from_file(str(checkpoint/"tokenizer.json"))
     tokenizer.no_truncation()
     tokenizer.no_padding()
     seen = set()
     cases = []
-    for text in texts:
+    for text, count in panels:
         ids = tokenizer.encode(text, add_special_tokens=True).ids
-        if not ids or (capacity is not None and len(ids) + 1 > capacity):
-            raise ValueError("check text must leave room for one prediction")
+        if not ids or (capacity is not None and len(ids) + count > capacity):
+            raise ValueError("check text must leave room for the requested predictions")
         if tuple(ids) in seen:
             raise ValueError("duplicate encoded check text")
         seen.add(tuple(ids))
-        cases.append(dict(token_ids=ids))
+        cases.append(dict(token_ids=ids, check_steps=count) if count > 1 else dict(token_ids=ids))
     return cases
 
 

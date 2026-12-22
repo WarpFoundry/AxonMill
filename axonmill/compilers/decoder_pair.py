@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from .prefix import graph_command
+from . import check_panel
 from . import prefix, text_assets
 from .artifacts import WeightDigests, sha
 from .runtime_bundle import bundle
@@ -118,7 +119,7 @@ def _publish(host, checkpoint, output, *, planner, capacity, attention, sources,
                 tuning["screened"] = policy["screened"]
                 tuning["holdout"] = policy["scores"]["holdout"][policy["selected"]]
                 if "check_prompts" in options:
-                    expected = prefix.graph_digest(list(map(prefix.graph_digest, options["check_prompts"])))
+                    expected = prefix.graph_digest(check_panel.identities(options["check_prompts"], prefix.graph_digest))
                     if policy.get("check_cases_sha256") != expected:
                         raise ValueError("selection did not check the requested panel")
                     tuning["check_cases_sha256"] = expected

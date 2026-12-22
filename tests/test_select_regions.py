@@ -214,6 +214,42 @@ class DecoderRegions(TestCase):
             with self.assertRaisesRegex(ValueError, "first-token"):
                 select(bad, 3)
 
+    def test_check_tail_mismatch_vetoes_fast_plan_even_on_one_import(self):
+        report = scored()
+        checks = [dict(prompt="1"*64, steps=3), dict(prompt="2"*64, steps=1)]
+        report.update(schema="decoder-replay-v4", check_cases=checks,
+                      check_tokens={k: [[3, 4, 5], [2]] for k in report["artifacts"]})
+        policy = select(report, 3)
+        self.assertEqual(policy["selected"], "fast")
+        self.assertEqual(policy["check_cases_sha256"], graph_digest(checks))
+        repeat = deepcopy(report)
+        repeat["runs"][0]["warmup_ns"] += 1
+        repeat["check_tokens"]["fast"][0][-1] = 6
+        policy = select(report, 3, repeats=[repeat])
+        self.assertEqual(policy["selected"], "original")
+        self.assertIn("check_tokens", policy["scores"]["screen"]["fast"]["failures"])
+        repeat["check_tokens"]["original"][0][-1] = 6
+        with self.assertRaisesRegex(ValueError, "continuation control"):
+            select(report, 3, repeats=[repeat])
+        for invalid in [[3], [3, 4, True], [3, 4, 9], [3, 4, -1], 3]:
+            bad = deepcopy(report)
+            bad["check_tokens"]["fast"][0] = invalid
+            with self.assertRaises(ValueError):
+                select(bad, 3)
+        for invalid in [True, 0, 1, 2, 3.0]:
+            bad = deepcopy(report)
+            bad["check_cases"][0]["steps"] = invalid
+            with self.assertRaises(ValueError):
+                select(bad, 3)
+        for key, value in [("first_tokens", {}), ("schema", "decoder-replay-v3")]:
+            with self.assertRaises(ValueError):
+                select(dict(report, **{key: value}), 3)
+        for overlap in ["2"*64, "a"*64]:
+            bad = deepcopy(report)
+            bad["check_cases"][0]["prompt"] = overlap
+            with self.assertRaises(ValueError):
+                select(bad, 3)
+
     def test_changed_runner_up_with_identical_greedy_tokens(self):
         report = scored()
         policy = select(report, 3)

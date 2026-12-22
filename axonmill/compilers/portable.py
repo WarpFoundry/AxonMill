@@ -336,9 +336,9 @@ def main(*, register_extra=None):
                      help="compare against width one at fixed --max-sessions on the deployment GPU")
     checks = cmd.add_mutually_exclusive_group()
     checks.add_argument("--check-texts", type=Path,
-                        help="check first tokens on an independent JSON array of prompts using the checkpoint tokenizer")
+                        help="check independent prompts using the checkpoint tokenizer and optional check_steps")
     checks.add_argument("--check-prompts", type=Path,
-                     help="require equal first tokens on a separate unlabeled panel")
+                     help="require equal generated IDs on a separate unlabeled panel")
     cmd.add_argument("--measure-plans", type=Path, nargs=2, metavar=("SCREEN", "HOLDOUT"),
                      help="measure complete decoder plans on both imports before selecting one")
     cmd.add_argument("--stream-turns", type=int, help="publish a direct SDK turn limit (1..16)")

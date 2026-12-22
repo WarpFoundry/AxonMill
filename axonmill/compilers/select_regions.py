@@ -10,14 +10,15 @@ from pathlib import Path
 from statistics import median
 
 from .placement import check_placement
-from . import burst_metrics, external, strategies
+from . import burst_metrics, check_panel, external, strategies
 from .prefix import graph_digest, stream_profile
 from .artifacts import library_files
 from .select_batch import digest
 
 
 DEFAULT_SPEEDUP = 1.03
-RANKED = ("decoder-replay-v2", "decoder-replay-v3")
+CHECKS = {"decoder-replay-v3": "first_tokens", "decoder-replay-v4": "check_tokens"}
+RANKED = ("decoder-replay-v2", *CHECKS)
 DECODERS = ("decoder-replay-v1", *RANKED)
 
 
@@ -81,6 +82,46 @@ def continuation_field(report):
     if type(generated) is not int or generated not in (16, 17):
         raise ValueError("invalid decoder panel")
     return f"next{generated-1}_ns"
+
+
+def validate_checks(report, ids, artifacts, vocab):
+    key = CHECKS.get(report["schema"])
+    sequences = key == "check_tokens"
+    error = "invalid continuation checks" if sequences else "invalid first-token checks"
+    present = set(report).intersection(CHECKS.values())
+    if not key:
+        if present or "check_cases" in report:
+            raise ValueError("unexpected first-token or continuation checks")
+        return None
+    prompts = report.get("check_cases")
+    tokens = report.get(key)
+    if (present != {key} or not isinstance(prompts, list) or not prompts
+            or not isinstance(tokens, dict) or tokens.keys() != artifacts.keys()):
+        raise ValueError(error)
+    seen = set(ids)
+    counts = []
+    for item in prompts:
+        if sequences:
+            if not isinstance(item, dict) or set(item) != {"prompt", "steps"}:
+                raise ValueError(error)
+            counts.append(check_panel.step_count(item["steps"]))
+            item = item["prompt"]
+        else:
+            counts.append(1)
+        if digest(item) in seen:
+            raise ValueError(error)
+        seen.add(item)
+    if sequences and max(counts) == 1:
+        raise ValueError(error)
+    for rows in tokens.values():
+        if not isinstance(rows, list) or len(rows) != len(prompts):
+            raise ValueError(error)
+        for row, count in zip(rows, counts, strict=True):
+            seq = row if sequences else [row]
+            if (not isinstance(seq, list) or len(seq) != count
+                    or any(type(t) is not int or not 0 <= t < vocab for t in seq)):
+                raise ValueError(error)
+    return key
 
 
 def inspect(report):
@@ -164,19 +205,7 @@ def inspect(report):
             raise ValueError("missing or invalid decoder score evidence")
     elif "top_scores" in report:
         raise ValueError("unexpected score evidence")
-    checked = report["schema"] == "decoder-replay-v3"
-    if checked:
-        prompts = report.get("check_cases")
-        tokens = report.get("first_tokens")
-        if (not isinstance(prompts, list) or not prompts
-                or len(set(map(digest, prompts)) | set(ids)) != len(prompts) + len(ids)
-                or not isinstance(tokens, dict) or tokens.keys() != artifacts.keys()
-                or any(not isinstance(seq, list) or len(seq) != len(prompts)
-                       or any(type(t) is not int or not 0 <= t < vocab for t in seq)
-                       for seq in tokens.values())):
-            raise ValueError("invalid first-token checks")
-    elif "check_cases" in report or "first_tokens" in report:
-        raise ValueError("unexpected first-token checks")
+    check_key = validate_checks(report, ids, artifacts, report.get("vocabulary"))
     runs = report["runs"]
     observed = any("runtime" in row for row in runs)
     if fixed_stream and not observed:
@@ -222,8 +251,8 @@ def inspect(report):
         scores[panel] = {}
         for name, trials in rows.items():
             failures = set()
-            if checked and tokens[name] != tokens["original"]:
-                failures.add("first_tokens")
+            if check_key and report[check_key][name] != report[check_key]["original"]:
+                failures.add(check_key)
             if scored:
                 actual = traces[name][panel]
                 expected = traces["original"][panel]
@@ -333,10 +362,11 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
                 or report["runs"][0].get("runtime", {}).get("launcher")
                 != other["runs"][0].get("runtime", {}).get("launcher")):
             raise ValueError("incomparable replay")
-        if report["schema"] == "decoder-replay-v3" and (
+        check_key = CHECKS.get(report["schema"])
+        if check_key and (
                 report["check_cases"] != other["check_cases"]
-                or report["first_tokens"]["original"] != other["first_tokens"]["original"]):
-            raise ValueError("different first-token control")
+                or report[check_key]["original"] != other[check_key]["original"]):
+            raise ValueError("different first-token control" if check_key == "first_tokens" else "different continuation control")
         if report["schema"] in RANKED and (
                 report["vocabulary"] != other["vocabulary"]
                 or report["top_scores"]["original"] != other["top_scores"]["original"]):
@@ -394,7 +424,7 @@ def select(report, budget, selector=strategies.speed, *, repeats=(), min_speedup
         policy["require_top_scores"] = True
     if min_speedup != DEFAULT_SPEEDUP:
         policy["min_speedup"] = float(min_speedup)
-    if report["schema"] == "decoder-replay-v3":
+    if report["schema"] in CHECKS:
         policy["check_cases_sha256"] = graph_digest(report["check_cases"])
     if burst:
         policy.update(schema="graph-matrix-v1" if matrix else "graph-burst-v1", scheduler=report["scheduler"])
@@ -414,7 +444,7 @@ def arguments(parser):
     parser.add_argument("--max-session-mib", type=int, required=True)
     parser.add_argument("--select-with", type=Path)
     parser.add_argument("--repeat", action="append", default=[], type=Path)
-    parser.add_argument("--check-prompts", type=Path, help="require the exact untimed first-token panel")
+    parser.add_argument("--check-prompts", type=Path, help="require the exact untimed prediction panel")
     parser.add_argument("--verify-policy", type=Path,
                         help="require an exact match to a previously published policy")
 
@@ -454,8 +484,8 @@ def replay(args):
     if args.check_prompts:
         prompts = json.loads(args.check_prompts.read_bytes())
         if (not isinstance(prompts, list) or not prompts
-                or policy.get("check_cases_sha256") != graph_digest(list(map(graph_digest, prompts)))):
-            raise ValueError("different first-token check prompts")
+                or policy.get("check_cases_sha256") != graph_digest(check_panel.identities(prompts, graph_digest))):
+            raise ValueError("different first-token check prompts or continuation lengths")
     payload = json.dumps(policy, indent=2, allow_nan=False) + "\n"
     if args.verify_policy and args.verify_policy.read_bytes() != payload.encode():
         raise ValueError("replayed policy differs from supplied policy")

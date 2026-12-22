@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 from .prefix import graph_command
+from . import check_panel
 from .artifacts import WeightDigests, check_libraries, library_files, sha
 from .prefix import graph_digest
 from .select_regions import DEFAULT_SPEEDUP, check_speedup, select, speedup_argument
@@ -66,12 +67,13 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
     if decoder and generated != 17:
         measure = partial(measure, generated=generated)
     if check_prompts is not None:
+        check_ids = check_panel.identities(check_prompts, graph_digest)
         require_top_scores = True
         measure = partial(measure, check_prompts=check_prompts)
     if require_top_scores:
         if schema != "decoder-replay-v1":
             raise ValueError("ranked scores require single-stream decoder plans")
-        schema = "decoder-replay-v2" if check_prompts is None else "decoder-replay-v3"
+        schema = "decoder-replay-v2" if check_prompts is None else check_panel.schema(check_ids)
         measure = partial(measure, top_scores=True)
     if type(budget) is not int or budget < 1 or type(repeats) is not int or repeats < 7:
         raise ValueError("expected a positive session budget and at least seven repetitions")
@@ -96,8 +98,8 @@ def publish(host, bases, candidates, output, panels, measure, budget, repeats, s
         for i in range(max(2, len(groups))):
             group = groups[i % len(groups)]
             report = measure(host, group, panels, repeats)
-            if check_prompts is not None and report.get("check_cases") != list(map(graph_digest, check_prompts)):
-                raise ValueError("different first-token check prompts")
+            if check_prompts is not None and report.get("check_cases") != check_ids:
+                raise ValueError("different first-token check prompts or continuation lengths")
             if (decoder and report.get("generated") != generated):
                 raise ValueError("unexpected decoder generation length")
             if (report["schema"] != schema or report.get("scheduler") != scheduler

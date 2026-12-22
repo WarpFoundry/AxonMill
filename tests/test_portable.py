@@ -100,6 +100,26 @@ class PortableTests(unittest.TestCase):
         panel.write_text(json.dumps(prompts[::-1]))
         self.assertIn("different first-token check prompts", self.invoke(*args).stderr)
 
+    def test_continuation_policy_requires_the_requested_lengths(self):
+        from tests.test_select_regions import scored, graph_digest
+        from axonmill.compilers.check_panel import identities
+        report, panel = self.root/"raw", self.root/"panel"
+        cases = [dict(token_ids=[1], check_steps=3), dict(token_ids=[3])]
+        rows = identities(cases, graph_digest)
+        data = scored()
+        data.update(schema="decoder-replay-v4", check_cases=rows,
+                    check_tokens={k: [[2, 4, 3], [5]] for k in data["artifacts"]})
+        report.write_text(json.dumps(data))
+        panel.write_text(json.dumps(cases))
+        args = ["select-graph-v1", report, "--max-session-mib", "3", "--check-prompts", panel]
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["check_cases_sha256"], graph_digest(rows))
+        for count in (1, 2, 4):
+            cases[0]["check_steps"] = count
+            panel.write_text(json.dumps(cases))
+            self.assertNotEqual(self.invoke(*args).returncode, 0)
+
     def test_width_screen_requires_explicit_capacity(self):
         from tests.test_select_batch import report
         source = self.root/"widths"

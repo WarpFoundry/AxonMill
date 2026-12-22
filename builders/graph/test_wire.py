@@ -3,7 +3,7 @@ import sys
 from unittest import TestCase
 from unittest.mock import patch
 
-from .measure import check_cases, first_tokens
+from .measure import check_cases, check_outputs
 from .wire import channel, receive
 
 
@@ -28,7 +28,29 @@ for line in sys.stdin:
     print(json.dumps({"ok":{"token_ids":case["token_ids"]}}), flush=True)
 """
         with channel(child(script)) as proc:
-            self.assertEqual(first_tokens(proc, cases), [2, 4])
+            self.assertEqual(check_outputs(proc, cases), [[2], [4]])
+
+    def test_check_continuation_and_prompt_independence(self):
+        case = dict(token_ids=[3, 5], check_steps=3)
+        bare = dict(token_ids=[3, 5])
+        hashes = check_cases([bare], [])
+        self.assertEqual(check_cases([case], []), [dict(prompt=hashes[0], steps=3)])
+        with self.assertRaises(ValueError):
+            check_cases([case, bare], [])
+        with self.assertRaises(ValueError):
+            check_cases([case], hashes)
+        script = """import json
+assert json.loads(input())["input"] == dict(token_ids=[3,5],max_new_tokens=1,more_generation=True)
+print(json.dumps(dict(partial=dict(position=2,token_ids=[7]))),flush=True)
+assert json.loads(input()) == dict(sequence=0,end=True,data=dict(max_new_tokens=2))
+print(json.dumps(dict(ok=dict(token_ids=[7,8,9]))),flush=True)
+"""
+        with channel(child(script)) as proc:
+            self.assertEqual(check_outputs(proc, [case]), [[7, 8, 9]])
+        for result in ("[7,8]", "[6,8,9]", "[7,8,True]"):
+            with self.assertRaisesRegex(ValueError, "independent check"):
+                with channel(child(script.replace("[7,8,9]", result))) as proc:
+                    check_outputs(proc, [case])
 
     def test_large_and_coalesced_replies(self):
         with channel(child('print(2); print("["+" "*150000+"3]"); print(4)')) as proc:

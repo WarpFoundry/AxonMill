@@ -10,6 +10,10 @@ test -x "$root/bin/muxrt"
 test -x "$native/worker"
 test "$(cat "$native/target-ir-v1")" = graph-target-v1
 mkdir -p "$dest/graph"
+mkdir -p "$dest/axonmill/compilers"
+: > "$dest/axonmill/__init__.py"
+: > "$dest/axonmill/compilers/__init__.py"
+cp "$tools/../../axonmill/compilers/check_panel.py" "$dest/axonmill/compilers/"
 for module in onnx_source torch_source torch_attention device batch group routes bindings libraries measure widths wire graph_bursts matrix_bursts native cli frontends ir; do
     cp "$src/$module.py" "$dest/graph/"
 done

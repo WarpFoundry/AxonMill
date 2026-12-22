@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 DENOISER_MODULES = ("mixed_commands", "check_mixed_graphs", "channel_view", "denoiser_plan", "implicit_conv")
-DECODER_MODULES = ("check_weights", "text_assets", "decoder_attention", "decoder_graph", "forward_graph", "export_decoder", "standard_onnx",
+DECODER_MODULES = ("check_panel", "check_weights", "text_assets", "decoder_attention", "decoder_graph", "forward_graph", "export_decoder", "standard_onnx",
            "decoder_pair", "restore_decoder", "runtime_bundle", "artifacts", "competition", "compete_plans", "compete_streams", "compete_decoder", "burst_metrics", "select_regions",
            "check_decoder", "external", "feedback",
            "graph_profile", "phase_memory", "placement", "portable", "prefix", "prefix_memory", "select_batch", "select_placement", "stream_screen", "strategies",

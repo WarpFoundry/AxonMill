@@ -186,7 +186,7 @@ token and the next 15 separately. Use a matching MuxRT builder supporting
 `--auto-tune` retain 17 total tokens. Replay checks the timing field and
 score count against the budget and rejects mixed-length repeats.
 Pass `--measure-plans screen.json holdout.json` to use representative input
-instead. Add `--check-prompts` for independent first-token checks. Timing
+instead. Add `--check-prompts` for independent prediction checks. Timing
 panels cannot establish task accuracy or parity with external engines.
 
 ### Fixed single-session preview
@@ -436,34 +436,44 @@ control always participates. Duplicate and over-budget alternatives are
 removed before timing. With no eligible alternative the command fails
 without publishing. Omit the measurement option for a fixed build.
 
-For a measured checkpoint build, pass `--check-texts texts.json` to
-`decoder-v1` or the installed `muxrt-build-decoder`. Use a JSON array of
-strings, for example `["A bicycle has", "用一句话介绍月球。"]`. Reuse the
-same text across checkpoints. AxonMill runs the checkpoint tokenizer
-in an isolated build process with special tokens enabled and padding
-and truncation disabled, matching native generation. Every encoded prompt
-must be unique and leave room for one token. The build environment needs
-the Python tokenizers package. The deployed runtime has no new dependency.
-For a runtime bundle, `sources.json` records the ordered token panel
-digest in `tuning.check_cases_sha256`. Restoration checks this against
-the selection recomputed from both import reports.
+Use `--check-texts texts.json` with a measured checkpoint build to replay
+unlabeled prompts outside the timing and memory measurements. Each item
+can be a string for a single prediction or an object with a positive
+integer `check_steps` for a longer greedy continuation. The count includes
+the first token. For example, a mixed panel could contain
 
-For pretokenized inputs instead, add `--check-prompts checks.json`.
-Supply a nonempty JSON array such as `[{"token_ids":[9,11,4]}]`. Use
-distinct, unlabeled prompts from the model's own tokenizer. Exclude all
-timing cases and reserve the release questions for later evaluation.
-Each plan must reproduce the original first token on every check prompt
-and the full top-eight prediction traces on the two timing panels.
-A mismatch in either import disqualifies the plan. A change in the
-original plan's results between imports invalidates the comparison.
-Neither check adds work to the timed requests.
+```json
+[
+  {"text":"A compass points","check_steps":8},
+  {"text":"用一句话介绍月球。","check_steps":4},
+  "Three plus two equals"
+]
+```
 
-The matching MuxRT builder emits `decoder-replay-v3`. Use the same
-`--check-prompts checks.json` with `select-graph-v1` to verify the
-ordered input hashes during offline replay. The reports include token
-IDs and case hashes. Keep the original prompt file for reproducibility.
-These checks measure preservation of the seed behavior. Only labeled
-evaluation against both reference engines establishes task parity.
+AxonMill uses the checkpoint tokenizer on the build machine with special
+tokens enabled, padding and truncation disabled. To use already encoded
+prompts with `decoder-v1`, pass `--check-prompts checks.json` instead.
+Replace each text with its `token_ids` array and retain the requested
+`check_steps`. For example, `[{"token_ids":[9,11,4],"check_steps":8}]`
+requires eight predictions. Prompt and output must fit the exported context.
+Identical token inputs remain duplicates even with different lengths.
+Keep the panel disjoint from timing cases and external release questions.
+
+For multiple predictions the collector requests a single first ID, resumes
+the same session for the remaining IDs and checks the boundary. There is no
+early stop. A plan must preserve every ID of the original on both imports,
+in addition to matching the ranked traces on the timed inputs. A mismatch
+excludes the candidate before ranking. An unstable original invalidates
+the comparison. This checks preservation of the original behavior.
+Task accuracy still requires a separate labeled panel and external peers.
+
+Single-prediction panels retain `decoder-replay-v3` and their previous
+digests. When any row requests a continuation, `decoder-replay-v4` records
+the ordered prompt hashes, lengths and all predicted IDs. The optimizer
+binds this ordered panel to `tuning.check_cases_sha256` in the runtime
+receipt. Keep the encoded input file and supply `--check-prompts` to
+`select-graph-v1` to verify the exact panel and lengths on replay.
+Only the offline tools process the check panel.
 
 This path measures both imports on one GPU with one session. Both use
 the same worker, stream policy and weights. It requires a positive

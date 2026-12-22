@@ -75,6 +75,13 @@ class TextPanelTest(unittest.TestCase):
             tokenizer.encode.assert_called_once_with("a", add_special_tokens=True)
             tokenizer.no_padding.assert_called_once()
             tokenizer.no_truncation.assert_called_once()
+            panel = [dict(text="more", check_steps=3)]
+            self.assertEqual(text_assets.check_cases(Path("."), panel, 5),
+                             [dict(token_ids=[4, 8], check_steps=3)])
+            with self.assertRaisesRegex(ValueError, "room"):
+                text_assets.check_cases(Path("."), panel, 4)
+            with self.assertRaisesRegex(ValueError, "positive integer"):
+                text_assets.check_cases(Path("."), [dict(text="more", check_steps=True)], 5)
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 text_assets.check_cases(Path("."), ["a", "b"], 3)
             with self.assertRaisesRegex(ValueError, "room"):

@@ -16,6 +16,7 @@ from .native import collapse
 from .libraries import hashes
 from .wire import channel, receive
 from . import graph_bursts
+from axonmill.compilers import check_panel
 
 
 def graph(folder):
@@ -230,28 +231,37 @@ def prediction_scores(reply, length, expected, generated=17):
 
 
 def check_cases(cases, timed):
-    if not isinstance(cases, list) or not cases:
-        raise ValueError("expected a nonempty prompt check")
-    for case in cases:
-        prompt_length(case)
-    hashes = list(map(digest, cases))
-    if len(set(hashes)) != len(hashes) or set(hashes).intersection(timed):
+    rows = check_panel.identities(cases, digest)
+    if set(timed).intersection(row["prompt"] if isinstance(row, dict) else row for row in rows):
         raise ValueError("expected independent check prompts")
-    return hashes
+    return rows
 
 
-def first_tokens(proc, cases):
-    tokens = []
+def check_outputs(proc, cases):
+    results = []
     for i, case in enumerate(cases):
-        request = dict(id=str(i), model="graph", task="forward", input=dict(case, max_new_tokens=1))
+        steps = check_panel.steps(case)
+        prompt = case["token_ids"]
+        data = dict(token_ids=prompt, max_new_tokens=1)
+        if steps > 1:
+            data["more_generation"] = True
+        request = dict(id=str(i), model="graph", task="forward", input=data)
         proc.stdin.write((json.dumps(request)+"\n").encode())
         proc.stdin.flush()
-        reply, _ = receive(proc)
-        token, = reply["ok"]["token_ids"]
-        if type(token) is not int or token < 0:
-            raise ValueError("invalid first token")
-        tokens.append(token)
-    return tokens
+        opening, _ = receive(proc)
+        reply = opening
+        if steps > 1:
+            resume = dict(sequence=0, end=True, data=dict(max_new_tokens=steps-1))
+            proc.stdin.write((json.dumps(resume)+"\n").encode())
+            proc.stdin.flush()
+            reply, _ = receive(proc)
+        ids = reply["ok"]["token_ids"]
+        if (not isinstance(ids, list) or len(ids) != steps
+                or any(type(t) is not int or t < 0 for t in ids)
+                or steps > 1 and opening != {"partial": {"position": len(prompt), "token_ids": ids[:1]}}):
+            raise ValueError("invalid independent check output")
+        results.append(ids)
+    return results
 
 
 def score_replay(host, folder, panels, outputs, checks, generated=17):
@@ -272,7 +282,7 @@ def score_replay(host, folder, panels, outputs, checks, generated=17):
                     proc.stdin.flush()
                     reply, _ = receive(proc)
                     traces[panel].append(prediction_scores(reply, len(case["token_ids"]), outputs[panel][i], generated))
-            return traces, first_tokens(proc, checks)
+            return traces, check_outputs(proc, checks)
 
 
 def compare(host, folders, panels, repeats, *, decoder=False, scheduler=None, matrix=False, top_scores=False, check_prompts=None,
@@ -296,6 +306,9 @@ def compare(host, folders, panels, repeats, *, decoder=False, scheduler=None, ma
         if not decoder:
             raise ValueError("prompt checks require a decoder comparison")
         checks = check_cases(check_prompts, ids)
+        capacity = graph(folders["original"])["nodes"][0]["shape"][0]
+        if any(len(case["token_ids"]) + check_panel.steps(case) > capacity for case in check_prompts):
+            raise ValueError("check prompt exceeds graph capacity")
         top_scores = True
     device = CudaDevice(host)
     prompts = lengths(panels) if decoder else None
@@ -326,13 +339,18 @@ def compare(host, folders, panels, repeats, *, decoder=False, scheduler=None, ma
         report.update(schema="decoder-replay-v2", vocabulary=graph(folders["original"])["nodes"][-1]["shape"][1],
                       top_scores={})
         if checks:
-            report.update(schema="decoder-replay-v3", check_cases=checks, first_tokens={})
+            report.update(schema=check_panel.schema(checks), check_cases=checks)
+            sequences = report["schema"] == "decoder-replay-v4"
+            report["check_tokens" if sequences else "first_tokens"] = {}
         for name, folder in folders.items():
             outputs = {row["panel"]: row["outputs"] for row in report["runs"] if row["name"] == name}
             scores, tokens = score_replay(host, folder, panels, outputs, check_prompts or [], generated)
             report["top_scores"][name] = scores
             if checks:
-                report["first_tokens"][name] = tokens
+                if sequences:
+                    report["check_tokens"][name] = tokens
+                else:
+                    report["first_tokens"][name] = [ids[0] for ids in tokens]
     current = CudaDevice(host)
     if (identities() != artifacts or current.queue != device.queue
             or sha(host) != report["host_sha256"] or current.hardware != device.hardware):
@@ -355,7 +373,7 @@ def main(argv=None, *, host=None):
     mode.add_argument("--decoder", action="store_true", help="measure first token and continuation separately")
     parser.add_argument("--generated", type=int, choices=(16, 17), default=17,
                         help="total decoder tokens including the first (16 for release comparisons)")
-    parser.add_argument("--check-prompts", type=Path, help="untimed first-token checks on independent prompts")
+    parser.add_argument("--check-prompts", type=Path, help="untimed prediction checks on independent prompts")
     parser.add_argument("--top-scores", action="store_true", help="also replay decoder predictions with ranked scores")
     parser.add_argument("--repeats", type=int, default=15)
     args = parser.parse_args(argv)
