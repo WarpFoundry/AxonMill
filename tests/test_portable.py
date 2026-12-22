@@ -229,7 +229,7 @@ print(json.dumps(dict(version=1, result=result)))
             with self.assertRaises(ValueError):
                 portable.external.decoder_strategies(config)
         with_defaults = options("--auto-tune", "--reserve-session", "--include-default-plans")
-        self.assertEqual([p.__name__ for p in with_defaults["providers"]], ["reserved_decode"])
+        self.assertEqual([p.__name__ for p in with_defaults["providers"]], ["reserved_trials"])
         slot = options("--reserve-session")
         self.assertEqual([p.__name__ for p in slot["providers"]], ["reserved_decode"])
         fast = options("--fast-decode")

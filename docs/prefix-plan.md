@@ -198,10 +198,18 @@ search can offer `combined_graph` alongside `combined_contiguous`. The
 base mapping must advertise `decode_graph` with matching graph and weight
 digests. The plan requests contiguous history. Workers offering
 `unpaired_decode_graph` alongside `decode_graph` also allow replay when
-the graph has no eligible projection pairs. With `--no-fusion` the same
-search can test `seed_graph` against the direct contiguous seed without
-rewriting operator boundaries. Older workers retain the paired-only path.
-When pairing is available the default search keeps it enabled.
+the graph has no eligible projection pairs. On capable workers the default search tests `seed_graph` against
+the direct contiguous seed even when cross-node rewrites are enabled.
+`--no-fusion` still excludes cross-node rewrites. Older workers keep the
+paired-only path.
+
+With `--auto-tune --reserve-session`, AxonMill measures dynamic and
+load-time allocation on both the replayable seed and the combined plan.
+The original direct execution remains the control. Without tuning the fixed
+reservation still requires a replayable combined plan. A transformation can
+change workspace demand independently of replay. Each proposed combination
+undergoes its own device inspection and both timing orders. Identical plans
+are deduplicated before measurement.
 
 With automatic prefill sizing and generated timing panels, the search
 can also offer `terminal_graph`, `terminal_query_graph` and `blocked_graph`.

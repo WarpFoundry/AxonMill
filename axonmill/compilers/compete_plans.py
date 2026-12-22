@@ -157,7 +157,7 @@ def independent_branches(request):
 
 
 def seed_graph(request):
-    """Replay the seed as-is when the operator disables graph fusions."""
+    """Isolate replay from cross-node rewrites on capable workers."""
     mapping = prefix.planning_mapping(request.base)
     plan = request.plan
     prefix.verify_mapping(mapping, plan["graph_sha256"], plan["weights_sha256"], base=True)
@@ -240,9 +240,25 @@ def reserved_decode(request):
         yield name + "_reserved", dict(plan, reserved_session=True)
 
 
+def reserved_trials(request):
+    """Cross storage policy with the seed and combined plans independently."""
+    if prefix.planning_mapping(request.base).get("reserved_session") is not True:
+        raise ValueError("worker does not offer a reserved session")
+    offered = False
+    if seed := seed_graph(request):
+        yield "seed_graph_reserved", dict(seed, reserved_session=True)
+        offered = True
+    for name, plan in fast_decode(request):
+        if plan.get("decode_graph") is True:
+            yield name + "_reserved", dict(plan, reserved_session=True)
+            offered = True
+    if not offered:
+        raise ValueError("reserved session requires a replayable decoder")
+
+
 def session_trials(request):
     """Measure identical replay plans with dynamic and preallocated storage."""
-    for name, reserved in reserved_decode(request):
+    for name, reserved in reserved_trials(request):
         dynamic = reserved.copy()
         del dynamic["reserved_session"]
         yield name.removesuffix("_reserved"), dynamic

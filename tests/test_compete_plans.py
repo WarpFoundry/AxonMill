@@ -613,7 +613,8 @@ class MeasuredPlans(unittest.TestCase):
             mapping.write_text("{}")
             with self.assertRaisesRegex(ValueError, "does not offer"):
                 list(compete_plans.reserved_decode(request))
-            mapping.write_text(json.dumps({"reserved_session": True}))
+            identity = dict(graph_sha256=self.seed["graph_sha256"], weights_sha256=self.seed["weights_sha256"])
+            mapping.write_text(json.dumps(dict(identity, reserved_session=True)))
             with patch.object(compete_plans, "cross_node") as propose:
                 propose.return_value = []
                 with self.assertRaisesRegex(ValueError, "replayable"):
@@ -626,6 +627,31 @@ class MeasuredPlans(unittest.TestCase):
                     ("combined_graph", trial),
                     ("combined_graph_reserved", dict(trial, reserved_session=True))])
                 self.assertNotIn("reserved_session", trial)
+
+    def test_replay_and_reservation_are_independent_of_cross_node_changes(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            request = strategies.Request(base, self.seed, 1, 128)
+            offer = dict(graph_sha256=self.seed["graph_sha256"], weights_sha256=self.seed["weights_sha256"],
+                         decode_graph=True, unpaired_decode_graph=True, reserved_session=True)
+            (base/"mapping.json").write_text(json.dumps(offer))
+            replay = dict(self.seed, contiguous_history=True, decode_graph=True)
+            with patch.object(compete_plans, "cross_node", return_value=[]) as propose:
+                choices = dict(compete_plans.session_trials(request))
+                self.assertEqual(choices, dict(seed_graph=replay, seed_graph_reserved=dict(replay, reserved_session=True)))
+                with self.assertRaisesRegex(ValueError, "replayable"):
+                    list(compete_plans.reserved_decode(request))
+                paired = dict(replay, parallel_linear={"n1": "n2"})
+                propose.return_value = [("combined_graph", paired)]
+                trials = dict(compete_plans.session_trials(request))
+                self.assertEqual(trials["combined_graph"], paired)
+                self.assertEqual(trials["combined_graph_reserved"], dict(paired, reserved_session=True))
+                self.assertEqual(dict(compete_plans.reserved_trials(request)),
+                                 {name: plan for name, plan in trials.items() if name.endswith("_reserved")})
+                self.assertNotIn("reserved_session", self.seed)
+                (base/"mapping.json").write_text(json.dumps(dict(offer, graph_sha256="c"*64)))
+                with self.assertRaisesRegex(ValueError, "mapping digests"):
+                    list(compete_plans.session_trials(request))
 
     def test_direct_layout_is_an_optional_transform(self):
         provider = strategies.pipeline("direct", contiguous_history)

@@ -160,7 +160,7 @@ def measured(host, sources, first, panels, budget, *, direct_stream=None, provid
                 proposer = partial(proposer, timed_prompt="auto")
             providers.append(strategies.variants(proposer, "contiguous",
                                                  compete_plans.contiguous_history))
-        elif replay:
+        if replay:
             providers.append(strategies.pipeline("seed_graph", compete_plans.seed_graph))
         providers.append(strategies.pipeline("contiguous", compete_plans.contiguous_history))
     providers.extend(custom)

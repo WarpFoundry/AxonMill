@@ -150,6 +150,21 @@ class DecoderPairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping digests"):
             choices(16, unpaired_decode_graph=True, weights_sha256="c"*64)
 
+    def test_default_search_preserves_replay_control_with_fusion_enabled(self):
+        from axonmill.compilers import compete_plans, strategies
+        identity = dict(graph_sha256="a"*64, weights_sha256="b"*64)
+        plan = dict(identity, generation="greedy", fallback=None, prefill_rows=64)
+        req = strategies.Request(self.root, plan, 1, 512)
+        (self.root/"mapping.json").write_text(json.dumps(dict(identity, decode_graph=True, unpaired_decode_graph=True)))
+        with patch.object(compete_plans, "compete") as run, patch.object(
+                compete_plans, "cross_node", return_value=[("fused", dict(plan, fused=True))]):
+            decoder_pair.measured("host", ["first", "second"], self.dest, {}, 512,
+                                  fuse=True, direct_stream={"turns": 16})
+            choices = dict(strategies.proposals(req, run.call_args.kwargs["providers"]))
+        self.assertEqual(choices["seed_graph"], dict(choices["contiguous"], decode_graph=True))
+        self.assertNotIn("fused", choices["seed_graph"])
+        self.assertTrue(choices["fused"]["fused"])
+
     def test_backend_measurement_keeps_native_rewrites_and_layouts(self):
         from axonmill.compilers import compete_plans, strategies
 

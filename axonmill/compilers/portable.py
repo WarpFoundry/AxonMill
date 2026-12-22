@@ -52,14 +52,14 @@ def deploy(args):
 
 def build_decoder(args, options, custom):
     if args.reserve_session and args.auto_tune:
-        from .compete_plans import reserved_decode, session_trials
+        from .compete_plans import reserved_trials, session_trials
         if (args.fast_decode or args.no_fusion or args.stream_turns == 1
                 or args.calibrate_with or args.fit_history
                 or args.window_history or args.ring_history
                 or args.linear_provider not in (None, "cublas-prefill-packed", "cublas-prefill-shared")):
             raise ValueError("reserved session trials require native replay with fusion")
         # The default cross-node search already offers the dynamic sibling.
-        options["providers"].append(reserved_decode if args.include_default_plans else session_trials)
+        options["providers"].append(reserved_trials if args.include_default_plans else session_trials)
     elif args.fast_decode or args.reserve_session:
         from .compete_plans import fast_decode, reserved_decode
         if (custom or args.select_with or args.auto_tune or args.measure_plans or args.measure_widths
