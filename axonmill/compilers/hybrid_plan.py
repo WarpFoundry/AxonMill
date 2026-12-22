@@ -113,6 +113,38 @@ def read_graph(path):
     return model, load_file(storage)
 
 
+def dependency_order(graph, sources, output):
+    """Validate SSA before ordering independent producers by consumer operand."""
+    producers = {}
+    for node in graph.node:
+        require(len(node.output) == 1 and node.output[0] and
+                node.output[0] not in sources and node.output[0] not in producers,
+                "invalid or duplicate output")
+        require(all(edge in sources or edge in producers for edge in node.input),
+                "unknown or forward edge")
+        producers[node.output[0]] = node
+    require(output in producers, "missing logits producer")
+
+    # Decoder depth may exceed the interpreter recursion limit. Visit shared
+    # residual branches once, without commuting inputs or changing bindings.
+    stack = [(output, False)]
+    visited = set()
+    ordered = []
+    while stack:
+        name, ready = stack.pop()
+        if name in visited or name in sources:
+            continue
+        node = producers[name]
+        if ready:
+            visited.add(name)
+            ordered.append(node)
+        else:
+            stack.append((name, True))
+            stack.extend((edge, False) for edge in reversed(node.input))
+    require(len(ordered) == len(producers), "unreachable operators")
+    return ordered
+
+
 def lower(model, weights):
     """Consume every operator once. Additional or rewired edges fail closed."""
     graph = model.graph
@@ -132,11 +164,12 @@ def lower(model, weights):
         rows = axis.dim_value
     require(x.elem_type == T.INT64 and y.elem_type == T.BFLOAT16 and 1 <= rows <= 8192,
             "invalid decoder signature")
-    nodes = iter(graph.node)
     used = set()
     values = set(weights)
     require(ids.name and ids.name not in values, "invalid sequence input")
     values.add(ids.name)
+    ordered = dependency_order(graph, values, logits.name)
+    nodes = iter(ordered)
 
     def take(op, *edges, attrs=()):
         n = next(nodes, None)
@@ -175,7 +208,7 @@ def lower(model, weights):
         agree(rms_norm_eps=a["eps"])
         return value
 
-    kinds = [n.op_type for n in graph.node if n.op_type in ("DeltaFilter", "GatedGQA")]
+    kinds = [n.op_type for n in ordered if n.op_type in ("DeltaFilter", "GatedGQA")]
     require(1 < len(kinds) <= 256 and len(set(kinds)) == 2, "expected mixed decoder")
     for kind in kinds:
         block = {}

@@ -148,3 +148,80 @@ class PlanTests(unittest.TestCase):
         op.attribute[0].i = 0
         with self.assertRaisesRegex(ValueError, "invalid Gemm"):
             lower(model, weights)
+
+    def test_dependency_order(self):
+        model, weights = from_export(self.program)
+        expected = lower(model, weights)
+        nodes = list(model.graph.node)
+        # Reverse the independent projection groups. Schedule the up branch
+        # before both the gate and its activation.
+        for consumer in nodes:
+            if consumer.op_type not in ("DeltaFilter", "GatedGQA", "Mul"):
+                continue
+            index = nodes.index(consumer)
+            size = {"DeltaFilter": 4, "GatedGQA": 3, "Mul": 3}[consumer.op_type]
+            group = nodes[index-size:index]
+            if consumer.op_type == "Mul":
+                group = [group[-1], *group[:-1]]
+            else:
+                group.reverse()
+            nodes[index-size:index] = group
+        del model.graph.node[:]
+        model.graph.node.extend(nodes)
+        self.assertEqual(lower(model, weights), expected)
+
+    def test_invalid_dataflow(self):
+        for kind in ("duplicate", "unreachable", "forward", "cycle", "unknown"):
+            model, weights = from_export(self.program)
+            nodes = model.graph.node
+            if kind in ("duplicate", "unreachable"):
+                added = nodes.add()
+                added.CopyFrom(nodes[0])
+                if kind == "unreachable":
+                    added.output[0] = "unused"
+            elif kind == "cycle":
+                nodes[1].input[0] = nodes[1].output[0]
+            else:
+                nodes[1].input[0] = nodes[-1].output[0] if kind == "forward" else "missing"
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                lower(model, weights)
+
+    def test_serialized_parallel_order(self):
+        import onnx
+        program = torch.export.export(tiny(), (torch.arange(16),))
+        model, weights = from_export(program)
+        expected = lower(model, weights)
+        original = list(model.graph.node)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_onnx(program, root/"decoder.onnx")
+            model = onnx.load(root/"decoder.onnx", load_external_data=False)
+            nodes = list(model.graph.node)
+            for index, node in enumerate(nodes):
+                if node.op_type in ("DeltaFilter", "GatedGQA"):
+                    count = 4 if node.op_type == "DeltaFilter" else 3
+                    nodes[index-count:index] = nodes[index-count+1:index] + [nodes[index-count]]
+            del model.graph.node[:]
+            model.graph.node.extend(nodes)
+            onnx.save(model, root/"decoder.onnx")
+
+            custom = torch.ops.axonmill
+            for node in list(program.graph.nodes):
+                if node.target in (custom.delta_filter.default, custom.gated_gqa.default):
+                    count = 4 if node.target == custom.delta_filter.default else 3
+                    node.args[0].prepend(node.args[count-1])
+            program.graph.lint()
+            program.graph_module.recompile()
+            program.validate()
+            torch.export.save(program, root/"decoder.pt2")
+            for ext in ("pt2", "onnx"):
+                actual, params = read_graph(root/f"decoder.{ext}")
+                self.assertNotEqual(list(actual.graph.node), original)
+                self.assertEqual(lower(actual, params), expected)
+
+    def test_deep_dependencies(self):
+        from onnx import helper
+        from axonmill.compilers.hybrid_plan import dependency_order
+        nodes = [helper.make_node("Add", [str(i), "x"], [str(i+1)]) for i in range(3000)]
+        graph = SimpleNamespace(node=nodes)
+        self.assertEqual(dependency_order(graph, {"0", "x"}, "3000"), nodes)

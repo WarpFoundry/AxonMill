@@ -71,3 +71,14 @@ Each row stores cosine then sine halves. A valid comparison returns 1 if
 any numerical difference is present and records the first affected row.
 Check the exit status and the report together. This isolates positions and
 frequency rounding. It does not compare attention outputs or model accuracy.
+
+## Independent branch order
+
+Both readers validate the serialized producer order and then walk the
+dependencies of the logits in consumer operand order. Changing the order
+of independent projection nodes, including computing the up projection
+before the gate, yields the same block plan. Operand slots still define
+the roles of Q, K, V and control matrices. The compiler never exchanges
+inputs to an operation. Duplicate producers, forward references, cycles
+and unused nodes fail before lowering. This covers graphs expressed using
+the supported operator boundaries above.
