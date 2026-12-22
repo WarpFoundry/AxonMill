@@ -48,3 +48,33 @@ class ReplayTest(unittest.TestCase):
         ref["samples"].reverse()
         with self.assertRaises(ValueError):
             audit(panel, ref, predict)
+
+    def test_join_prefill_windows_and_greedy_steps(self):
+        from axonmill.compilers.hybrid_replay import replay_sequence
+        plan = dict(dimensions=dict(max_position_embeddings=4, hidden_size=2),
+                    embedding="e", blocks=[dict(input="x")])
+        emb = torch.eye(2, dtype=torch.bfloat16)
+
+        def segment(offset, ids, token=None):
+            raw = struct.pack("<QQQ", offset, len(ids), int(token is not None))
+            raw += record(1, len(ids), 2, emb[ids]).getvalue()
+            if token is not None:
+                raw += record(14, 1, 2, emb[token]).getvalue()
+            return raw
+
+        def replay(data, steps=2):
+            return replay_sequence(BytesIO(data), plan, {"e": emb},
+                                   lambda name, x: (name, x.tolist()), steps)
+
+        first = segment(0, [0, 1]) + segment(2, [0], 1)
+        data = first + segment(3, [1], 0)
+        joined = replay(data)
+        whole = replay(segment(0, [0, 1, 0, 1], 0), 1)
+        self.assertEqual(joined["selected"], [1, 0])
+        self.assertEqual(joined["segments"], [2, 1, 1])
+        for field in ("suffixes", "logits_sha256", "residual_sha256"):
+            self.assertEqual(joined[field], whole[field])
+        for bad in (first, data[:-1], data + b"x", first + segment(2, [1], 0),
+                    first + segment(3, [0], 0), first + segment(3, [1, 1], 0)):
+            with self.assertRaises(ValueError):
+                replay(bad)

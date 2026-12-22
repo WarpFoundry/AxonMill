@@ -194,3 +194,10 @@ Run `python -m axonmill.compilers.reduction_audit decoder.pt2 questions.json rel
 to measure the effect over an entire ordered panel using the same trusted
 program. Lost and gained IDs describe the change from allowing to disabling
 reduced-precision BF16 matrix reductions. The frozen reference stays intact.
+
+For a single MuxRT residual trace spanning multiple prefill windows or
+greedy steps, pass `--program decoder.pt2 --sequence-steps N` to
+`hybrid_replay`. Set N to the expected number of outputs per file. This
+mode checks segment continuity and decoded embeddings, then replays from
+each block input on the final prefix. Compare the per-layer residual and
+last-logit digests against a fresh run of the same complete prefix.

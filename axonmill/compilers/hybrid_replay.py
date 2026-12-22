@@ -1,5 +1,6 @@
 """Measure local BF16 differences by injecting each observed block operand."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -105,14 +106,57 @@ def replay(stream, plan, weights, suffix=None):
     return result
 
 
+@torch.no_grad()
+def replay_sequence(stream, plan, weights, suffix, steps):
+    """Join a contiguous greedy history and replay each block at the final step."""
+    dims = plan["dimensions"]
+    limit = dims["max_position_embeddings"]
+    hidden = dims["hidden_size"]
+    embedding = weights[plan["embedding"]]
+    require(suffix is not None and 0 < steps <= limit, "expected a program and valid step count")
+    segments, selected = [], []
+    layers = [[] for _ in plan["blocks"]]
+    offset = 0
+    while len(selected) < steps:
+        header = stream.read(24)
+        require(len(header) == 24, "missing residual segment")
+        start, rows, produces = struct.unpack("<QQQ", header)
+        require(start == offset and 0 < rows <= limit - offset and produces in (0, 1),
+                "invalid residual segment")
+        require(not selected or (rows == 1 and produces), "invalid decode segment")
+        for parts in layers:
+            parts.append(read_tensor(stream, 1, rows, hidden))
+        if selected:
+            require(torch.equal(layers[0][-1][0], embedding[selected[-1]].cpu()),
+                    "decode input does not match greedy history")
+        segments.append(rows)
+        offset += rows
+        if produces:
+            logits = read_tensor(stream, 14, 1, len(embedding))
+            require(bool(logits.isfinite().all()), "nonfinite recorded logits")
+            selected.append(int(logits.argmax()))
+    require(not stream.read(1), "trailing residual segments")
+    cuts, digests = [], []
+    for block, parts in zip(plan["blocks"], layers):
+        residual = torch.cat(parts)
+        require(bool(residual.isfinite().all()), "nonfinite residual")
+        digests.append(hashlib.sha256(residual.view(torch.uint8).numpy()).hexdigest())
+        cuts.append(suffix(block["input"], residual.to(embedding.device)))
+    return dict(rows=offset, segments=segments, selected=selected, suffixes=cuts,
+                residual_sha256=digests, logits_sha256=hashlib.sha256(logits.view(torch.uint8).numpy()).hexdigest())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("traces", type=Path, nargs="+")
     parser.add_argument("--program", type=Path, help="trusted matching Torch Export for residual replay")
+    parser.add_argument("--sequence-steps", type=int, help="expected greedy outputs in each residual trace")
     parser.add_argument("--allow-bf16-reduction", action="store_true",
                         help="allow reduced precision in reference BF16 matrix reductions")
     args = parser.parse_args()
+    if args.sequence_steps is not None and (not args.program or args.sequence_steps < 1):
+        parser.error("--sequence-steps requires a positive count and --program")
     config = args.checkpoint / "config.json"
     storage = args.checkpoint / "model.safetensors"
     plan = json.loads(config.read_text())
@@ -126,7 +170,11 @@ def main():
     runs = []
     for path in args.traces:
         with path.open("rb") as stream:
-            runs.append(dict(trace_sha256=sha(path), **replay(stream, plan, weights, suffix)))
+            if args.sequence_steps is None:
+                result = replay(stream, plan, weights, suffix)
+            else:
+                result = replay_sequence(stream, plan, weights, suffix, args.sequence_steps)
+            runs.append(dict(trace_sha256=sha(path), **result))
     report = dict(config_sha256=sha(config), weights_sha256=sha(storage),
                   allow_bf16_reduced_precision_reduction=args.allow_bf16_reduction,
                   fields=["different", "elements", "max_absolute"], runs=runs)
