@@ -110,19 +110,23 @@ class DecoderPairTests(unittest.TestCase):
         stage(folder, "baseline")
         plan = dict(weights_sha256=sha(folder/"package/weights.bin"))
         def import_graph(cmd, check):
-            self.assertEqual(cmd[-4:], ["--batch-size", "2", "--max-sessions", "4"])
-            stage(cmd[4], "selected")
+            self.assertEqual(cmd[-5:], ["--max-sessions", "4", "--stage-widths", "2", "3"])
+            stage(cmd[4]/"0", "selected")
+            stage(cmd[4]/"1", "other")
+            weight = cmd[4]/"1/package/weights.bin"
+            weight.unlink()
+            weight.hardlink_to(cmd[4]/"0/package/weights.bin")
         def output(cmd, **kwargs):
             if cmd[3] == "--measure-widths":
                 self.assertEqual(cmd[-2:], ["--fixed-sessions", "4"])
-                return json.dumps(dict(task="forward", max_sessions=4, widths=[1, 2]))
+                return json.dumps(dict(task="forward", max_sessions=4, widths=[1, 2, 3]))
             self.assertEqual(cmd[3], "--select")
             return str(cmd[6]/"deploy.json")
         with patch.object(decoder_pair.prefix, "verify_import"), \
                 patch.object(decoder_pair.subprocess, "run", side_effect=import_graph), \
                 patch.object(decoder_pair.subprocess, "check_output", side_effect=output), \
                 patch.object(select_batch, "screen", return_value=dict(batch_size=2)):
-            width = decoder_pair.calibrate(self.root/"host", self.root/"graph.pt2", folder, plan, [2], 4, 20)
+            width = decoder_pair.calibrate(self.root/"host", self.root/"graph.pt2", folder, plan, [2, 3], 4, 20)
         self.assertEqual(width, 2)
         self.assertEqual((folder/"package/muxrt_model.json").read_text(), "selected")
         self.assertEqual((folder/"package/weights.bin").stat().st_nlink, 1)

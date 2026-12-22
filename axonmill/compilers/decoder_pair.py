@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from . import prefix, text_assets
-from .artifacts import sha
+from .artifacts import WeightDigests, sha
 from .runtime_bundle import bundle
 
 
@@ -196,13 +196,15 @@ def calibrate(host, source, first, plan, widths, sessions, budget, workloads=Non
     pool = {}
     compete_plans.share_verified_weights(pool, first, plan["weights_sha256"])
     with TemporaryDirectory(dir=first.parent) as tmp:
-        for width in widths:
-            folder = Path(tmp)/str(width)
-            subprocess.run([*command, source, folder, "--plan", first/"prefix-plan.json",
-                            "--batch-size", str(width), *prefix.session_args(sessions)], check=True)
-            prefix.verify_import(folder, plan, width, budget, max_sessions=sessions)
-            compete_plans.share_verified_weights(pool, folder, plan["weights_sha256"])
+        trials = Path(tmp)/"widths"
+        subprocess.run([*command, source, trials, "--plan", first/"prefix-plan.json",
+                        "--max-sessions", str(sessions), "--stage-widths", *map(str, widths)], check=True)
+        weight_hash = WeightDigests()
+        for index, width in enumerate(widths):
+            folder = trials/str(index)
+            prefix.verify_import(folder, plan, width, budget, max_sessions=sessions, weight_hash=weight_hash)
             folders[width] = folder
+        compete_plans.share_group(pool, [(folders[w], plan["weights_sha256"]) for w in widths])
         extra = []
         if workloads is not None:
             path = Path(tmp)/"workloads.json"
@@ -271,14 +273,18 @@ def build(host, source, peer, output, *, planner, single=False, batch_size=1, ma
             measured(host, list(sources.values()), first, measure_plans, max_session_mib,
                      paired_output=second, **options)
         else:
-            prefix.build_deployment(host, source, first, batch_size=batch_size, max_sessions=max_sessions,
+            base = source
+            if measure_widths:
+                base = Path(tmp)/"base"
+                prefix.prepare_base(host.resolve(strict=True), source, base)
+            prefix.build_deployment(host, base, first, batch_size=batch_size, max_sessions=max_sessions,
                                     max_session_mib=max_session_mib, **options)
         saved = (first/"prefix-plan.json").read_bytes()
         plan = json.loads(saved)
         if plan.get("generation") != "greedy":
             raise ValueError("expected a greedy decoder plan")
         if measure_widths:
-            batch_size = calibrate(host, source, first, plan, measure_widths, max_sessions, max_session_mib, width_workloads)
+            batch_size = calibrate(host, base, first, plan, measure_widths, max_sessions, max_session_mib, width_workloads)
         common = dict(**tools, planned_from=source.suffix[1:], sources=digests)
         if peer is None:
             # Reinspect the source (including external tensors) after planning.

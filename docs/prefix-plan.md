@@ -320,6 +320,13 @@ weights. The included notices cover the runtime.
   --measure-widths 2 4 --output "$PAIR"
 ```
 
+Width calibration requires a MuxRT builder with `--stage-widths`.
+AxonMill prepares the primary graph once, plans the serial baseline and
+stages the other widths together from that base. Each width gets a
+separate native inspection and budget check. Verified trial weights can
+share storage. The independent peer import still checks the winner before
+publication. Fixed-width builds do not need the new option.
+
 The same option works with `--graph` and `--peer-graph`. MuxRT measures
 widths 1, 2 and 4 on the target GPU with four session slots throughout.
 The budget covers the combined session reservations. Keep the same
