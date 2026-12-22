@@ -1,6 +1,6 @@
 import unittest
 
-from axonmill.compilers.graph_trial import measure
+from axonmill.compilers.graph_trial import measure, schedules
 
 
 class DeviceTrace(unittest.TestCase):
@@ -26,3 +26,19 @@ class DeviceTrace(unittest.TestCase):
             measure(self.prompts, self.run, dict(self.device, source_sha256="b"))
         with self.assertRaises(ValueError):
             measure(self.prompts[:-1], self.run, self.device)
+
+
+class ScheduleTest(unittest.TestCase):
+    def test_group_all_observations_and_keep_tradeoffs(self):
+        timings = {"a": (3, 7), "b": (2, 7), "c": (3, 6), "d": (1, 1), "e": (1, 1), "f": (1, 1)}
+        runs = {k: dict(device_ms={16: short, 128: long}) for k, (short, long) in timings.items()}
+        traces = {k: dict(samples=[dict(local=dict(ids=[3, 4 if k != "d" else 5],
+                                                token_logprobs=[-1., -2. if k != "e" else -3.]))])
+                  for k in runs}
+        choices = {k: dict(answers=[dict(id=1, token=1 if k != "f" else 2)]) for k in runs}
+        groups = schedules(traces, choices, runs)
+        self.assertEqual(groups[0], dict(members=["a", "b", "c"], frontier=["b", "c"]))
+        self.assertEqual([row["frontier"] for row in groups[1:]], [["d"], ["e"], ["f"]])
+        del runs["a"]["device_ms"][16]
+        with self.assertRaises(ValueError):
+            schedules(traces, choices, runs)

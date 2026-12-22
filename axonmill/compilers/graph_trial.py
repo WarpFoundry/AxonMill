@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from .prefix_alignment import compare
+from .prefix_alignment import compare, trace
 from .retention import screen, token
 
 
@@ -23,6 +23,24 @@ def measure(prompts, run, device):
     if not groups or not all(groups.values()):
         raise ValueError("empty timing bucket")
     return {length: median(times) / 1e6 for length, times in groups.items()}
+
+
+def schedules(traces, answers, runs):
+    """Keep timing comparisons within the same observed numerical result."""
+    groups = {}
+    for name, report in traces.items():
+        sequence = tuple(tuple(trace(row, "local")) for row in report["samples"])
+        choices = tuple((token(row["id"]), token(row["token"])) for row in answers[name]["answers"])
+        groups.setdefault((sequence, choices), []).append(name)
+
+    def dominates(a, b):
+        left, right = runs[a]["device_ms"], runs[b]["device_ms"]
+        if not left or left.keys() != right.keys():
+            raise ValueError("different prefill buckets")
+        return all(left[n] <= right[n] for n in left) and any(left[n] < right[n] for n in left)
+
+    return [dict(members=names, frontier=[b for b in names if not any(dominates(a, b) for a in names)])
+            for names in groups.values()]
 
 
 def main():
@@ -49,10 +67,11 @@ def main():
     if peer["peer"] != reference["peer"] or peer["greedy_verified"] is not True:
         parser.error("different peer or unverified sampling")
     result = compare(raw, reference, traces)
-    result["retention"] = screen(questions, read(args.source), [peer],
-                                 {k: read(p / "quality.json") for k, p in dirs.items()})
+    answers = {k: read(p / "quality.json") for k, p in dirs.items()}
+    result["retention"] = screen(questions, read(args.source), [peer], answers)
     for key, path in dirs.items():
         result["runs"][key]["device_ms"] = measure(fixture["samples"], traces[key], read(path / "device.json"))
+    result["observed_schedules"] = schedules(traces, answers, result["runs"])
     print(json.dumps(result, indent=2))
     if not any(row["eligible"] for row in result["retention"]["candidates"].values()):
         raise SystemExit(1)
