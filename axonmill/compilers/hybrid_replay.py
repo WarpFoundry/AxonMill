@@ -1,0 +1,121 @@
+"""Measure local BF16 differences by injecting each observed block operand."""
+import argparse
+import json
+from pathlib import Path
+import struct
+
+import torch
+from torch.nn import functional as F
+from safetensors.torch import load_file
+
+from .artifacts import sha
+from .hybrid_export import delta_filter, gated_gqa, unit_rms
+from .hybrid_plan import require
+from .node_error import read_tensor
+
+
+def rows_at(stream, width):
+    pos = stream.tell()
+    header = stream.read(24)
+    stream.seek(pos)
+    require(len(header) == 24, "missing residual")
+    role, rows, cols = struct.unpack("<QQQ", header)
+    require(role == 1 and 0 < rows <= 8192 and cols == width, "bad residual")
+    return rows
+
+
+def compare(actual, expected):
+    require(actual.shape == expected.shape and actual.dtype == expected.dtype, "incompatible output")
+    delta = (actual.float() - expected.float()).abs()
+    require(bool(delta.isfinite().all()), "nonfinite operand")
+    return [int(delta.count_nonzero()), actual.numel(), float(delta.max())]
+
+
+def controls(stream, rows, channels):
+    paired = rows >= 16 and channels % 16 == 0
+    packed = read_tensor(stream, 4 if paired else 5, rows, 2 * channels)
+    if not paired:
+        packed = packed.view(2, rows, channels).transpose(0, 1).reshape(rows, -1)
+    return packed
+
+
+@torch.no_grad()
+def replay(stream, plan, weights):
+    dims = plan["dimensions"]
+    hidden, eps = dims["hidden_size"], dims["rms_norm_eps"]
+    n = rows_at(stream, hidden)
+    require(n <= dims["max_position_embeddings"], "prompt exceeds capacity")
+    layers, summary = [], {}
+    embedding = weights[plan["embedding"]]
+
+    def read(role, cols, rows=n):
+        return read_tensor(stream, role, rows, cols).to(embedding.device)
+
+    def measure(name, actual, expected):
+        diff, size, maximum = compare(actual, expected)
+        local[name] = [diff, size, maximum]
+        a, b, c = summary.get(name, (0, 0, 0))
+        summary[name] = [a + diff, b + size, max(c, maximum)]
+        return actual
+
+    require(bool(plan["blocks"]), "empty decoder")
+    for i, block in enumerate(plan["blocks"]):
+        local = {}
+        layers.append(local)
+        w = {role: weights[key] for role, key in block.items() if role != "kind"}
+        live = (n - 1) % 16 + 1 if i == len(plan["blocks"]) - 1 else n
+        residual = read(1, hidden)
+        if i:
+            measure("residual", residual, previous)
+        unit = measure("input_norm", read(2, hidden), unit_rms(residual, w["input"], eps))
+        if block["kind"] == "delta":
+            packed = measure("qkv", read(3, len(w["qkv"])), F.linear(unit, w["qkv"]))
+            pair = controls(stream, n, len(w["a"])).to(unit.device)
+            measure("controls", pair, torch.cat([F.linear(unit, w[k]) for k in ("a", "b")], 1))
+            z = measure("z", read(6, len(w["z"])), F.linear(unit, w["z"]))
+            ref = delta_filter(packed, z, *pair.chunk(2, 1), w["filter"], w["bias"],
+                               w["rate"], w["scale"], dims["linear_key_head_dim"], eps)
+            mix = measure("delta_filter", read(7, z.size(1), live), ref[-live:])
+            proj = w["out"]
+        else:
+            require(block["kind"] == "gqa", "unknown mixer")
+            rope = dims["rope_parameters"]
+            span = int(dims["head_dim"] * rope["partial_rotary_factor"])
+            ref = gated_gqa(*(F.linear(unit, w[k]) for k in ("q", "k", "v")),
+                            w["qn"], w["kn"], span, rope["rope_theta"], eps)
+            mix = measure("gqa_with_projections", read(8, ref.size(1), live), ref[-live:])
+            proj = w["o"]
+        output = measure("output", read(9, hidden, live), F.linear(mix, proj))
+        added = residual[-live:] + output
+        post = measure("post_norm", read(10, hidden, live), unit_rms(added, w["post"], eps))
+        ref = F.silu(F.linear(post, w["gate"])) * F.linear(post, w["up"])
+        act = measure("mlp_with_projections", read(11, ref.size(1), live), ref)
+        down = measure("down", read(12, hidden, live), F.linear(act, w["down"]))
+        previous = added + down
+    unit = measure("final_norm", read(13, hidden, 1), unit_rms(previous[-1:], weights[plan["norm"]], eps))
+    logits = measure("head", read(14, len(embedding), 1), F.linear(unit, embedding))
+    require(not stream.read(1), "trailing records")
+    return dict(rows=n, selected=int(logits.argmax()), layers=layers, summary=summary)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("traces", type=Path, nargs="+")
+    args = parser.parse_args()
+    config = args.checkpoint / "config.json"
+    storage = args.checkpoint / "model.safetensors"
+    plan = json.loads(config.read_text())
+    require(plan["model_type"] == "muxrt_blocks_v1", "unsupported plan")
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    weights = load_file(storage, device="cuda:0")
+    runs = []
+    for path in args.traces:
+        with path.open("rb") as stream:
+            runs.append(dict(trace_sha256=sha(path), **replay(stream, plan, weights)))
+    print(json.dumps(dict(config_sha256=sha(config), weights_sha256=sha(storage),
+                          fields=["different", "elements", "max_absolute"], runs=runs), allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

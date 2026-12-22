@@ -132,3 +132,21 @@ intervals, and exits nonzero if no candidate retains all required answers.
 The caller must verify build identity. Passing only permits further service tests.
 
 For a BF16 decoder combining attention and gated delta blocks, see [verified hybrid checkpoints](docs/hybrid.md).
+
+### Hybrid operand replay
+
+Run the MuxRT diagnostic build on a private machine with the same block
+checkpoint. Use the trace directory from its check-operands.sh test.
+
+```sh
+python -m axonmill.compilers.hybrid_replay CHECKPOINT TRACES/{13,16,128,512}.bin
+```
+
+Each reference operation consumes the preceding native operands, so an
+earlier rounding difference does not automatically count in later layers.
+The GQA and feed-forward comparisons include their input projections.
+The head comparison uses the observed final hidden row. The reported
+selected ID comes from the recorded logits. Verify checkpoint digests and
+selected IDs against the capture run. These measurements describe local
+differences from the export operations, not task accuracy or peer internals.
+Treat the binary files like private model inputs and delete after replay.
