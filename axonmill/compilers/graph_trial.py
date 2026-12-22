@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from .prefix_alignment import compare, trace
-from .retention import screen, token, verified_capture
+from .retention import answer_signature, screen, token, verified_capture
 
 
 def measure(prompts, run, device):
@@ -31,7 +31,7 @@ def schedules(traces, answers, runs):
     groups = {}
     for name, report in traces.items():
         sequence = tuple(tuple(trace(row, "local")) for row in report["samples"])
-        choices = tuple((token(row["id"]), token(row["token"])) for row in answers[name]["answers"])
+        choices = answer_signature(answers[name]["answers"])
         groups.setdefault((sequence, choices), []).append(name)
 
     def dominates(a, b):

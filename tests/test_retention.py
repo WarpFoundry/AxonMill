@@ -41,6 +41,19 @@ class RetentionTest(unittest.TestCase):
         out = self.check(logs=["question 0 local 1 -> 2 peer 2 -> 2"])
         self.assertFalse(out["candidates"]["graph"]["eligible"])
 
+    def test_incomplete_or_invalid_score_evidence(self):
+        rows = self.candidate["answers"]
+        rows[0]["logprob"] = -1.0
+        with self.assertRaises(ValueError):
+            self.check()
+        for row in rows:
+            row["logprob"] = -1.0
+        self.check()
+        for value in [True, None, "0", 0.1, float("nan"), float("-inf")]:
+            rows[0]["logprob"] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.check()
+
     def test_binding(self):
         with self.assertRaises(ValueError):
             self.check(logs=["question 4 local 1 -> 1 peer 1 -> 2"])

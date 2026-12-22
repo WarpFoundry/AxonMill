@@ -133,3 +133,15 @@ group on that panel.
 The bound ignores timing, invalid outputs and switching costs. It is not
 an accuracy estimate on unseen inputs. No plan assignment is produced.
 The ordinary eligibility and timing decisions still use complete trials.
+
+## Comparing schedules with greedy scores
+
+For native workers that return greedy log probabilities, collect quality.json
+with `quality.sh --scores HOST CHECKPOINT QUESTIONS` in the MuxRT decoder
+panel. The recorder requests both orders and requires every selected ID and
+score to agree. AxonMill validates the score column before screening and
+keeps different score sequences in separate timing groups. Otherwise a
+faster plan with different numerical behavior could eliminate a slower
+one that preserved the original scores. Scores must be finite and at most
+zero. Older ID-only captures remain comparable within their own groups.
+No score can compensate for losing a required answer.

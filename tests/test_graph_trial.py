@@ -81,3 +81,15 @@ class ShapeBoundsTest(unittest.TestCase):
                                  ([dict(id=3, tokens=[])], [], 8)]:
             with self.assertRaises(ValueError):
                 shape_bounds(panel, {"trial": dict(lost=ids)}, tile)
+
+
+class ScoredAnswersTest(unittest.TestCase):
+    def test_only_equal_scores_compete_on_speed(self):
+        runs = {k: dict(device_ms={16: i + 1}) for i, k in enumerate("abcd")}
+        traces = {k: dict(samples=[dict(local=dict(ids=[4], token_logprobs=[-1]))]) for k in runs}
+        choices = {k: dict(answers=[dict(id=1, token=3)]) for k in runs}
+        for k, value in zip("bcd", [-1, -2, -1]):
+            choices[k]["answers"][0]["logprob"] = value
+        self.assertEqual(schedules(traces, choices, runs), [
+            dict(members=["a"], frontier=["a"]), dict(members=["b", "d"], frontier=["b"]),
+            dict(members=["c"], frontier=["c"])])

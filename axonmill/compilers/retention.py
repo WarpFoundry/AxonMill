@@ -19,6 +19,15 @@ def score(value):
     return value
 
 
+def answer_signature(rows):
+    """Bind every question to the selected ID and its optional greedy score."""
+    scored = ["logprob" in row for row in rows]
+    if any(scored) and not all(scored):
+        raise ValueError("partial answer scores")
+    return tuple((token(row["id"]), token(row["token"]),
+                  score(row["logprob"]) if "logprob" in row else None) for row in rows)
+
+
 def verified_capture(report, tokenizer):
     port = report["peer"]
     counts = report["clamps_before"]
@@ -90,10 +99,9 @@ def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
     for name, report in candidates.items():
         if report["orders"] != ["forward", "reverse"] or report["tokenizer"] != labels["tokenizer"]:
             raise ValueError("missing reverse run or different tokenizer")
-        answers = align(report, "answers")
+        answers = answer_signature(align(report, "answers"))
         correct, invalid = set(), []
-        for q, row in zip(rows, answers, strict=True):
-            key, chosen = row["id"], token(row["token"])
+        for q, (key, chosen, _) in zip(rows, answers, strict=True):
             options = {labels["letters"][chr(65+i)] for i in range(q["choices"])}
             if gold[key] not in options:
                 raise ValueError("answer outside choices")
