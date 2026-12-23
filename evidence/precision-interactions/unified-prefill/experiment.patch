@@ -1,0 +1,76 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -70,0 +71 @@
++    bool prefill_matrix=false;
+@@ -72 +73 @@
+-        if(rows==1 && projections.run(x,w,y,n,k)) return;
++        if(!prefill_matrix && rows==1 && projections.run(x,w,y,n,k)) return;
+@@ -76 +77 @@
+-        bulk=gemm && n%16==0 ? rows/16*16 : 0;
++        bulk=gemm && n%16==0 ? (prefill_matrix && rows>1 ? rows : rows/16*16) : 0;
+@@ -84 +85 @@
+-        if(rows>bulk) hybrid::linear(x+bulk*k,w,y+bulk*n,rows-bulk,n,k,streaming);
++        if(rows>bulk && prefill_matrix) tail_product<<<dim3((n+31)/32,rows-bulk),dim3(32,4)>>>(x+bulk*k,w,y+bulk*n,n,k);else if(rows>bulk) hybrid::linear(x+bulk*k,w,y+bulk*n,rows-bulk,n,k,streaming);
+@@ -280 +281 @@
+-            const int grant=!step && gemm && gemm->supports_batch()
++            const int grant=false && !step && gemm && gemm->supports_batch()
+@@ -352,0 +354 @@
++            prefill_matrix=row.prefill_window>1;
+@@ -414,0 +417 @@
++            prefill_matrix=false;
+@@ -502 +505 @@
+-        fused=aligned_scan && s.partial_rows()!=0 && s.key_heads==s.channels;
++        fused=false;
+--- a/extensions/hybrid-cuda/ops.cuh
++++ b/extensions/hybrid-cuda/ops.cuh
+@@ -198 +198 @@
+-    static_assert(Items==8);
++    static_assert(Items==8 || Items==16);
+@@ -258 +258 @@
+-    if(small && n<=2048)
++    if(n<=2048)
+@@ -259,0 +260 @@
++    else if(n<=4096) short_norm<16><<<rows,256>>>(x,w,y,n,eps);
+@@ -337,0 +339 @@
++    else if(n<=4096) short_norm<16,true><<<rows,256>>>(x,w,y,n,eps,add);
+@@ -452 +454 @@
+-        float decay=Log ? power : expf(power);
++        float decay=Log ? power*1.4426950408889634f : expf(power);
+@@ -454 +456 @@
+-        prepared[h]=make_float4(iq,ik,decay,fused ? sigmoid(float(b[offset])) : float(B(sigmoid(float(b[offset])))));
++        prepared[h]=make_float4(iq,ik,decay,(fused && !Log) ? sigmoid(float(b[offset])) : float(B(sigmoid(float(b[offset])))));
+@@ -538 +540 @@
+-            float angle=(first+row)*powf(theta,-2.f*i/span);
++            float angle=(first+row)*(1.f/powf(theta,2.f*i*(1.f/span)));
+@@ -572,0 +575 @@
++    __shared__ float denominator[Rows];
+@@ -588 +591 @@
+-            if(!lane) scores[r*stride+pos]=float(B(float(B(score))*rsqrtf(float(width))));
++            if(!lane) scores[r*stride+pos]=score*rsqrtf(float(width));
+@@ -592 +595,7 @@
+-    if(warp<Rows) score_softmax(scores+warp*stride,first+t+warp+1);
++    if(warp<Rows) {
++        int stop=first+t+warp+1;float* p=scores+warp*stride;
++        float m=-INFINITY;for(int j=lane;j<stop;j+=32)m=fmaxf(m,p[j]);
++        for(int j=16;j;j>>=1)m=fmaxf(m,__shfl_xor_sync(0xffffffff,m,j));
++        float z=0;for(int j=lane;j<stop;j+=32){float v=exp2f((p[j]-m)*1.4426950408889634f);z+=v;p[j]=float(B(v));}
++        z=sum(z);if(!lane) denominator[warp]=z;
++    }
+@@ -605 +614 @@
+-        out[r*heads*width+i]=B(float(B(a[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
++        out[r*heads*width+i]=B(float(B(a[r]/denominator[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
+--- a/extensions/hybrid-cuda/trials/block.cuh
++++ b/extensions/hybrid-cuda/trials/block.cuh
+@@ -31 +31 @@
+-    float f=expf(before),g=expf(after),s=rsqrtf(float(K));
++    float f=exp2f(before),g=exp2f(after),s=rsqrtf(float(K));
+@@ -62 +62 @@
+-    float coeff=expf(interval);
++    float coeff=exp2f(interval);
+@@ -64 +64 @@
+-    float lower=c<r ? gram[0][i]*p.w*coeff : 0.f;
++    float lower=c<r ? gram[0][i]*coeff*p.w : 0.f;
+--- a/extensions/hybrid-cuda/trials/shape.hpp
++++ b/extensions/hybrid-cuda/trials/shape.hpp
+@@ -22 +21,0 @@
+-    if(window%16) return 0;
