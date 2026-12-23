@@ -92,7 +92,58 @@ def _score_bands(panel, peer, control, candidates, drift, boundaries):
     return groups
 
 
-def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=None):
+def _cuda_target(capture, manifest):
+    target = capture.get("target")
+    if not isinstance(target, dict) or set(target) != {"cuda", "host_sha256", "context", "sessions"}:
+        raise ValueError("expected a CUDA-bound capture")
+    digest(target["host_sha256"])
+    digest(capture["worker_sha256"])
+    gpu = target["cuda"]
+    if (not isinstance(gpu, dict) or
+            set(gpu) != {"name", "driver", "memory_mib", "compute_capability"} or
+            not all(isinstance(gpu[k], str) and gpu[k].strip() for k in ("name", "driver")) or
+            not isinstance(gpu["compute_capability"], str) or
+            not re.fullmatch(r"[0-9]+\.[0-9]+", gpu["compute_capability"]) or
+            type(gpu["memory_mib"]) is not int or gpu["memory_mib"] <= 0 or
+            type(target["context"]) is not int or target["context"] != 1024 or
+            type(target["sessions"]) is not int or target["sessions"] != 1):
+        raise ValueError("invalid CUDA target or deployment limits")
+    if capture["checkpoint_sha256"] != manifest:
+        raise ValueError("wrong checkpoint for CUDA capture")
+    if not all("reverse" in row and "reverse_score" in row for row in capture["rows"]):
+        raise ValueError("missing reverse measurements")
+    return target
+
+
+def _shortlist(cases, candidates, sources, history, results):
+    """Return whole-worker timing candidates. Never synthesize a per-prompt plan."""
+    if sources is None or not all(history.get(key) for key in cases):
+        raise ValueError("timing shortlist requires sources and peer history for every checkpoint")
+    target = None
+    eligible = {}
+    for key, (_, manifest, control, peer) in cases.items():
+        if peer.get("checkpoint_sha256", manifest) != manifest:
+            raise ValueError("peer checkpoint mismatch")
+        signatures = {}
+        for capture in [control, *(runs[key] for runs in candidates.values())]:
+            measured = _cuda_target(capture, manifest)
+            signature = [(r["token"], r["score"]) for r in capture["rows"]]
+            if signatures.setdefault(capture["worker_sha256"], signature) != signature:
+                raise ValueError("same worker produced inconsistent answers or scores")
+            if target is not None and measured != target:
+                raise ValueError("inconsistent CUDA targets")
+            target = measured
+        workers = set()
+        for result in results.values():
+            case = result["cases"][key]
+            if not (case["lost_control"] or case["required_losses"] or case["source"]["lost_source"]):
+                workers.add(result["worker_sha256"])
+        eligible[manifest] = sorted(workers)
+    return dict(target=target, eligible_by_checkpoint=eligible,
+                covered=all(eligible.values()))
+
+
+def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=None, timing_shortlist=False):
     """Screen complete workers only. Never choose an execution path per prompt."""
     if len(cases) < 2 or not candidates:
         raise ValueError("need multiple checkpoints and at least one worker")
@@ -172,11 +223,16 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=No
                 result["cases"][key]["source"] = comparison
                 if comparison["lost_source"]:
                     result["retained"] = False
-    return dict(checkpoints=references, workers=results)
+    report = dict(checkpoints=references, workers=results)
+    if timing_shortlist:
+        report["timing_shortlist"] = _shortlist(cases, candidates, sources, history, results)
+    return report
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--timing-shortlist", action="store_true",
+                     help="List answer-preserving workers for timing on one measured CUDA target.")
     cli.add_argument("--score-boundary", action="append", type=int, default=[],
                      help="Start a new diagnostic band at this prompt length. Repeat in increasing order.")
     cli.add_argument("--case", action="append", nargs=5, required=True,
@@ -210,7 +266,7 @@ def main():
             cli.error("unknown checkpoint in peer history")
         history.setdefault(key, []).append(json.loads(Path(path).read_bytes()))
     result = evaluate(cases, candidates, score_boundaries=args.score_boundary, sources=sources or None,
-                      history=history)
+                      history=history, timing_shortlist=args.timing_shortlist)
     print(json.dumps(result, indent=2, sort_keys=True))
     if (not any(w["retained"] for w in result["workers"].values()) or
             any(c["peer_score_drift"] or any(c.get("history", {}).get("score_drift", []))

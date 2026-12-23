@@ -29,6 +29,26 @@ pruning, sampling, speculation and prefix reuse across engines.
 
 AxonMill describes recurrent state, causal convolution history and KV updates in graph contracts. MuxRT owns their lifetime. See the [joint qualification](https://github.com/WarpFoundry/AxonMill/tree/main/evidence/qualified-0.1.0/) for the package hashes and the distinction between export and serving checks.
 
+### Screen candidates before timing on CUDA
+
+Use MuxRT's `capture-worker.sh --cuda` for the native control and every
+candidate. Add `--timing-shortlist` to the cross-checkpoint command with
+a source and peer history for each checkpoint. Supply the control again
+as a candidate if it should also be considered for timing.
+
+The screen checks the host digest, GPU model, compute capability, driver,
+memory and deployment limits. It rejects mixed targets and requires
+forward and reverse responses. Each entry in `eligible_by_checkpoint`
+maps a checkpoint manifest digest to the digests of complete workers
+that retained every required answer. An empty list means no candidate
+is ready for timing. The output never assigns a worker to a prompt.
+
+`covered` indicates whether every checkpoint has a candidate. It does
+not certify speed, memory use, peer repeatability or a shared worker.
+The command still returns 1 if no one worker passes every checkpoint
+or the reference has within-run score drift. See the
+[three-checkpoint example](../evidence/precision-interactions/cuda-shortlist/).
+
 ## Compile a decoder
 
 The checkpoint exporter captures the original forward. For a custom module

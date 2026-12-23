@@ -177,3 +177,57 @@ class CrossCheckpointTest(unittest.TestCase):
         for bounds in ([1], [4, 2], [2, 2], [2.5], [2]):
             with self.assertRaises(ValueError):
                 evaluate(self.cases, {"shared": self.runs}, score_boundaries=bounds)
+
+    def bound_inputs(self):
+        gpu = dict(name="test", memory_mib=8192, compute_capability="12.0", driver="1")
+        target = dict(cuda=gpu, host_sha256="9"*64, context=1024, sessions=1)
+        other = deepcopy(self.runs)
+        sources, history = {}, {}
+        for key, (_, manifest, control, peer) in self.cases.items():
+            peer["checkpoint_sha256"] = manifest
+            history[key] = [peer]
+            sources[key] = dict(panel_sha256=peer["quality_sha"], tokenizer="test",
+                                checkpoint_sha256=manifest,
+                                samples=[dict(id=i, token=t, answer=1, logprob=-1., margin=0.,
+                                              gap=float(t != 1), higher=int(t != 1))
+                                         for i, t in enumerate((1, 1, 2))])
+            (other if key == "a" else self.runs)[key]["rows"][1]["token"] = 2
+            for name, capture in zip("def", [control, self.runs[key], other[key]], strict=True):
+                capture.update(target=deepcopy(target), checkpoint_sha256=manifest, worker_sha256=name*64)
+                for r in capture["rows"]:
+                    r.update(reverse=r["token"], reverse_score=r["score"])
+        return dict(cases=self.cases, candidates={"first": self.runs, "second": other},
+                    sources=sources, history=history, timing_shortlist=True)
+
+    def test_cuda_shortlist_is_not_shared_worker_approval(self):
+        args = self.bound_inputs()
+        report = evaluate(**args)
+        self.assertFalse(any(run["retained"] for run in report["workers"].values()))
+        shortlist = report["timing_shortlist"]
+        self.assertTrue(shortlist["covered"])
+        self.assertEqual(shortlist["eligible_by_checkpoint"], {"a"*64: ["e"*64], "b"*64: ["f"*64]})
+        args["sources"]["a"]["samples"][2].update(token=1, higher=0, gap=0.)
+        self.assertFalse(evaluate(**args)["timing_shortlist"]["covered"])
+
+    def test_cuda_target_and_repeats_must_match(self):
+        for fault in ("memory", "host", "reverse", "history", "source", "binary", "unknown"):
+            args = self.bound_inputs()
+            row = args["candidates"]["first"]["a"]
+            if fault == "memory":
+                row["target"]["cuda"]["memory_mib"] = 4096
+            elif fault == "host":
+                row["target"]["host_sha256"] = "3"*64
+            elif fault == "reverse":
+                for r in row["rows"]:
+                    del r["reverse"], r["reverse_score"]
+            elif fault == "history":
+                del args["history"]["b"]
+            elif fault == "source":
+                args["sources"] = None
+            elif fault == "binary":
+                for capture in args["candidates"]["first"].values():
+                    capture["worker_sha256"] = "d"*64
+            else:
+                del row["target"]
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                evaluate(**args)

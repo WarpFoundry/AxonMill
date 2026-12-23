@@ -1,0 +1,62 @@
+{
+  "0.8": [
+    {
+      "long": false,
+      "questions": 314,
+      "choices": 0,
+      "scores": 0,
+      "common": 298,
+      "unified_mae": 0.027790622773186474,
+      "batched_mae": 0.027790622773186474
+    },
+    {
+      "long": true,
+      "questions": 70,
+      "choices": 4,
+      "scores": 70,
+      "common": 65,
+      "unified_mae": 0.033067104335014634,
+      "batched_mae": 0.030561563601860634
+    }
+  ],
+  "2": [
+    {
+      "long": false,
+      "questions": 314,
+      "choices": 0,
+      "scores": 0,
+      "common": 305,
+      "unified_mae": 0.028932044252020415,
+      "batched_mae": 0.028932044252020415
+    },
+    {
+      "long": true,
+      "questions": 70,
+      "choices": 1,
+      "scores": 70,
+      "common": 66,
+      "unified_mae": 0.02711090874491316,
+      "batched_mae": 0.021445445716381073
+    }
+  ],
+  "4": [
+    {
+      "long": false,
+      "questions": 314,
+      "choices": 0,
+      "scores": 0,
+      "common": 303,
+      "unified_mae": 0.02063971890056684,
+      "batched_mae": 0.02063971890056684
+    },
+    {
+      "long": true,
+      "questions": 70,
+      "choices": 0,
+      "scores": 70,
+      "common": 67,
+      "unified_mae": 0.01660426022179091,
+      "batched_mae": 0.019012988892508978
+    }
+  ]
+}
