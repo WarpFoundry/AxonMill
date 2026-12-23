@@ -48,8 +48,9 @@ def _panel(questions, timing, history):
             raise ValueError("unexpected timing workload")
 
 
-def _metric(questions, timing, control, peer, run, history, target):
-    diff = differences(questions, timing, control, peer, run, history=history)
+def _metric(questions, timing, control, peer, run, history, target, *, report_peer_drift=False):
+    diff = differences(questions, timing, control, peer, run, history=history,
+                       report_peer_drift=report_peer_drift)
     measured = _medians(run)
     return dict(correct=sum(r["answer"] == r["token"] for r in run["rows"]),
                 lost_control=diff["lost_control"], lost_peer=diff["required_losses"],
@@ -118,9 +119,14 @@ def _pair_files(build, mode, rounding):
     return files
 
 
-def alternating(questions, timing, control, history, root):
-    """Compare each import against its own reference process on a single GPU."""
-    _panel(questions, timing, history)
+def _recording(path, digest):
+    compressed = path.with_suffix(".json.gz")
+    if path.exists() and compressed.exists():
+        raise ValueError("ambiguous recording")
+    return _read(compressed if compressed.exists() else path, digest)
+
+
+def _alternating_inputs(root):
     build = _read(root / "build.json")
     mode, rounding = (build["execution"][key] for key in ("prefill_tail", "rounding"))
     if mode not in PREFILL_TAILS or rounding not in ("native", "graph"):
@@ -132,8 +138,8 @@ def alternating(questions, timing, control, history, root):
     peer_sha = _read(root / "comparison.json")["reference_sha256"]
     _digests(peer_sha, kinds)
     _digests(build["captures"], kinds)
-    runs = [_read(root / f"{k}.json", build["captures"][k]) for k in kinds]
-    peers = [_read(root / k / "peer.json", peer_sha[k]) for k in kinds]
+    runs = [_recording(root / f"{k}.json", build["captures"][k]) for k in kinds]
+    peers = [_recording(root / k / "peer.json", peer_sha[k]) for k in kinds]
     identities = [(root / k / "peer.identity").read_bytes() for k in kinds]
     if not identities[0] or identities[0] != identities[1]:
         raise ValueError("reference process settings differ")
@@ -141,14 +147,19 @@ def alternating(questions, timing, control, history, root):
         raise ValueError("different paired tokenizer")
     if len({_arrivals(r) for r in runs + peers}) != 4:
         raise ValueError("reused timing capture")
+    name = ("graph:" if rounding == "graph" else "") + mode
+    return name, files, identities[0], runs, peers
+
+
+def _alternating_report(questions, timing, control, history, name, runs, peers):
     for archive in history:
         _medians(archive)
     captures = []
-    for i, kind in enumerate(kinds):
+    for i, kind in enumerate(("pt2", "onnx")):
         # Keep both reference positives, but use only the adjacent run for latency.
         target = _medians(peers[i])
         metric = _metric(questions, timing, control, peers[i], runs[i],
-                         [*history, peers[1-i]], target)
+                         [*history, peers[1-i]], target, report_peer_drift=True)
         if f"history-{len(history)}" in metric["drift"]:
             metric["drift"]["other_reference"] = metric["drift"].pop(f"history-{len(history)}")
         captures.append(dict(frontend=kind, peer_median_ns=target, **metric))
@@ -156,10 +167,34 @@ def alternating(questions, timing, control, history, root):
     peer_match = _outputs(peers[0]) == _outputs(peers[1])
     failed = not local_match or not peer_match or any(
         m["lost_control"] or m["lost_peer"] or m["drift"] or m["slower"] for m in captures)
-    name = ("graph:" if rounding == "graph" else "") + mode
     return dict(quality_sha=runs[0]["quality_sha"], timing_sha=runs[0]["timing_sha"],
                 prior_captures=len(history), policy=name, matching_outputs=local_match,
                 matching_references=peer_match, captures=captures, replay=[] if failed else [name])
+
+
+def alternating(questions, timing, control, history, root, *, holdout=None):
+    """Compare adjacent processes and optionally check the same pair on disjoint inputs."""
+    _panel(questions, timing, history)
+    name, files, identity, runs, peers = _alternating_inputs(root)
+    result = _alternating_report(questions, timing, control, history, name, runs, peers)
+    if holdout is None:
+        return result
+    held, source, direct, directory = holdout
+    previous = check_disjoint(held, [questions])
+    policy, other_files, other_identity, tests, references = _alternating_inputs(directory)
+    if (name, files, identity) != (policy, other_files, other_identity):
+        raise ValueError("holdout changed policy, checkpoint or reference settings")
+    if len({_arrivals(r) for r in [*runs, *peers, *tests, *references, direct]}) != 9:
+        raise ValueError("reused timing across panels")
+    # Development history has no labels on these inputs. Both fresh
+    # references still count for retention, and only the adjacent one for speed.
+    report = _alternating_report(held, timing, direct, [], name, tests, references)
+    report["controls"] = _holdout_controls(held, source, direct, tests, timing, previous)
+    if report["controls"]["rejected"] or not report["replay"]:
+        report["replay"] = []
+        result["replay"] = []
+    result["holdout"] = report
+    return result
 
 
 def _arrivals(run):
@@ -212,13 +247,9 @@ def check_holdout(result, questions, timing, held, source, control, build, runs)
     """Reject a selected pair on independent evidence. Never promote a failed screen."""
     previous = check_disjoint(held, [questions])
     labels = json.loads(held)
-    digest = hashlib.sha256(held).hexdigest()
     timing_digest = hashlib.sha256(timing).hexdigest()
     if result["quality_sha"] != previous[0] or result["timing_sha"] != timing_digest:
         raise ValueError("screen used a different selection panel")
-    if len(labels["rows"]) != 384 or source["panel_sha256"] != digest or (
-            source["tokenizer"] != labels["tokenizer"]):
-        raise ValueError("different or incomplete holdout source panel")
     selected = [(k, v) for k, v in result["policies"].items() if "build" in v]
     if len(selected) != 1 or len(runs) != 2:
         raise ValueError("holdout requires exactly one selected pair")
@@ -229,6 +260,20 @@ def check_holdout(result, questions, timing, held, source, control, build, runs)
             name != ("graph:" if rounding == "graph" else "") + mode or
             files["tokenizer.json"] != labels["tokenizer"]):
         raise ValueError("holdout changed the selected checkpoint")
+    entry["holdout"] = _holdout_controls(held, source, control, runs, timing, previous)
+    if entry["holdout"]["rejected"]:
+        entry["status"] = "rejected"
+        result["replay"] = []
+    return result
+
+
+def _holdout_controls(held, source, control, runs, timing, previous):
+    labels = json.loads(held)
+    digest = hashlib.sha256(held).hexdigest()
+    timing_digest = hashlib.sha256(timing).hexdigest()
+    if len(labels["rows"]) != 384 or source["panel_sha256"] != digest or (
+            source["tokenizer"] != labels["tokenizer"]):
+        raise ValueError("different or incomplete holdout source panel")
     gold = {token(q["id"]): token(labels["letters"][q["answer"]]) for q in labels["rows"]}
     original = set()
     for row, (key, answer) in zip(source["samples"], gold.items(), strict=True):
@@ -256,12 +301,8 @@ def check_holdout(result, questions, timing, held, source, control, build, runs)
     match = _outputs(runs[0]) == _outputs(runs[1])
     failed = (not match or any(c["score_drift"] or c["timing_drift"] for c in captures.values())
               or any(captures[k]["lost_source"] or captures[k]["lost_direct"] for k in ("pt2", "onnx")))
-    entry["holdout"] = dict(quality_sha=digest, disjoint_from_sha256=previous,
-                            matching_outputs=match, captures=captures, rejected=failed)
-    if failed:
-        entry["status"] = "rejected"
-        result["replay"] = []
-    return result
+    return dict(quality_sha=digest, disjoint_from_sha256=previous,
+                matching_outputs=match, captures=captures, rejected=failed)
 
 
 def main(argv=None, *, prog=None):
@@ -274,10 +315,14 @@ def main(argv=None, *, prog=None):
     cli.add_argument("--history", action="append", required=True)
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
+    cli.add_argument("--alternating-holdout", nargs=4, type=Path,
+                     metavar=("QUESTIONS", "SOURCE", "DIRECT", "DIRECTORY"))
     cli.add_argument("--holdout", nargs=6, type=Path,
                      metavar=("QUESTIONS", "SOURCE", "DIRECT", "BUILD", "PT2", "ONNX"),
                      help="check one fixed --pair against independent source and direct answers")
     args = cli.parse_args(argv)
+    if args.alternating_holdout and not args.alternating:
+        cli.error("--alternating-holdout requires --alternating")
     if args.holdout and len(args.pair or []) != 1:
         cli.error("--holdout requires exactly one --pair")
     try:
@@ -292,7 +337,12 @@ def main(argv=None, *, prog=None):
         if args.alternating:
             if args.pair:
                 raise ValueError("alternating directory already contains both imports")
-            result = alternating(questions, timing, policies["scalar"][0], history, args.alternating)
+            holdout = None
+            if args.alternating_holdout:
+                held, source, direct, directory = args.alternating_holdout
+                holdout = (held.read_bytes(), _read(source), _read(direct), directory)
+            result = alternating(questions, timing, policies["scalar"][0], history, args.alternating,
+                                 holdout=holdout)
         elif args.pair:
             pairs = []
             for mode, rounding, path, pt2, onnx in args.pair:

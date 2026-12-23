@@ -199,6 +199,20 @@ within and across processes. A successful screen still requires a full
 release replay. The screen cannot certify the running binary, cache
 configuration or provenance of the supplied records.
 
+To test the same policy on a second set, add the following arguments to
+the command above. Both directories accept raw JSON or gzip recordings.
+
+```sh
+--alternating-holdout holdout.json source.json direct.json.gz "$HELD_RUN"
+```
+
+The two sets must have distinct IDs and prompts. Both runs must use the
+same lowered checkpoints, policy and reference settings. Development
+history applies only to development questions. Each order of each fresh
+reference contributes correct answers to retain. A choice change rejects
+the policy even if the score is unchanged. The holdout also checks the
+original BF16 model and direct loading. See the [two-panel replay](../evidence/alternating-panels/).
+
 ## Separate exports
 
 ```sh

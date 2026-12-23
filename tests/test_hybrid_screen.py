@@ -230,6 +230,28 @@ class PolicyScreenTests(unittest.TestCase):
                 return alternating(self.q, self.t, self.capture(), [self.capture()], root)
 
             self.assertEqual(evaluate()["replay"], ["graph:matrix"])
+            # Drift alone rejects a run, even when neither choice was correct.
+            right["rows"][1]["reverse"] = 3
+            report = evaluate()
+            self.assertEqual(report["replay"], [])
+            self.assertEqual(report["captures"][0]["drift"]["other_reference"]["choice_changes"], [1])
+            self.assertEqual(report["captures"][1]["drift"]["peer"]["choice_changes"], [1])
+            right["rows"][1]["reverse"] = 1
+            self.assertEqual([m["lost_peer"] for m in evaluate()["captures"]], [[1], [1]])
+            right["rows"][1]["reverse"] = 2
+            import gzip
+            plain = root / "pt2.json"
+            archive = root / "pt2.json.gz"
+            archive.write_bytes(gzip.compress(plain.read_bytes()))
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                evaluate()
+            plain.unlink()
+            self.assertEqual(evaluate()["replay"], ["graph:matrix"])
+            archive.write_bytes(gzip.compress(b"{}"))
+            with self.assertRaisesRegex(ValueError, "capture hash"):
+                evaluate()
+            archive.unlink()
+            save("pt2.json", pt2)
             for i in range(8, 30, 3):
                 right["repeat"][i]["arrival_ns"] = [1, *range(1, 16)]
             report = evaluate()
@@ -246,3 +268,55 @@ class PolicyScreenTests(unittest.TestCase):
             save("pt2.json", onnx)
             with self.assertRaisesRegex(ValueError, "capture hash"):
                 evaluate()
+
+    def test_alternating_holdout_requires_one_policy_and_distinct_captures(self):
+        from unittest.mock import patch
+        from axonmill.compilers.hybrid_screen import alternating
+
+        def panel(offset):
+            data = json.loads(self.q)
+            data["data"] = "test"
+            for row in data["rows"]:
+                row["id"] += offset
+                row["tokens"] = [row["id"]]
+            return json.dumps(data).encode()
+
+        def capture(offset, stamp):
+            run = self.capture()
+            run["quality_sha"] = hashlib.sha256(panel(offset)).hexdigest()
+            for row in run["rows"]:
+                row["id"] += offset
+            run["first"][0]["arrival_ns"] = list(range(stamp, stamp+16))
+            return run
+
+        def inputs(offset, stamp):
+            runs = [capture(offset, i) for i in range(stamp, stamp+4)]
+            return "matrix", {}, b"peer", runs[:2], runs[2:]
+
+        dev, held = inputs(0, 2), inputs(400, 6)
+        direct = capture(400, 10)
+        source = dict(panel_sha256=direct["quality_sha"], tokenizer=direct["tokenizer"],
+                      samples=direct["rows"])
+
+        def check(other=held):
+            with patch("axonmill.compilers.hybrid_screen._alternating_inputs", side_effect=[dev, other]):
+                return alternating(panel(0), self.t, capture(0, 11), [capture(0, 12)], "dev",
+                                   holdout=(panel(400), source, direct, "held"))
+
+        self.assertEqual(check()["replay"], ["matrix"])
+        with self.assertRaisesRegex(ValueError, "changed policy"):
+            check(("scalar", *held[1:]))
+        with self.assertRaisesRegex(ValueError, "reused timing"):
+            check(inputs(400, 5))
+        held[4][1]["rows"][2]["reverse"] = 1
+        report = check()
+        self.assertEqual(report["replay"], [])
+        self.assertEqual(report["holdout"]["captures"][0]["lost_peer"], [402])
+        held[4][1]["rows"][2]["reverse"] = 2
+        direct["rows"][3].update(token=1, reverse=1)
+        report = check()
+        self.assertEqual(report["replay"], [])
+        self.assertTrue(report["holdout"]["controls"]["rejected"])
+        held[3][0]["rows"][0]["reverse"] = 2
+        with self.assertRaisesRegex(ValueError, "unstable answer"):
+            check()
