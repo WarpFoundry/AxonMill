@@ -64,7 +64,9 @@
         "repeat/512/first_token": 36612416.0,
         "repeat/512/decode15": 113290799.5
       },
-      "slower": []
+      "slower": [],
+      "lost_source": [],
+      "lost_any": []
     },
     {
       "frontend": "onnx",
@@ -124,10 +126,14 @@
         "repeat/512/first_token": 36102745.0,
         "repeat/512/decode15": 113272299.5
       },
-      "slower": []
+      "slower": [],
+      "lost_source": [],
+      "lost_any": []
     }
   ],
   "replay": [],
+  "source_correct": 133,
+  "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
   "holdout": {
     "quality_sha": "bb7f26fce63974983ec17eb6ef5766e9a6eeb20397d606745037a2386e188c66",
     "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
@@ -175,7 +181,21 @@
           "repeat/512/first_token": 36318951.0,
           "repeat/512/decode15": 113342961.0
         },
-        "slower": []
+        "slower": [],
+        "lost_source": [
+          243,
+          787,
+          8617,
+          10816,
+          11074
+        ],
+        "lost_any": [
+          243,
+          787,
+          8617,
+          10816,
+          11074
+        ]
       },
       {
         "frontend": "onnx",
@@ -216,10 +236,25 @@
           "repeat/512/first_token": 36315134.0,
           "repeat/512/decode15": 113306925.5
         },
-        "slower": []
+        "slower": [],
+        "lost_source": [
+          243,
+          787,
+          8617,
+          10816,
+          11074
+        ],
+        "lost_any": [
+          243,
+          787,
+          8617,
+          10816,
+          11074
+        ]
       }
     ],
     "replay": [],
+    "source_correct": 148,
     "controls": {
       "quality_sha": "bb7f26fce63974983ec17eb6ef5766e9a6eeb20397d606745037a2386e188c66",
       "disjoint_from_sha256": [

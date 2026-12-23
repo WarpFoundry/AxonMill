@@ -70,7 +70,7 @@ The 512-token timings below come from the holdout runs. Check counts cover all t
 
 MuxRT missed question 11074 on the 2B holdout and 11095 on the 4B development set. Hyperflare changed its answer on 4832 when the order changed on 2B. The 4B holdout also missed one first-token target by 0.19 ms.
 
-The holdout also tests answer retention against the original BF16 model. Both AxonMill imports agreed. The 4B graph matched the original total but lost question 531 and gained 7422.
+The original BF16 models scored 103, 133 and 189 on development, in order of increasing size. Both AxonMill imports retained all original correct answers on 0.8B and 2B. On 4B they lost 2479 and 11059. The table below covers the holdout, where 4B matched the original total but lost 531 and gained 7422.
 
 | Model | Original BF16 | MuxRT direct | MuxRT with AxonMill | Original answers lost with AxonMill |
 |---|---:|---:|---:|---:|

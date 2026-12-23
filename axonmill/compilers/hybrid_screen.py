@@ -151,7 +151,8 @@ def _alternating_inputs(root):
     return name, files, identities[0], runs, peers
 
 
-def _alternating_report(questions, timing, control, history, name, runs, peers):
+def _alternating_report(questions, timing, control, history, name, runs, peers, source):
+    original = _source_correct(questions, source)[1] if source is not None else None
     for archive in history:
         _medians(archive)
     captures = []
@@ -162,33 +163,48 @@ def _alternating_report(questions, timing, control, history, name, runs, peers):
                          [*history, peers[1-i]], target, report_peer_drift=True)
         if f"history-{len(history)}" in metric["drift"]:
             metric["drift"]["other_reference"] = metric["drift"].pop(f"history-{len(history)}")
+        if original is not None:
+            correct = {r["id"] for r in runs[i]["rows"] if r["token"] == r["answer"]}
+            metric["lost_source"] = sorted(original - correct)
+            metric["lost_any"] = sorted(set(metric["lost_control"] + metric["lost_peer"] + metric["lost_source"]))
         captures.append(dict(frontend=kind, peer_median_ns=target, **metric))
     local_match = _outputs(runs[0]) == _outputs(runs[1])
     peer_match = _outputs(peers[0]) == _outputs(peers[1])
     failed = not local_match or not peer_match or any(
-        m["lost_control"] or m["lost_peer"] or m["drift"] or m["slower"] for m in captures)
-    return dict(quality_sha=runs[0]["quality_sha"], timing_sha=runs[0]["timing_sha"],
-                prior_captures=len(history), policy=name, matching_outputs=local_match,
-                matching_references=peer_match, captures=captures, replay=[] if failed else [name])
+        m["lost_control"] or m["lost_peer"] or m.get("lost_source") or m["drift"] or m["slower"]
+        for m in captures)
+    result = dict(quality_sha=runs[0]["quality_sha"], timing_sha=runs[0]["timing_sha"],
+                  prior_captures=len(history), policy=name, matching_outputs=local_match,
+                  matching_references=peer_match, captures=captures, replay=[] if failed else [name])
+    if original is not None:
+        result["source_correct"] = len(original)
+    return result
 
 
-def alternating(questions, timing, control, history, root, *, holdout=None):
+def alternating(questions, timing, control, history, root, *, holdout=None, development_source=None):
     """Compare adjacent processes and optionally check the same pair on disjoint inputs."""
     _panel(questions, timing, history)
     name, files, identity, runs, peers = _alternating_inputs(root)
-    result = _alternating_report(questions, timing, control, history, name, runs, peers)
+    result = _alternating_report(questions, timing, control, history, name, runs, peers, development_source)
     if holdout is None:
         return result
     held, source, direct, directory = holdout
+    if development_source is None:
+        raise ValueError("two-panel comparison requires the development source")
+    manifest = development_source.get("checkpoint_sha256")
+    _digests({"checkpoint": manifest}, ("checkpoint",))
+    if source.get("checkpoint_sha256") != manifest:
+        raise ValueError("different source checkpoint manifests")
+    result["checkpoint_sha256"] = manifest
     previous = check_disjoint(held, [questions])
     policy, other_files, other_identity, tests, references = _alternating_inputs(directory)
     if (name, files, identity) != (policy, other_files, other_identity):
         raise ValueError("holdout changed policy, checkpoint or reference settings")
-    if len({_arrivals(r) for r in [*runs, *peers, *tests, *references, direct]}) != 9:
+    if len({_arrivals(r) for r in [*runs, *peers, *tests, *references, direct, control]}) != 10:
         raise ValueError("reused timing across panels")
     # Development history has no labels on these inputs. Both fresh
     # references still count for retention, and only the adjacent one for speed.
-    report = _alternating_report(held, timing, direct, [], name, tests, references)
+    report = _alternating_report(held, timing, direct, [], name, tests, references, source)
     report["controls"] = _holdout_controls(held, source, direct, tests, timing, previous)
     if report["controls"]["rejected"] or not report["replay"]:
         report["replay"] = []
@@ -267,20 +283,28 @@ def check_holdout(result, questions, timing, held, source, control, build, runs)
     return result
 
 
-def _holdout_controls(held, source, control, runs, timing, previous):
+def _source_correct(held, source):
     labels = json.loads(held)
     digest = hashlib.sha256(held).hexdigest()
-    timing_digest = hashlib.sha256(timing).hexdigest()
     if len(labels["rows"]) != 384 or source["panel_sha256"] != digest or (
             source["tokenizer"] != labels["tokenizer"]):
-        raise ValueError("different or incomplete holdout source panel")
+        raise ValueError("different or incomplete source panel")
     gold = {token(q["id"]): token(labels["letters"][q["answer"]]) for q in labels["rows"]}
     original = set()
+    if len(gold) != 384:
+        raise ValueError("duplicate source question")
     for row, (key, answer) in zip(source["samples"], gold.items(), strict=True):
         if token(row["id"]) != key or token(row["answer"]) != answer:
             raise ValueError("different source order or labels")
         if token(row["token"]) == answer:
             original.add(key)
+    return gold, original
+
+
+def _holdout_controls(held, source, control, runs, timing, previous):
+    gold, original = _source_correct(held, source)
+    digest = hashlib.sha256(held).hexdigest()
+    timing_digest = hashlib.sha256(timing).hexdigest()
     captures = {}
     seen = set()
     for kind, report in zip(("direct", "pt2", "onnx"), [control, *runs], strict=True):
@@ -288,7 +312,7 @@ def _holdout_controls(held, source, control, runs, timing, previous):
         _medians(report)
         trace = _trace(report, 30, 16)
         arrivals = _arrivals(report)
-        if report["tokenizer"] != labels["tokenizer"] or arrivals in seen:
+        if report["tokenizer"] != source["tokenizer"] or arrivals in seen:
             raise ValueError("different tokenizer or reused holdout timing")
         seen.add(arrivals)
         correct = {i for i, (choice, _, _) in rows.items() if choice == gold[i]}
@@ -315,6 +339,7 @@ def main(argv=None, *, prog=None):
     cli.add_argument("--history", action="append", required=True)
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
+    cli.add_argument("--development-source", type=Path, help="original BF16 predictions for --alternating")
     cli.add_argument("--alternating-holdout", nargs=4, type=Path,
                      metavar=("QUESTIONS", "SOURCE", "DIRECT", "DIRECTORY"))
     cli.add_argument("--holdout", nargs=6, type=Path,
@@ -323,6 +348,10 @@ def main(argv=None, *, prog=None):
     args = cli.parse_args(argv)
     if args.alternating_holdout and not args.alternating:
         cli.error("--alternating-holdout requires --alternating")
+    if args.alternating_holdout and not args.development_source:
+        cli.error("--alternating-holdout requires --development-source")
+    if args.development_source and not args.alternating:
+        cli.error("--development-source requires --alternating")
     if args.holdout and len(args.pair or []) != 1:
         cli.error("--holdout requires exactly one --pair")
     try:
@@ -341,8 +370,9 @@ def main(argv=None, *, prog=None):
             if args.alternating_holdout:
                 held, source, direct, directory = args.alternating_holdout
                 holdout = (held.read_bytes(), _read(source), _read(direct), directory)
+            original = _read(args.development_source) if args.development_source else None
             result = alternating(questions, timing, policies["scalar"][0], history, args.alternating,
-                                 holdout=holdout)
+                                 holdout=holdout, development_source=original)
         elif args.pair:
             pairs = []
             for mode, rounding, path, pt2, onnx in args.pair:

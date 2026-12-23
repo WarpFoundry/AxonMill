@@ -295,15 +295,29 @@ class PolicyScreenTests(unittest.TestCase):
 
         dev, held = inputs(0, 2), inputs(400, 6)
         direct = capture(400, 10)
-        source = dict(panel_sha256=direct["quality_sha"], tokenizer=direct["tokenizer"],
+        source = dict(panel_sha256=direct["quality_sha"], tokenizer=direct["tokenizer"], checkpoint_sha256="b"*64,
                       samples=direct["rows"])
+        original = dict(source, panel_sha256=dev[3][0]["quality_sha"], samples=self.capture()["rows"])
 
-        def check(other=held):
+        def check(other=held, reference=original):
             with patch("axonmill.compilers.hybrid_screen._alternating_inputs", side_effect=[dev, other]):
                 return alternating(panel(0), self.t, capture(0, 11), [capture(0, 12)], "dev",
-                                   holdout=(panel(400), source, direct, "held"))
+                                   holdout=(panel(400), source, direct, "held"), development_source=reference)
 
         self.assertEqual(check()["replay"], ["matrix"])
+        with self.assertRaisesRegex(ValueError, "development source"):
+            check(reference=None)
+        with self.assertRaisesRegex(ValueError, "checkpoint manifests"):
+            check(reference=dict(original, checkpoint_sha256="c"*64))
+        with self.assertRaisesRegex(ValueError, "incomplete source"):
+            check(reference=source)
+        original["samples"][7]["token"] = 1
+        rejected = check()
+        self.assertEqual(rejected["replay"], [])
+        for metric in rejected["captures"]:
+            self.assertEqual(metric["lost_source"], [7])
+            self.assertEqual(metric["lost_peer"], [])
+        original["samples"][7]["token"] = 2
         with self.assertRaisesRegex(ValueError, "changed policy"):
             check(("scalar", *held[1:]))
         with self.assertRaisesRegex(ValueError, "reused timing"):
@@ -312,8 +326,10 @@ class PolicyScreenTests(unittest.TestCase):
         report = check()
         self.assertEqual(report["replay"], [])
         self.assertEqual(report["holdout"]["captures"][0]["lost_peer"], [402])
+        self.assertEqual(report["holdout"]["captures"][0]["lost_any"], [402])
         held[4][1]["rows"][2]["reverse"] = 2
         direct["rows"][3].update(token=1, reverse=1)
+        self.assertEqual(check()["holdout"]["captures"][0]["lost_any"], [403])
         report = check()
         self.assertEqual(report["replay"], [])
         self.assertTrue(report["holdout"]["controls"]["rejected"])

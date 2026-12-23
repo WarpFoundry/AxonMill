@@ -70,7 +70,16 @@
         "repeat/512/first_token": 83088922.0,
         "repeat/512/decode15": 274764708.5
       },
-      "slower": []
+      "slower": [],
+      "lost_source": [
+        2479,
+        11059
+      ],
+      "lost_any": [
+        2479,
+        11059,
+        11095
+      ]
     },
     {
       "frontend": "onnx",
@@ -136,10 +145,21 @@
         "repeat/512/first_token": 83258404.0,
         "repeat/512/decode15": 274832237.5
       },
-      "slower": []
+      "slower": [],
+      "lost_source": [
+        2479,
+        11059
+      ],
+      "lost_any": [
+        2479,
+        11059,
+        11095
+      ]
     }
   ],
   "replay": [],
+  "source_correct": 189,
+  "checkpoint_sha256": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
   "holdout": {
     "quality_sha": "bb7f26fce63974983ec17eb6ef5766e9a6eeb20397d606745037a2386e188c66",
     "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
@@ -205,6 +225,12 @@
         },
         "slower": [
           "repeat/512/first_token"
+        ],
+        "lost_source": [
+          531
+        ],
+        "lost_any": [
+          531
         ]
       },
       {
@@ -262,10 +288,17 @@
           "repeat/512/first_token": 84986392.5,
           "repeat/512/decode15": 275568465.0
         },
-        "slower": []
+        "slower": [],
+        "lost_source": [
+          531
+        ],
+        "lost_any": [
+          531
+        ]
       }
     ],
     "replay": [],
+    "source_correct": 201,
     "controls": {
       "quality_sha": "bb7f26fce63974983ec17eb6ef5766e9a6eeb20397d606745037a2386e188c66",
       "disjoint_from_sha256": [
