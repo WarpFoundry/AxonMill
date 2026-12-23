@@ -94,3 +94,14 @@ class RequestMemoryTest(unittest.TestCase):
                 self.assertEqual(conv_layout(state, 1, 384, 4), strides)
         unusual = torch.empty_strided((4, 384, 4), (2048, 4, 1), dtype=torch.bfloat16)
         self.assertIsNone(conv_layout(unusual, 4, 384, 4))
+
+
+@unittest.skipUnless(importlib.util.find_spec("fla"), "requires the FLA CUDA worker")
+class GridContractTest(unittest.TestCase):
+    def test_kernel_grid_is_bound_to_the_fla_abi(self):
+        from axonmill.runtime.gdn_indirect import _launch_grid
+
+        self.assertEqual(_launch_grid("0.5.2", 16, 8), (16, 8))
+        self.assertEqual(_launch_grid("0.6.2", 16, 8), (128,))
+        with self.assertRaisesRegex(ValueError, "unverified"):
+            _launch_grid("unknown", 16, 8)

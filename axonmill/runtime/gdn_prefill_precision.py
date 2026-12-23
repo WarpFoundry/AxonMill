@@ -41,13 +41,11 @@ def encode_output(core, gate, norm):
     rows = batch * length
     physical = triton.cdiv(rows, 16) * 16
     encoded = torch.empty((physical, heads * dim), device=core.device, dtype=torch.float8_e4m3fn)
-    if (gate.stride(-1) != 1 or gate.stride(-2) != dim
-            or (batch > 1 and gate.stride(0) != length * gate.stride(1))):
-        gate = gate.contiguous()
-    gap = gate.stride(1) - heads * dim
-    _gated_encode[(triton.cdiv(physical * heads, 16),)](
-        core.contiguous(), gate, norm.weight, encoded.view(torch.uint8),
-        rows * heads, physical * heads, dim, norm.eps, 16, triton.next_power_of_2(dim), Heads=heads if gap else 1, Gap=gap, num_warps=16)
+    # Use the module's reduction and BF16 rounding before encoding. Even one
+    # changed rounding tie can select a different FP8 code.
+    gated = norm(core.reshape(-1, dim), gate.reshape(-1, dim)).contiguous()
+    _encode[(triton.cdiv(encoded.numel(), 512),)](
+        gated, encoded.view(torch.uint8), gated.numel(), encoded.numel(), 512)
     return encoded
 
 

@@ -7,17 +7,18 @@ from types import SimpleNamespace
 class FixedGraphTest(unittest.TestCase):
     def test_replay_matches_eager_across_requests_and_grouped_heads(self):
         import torch
+        import transformers
         from torch import nn
         from transformers.models.qwen3_5.modeling_qwen3_5 import (
             Qwen3_5GatedDeltaNet,
             Qwen3_5TextConfig,
         )
 
-        from axonmill.runtime.family_transfer import bind_pair
-        from axonmill.runtime.fixed_gdn_graph import bind, supports
-
         if not torch.cuda.is_available():
             self.skipTest("requires CUDA")
+
+        from axonmill.runtime.family_transfer import bind_pair
+        from axonmill.runtime.fixed_gdn_graph import bind, supports
 
         class Cache:
             def __init__(self, conv, state):
@@ -71,6 +72,16 @@ class FixedGraphTest(unittest.TestCase):
                     [layer.conv_dim, layer.value_dim],
                 )
                 layer.out_proj = projection(layer.value_dim, 128)
+                # New Transformers versions dispatch through module-level
+                # functions. The legacy graph must refuse these interfaces.
+                if transformers.__version__ == "5.25.1":
+                    self.assertFalse(hasattr(layer, "causal_conv1d_update"))
+                    self.assertFalse(supports(layer))
+                    original = layer.forward
+                    with self.assertRaisesRegex(ValueError, "incompatible recurrent"):
+                        bind(layer, {}, {})
+                    self.assertEqual(layer.forward, original)
+                    continue
                 self.assertTrue(supports(layer))
                 eager = layer.forward
                 counters = {"gdn_decode_graph": 0}

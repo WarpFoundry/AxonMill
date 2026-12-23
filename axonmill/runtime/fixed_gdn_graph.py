@@ -10,11 +10,11 @@ from .gdn_decode_kernels import conv_qkv
 
 def supports(layer):
     return (
-        layer.causal_conv1d_update.__name__ == "torch_causal_conv1d_update"
-        and layer.recurrent_gated_delta_rule.__module__
+        getattr(getattr(layer, "causal_conv1d_update", None), "__name__", None) == "torch_causal_conv1d_update"
+        and getattr(getattr(layer, "recurrent_gated_delta_rule", None), "__module__", None)
         == "fla.ops.gated_delta_rule.fused_recurrent"
         and type(layer.norm).__module__ == "fla.modules.fused_norm_gate"
-        and version("flash-linear-attention") == "0.5.2"
+        and version("fla-core") == "0.5.2"
         and layer.activation in ("silu", "swish")
         and layer.num_v_heads % layer.num_k_heads == 0
         and layer.head_v_dim <= 512
@@ -176,6 +176,8 @@ class FixedStep:
 
 
 def bind(layer, counters, scratch_sets):
+    if not supports(layer):
+        raise ValueError("incompatible recurrent graph interface")
     original = layer.forward
     graphs = {}
 

@@ -306,7 +306,7 @@ def wrap(layer, batches, decoder=None, fused_update=False, direct_recurrent=Fals
 
 
 def bind(model, root, stage):
-    if version("flash-linear-attention") != "0.5.2":
+    if version("fla-core") != "0.5.2":
         raise ValueError("the recurrent kernel ABI was validated for FLA 0.5.2")
     count = 0
     decoder_classes = stage.get("decoder_classes", [])
