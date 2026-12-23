@@ -20,12 +20,15 @@ jobs:
           "$RUNNER_TEMP/base/bin/pip" install --no-deps dist/*.whl
           cd "$RUNNER_TEMP"
           base/bin/axonmill --version
+          base/bin/python -c 'from axonmill.family_transfer import PROFILE'
           base/bin/axonmill --help
       - name: Check graph frontends and installed commands
         run: |
           wheel=$(realpath dist/*.whl)
           python -m pip install "${wheel}[graph]"
           python -m pip check
+          tar -xzf dist/axonmill-*.tar.gz -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"/axonmill-*/
           python -m unittest discover -s tests -t .
           python -m unittest discover -s builders/graph -t .
           cd "$RUNNER_TEMP"

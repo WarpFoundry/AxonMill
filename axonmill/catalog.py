@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 import subprocess
 
+from .profile_paths import PROFILES
 from .search import identity
 from .source import digest
 
-PROFILES = Path(__file__).resolve().parents[1] / "profiles"
 DEFAULT = PROFILES / "strategy-catalog.json"
 REPLAY = PROFILES / "replay-catalog.json"
 

@@ -10,8 +10,9 @@ from .campaign import load, run_quality
 from .controller import save
 from .fullbank import configure, render_job
 from .source import digest
+from .profile_paths import PROFILES
 
-SPEC = Path(__file__).resolve().parents[1] / "profiles/fidelity-v1.json"
+SPEC = PROFILES / "fidelity-v1.json"
 
 
 def prepare(root, checkpoint, directory):

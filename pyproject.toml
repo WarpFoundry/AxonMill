@@ -23,11 +23,12 @@ graph = [
 [project.scripts]
 axonmill = "axonmill.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["axonmill", "axonmill.*", "builders", "builders.graph"]
-namespaces = false
+[tool.setuptools]
+packages = ["axonmill", "axonmill.compilers", "axonmill.plugins", "axonmill.runtime", "axonmill._profiles", "builders", "builders.graph"]
+package-dir = {"axonmill._profiles" = "profiles"}
 
 [tool.setuptools.package-data]
+"axonmill._profiles" = ["*.json"]
 "axonmill.compilers" = ["*.cu", "*.cpp"]
 builders = ["tools/*.sh", "README.md", "graph/README.md"]
 

@@ -10,8 +10,9 @@ from .fidelity import prepare
 from .package import emit
 from .search import accepts, identity
 from .source import digest
+from .profile_paths import PROFILES
 
-MATRIX = Path(__file__).resolve().parents[1] / "profiles/kernel-study.json"
+MATRIX = PROFILES / "kernel-study.json"
 
 
 def compare(work, source):

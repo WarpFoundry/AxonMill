@@ -3,11 +3,9 @@
 import json
 from pathlib import Path
 
-PROFILE = json.loads(
-    (
-        Path(__file__).resolve().parents[1] / "profiles" / "rotary-folded-transfer.json"
-    ).read_text()
-)
+from .profile_paths import PROFILES
+
+PROFILE = json.loads((PROFILES / "rotary-folded-transfer.json").read_text())
 
 
 def text_plan(root):
