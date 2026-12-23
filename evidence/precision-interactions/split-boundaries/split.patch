@@ -1,0 +1,15 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -194 +194 @@
+-                        s.channels,s.key,s.value,paired ? s.channels : 0,fused);
++                        s.channels,s.key,s.value,paired ? s.channels : 0,false);
+@@ -252 +252 @@
+-            gated_norm<<<live*s.channels,32>>>(out,z,l.scale,s.value,s.eps,fused);
++            gated_norm<<<live*s.channels,32>>>(out,z,l.scale,s.value,s.eps,false);
+@@ -502 +502 @@
+-        fused=aligned_scan && s.partial_rows()!=0 && s.key_heads==s.channels;
++        fused=aligned_scan && s.partial_rows()!=0;
+--- a/extensions/hybrid-cuda/trials/shape.hpp
++++ b/extensions/hybrid-cuda/trials/shape.hpp
+@@ -22 +21,0 @@
+-    if(window%16) return 0;
