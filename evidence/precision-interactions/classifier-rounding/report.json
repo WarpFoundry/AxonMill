@@ -1,0 +1,101 @@
+{
+  "0.8": {
+    "checkpoint": "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc",
+    "hypothetical": {
+      "changed": 21,
+      "correct": 106,
+      "disagreements": 22,
+      "lost_control": 5,
+      "lost_peer": 3,
+      "required_losses": [
+        7677,
+        4774,
+        7730
+      ]
+    },
+    "native": {
+      "changed": 0,
+      "correct": 109,
+      "disagreements": 22,
+      "lost_control": 0,
+      "lost_peer": 0,
+      "required_losses": []
+    },
+    "panel": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "probe": "0b2dd7d0b4291d6259b6b1281ac608a3a28043a9bb258f3ecedf4b4d74023784",
+    "questions": 384,
+    "required_below_max": [],
+    "tied": 30
+  },
+  "2": {
+    "checkpoint": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+    "hypothetical": {
+      "changed": 11,
+      "correct": 130,
+      "disagreements": 10,
+      "lost_control": 2,
+      "lost_peer": 2,
+      "required_losses": [
+        7324,
+        7152,
+        4832
+      ]
+    },
+    "native": {
+      "changed": 0,
+      "correct": 131,
+      "disagreements": 9,
+      "lost_control": 0,
+      "lost_peer": 2,
+      "required_losses": [
+        7324,
+        7152,
+        11012
+      ]
+    },
+    "panel": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "probe": "0b2dd7d0b4291d6259b6b1281ac608a3a28043a9bb258f3ecedf4b4d74023784",
+    "questions": 384,
+    "required_below_max": [
+      7324,
+      7152
+    ],
+    "tied": 22
+  },
+  "4": {
+    "checkpoint": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
+    "hypothetical": {
+      "changed": 10,
+      "correct": 187,
+      "disagreements": 11,
+      "lost_control": 1,
+      "lost_peer": 2,
+      "required_losses": [
+        8920,
+        10853,
+        10802
+      ]
+    },
+    "native": {
+      "changed": 0,
+      "correct": 185,
+      "disagreements": 6,
+      "lost_control": 0,
+      "lost_peer": 3,
+      "required_losses": [
+        4997,
+        8920,
+        11095,
+        10802
+      ]
+    },
+    "panel": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "probe": "0b2dd7d0b4291d6259b6b1281ac608a3a28043a9bb258f3ecedf4b4d74023784",
+    "questions": 384,
+    "required_below_max": [
+      8920,
+      10802
+    ],
+    "tied": 21
+  }
+}

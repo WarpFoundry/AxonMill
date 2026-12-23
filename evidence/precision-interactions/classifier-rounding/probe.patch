@@ -1,0 +1,37 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -0,0 +1 @@
++#define MUXRT_CAPTURE_RANKS
+@@ -417 +418 @@
+-                cached_row<true><<<s.vocab/4,dim3(32,4)>>>(tied.codes,nullptr,unit,logits,s.hidden);
++                cached_row<true><<<s.vocab/4,dim3(32,4)>>>(tied.codes,nullptr,unit,logits,s.hidden,reinterpret_cast<float*>(unit+s.hidden));
+@@ -465 +466 @@
+-            ranks.record(logits,s.vocab,*row.greedy_token);
++            ranks.record(logits,s.vocab,*row.greedy_token,reinterpret_cast<float*>(unit+s.hidden));
+@@ -570,0 +572 @@
++        require(tied.codes && s.scratch()>=size_t(s.chunk+1)*s.hidden+2*s.vocab,"probe requires packed classifier and spare scratch");
+--- a/extensions/hybrid-cuda/projection_views.cuh
++++ b/extensions/hybrid-cuda/projection_views.cuh
+@@ -87 +87 @@
+-__global__ void cached_row(const unsigned* codes,const B* w,const B* x,B* y,int k) {
++__global__ void cached_row(const unsigned* codes,const B* w,const B* x,B* y,int k,float* unrounded=nullptr) {
+@@ -116,0 +117 @@
++    if constexpr(Standalone) if(!lane) unrounded[col]=acc;
+--- a/extensions/hybrid-cuda/operands.cuh
++++ b/extensions/hybrid-cuda/operands.cuh
+@@ -15 +15 @@
+-    void record(const B* logits,int vocab,int winner) {
++    void record(const B* logits,int vocab,int winner,const float* unrounded) {
+@@ -20,0 +21,3 @@
++        std::vector<float> full(vocab);
++        if(cudaMemcpy(full.data(),unrounded,full.size()*sizeof(float),cudaMemcpyDeviceToHost)!=cudaSuccess)
++            throw std::runtime_error("accumulator copy failed");
+@@ -26,0 +30,2 @@
++            if(!std::isfinite(full[i]) || float(B(full[i]))!=float(raw[i]))
++                throw std::runtime_error("inconsistent classifier rounding");
+@@ -31,2 +36,3 @@
+-        for(int j=0;j<width;++j)
+-            if(std::fprintf(file,"%c[%d,%.9g]",j?',':'[',scores[j].second,-scores[j].first)<0)
++        if(scores[width-1].first==scores.front().first) throw std::runtime_error("truncated tie");
++        for(int j=0;j<width && scores[j].first==scores.front().first;++j)
++            if(std::fprintf(file,"%c[%d,%.9g,%.9g]",j?',':'[',scores[j].second,-scores[j].first,full[scores[j].second])<0)
