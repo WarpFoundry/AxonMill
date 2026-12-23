@@ -239,12 +239,14 @@ def lower(model, weights):
             params = [(block, r) for r in ("filter", "bias", "rate", "scale")]
             y, a = take(kind, *projections, *params, attrs=("key", "eps"))
             heads = weights[block["bias"]].numel()
-            agree(linear_num_key_heads=heads, linear_num_value_heads=heads,
+            value = heads * weights[block["scale"]].numel()
+            packed = weights[block["qkv"]].size(0)
+            keys, remainder = divmod(packed - value, 2 * a["key"])
+            require(keys > 0 and not remainder and heads % keys == 0, "invalid grouped delta projection")
+            agree(linear_num_key_heads=keys, linear_num_value_heads=heads,
                   linear_key_head_dim=a["key"], linear_value_head_dim=weights[block["scale"]].numel(),
                   linear_conv_kernel_dim=weights[block["filter"]].shape[-1], rms_norm_eps=a["eps"])
             mixed = linear(y, "out")
-            value = heads * dims["linear_value_head_dim"]
-            packed = 2 * heads * a["key"] + value
             shapes(block, qkv=(packed, width), z=(value, width), a=(heads, width),
                    b=(heads, width), filter=(packed, 1, dims["linear_conv_kernel_dim"]),
                    rate=(heads,), out=(width, value))

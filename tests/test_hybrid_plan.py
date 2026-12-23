@@ -21,7 +21,7 @@ class MLP(nn.Module):
         return self.down(nn.functional.silu(self.gate(x)) * self.up(x))
 
 
-def tiny():
+def tiny(groups=1):
     body = nn.Module()
     body.embed_tokens = nn.Embedding(64, 32)
     body.norm = nn.RMSNorm(32)
@@ -32,15 +32,16 @@ def tiny():
         layer.input_layernorm = nn.RMSNorm(32)
         layer.post_attention_layernorm = nn.RMSNorm(32)
     m = delta.linear_attn = nn.Module()
-    m.conv1d = nn.Conv1d(96, 96, 4, groups=96, bias=False)
-    m.in_proj_qkv = nn.Linear(32, 96, bias=False)
-    m.in_proj_a = nn.Linear(32, 1, bias=False)
-    m.in_proj_b = nn.Linear(32, 1, bias=False)
-    m.in_proj_z = nn.Linear(32, 32, bias=False)
-    m.out_proj = nn.Linear(32, 32, bias=False)
+    packed = 64 + 32 * groups
+    m.conv1d = nn.Conv1d(packed, packed, 4, groups=packed, bias=False)
+    m.in_proj_qkv = nn.Linear(32, packed, bias=False)
+    m.in_proj_a = nn.Linear(32, groups, bias=False)
+    m.in_proj_b = nn.Linear(32, groups, bias=False)
+    m.in_proj_z = nn.Linear(32, 32 * groups, bias=False)
+    m.out_proj = nn.Linear(32 * groups, 32, bias=False)
     m.norm = nn.RMSNorm(32)
-    m.A_log = nn.Parameter(torch.zeros(1))
-    m.dt_bias = nn.Parameter(torch.zeros(1))
+    m.A_log = nn.Parameter(torch.zeros(groups))
+    m.dt_bias = nn.Parameter(torch.zeros(groups))
     a = gqa.self_attn = nn.Module()
     a.q_proj = nn.Linear(32, 64, bias=False)
     a.k_proj = nn.Linear(32, 32, bias=False)
@@ -51,7 +52,7 @@ def tiny():
     m.norm.float()
     m.A_log.data = m.A_log.data.float()
     cfg = SimpleNamespace(tie_word_embeddings=True, attn_output_gate=True, attention_bias=False,
-                          hidden_act="silu", linear_num_key_heads=1, linear_num_value_heads=1,
+                          hidden_act="silu", linear_num_key_heads=1, linear_num_value_heads=groups,
                           rope_parameters=dict(rope_type="default", rope_theta=10000, partial_rotary_factor=0.5),
                           rms_norm_eps=1e-6, head_dim=32, linear_key_head_dim=32)
     return Hybrid(SimpleNamespace(model=body, lm_head=body.embed_tokens, config=cfg)).eval()
@@ -82,6 +83,42 @@ class PlanTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.program = torch.export.export(tiny(), (torch.arange(16),))
+
+    def test_grouped_filter_matches_explicit_heads(self):
+        from axonmill.compilers.hybrid_export import delta_filter
+        # Two distinct key heads. Each serves three adjacent value heads.
+        key, heads, rows = 32, 6, 17
+        def sample(*shape):
+            return torch.randn(*shape, dtype=torch.bfloat16)
+        packed = sample(rows, 4 * key + heads * 16)
+        kernel = sample(packed.size(1), 1, 4)
+        args = (sample(rows, heads * 16), sample(rows, heads), sample(rows, heads))
+        tail = (sample(heads), torch.randn(heads), torch.ones(16), key, 1e-6)
+        order = torch.cat([torch.arange(4 * key).view(4, key).repeat_interleave(3, 0).flatten(),
+                           torch.arange(4 * key, packed.size(1))])
+        actual = delta_filter(packed, *args, kernel, *tail)
+        expanded = delta_filter(packed[:, order], *args, kernel[order], *tail)
+        self.assertTrue(torch.equal(actual, expanded))
+
+    def test_grouped_delta(self):
+        for groups in (2, 3):
+            model = tiny(groups)
+            ids = torch.arange(16)
+            with torch.no_grad():
+                self.assertTrue(torch.isfinite(model(ids)).all())
+            ep = torch.export.export(model, (ids,))
+            graph, weights = from_export(ep)
+            plan = lower(graph, weights)
+            self.assertEqual(plan["dimensions"]["linear_num_key_heads"], 1)
+            self.assertEqual(plan["dimensions"]["linear_num_value_heads"], groups)
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "decoder.onnx"
+                write_onnx(ep, path)
+                self.assertEqual(lower(*read_graph(path)), plan)
+            name = plan["blocks"][0]["qkv"]
+            weights[name] = weights[name][:-1]
+            with self.assertRaisesRegex(ValueError, "grouped delta"):
+                lower(graph, weights)
 
     def test_dynamic_token_bound(self):
         rows = torch.export.Dim("tokens", min=1, max=1024)

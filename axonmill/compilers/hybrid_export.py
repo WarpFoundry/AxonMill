@@ -72,8 +72,14 @@ def delta_filter(qkv: Tensor, z: Tensor, a: Tensor, b: Tensor, kernel: Tensor,
     rows, heads = a.shape
     conv = F.conv1d(qkv.T[None], kernel, padding=kernel.size(-1)-1, groups=qkv.size(1))
     packed = F.silu(conv[..., :rows]).transpose(1, 2)
-    q, k, v = (x.reshape(1, rows, heads, -1) for x in
-               packed.split((heads*key, heads*key, z.size(1)), -1))
+    key_heads, remainder = divmod(qkv.size(1) - z.size(1), 2 * key)
+    if key_heads <= 0 or remainder or heads % key_heads:
+        raise ValueError("invalid grouped delta projection")
+    q, k, v = packed.split((key_heads * key, key_heads * key, z.size(1)), -1)
+    q, k = (x.reshape(1, rows, key_heads, key) for x in (q, k))
+    if heads != key_heads:
+        q, k = (x.repeat_interleave(heads // key_heads, dim=2) for x in (q, k))
+    v = v.reshape(1, rows, heads, -1)
     log_decay = -rate.float().exp() * F.softplus(a.float() + bias)
     out = reference_scan(q, k, v, log_decay[None], b.sigmoid()[None])
     x = out.float()
@@ -125,7 +131,8 @@ class Hybrid(nn.Module):
         super().__init__()
         c = source.config
         if (not c.tie_word_embeddings or not c.attn_output_gate or c.attention_bias
-                or c.hidden_act != "silu" or c.linear_num_key_heads != c.linear_num_value_heads
+                or c.hidden_act != "silu" or c.linear_num_key_heads <= 0
+                or c.linear_num_value_heads <= 0 or c.linear_num_value_heads % c.linear_num_key_heads
                 or c.rope_parameters["rope_type"] != "default"
                 or source.lm_head.weight is not source.model.embed_tokens.weight):
             raise ValueError("unsupported decoder layout")
