@@ -15,13 +15,18 @@ from ..source import digest
 
 
 def build_library(root, *, mxfp8=False):
-    from nvidia import cublas
+    import nvidia
 
-    package = next(
-        Path(directory) for directory in cublas.__path__
-        if (Path(directory) / "include/cublasLt.h").is_file()
-    )
-    library = package / "lib/libcublasLt.so.12"
+    major = torch.version.cuda.split(".")[0]
+    folder = "cublas" if major == "12" else f"cu{major}"
+    soname = f"libcublasLt.so.{major}"
+    for directory in nvidia.__path__:
+        package = Path(directory) / folder
+        library = package / "lib" / soname
+        if library.is_file() and (package / "include/cublasLt.h").is_file():
+            break
+    else:
+        raise RuntimeError(f"missing {soname} and matching headers in the NVIDIA packages")
     cuda = Path(os.environ["CUDA_HOME"])
     headers = next(
         path for path in (cuda / "include", *sorted(cuda.glob("targets/*/include")))

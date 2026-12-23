@@ -3,7 +3,6 @@
 import torch
 import triton
 import triton.language as tl
-from flashinfer.gemm.gemm_base import _B12X_MM_FP4_KERNEL_CACHE, _b12x_gemm_fp4_runner
 from safetensors.torch import load_file
 from torchao.prototype.mx_formats.utils import from_blocked, to_blocked
 
@@ -151,6 +150,7 @@ class FoldedProjection:
         self.codes = torch.cat((gate.codes, tail_codes), 1)
         self.blocks = to_blocked(torch.cat((small.view(torch.uint8), tail_blocks), 1)).flatten()
         self.routes = []
+        from flashinfer.gemm.gemm_base import _B12X_MM_FP4_KERNEL_CACHE, _b12x_gemm_fp4_runner
         runner = _b12x_gemm_fp4_runner(12, 0, False, torch.bfloat16, True)
         for route in config:
             tile, swap, prefetch = route["matrix"], route["swap"], route["prefetch"]
