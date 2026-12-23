@@ -1,0 +1,43 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -67,12 +67,13 @@
+     std::optional<muxrt::cuda::Bf16Lt> plans;
+     #endif
+     #endif
++    bool prefill_matrix=false;
+     void linear(const B* x,const B* w,B* y,int rows,int n,int k) {
+-        if(rows==1 && projections.run(x,w,y,n,k)) return;
++        if(!prefill_matrix && rows==1 && projections.run(x,w,y,n,k)) return;
+         int bulk=0;
+         #ifdef MUXRT_HYBRID_CUBLAS
+         // Preserve the scalar reduction on incomplete tiles and decode rows.
+-        bulk=gemm && n%16==0 ? rows/16*16 : 0;
++        bulk=gemm && n%16==0 ? (prefill_matrix && rows>1 ? rows : rows/16*16) : 0;
+         if(bulk) {
+             #ifdef MUXRT_HYBRID_LT
+             if(!plans->product(w,x,y,n,bulk,k))
+@@ -80,7 +81,7 @@
+                 gemm->product(w,x,y,n,k,bulk);
+         }
+         #endif
+-        if(rows>bulk) hybrid::linear(x+bulk*k,w,y+bulk*n,rows-bulk,n,k,streaming);
++        if(rows>bulk && prefill_matrix) tail_product<<<dim3((n+31)/32,rows-bulk),dim3(32,4)>>>(x+bulk*k,w,y+bulk*n,n,k);else if(rows>bulk) hybrid::linear(x+bulk*k,w,y+bulk*n,rows-bulk,n,k,streaming);
+     }
+     std::vector<Block> layers;
+     const B *embedding,*scale;
+@@ -349,6 +350,7 @@
+             replay=prefill.find_or_prepare({int(row.cache.ids[0]),n,row.greedy_logprob!=nullptr});
+ #endif
+         auto launch=[&](const DecodeInput* step) {
++            prefill_matrix=row.prefill_window>1;
+             if(tied.codes) {
+                 if(step || replay) {
+                     auto ids=step ? &step->token : reinterpret_cast<const int*>(logits);
+@@ -411,6 +413,7 @@
+                 pending=y+(&l==&layers.back() ? count-s.hidden : 0);
+                 check(cudaGetLastError());
+             }
++            prefill_matrix=false;
+             residual_norm(x+total-s.hidden,pending,scale,unit,s.hidden,s.eps,1);
+             if(tied.codes)
+                 cached_row<true><<<s.vocab/4,dim3(32,4)>>>(tied.codes,nullptr,unit,logits,s.hidden);

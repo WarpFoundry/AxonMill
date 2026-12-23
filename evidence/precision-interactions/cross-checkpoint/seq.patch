@@ -1,0 +1,11 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -126,7 +126,7 @@
+             // need one temporary tile even if it contains just one new row.
+             int padded=chunk::grant_rows(original,n,s.taps,s.chunk,s.key,s.value,s.hidden,s.channels);
+ #ifdef MUXRT_ALIGNED_PREFILL
+-            if(!aligned_scan) padded=0;
++            padded=0;
+ #endif
+             if(padded) {
+                 space=padded;

@@ -1,0 +1,110 @@
+{
+  "checkpoints": {
+    "0.8": {
+      "checkpoint_sha256": "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc",
+      "control": {
+        "changed": 0,
+        "correct": 109,
+        "disagreements": 22,
+        "lost_control": 0,
+        "lost_peer": 0
+      },
+      "peer_reverse_scores": 0,
+      "peer_score_drift": [],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "unreachable_peer_answers": 0
+    },
+    "2": {
+      "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+      "control": {
+        "changed": 0,
+        "correct": 131,
+        "disagreements": 8,
+        "lost_control": 0,
+        "lost_peer": 2
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4896
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "unreachable_peer_answers": 1
+    },
+    "4": {
+      "checkpoint_sha256": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
+      "control": {
+        "changed": 0,
+        "correct": 185,
+        "disagreements": 7,
+        "lost_control": 0,
+        "lost_peer": 4
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4900,
+        4691
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "unreachable_peer_answers": 2
+    }
+  },
+  "workers": {
+    "matrix": {
+      "cases": {
+        "0.8": {
+          "changed": 17,
+          "correct": 106,
+          "disagreements": 21,
+          "lost_control": 4,
+          "lost_peer": 3
+        },
+        "2": {
+          "changed": 11,
+          "correct": 130,
+          "disagreements": 9,
+          "lost_control": 4,
+          "lost_peer": 3
+        },
+        "4": {
+          "changed": 10,
+          "correct": 189,
+          "disagreements": 11,
+          "lost_control": 0,
+          "lost_peer": 2
+        }
+      },
+      "retained": false,
+      "worker_sha256": "ea66236d70377b34090514b9ecb2ee951bd5cfaecf21017cd0cb0147380247d4"
+    },
+    "seq": {
+      "cases": {
+        "0.8": {
+          "changed": 1,
+          "correct": 109,
+          "disagreements": 21,
+          "lost_control": 0,
+          "lost_peer": 0
+        },
+        "2": {
+          "changed": 0,
+          "correct": 131,
+          "disagreements": 8,
+          "lost_control": 0,
+          "lost_peer": 2
+        },
+        "4": {
+          "changed": 1,
+          "correct": 186,
+          "disagreements": 8,
+          "lost_control": 0,
+          "lost_peer": 4
+        }
+      },
+      "retained": false,
+      "worker_sha256": "33fd538e06ab70c900de406b8c9543ae9cb73ce0fa1d3beb15d8c8960217a0dd"
+    }
+  }
+}

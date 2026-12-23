@@ -1,0 +1,99 @@
+"""Reject a shared worker change that drops required answers on any checkpoint."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from .ablation import _panel
+from .retention import score
+
+
+def digest(value):
+    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
+        raise ValueError("expected a lowercase SHA-256 digest")
+    return value
+
+
+def reverse_drift(capture):
+    rows = capture["rows"]
+    if not any("reverse_score" in row or "reverse" in row for row in rows):
+        return []
+    if not all("reverse_score" in row and "reverse" in row for row in rows):
+        raise ValueError("partial reverse capture")
+    return [row["id"] for row in rows if score(row["reverse_score"]) != row["score"]]
+
+
+def evaluate(cases, candidates):
+    """Screen complete workers only. Never choose an execution path per prompt."""
+    if len(cases) < 2 or not candidates:
+        raise ValueError("need multiple checkpoints and at least one worker")
+    results = {}
+    for name, runs in candidates.items():
+        if runs.keys() != cases.keys():
+            raise ValueError("incomplete checkpoint coverage")
+        workers = {digest(r.get("worker_sha256")) for r in runs.values()}
+        if len(workers) != 1:
+            raise ValueError("worker changed across checkpoints")
+        results[name] = dict(worker_sha256=workers.pop(), cases={}, retained=True)
+    references = {}
+    if len({digest(case[1]) for case in cases.values()}) != len(cases):
+        raise ValueError("duplicate checkpoint manifest")
+    for key, (raw, manifest, control, peer) in cases.items():
+        captures = [runs[key] for runs in candidates.values()]
+        if any(c.get("checkpoint_sha256") != manifest for c in captures):
+            raise ValueError("candidate checkpoint mismatch")
+        sha, base, runs, measure = _panel(raw, control, peer, *captures)
+        if any(reverse_drift(capture) for capture in [control, *captures]):
+            raise ValueError("unstable reverse log probability")
+        drift = reverse_drift(peer)
+        labels = json.loads(raw)
+        required = {row["id"]: labels["letters"][row["answer"]] for row in labels["rows"]}
+        # This lower bound even permits an impossible oracle to pick a
+        # different result on every row. It cannot certify a real worker.
+        unreachable = sum(
+            row["token"] == required[row["id"]] and
+            all(run[row["id"]] != row["token"] for run in [base, *runs])
+            for row in peer["rows"]
+        )
+        references[key] = dict(quality_sha=sha, checkpoint_sha256=manifest,
+                               questions=len(base), control=measure(base),
+                               peer_reverse_scores=sum("reverse_score" in r for r in peer["rows"]),
+                               peer_score_drift=drift,
+                               unreachable_peer_answers=unreachable)
+        for result, run in zip(results.values(), runs, strict=True):
+            counts = measure(run)
+            result["cases"][key] = counts
+            if counts["lost_control"] or counts["lost_peer"]:
+                result["retained"] = False
+    return dict(checkpoints=references, workers=results)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--case", action="append", nargs=5, required=True,
+                     metavar=("KEY", "PANEL", "MANIFEST", "CONTROL", "PEER"))
+    cli.add_argument("--run", action="append", nargs=3, required=True,
+                     metavar=("WORKER", "KEY", "CAPTURE"))
+    args = cli.parse_args()
+    cases, candidates = {}, {}
+    for key, panel, manifest, control, peer in args.case:
+        if key in cases:
+            cli.error("duplicate checkpoint")
+        cases[key] = (Path(panel).read_bytes(), hashlib.sha256(Path(manifest).read_bytes()).hexdigest(),
+                      json.loads(Path(control).read_bytes()),
+                      json.loads(Path(peer).read_bytes()))
+    for name, key, path in args.run:
+        runs = candidates.setdefault(name, {})
+        if key in runs:
+            cli.error("duplicate capture")
+        runs[key] = json.loads(Path(path).read_bytes())
+    result = evaluate(cases, candidates)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    if (not any(w["retained"] for w in result["workers"].values()) or
+            any(c["peer_score_drift"] for c in result["checkpoints"].values())):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
