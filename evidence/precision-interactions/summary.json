@@ -1,0 +1,34 @@
+{
+  "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "questions": 384,
+  "control": {
+    "correct": 185,
+    "changed": 0,
+    "disagreements": 7,
+    "lost_control": 0,
+    "lost_peer": 4
+  },
+  "left": {
+    "correct": 185,
+    "changed": 5,
+    "disagreements": 9,
+    "lost_control": 1,
+    "lost_peer": 4
+  },
+  "right": {
+    "correct": 190,
+    "changed": 13,
+    "disagreements": 12,
+    "lost_control": 1,
+    "lost_peer": 2
+  },
+  "both": {
+    "correct": 189,
+    "changed": 8,
+    "disagreements": 10,
+    "lost_control": 0,
+    "lost_peer": 2
+  },
+  "joint_only": 1,
+  "cancelled": 6
+}
