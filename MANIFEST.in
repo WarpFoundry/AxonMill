@@ -9,3 +9,4 @@ include evidence/eagle3/benchmark.py evidence/eagle3/prepare_int8.py
 include evidence/mtp/assemble.py evidence/mtp/prepare_draft_vocab.py
 include evidence/fivefold/activation_fit.py evidence/fivefold/exact_bank.py
 include evidence/dflash/target.py evidence/chat_request.py evidence/eagle3/phase_profile.py
+include evidence/fivefold/prefill_rank.py
