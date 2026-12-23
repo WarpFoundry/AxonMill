@@ -192,12 +192,16 @@ class PlanTests(unittest.TestCase):
             with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
                 build(root, root/"old", 16)
                 build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
+                for mode in ("ffn-matrix", "mixer-matrix"):
+                    build(root, root/mode, 16, paired=True, prefill_tail=mode)
                 build(root, root/"one", 16, prefill_tail="gqa-matrix")
             torch.export.save(self.program, root/"decoder.pt2")
             for mode in ("matrix", "scalar"):
                 compile_graph(root/"decoder.pt2", root/"tokenizer.json", root/mode, prefill_tail=mode)
             original = json.loads((root/"old/config.json").read_text())
             for path, modes in (
+                    *((mode+"/"+kind, [mode]*2) for mode in ("ffn-matrix", "mixer-matrix")
+                      for kind in ("pt2", "onnx")),
                     ("pair/pt2", ["matrix", "scalar"]), ("pair/onnx", ["matrix", "scalar"]),
                     ("one", ["scalar", "matrix"]), ("matrix", ["matrix"]*2), ("scalar", ["scalar"]*2)):
                 plan = json.loads((root/path/"config.json").read_text())

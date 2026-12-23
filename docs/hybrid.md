@@ -54,15 +54,20 @@ schedule only within blocks containing gated attention, run
 axonmill hybrid-bundle "$CHECKPOINT" trial --capacity 1024 --paired --prefill-tail gqa-matrix
 ```
 
-Both `hybrid-bundle` and `hybrid-plan` accept these settings. A block's
-choice also applies to its feed-forward projections.
+Both `hybrid-bundle` and `hybrid-plan` accept these settings. The mixer
+handles attention or recurrent state. FFN denotes the feed-forward network.
 
-| Option | Delta blocks | Attention blocks |
-|---|---|---|
-| scalar | scalar | scalar |
-| matrix | matrix | matrix |
-| delta-matrix | matrix | scalar |
-| gqa-matrix | scalar | matrix |
+| Option | Delta mixer | Delta FFN | Attention mixer | Attention FFN |
+|---|---|---|---|---|
+| scalar | scalar | scalar | scalar | scalar |
+| matrix | matrix | matrix | matrix | matrix |
+| delta-matrix | matrix | matrix | scalar | scalar |
+| gqa-matrix | scalar | scalar | matrix | matrix |
+| ffn-matrix | scalar | matrix | scalar | matrix |
+| mixer-matrix | matrix | scalar | matrix | scalar |
+
+The last two options require a MuxRT worker with separate mixer and FFN
+settings. Earlier workers reject these values at import.
 
 Each setting controls the reduction order for the incomplete final rows
 of a multi-token prefill. It leaves the weights, precision, classifier
