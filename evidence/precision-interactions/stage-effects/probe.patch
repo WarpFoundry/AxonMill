@@ -1,0 +1,110 @@
+--- a/extensions/hybrid-cuda/ops.cuh
++++ b/extensions/hybrid-cuda/ops.cuh
+@@ -480,10 +480,11 @@
+ // A tile owns consecutive queries on one head. Reuse each value vector
+ // without changing the left-to-right accumulation of any output.
+ template<int Rows>
+-__global__ void attend_tile(const B* q,const B* k,const B* v,B* out,int heads,int kv,int width,int first,int stride,const DecodeInput* step) {
++__global__ void attend_tile(const B* q,const B* k,const B* v,B* out,int heads,int kv,int width,int first,int stride,const DecodeInput* step,bool defer) {
+     static_assert(Rows==1 || Rows==8);
+     if(step) first=step->position;
+     extern __shared__ float scores[];
++    __shared__ float denominator[Rows];
+     int head=blockIdx.x%heads,t=(blockIdx.x/heads)*Rows,end=first+t+Rows;
+     q+=(t*heads+head)*width*2;
+     k+=head/(heads/kv)*width;v+=head/(heads/kv)*width;
+@@ -499,11 +500,18 @@
+         #pragma unroll
+         for(int r=0;r<Rows;++r) {
+             float score=sum(dot[r]);
+-            if(!lane) scores[r*stride+pos]=float(B(float(B(score))*rsqrtf(float(width))));
++            if(!lane) scores[r*stride+pos]=defer ? score*rsqrtf(float(width)) : float(B(float(B(score))*rsqrtf(float(width))));
+         }
+     }
+     __syncthreads();
+-    if(warp<Rows) score_softmax(scores+warp*stride,first+t+warp+1);
++    if(warp<Rows && !defer) score_softmax(scores+warp*stride,first+t+warp+1);
++    else if(warp<Rows) {
++        int stop=first+t+warp+1;float* p=scores+warp*stride;
++        float m=-INFINITY;for(int j=lane;j<stop;j+=32)m=fmaxf(m,p[j]);
++        for(int j=16;j;j>>=1)m=fmaxf(m,__shfl_xor_sync(0xffffffff,m,j));
++        float z=0;for(int j=lane;j<stop;j+=32){float v=expf(p[j]-m);z+=v;p[j]=float(B(v));}
++        z=sum(z);if(!lane) denominator[warp]=z;
++    }
+     __syncthreads();
+     int i=threadIdx.x;
+     if(i>=width) return;
+@@ -516,7 +524,7 @@
+     #pragma unroll
+     for(int r=0;r<Rows;++r) {
+         for(int j=first+t+1;j<=first+t+r;++j) a[r]+=scores[r*stride+j]*float(v[j*kv*width+i]);
+-        out[r*heads*width+i]=B(float(B(a[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
++        out[r*heads*width+i]=B(float(B(defer ? a[r]/denominator[r] : a[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
+     }
+ }
+ // Split the key search from the ordered value reduction. Rows use the
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -1,3 +1,4 @@
++#define MUXRT_CAPTURE_RANKS
+ #include <muxrt/replay_shapes.hpp>
+ #include <tuple>
+ #include <initializer_list>
+@@ -119,6 +120,7 @@
+         if(matrix) tail_product<<<dim3((n+31)/32,rows),dim3(32,4)>>>(x,w,y,n,k);
+         else linear(x,w,y,rows,n,k);
+     }
++    int cut=0, index=0;
+     void mix(const Block& l,B* x,B* y,B* tmp,int n,int slot,int first,const DecodeInput* step,int live,int original,bool matrix) {
+         if(l.state) {
+             int space=n;
+@@ -253,6 +255,7 @@
+             CAPTURE(7,out,live,s.v());
+             fragment_linear(out,l.o,y,live,s.hidden,s.v(),matrix);
+         } else {
++            const bool defer=index++<cut;
+             auto offset=size_t(slot)*s.context*s.k();
+             B *q=tmp,*k=l.keys+offset,*v=l.values+offset,*out=q+2*n*s.q();
+             B *key=step ? out : k+first*s.k();
+@@ -315,9 +318,9 @@
+                 }
+             #endif
+             } else if(n%8==0 && n/8*s.heads>=attention_blocks && 8*(first+n)*sizeof(float)<=score_limit) {
+-                attend_tile<8><<<n/8*s.heads,256,8*(first+n)*sizeof(float)>>>(q,k,v,out,s.heads,s.kv,s.dim,first,first+n,nullptr);
++                attend_tile<8><<<n/8*s.heads,256,8*(first+n)*sizeof(float)>>>(q,k,v,out,s.heads,s.kv,s.dim,first,first+n,nullptr,defer);
+             } else {
+-                attend_tile<1><<<n*s.heads,256,(step ? s.context : first+n)*sizeof(float)>>>(q,k,v,out,s.heads,s.kv,s.dim,first,step ? s.context : first+n,step);
++                attend_tile<1><<<n*s.heads,256,(step ? s.context : first+n)*sizeof(float)>>>(q,k,v,out,s.heads,s.kv,s.dim,first,step ? s.context : first+n,step,defer);
+             }
+             CAPTURE(8,out,n,s.q());
+             fragment_linear(out,l.o,y,n,s.hidden,s.q(),matrix);
+@@ -345,11 +348,12 @@
+ #endif
+         muxrt::cuda::CapturedGraph* replay=nullptr;
+ #ifndef MUXRT_CAPTURE_OPERANDS
+-        if(first==0 && n>1 && row.need_logits && row.greedy_token &&
++        if(false && first==0 && n>1 && row.need_logits && row.greedy_token &&
+            size_t(n)*sizeof(int)<=size_t(s.vocab)*sizeof(B))
+             replay=prefill.find_or_prepare({int(row.cache.ids[0]),n,row.greedy_logprob!=nullptr});
+ #endif
+         auto launch=[&](const DecodeInput* step) {
++            index=0;
+             if(tied.codes) {
+                 if(step || replay) {
+                     auto ids=step ? &step->token : reinterpret_cast<const int*>(logits);
+@@ -453,6 +457,15 @@
+                                 {logits,tokens.ids,size_t(n)*sizeof(int)},
+                                 workspace.for_bytes(s.scratch()/s.chunk*n*sizeof(B)));
+         } else {
++            require(!first && n>1 && n<256 && row.need_logits && row.greedy_token && row.greedy_logprob,
++                    "expected one fresh short prefill with greedy scores");
++            const int depth=std::count(s.recurrent.begin(),s.recurrent.end(),false);
++            for(cut=0;cut<depth;++cut) {
++                launch(nullptr);
++                require(index==depth,"unexpected attention depth");
++                check(cudaMemcpy(&pick,selection,bytes,cudaMemcpyDeviceToHost));
++                ranks.record(logits,s.vocab,int(~unsigned(pick.winner)));
++            }
+             launch(nullptr);
+             if(!row.need_logits) return {};
+             if(row.greedy_token)

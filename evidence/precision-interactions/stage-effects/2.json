@@ -1,0 +1,112 @@
+{
+  "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+  "cuts": [
+    {
+      "changed": 0,
+      "correct": 102,
+      "first_change": 0,
+      "first_rank_change": 0,
+      "lost_control": 0,
+      "lost_peer": 2,
+      "lost_peer_below_max": 1,
+      "prefix": 0,
+      "strict_transitions": 0,
+      "ties": 19,
+      "transitions": 0
+    },
+    {
+      "changed": 8,
+      "correct": 103,
+      "first_change": 8,
+      "first_rank_change": 314,
+      "lost_control": 2,
+      "lost_peer": 2,
+      "lost_peer_below_max": 1,
+      "prefix": 1,
+      "strict_transitions": 0,
+      "ties": 23,
+      "transitions": 8
+    },
+    {
+      "changed": 8,
+      "correct": 105,
+      "first_change": 3,
+      "first_rank_change": 0,
+      "lost_control": 1,
+      "lost_peer": 0,
+      "lost_peer_below_max": 0,
+      "prefix": 2,
+      "strict_transitions": 0,
+      "ties": 21,
+      "transitions": 6
+    },
+    {
+      "changed": 10,
+      "correct": 104,
+      "first_change": 2,
+      "first_rank_change": 0,
+      "lost_control": 2,
+      "lost_peer": 1,
+      "lost_peer_below_max": 1,
+      "prefix": 3,
+      "strict_transitions": 0,
+      "ties": 19,
+      "transitions": 6
+    },
+    {
+      "changed": 5,
+      "correct": 104,
+      "first_change": 0,
+      "first_rank_change": 0,
+      "lost_control": 1,
+      "lost_peer": 0,
+      "lost_peer_below_max": 0,
+      "prefix": 4,
+      "strict_transitions": 0,
+      "ties": 21,
+      "transitions": 5
+    },
+    {
+      "changed": 7,
+      "correct": 104,
+      "first_change": 0,
+      "first_rank_change": 0,
+      "lost_control": 2,
+      "lost_peer": 1,
+      "lost_peer_below_max": 1,
+      "prefix": 5,
+      "strict_transitions": 0,
+      "ties": 22,
+      "transitions": 2
+    },
+    {
+      "changed": 8,
+      "correct": 106,
+      "first_change": 2,
+      "first_rank_change": 0,
+      "lost_control": 1,
+      "lost_peer": 0,
+      "lost_peer_below_max": 0,
+      "prefix": 6,
+      "strict_transitions": 0,
+      "ties": 23,
+      "transitions": 3
+    }
+  ],
+  "max_tokens": 255,
+  "multiple_changes": 9,
+  "probe_sha256": "8f9f231388e936999e54247683a8a68db4ac5b692cc4a6d4466e635da61342f0",
+  "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "questions": 314,
+  "returned_to_control": 7,
+  "stages": [
+    "layers.3",
+    "layers.7",
+    "layers.11",
+    "layers.15",
+    "layers.19",
+    "layers.23"
+  ],
+  "unreachable_peer_answers": 0,
+  "width": 16
+}
