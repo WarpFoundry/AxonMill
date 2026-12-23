@@ -20,6 +20,23 @@ class CrossCheckpointTest(unittest.TestCase):
                       for k in "ab"}
         self.runs = {k: self.capture(1, 1, 2, key=k) for k in "ab"}
 
+    def test_source_only_loss_blocks_the_whole_worker(self):
+        sources = {key: dict(panel_sha256=hashlib.sha256(self.panel).hexdigest(),
+                             tokenizer="test", checkpoint_sha256=key * 64,
+                             samples=[dict(id=i, token=1, answer=1, logprob=-1.,
+                                           margin=0., gap=0., higher=0)
+                                      for i in range(3)]) for key in self.cases}
+        self.runs["b"] = self.capture(1, 1, 1, key="b")
+        workers = {"one": self.runs}
+        self.assertTrue(evaluate(self.cases, workers)["workers"]["one"]["retained"])
+        run = evaluate(self.cases, workers, sources=sources)["workers"]["one"]
+        self.assertEqual(run["cases"]["a"]["lost_control"], 0)
+        self.assertEqual(run["cases"]["a"]["lost_peer"], 0)
+        self.assertEqual(run["cases"]["a"]["source"]["lost_source"], 1)
+        self.assertFalse(run["retained"])
+        self.runs["a"] = self.capture(1, 1, 1)
+        self.assertTrue(evaluate(self.cases, workers, sources=sources)["workers"]["one"]["retained"])
+
     def test_no_credit_across_checkpoints_or_questions(self):
         self.runs["a"] = self.capture(1, 1, 1)
         self.runs["b"] = self.capture(1, 2, 1, key="b")

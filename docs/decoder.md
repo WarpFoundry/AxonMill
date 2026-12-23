@@ -14,6 +14,13 @@ the same checkpoint. Keep diffusion and mixed-service experiments outside
 this milestone.
 
 **Primary target.** Reach Hyperflare on the same GPU and checkpoint without losing accuracy. Compare first-token and next-15-token median latency separately at 16, 128 and 512 input tokens for both graph sources. Require equivalent service timing and no lost correct answers. A mixed-precision run with FP8 KV cannot qualify BF16.
+
+When screening multiple checkpoints with `axonmill.compilers.cross_checkpoint`,
+supply `--source KEY SOURCE` for each checkpoint to enforce the same source
+answer check as the paired runtime benchmark. Any lost original answer
+rejects the worker, even when both the control and Hyperflare missed it.
+Without source captures the screen only covers control and peer answers.
+
 AxonMill proposes and evaluates plans offline. MuxRT executes them and
 owns live scheduling, KV state and continuation. Verify that incremental
 generation matches fresh-prefix execution and test concurrent sessions

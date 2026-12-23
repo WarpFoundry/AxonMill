@@ -11,7 +11,7 @@ from .retention import score, token
 
 
 def _source_comparison(source, manifest, raw, control, peer, runs):
-    """Describe source agreement without relaxing either retention floor."""
+    """Describe source agreement without relaxing control or peer retention."""
     if source["checkpoint_sha256"] != manifest:
         raise ValueError("source checkpoint mismatch")
     rows = source["samples"]
@@ -170,6 +170,8 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=No
                 sources[key], manifest, raw, control, peer, runs)
             for result, comparison in zip(results.values(), comparisons, strict=True):
                 result["cases"][key]["source"] = comparison
+                if comparison["lost_source"]:
+                    result["retained"] = False
     return dict(checkpoints=references, workers=results)
 
 
@@ -182,7 +184,7 @@ def main():
     cli.add_argument("--run", action="append", nargs=3, required=True,
                      metavar=("WORKER", "KEY", "CAPTURE"))
     cli.add_argument("--source", action="append", nargs=2, metavar=("KEY", "SOURCE"),
-                     help="Attach original model diagnostics for every checkpoint.")
+                     help="Require original model answer retention on every checkpoint.")
     cli.add_argument("--history", action="append", nargs=2, metavar=("KEY", "EARLIER_PEER"))
     args = cli.parse_args()
     cases, candidates = {}, {}
