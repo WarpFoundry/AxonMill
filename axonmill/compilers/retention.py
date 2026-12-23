@@ -45,14 +45,14 @@ def verified_capture(report, tokenizer):
     return report
 
 
-def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
+def _references(raw, source, peers, diagnostics, history):
     labels = json.loads(raw)
     digest = hashlib.sha256(raw).hexdigest()
     rows = labels["rows"]
     ids = [token(row["id"]) for row in rows]
     gold = {row["id"]: token(labels["letters"][row["answer"]]) for row in rows}
-    if not ids or len(gold) != len(ids) or not peers or not candidates:
-        raise ValueError("expected unique questions, references and candidates")
+    if not ids or len(gold) != len(ids) or not peers:
+        raise ValueError("expected unique questions and references")
 
     def align(report, field):
         if report["panel_sha256"] != digest or [token(r["id"]) for r in report[field]] != ids:
@@ -101,11 +101,22 @@ def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
                 raise ValueError("different archived answer")
             if row["peer"] == row["answer"]:
                 required.add(row["id"])
+    return labels, digest, gold, required, current, unstable, drift
+
+
+def screen(raw, source, peers, candidates, diagnostics=(), *, history=()):
+    if not candidates:
+        raise ValueError("expected candidates")
+    labels, digest, gold, required, current, unstable, drift = _references(
+        raw, source, peers, diagnostics, history)
+    rows = labels["rows"]
     results = {}
     for name, report in candidates.items():
         if report["orders"] != ["forward", "reverse"] or report["tokenizer"] != labels["tokenizer"]:
             raise ValueError("missing reverse run or different tokenizer")
-        answers = answer_signature(align(report, "answers"))
+        answers = answer_signature(report["answers"])
+        if report["panel_sha256"] != digest or [r[0] for r in answers] != list(gold):
+            raise ValueError("panel or question order mismatch")
         correct, invalid = set(), []
         for q, (key, chosen, _) in zip(rows, answers, strict=True):
             options = {labels["letters"][chr(65+i)] for i in range(q["choices"])}

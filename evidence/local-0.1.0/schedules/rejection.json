@@ -1,0 +1,8 @@
+{
+  "panel_sha256": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "required": 109,
+  "trials": 70,
+  "checked": 111,
+  "exhaustive": 7630,
+  "max_checked": 3
+}
