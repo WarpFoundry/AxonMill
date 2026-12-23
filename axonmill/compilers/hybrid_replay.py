@@ -84,7 +84,7 @@ def replay(stream, plan, weights, suffix=None):
     for i, block in enumerate(plan["blocks"]):
         local = {}
         layers.append(local)
-        w = {role: weights[key] for role, key in block.items() if role != "kind"}
+        w = {role: weights[key] for role, key in block.items() if role not in ("kind", "prefill_tail")}
         live = (n - 1) % 16 + 1 if i == len(plan["blocks"]) - 1 else n
         residual = read(1, hidden)
         if suffix is not None:

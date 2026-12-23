@@ -44,6 +44,38 @@ Budget space for two weight sets plus graph and filesystem overhead.
 The export files themselves are temporary. Use the separate commands
 below when you need to keep the graphs for inspection.
 
+## Prefill projection order
+
+On a MuxRT gated-blocks worker that supports `prefill_tail`, use one
+binary to evaluate multiple schedules. For example, to apply the matrix
+schedule only within blocks containing gated attention, run
+
+```sh
+axonmill hybrid-bundle "$CHECKPOINT" trial --capacity 1024 --paired --prefill-tail gqa-matrix
+```
+
+Both `hybrid-bundle` and `hybrid-plan` accept these settings. A block's
+choice also applies to its feed-forward projections.
+
+| Option | Delta blocks | Attention blocks |
+|---|---|---|
+| scalar | scalar | scalar |
+| matrix | matrix | matrix |
+| delta-matrix | matrix | scalar |
+| gqa-matrix | scalar | matrix |
+
+Each setting controls the reduction order for the incomplete final rows
+of a multi-token prefill. It leaves the weights, precision, classifier
+and single-token decode policy unchanged. Rounding can change the
+predicted token. Evaluate the resulting checkpoint on the target GPU
+before deploying it. The compiler records the requested policy without
+selecting a winner or certifying accuracy.
+
+Omit the option for the original checkpoint format and worker defaults.
+Explicit policies add a `prefill_tail` field to every block. Older MuxRT
+workers reject the extra field. Use the same policy for both exports
+when comparing graph formats.
+
 ## Separate exports
 
 ```sh

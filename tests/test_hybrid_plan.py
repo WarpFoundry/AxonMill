@@ -180,6 +180,32 @@ class PlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "sequence axis"):
                     lower(graph, weights)
 
+    def test_projection_policy(self):
+        import json
+        from unittest.mock import patch
+        from axonmill.compilers.hybrid_bundle import build
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tokenizer.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "prefill tail policy"):
+                build(root, root/"bad", 16, prefill_tail="unknown")
+            with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
+                build(root, root/"old", 16)
+                build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
+                build(root, root/"one", 16, prefill_tail="gqa-matrix")
+            torch.export.save(self.program, root/"decoder.pt2")
+            for mode in ("matrix", "scalar"):
+                compile_graph(root/"decoder.pt2", root/"tokenizer.json", root/mode, prefill_tail=mode)
+            original = json.loads((root/"old/config.json").read_text())
+            for path, modes in (
+                    ("pair/pt2", ["matrix", "scalar"]), ("pair/onnx", ["matrix", "scalar"]),
+                    ("one", ["scalar", "matrix"]), ("matrix", ["matrix"]*2), ("scalar", ["scalar"]*2)):
+                plan = json.loads((root/path/"config.json").read_text())
+                self.assertEqual([b.pop("prefill_tail") for b in plan["blocks"]], modes)
+                self.assertEqual(plan, original)
+                self.assertEqual((root/path/"model.safetensors").read_bytes(),
+                                 (root/"old/model.safetensors").read_bytes())
+
     def test_verified_bundle(self):
         from unittest.mock import patch
         from axonmill.compilers.hybrid_bundle import build

@@ -12,6 +12,7 @@ from safetensors.torch import save_file, load_file
 
 DOMAIN = "org.axonmill.decoder"
 WEIGHTS = "model.safetensors"
+PREFILL_TAILS = ("scalar", "matrix", "delta-matrix", "gqa-matrix")
 
 
 def require(ok, message):
@@ -345,9 +346,20 @@ def verify_activations(graph, ordered, weights, axis):
                 f"invalid activation declaration {info.name}")
 
 
-def compile_graph(path, tokenizer, output):
+def configure_tails(plan, policy):
+    """Annotate projection order after lowering. Leave old artifacts unchanged by default."""
+    if policy is None:
+        return
+    require(policy in PREFILL_TAILS, "invalid prefill tail policy")
+    for block in plan["blocks"]:
+        matrix = policy == "matrix" or policy == block["kind"] + "-matrix"
+        block["prefill_tail"] = "matrix" if matrix else "scalar"
+
+
+def compile_graph(path, tokenizer, output, *, prefill_tail=None):
     model, weights = read_graph(path)
     plan = lower(model, weights)
+    configure_tails(plan, prefill_tail)
     require(not output.exists(), "destination exists")
     with tempfile.TemporaryDirectory(dir=output.parent) as work:
         stage = Path(work) / "artifact"
@@ -363,8 +375,9 @@ def main(argv=None, *, prog=None):
     cli.add_argument("graph", type=Path)
     cli.add_argument("tokenizer", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--prefill-tail", choices=PREFILL_TAILS)
     args = cli.parse_args(argv)
-    compile_graph(args.graph, args.tokenizer, args.output)
+    compile_graph(args.graph, args.tokenizer, args.output, prefill_tail=args.prefill_tail)
 
 
 if __name__ == "__main__":
