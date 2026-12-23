@@ -54,3 +54,5 @@ bash recheck.sh /path/to/MuxRT /path/to/questions.json
 The script checks the captures, compares the control against the default
 multi-architecture build token by token including log probabilities, then
 recomputes [the summary](summary.json). Success reproduces the rejection.
+
+The [cross-checkpoint screen](rounding/) tracks score drift on common choices and answer losses across three model sizes.
