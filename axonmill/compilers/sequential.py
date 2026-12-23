@@ -40,7 +40,7 @@ def _trace(report, samples, generated):
     return first + repeat
 
 
-def screen(questions, timing, control, peer, candidate, *, history=()):
+def differences(questions, timing, control, peer, candidate, *, history=()):
     """Return negative evidence only. The caller owns checkpoint identity."""
     labels, panel = json.loads(questions), json.loads(timing)
     gold = {token(r["id"]): token(labels["letters"][r["answer"]]) for r in labels["rows"]}
@@ -78,9 +78,15 @@ def screen(questions, timing, control, peer, candidate, *, history=()):
                 changed_answers_or_scores=changed, changed_trace_positions=drift,
                 trace_positions=len(original), lost_control=lost, inherited_peer_losses=inherited,
                 peer_losses=peer_losses, required_losses=required_losses,
-                prior_captures=len(prior), score_drift=score_drift,
-                status="rejected" if required_losses or changed or drift or score_drift
-                else "needs_full_replay")
+                prior_captures=len(prior), score_drift=score_drift)
+
+
+def screen(questions, timing, control, peer, candidate, *, history=()):
+    """Require exact preservation for plans that claim to be lossless."""
+    result = differences(questions, timing, control, peer, candidate, history=history)
+    failed = any(result[k] for k in ("required_losses", "changed_answers_or_scores",
+                                     "changed_trace_positions", "score_drift"))
+    return dict(result, status="rejected" if failed else "needs_full_replay")
 
 
 def main():

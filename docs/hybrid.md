@@ -76,6 +76,43 @@ Explicit policies add a `prefill_tail` field to every block. Older MuxRT
 workers reject the extra field. Use the same policy for both exports
 when comparing graph formats.
 
+### Screen candidate policies before a full replay
+
+Run `axonmill hybrid-screen` on the build machine with sequential MuxRT
+benchmark captures. This command accepts plain JSON and gzip files and
+uses only the standard library. It never loads the model. For example,
+
+```sh
+axonmill hybrid-screen questions.json samples.json \
+    --peer peer.json --history earlier-peer.json \
+    --policy scalar scalar.json --policy matrix matrix.json \
+    --policy delta-matrix delta-pt2.json --policy delta-matrix delta-onnx.json \
+    --policy gqa-matrix attention.json
+```
+
+Use one checkpoint and device per invocation. Verify the weights, worker,
+policy names, GPU and launch settings before comparing. The captures
+record the tokenizer and panel hashes but cannot establish these other
+identities. Supply the scalar control and at least one historical peer.
+Repeat `--history` for additional peer runs. Repeat `--policy` with the
+same name to check both graph imports. All captures of a policy must
+agree on token IDs and scores. The control and every peer retain their
+correct answers as requirements. A candidate can change answers on
+questions the references missed. The lossless comparison described below
+still requires identical outputs.
+
+The screen checks 384 questions in both orders. It records within-run
+score drift, including historical captures. It compares two timing rounds
+against `--peer`, separating first-token latency from the next 15 tokens
+at 16, 128 and 512 input tokens. Each median excludes two warmups and
+uses eight requests. The `slower` list identifies each missed comparison.
+The `shared_peer_losses` list identifies questions every candidate missed.
+
+Exit 0 lists policies for full replay in `replay`. Exit 1 means none
+survived. Exit 2 indicates invalid input. No deployment is written.
+A shortlist still requires independent checks of source fidelity,
+live performance, memory and lifecycle behavior on target hardware.
+
 ## Separate exports
 
 ```sh

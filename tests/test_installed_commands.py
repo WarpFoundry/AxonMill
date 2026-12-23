@@ -20,6 +20,11 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), f"AxonMill {version}")
 
+    def test_policy_screen_without_graph_dependencies(self):
+        result = self.run_cli("hybrid-screen", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--policy", result.stdout)
+
     def test_graph_dependency_diagnostic(self):
         for command in ("hybrid-plan", "hybrid-bundle", "hybrid-export"):
             with self.subTest(command=command):

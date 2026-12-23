@@ -10,9 +10,10 @@ import onnx
 from onnx import TensorProto as T, helper as H
 from safetensors.torch import save_file, load_file
 
+from .tail_policy import PREFILL_TAILS
+
 DOMAIN = "org.axonmill.decoder"
 WEIGHTS = "model.safetensors"
-PREFILL_TAILS = ("scalar", "matrix", "delta-matrix", "gqa-matrix")
 
 
 def require(ok, message):

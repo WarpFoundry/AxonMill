@@ -256,8 +256,9 @@ def verification(commands, name, check, identity_field):
 
 def main(*, register_extra=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.epilog = ("The installed AxonMill CLI also provides hybrid-bundle, hybrid-export and hybrid-plan "
-                     "with the graph extra. These frontends run outside the standalone planner.")
+    parser.epilog = ("The installed AxonMill CLI also provides hybrid-screen. "
+                     "The graph extra enables hybrid-bundle, hybrid-export and hybrid-plan. "
+                     "These commands run outside the standalone planner.")
     commands = parser.add_subparsers(dest="command", required=True)
     from .restore_decoder import restore
     cmd = commands.add_parser("restore-decoder-v1", allow_abbrev=False,
