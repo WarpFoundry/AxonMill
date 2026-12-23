@@ -298,3 +298,36 @@ the comparison population. A missing reverse pass cannot establish stability.
 
 Answer retention still covers every row. Score bands do not participate in
 the acceptance decision, and a lower error cannot offset a lost answer.
+
+## Locate changes in greedy choices across graph stages
+
+To study one transformation, run it on successively longer prefixes of
+the same ordered stages. At each cut, execute the rest of the graph
+unchanged and record the final top candidates. This measures the effect
+on the output. It does not expose the peer's hidden activations.
+
+```sh
+python -m axonmill.compilers.stage_effects questions.json control.json peer.json \
+    candidate.json trace.json.gz
+```
+
+The three endpoint captures use the same panel format as the offline
+ablation screen. The candidate also identifies its worker and checkpoint
+manifest by SHA-256. The compressed JSON trace contains the following.
+
+- `quality_sha`, `checkpoint_sha256`, `candidate_sha256` and `probe_sha256`
+  identify the panel, source manifest, candidate worker and probe worker.
+- `stages` lists unique names in execution order. `width` is the number of
+  ranked tokens at each cut. `max_tokens` sets the inclusive prompt limit.
+- `rows` contains all eligible questions in panel order followed by reverse
+  order. Each row has an `id`, the full candidate's greedy log probability
+  in `score`, and `rankings` for the control followed by each successive
+  cut. Each ranking contains pairs of token ID and logit, ordered by
+  descending logit and then ascending ID.
+
+The command rejects changed endpoints or any ranking difference between
+the two passes. `first_rank_change` includes score changes with no change
+of winner. `strict_transitions` excludes switches involving a top tie.
+`lost_peer_below_max` counts only peer answers proven to score below the
+native maximum. The report cannot qualify a build or justify assigning
+different cuts to individual prompts.
