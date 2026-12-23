@@ -11,3 +11,21 @@ Keep the source checkpoint, tokenizer, capacity, precision, GPU and workload
 fixed when comparing plans. Save graph digests and test the exported model
 against direct loading before comparing to a different engine. The 2B and 4B
 direct runs missed the peer targets. They do not isolate export overhead.
+
+## Keeping evaluation prompts separate
+
+Use the [native panel builder](https://github.com/WarpFoundry/MuxRT/tree/34273e6b/replays/benchmarks/decoder_panel/questions)
+to reconstruct the Qwen3.5 inputs. In the AxonMill graph environment run
+
+```sh
+python -m axonmill.compilers.source_panel "$CHECKPOINT" new-inputs/holdout.json \
+    "$CHECKPOINT_MANIFEST" --disjoint-from new-inputs/questions.json > source.json
+```
+
+The manifest contains one SHA-256 and relative filename per line for the
+configuration, tokenizer, index and weight files. Use the original manifest
+for the checkpoint to preserve its digest. Repeat `--disjoint-from` for
+additional selection panels with the same dataset and tokenizer. Before
+loading weights, AxonMill checks for shared question IDs and identical
+token sequences. It records the supplied files' SHA-256 digests in the
+result. This check cannot detect paraphrases or training data overlap.

@@ -7,6 +7,41 @@ from pathlib import Path
 from .retention import token
 
 
+def check_disjoint(raw, previous):
+    """Reject repeated questions and identical token sequences before loading the model."""
+    panel = json.loads(raw)
+    for name in ("data", "tokenizer"):
+        if not isinstance(panel.get(name), str) or not panel[name]:
+            raise ValueError(f"missing {name} identity")
+
+    def keys(rows):
+        ids, prompts = set(), set()
+        for row in rows:
+            key = token(row["id"])
+            if not isinstance(row.get("tokens"), list) or not row["tokens"]:
+                raise ValueError("missing prompt tokens")
+            prompt = tuple(map(token, row["tokens"]))
+            if key in ids or prompt in prompts:
+                raise ValueError("duplicate question or prompt")
+            ids.add(key)
+            prompts.add(prompt)
+        if not ids:
+            raise ValueError("empty question set")
+        return ids, prompts
+
+    ids, prompts = keys(panel["rows"])
+    digests = []
+    for old in previous:
+        other = json.loads(old)
+        if any(panel[name] != other.get(name) for name in ("data", "tokenizer")):
+            raise ValueError("different dataset or tokenizer")
+        old_ids, old_prompts = keys(other["rows"])
+        if ids & old_ids or prompts & old_prompts:
+            raise ValueError("evaluation overlaps a previous question set")
+        digests.append(hashlib.sha256(old).hexdigest())
+    return digests
+
+
 def verify_manifest(root, raw):
     shards = {p.name for p in root.glob("*.safetensors")}
     expected = {"config.json", "tokenizer.json"} | shards
@@ -60,9 +95,13 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("panel", type=Path)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--disjoint-from", type=Path, action="append", default=[],
+                        help="reject shared IDs or token sequences with this previous panel (repeatable)")
     args = parser.parse_args()
-    manifest = verify_manifest(args.checkpoint, args.manifest.read_bytes())
     raw = args.panel.read_bytes()
+    if args.disjoint_from:
+        exclusions = check_disjoint(raw, (path.read_bytes() for path in args.disjoint_from))
+    manifest = verify_manifest(args.checkpoint, args.manifest.read_bytes())
     tokenizer = hashlib.sha256((args.checkpoint / "tokenizer.json").read_bytes()).hexdigest()
     if tokenizer != json.loads(raw)["tokenizer"]:
         raise ValueError("different tokenizer")
@@ -74,6 +113,8 @@ def main():
 
     with torch.inference_mode():
         report = capture(raw, predict)
+    if args.disjoint_from:
+        report["disjoint_from_sha256"] = exclusions
     report.update(checkpoint_sha256=manifest, torch=torch.__version__, transformers=transformers.__version__,
                   tokenizer=tokenizer, device=torch.cuda.get_device_name())
     print(json.dumps(report, separators=(",", ":"), allow_nan=False))

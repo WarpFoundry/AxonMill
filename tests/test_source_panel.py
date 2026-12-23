@@ -4,10 +4,30 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from axonmill.compilers.source_panel import capture, verify_manifest
+from axonmill.compilers.source_panel import capture, check_disjoint, verify_manifest
 
 
 class SourcePanelTest(unittest.TestCase):
+    def test_holdout_checks_ids_and_tokens_across_every_panel(self):
+        def panel(*pairs, data="test", tokenizer="tok"):
+            return json.dumps(dict(data=data, tokenizer=tokenizer, rows=[
+                dict(id=i, tokens=ids) for i, ids in pairs])).encode()
+
+        current = panel((1, [4, 5]), (2, [4, 6]))
+        previous = [panel((3, [4])), panel((4, [5, 4]))]
+        self.assertEqual(check_disjoint(current, iter(previous)),
+                         [hashlib.sha256(raw).hexdigest() for raw in previous])
+        for conflict in (panel((1, [7])), panel((3, [4, 6]))):
+            with self.assertRaisesRegex(ValueError, "overlaps"):
+                check_disjoint(current, [*previous, conflict])
+        for invalid in (panel(), panel((5, [])), panel((6, [True])),
+                        panel((3, [5]), (3, [6])), panel((3, [5]), (4, [5])),
+                        panel((3, [5]), data="other"), panel((3, [5]), tokenizer="other")):
+            with self.assertRaises(ValueError):
+                check_disjoint(current, [invalid])
+            with self.assertRaises(ValueError):
+                check_disjoint(invalid, [current])
+
     def test_manifest_covers_shards_and_checks_bytes(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
