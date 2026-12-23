@@ -2,6 +2,8 @@
 
 These experiments use separate protocols and dependencies. Start with the [decoder qualification rules](decoder.md#qualification-rules) for current release work.
 
+The [BF16 reduction replay](../evidence/precision-interactions/reduction-replay/) compares first-mixer errors and full-panel answer retention for two execution plans. Both plans were rejected.
+
 See [denoising step export](denoiser.md) for the independent Diffusers graph adapter.
 
 The [catalog runner](catalog.md) screens five standalone candidates for model and device compatibility. The [strategy review](strategy-review.md) records why each is included, the measured results and which upstream methods merit integration.

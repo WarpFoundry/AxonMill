@@ -1,0 +1,12 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -81 +81 @@
+-            if(!plans->product(w,x,y,n,bulk,k))
++
+@@ -517 +517 @@
+-            gemm.emplace().prepare(nullptr,true);
++            gemm.emplace().prepare(pool.take(muxrt::cuda::Bf16Gemm::workspace_bytes,"GEMM workspace"),false);
+--- a/extensions/hybrid-cuda/checkpoint.hpp
++++ b/extensions/hybrid-cuda/checkpoint.hpp
+@@ -245,0 +246 @@
++        bytes+=(4u<<20)+256;

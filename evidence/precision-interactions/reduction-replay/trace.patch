@@ -1,0 +1,14 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -244,0 +245 @@
++            CAPTURE(15,out,n,s.v());
+--- a/extensions/hybrid-cuda/operands.cuh
++++ b/extensions/hybrid-cuda/operands.cuh
+@@ -85,0 +86 @@
++    bool first_layer=false;
+@@ -94,0 +96 @@
++            first_layer=true;
+@@ -121,0 +124,3 @@
++            if(!first_layer) return;
++            if(role==9) first_layer=false;
++        } else if(false) {

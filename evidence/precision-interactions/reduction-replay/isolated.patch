@@ -1,0 +1,16 @@
+--- a/extensions/hybrid-cuda/worker.cu
++++ b/extensions/hybrid-cuda/worker.cu
+@@ -125 +125 @@
+-            if(!aligned_scan) padded=0;
++            padded=0;
+@@ -135 +135 @@
+-            bool paired=n>=16 && s.channels%16==0;
++            bool paired=false;
+@@ -366,2 +366,2 @@
+-                const bool mixer_matrix=l.mixer_matrix ? row.prefill_window>1 : fragment;
+-                const bool matrix=l.ffn_matrix ? row.prefill_window>1 : fragment;
++                const bool mixer_matrix=row.prefill_window>1;
++                const bool matrix=row.prefill_window>1;
+@@ -396 +396 @@
+-                if(tiled && l.up==l.gate+size_t(s.inner)*s.hidden &&
++                if(false && tiled && l.up==l.gate+size_t(s.inner)*s.hidden &&
