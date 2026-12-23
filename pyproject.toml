@@ -7,6 +7,8 @@ name = "axonmill"
 version = "0.1.0"
 description = "Offline graph planning and checkpoint preparation for MuxRT"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = []
 

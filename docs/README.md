@@ -1,5 +1,7 @@
 # AxonMill documentation
 
+[Reference](reference/README.md) · [Archive](archive/README.md) · [Getting started](getting-started.md) · [Architecture](architecture.md) · [Models](supported-models.md) · [Benchmarks](benchmarks.md) · [Development](development.md)
+
 AxonMill runs on the build machine. MuxRT runs on the inference device.
 They exchange a checkpoint or a prepared deployment. The serving process
 does not import this project.
@@ -24,16 +26,3 @@ does not import this project.
 The [graph importer reference](../builders/graph/README.md) includes examples
 from before the repository split. Start with the builder installation guide
 for current paths.
-
-## Experiments and historical records
-
-These documents use separate environments and acceptance rules. They do
-not extend the BF16 decoder support matrix.
-
-| Area | Records |
-|---|---|
-| Prefix and operand diagnostics | [Replay commands](experiments.md) |
-| Candidate screening | [Catalog](catalog.md), [strategy review](strategy-review.md) |
-| Earlier GPU evaluation | [Workflow](workflow.md), [first qualification](first-qualification.md) |
-| Kernel and precision studies | [Kernel strategies](kernel-strategies.md), [quantization](quantization.md) |
-| Other architectures | [Denoising step](denoiser.md) |

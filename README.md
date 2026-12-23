@@ -1,5 +1,11 @@
 # AxonMill
 
+[![CI](https://github.com/WarpFoundry/AxonMill/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/WarpFoundry/AxonMill/actions/workflows/check.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Linux%20x86__64%20%7C%20Python%203.12-087f8c)
+
+[WarpFoundry](https://github.com/WarpFoundry) · [Getting started](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Models](docs/supported-models.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md)
+
 AxonMill prepares models for on-device inference. It captures Torch Export
 and ONNX graphs, checks their execution plans and writes a checkpoint that
 [MuxRT](https://github.com/WarpFoundry/MuxRT) can run without Python.
