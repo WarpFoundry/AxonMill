@@ -242,3 +242,23 @@ control answers separately from peer answers that the control already
 missed. Any drift or missed peer answer rejects the matrix. An unchanged
 candidate without losses still needs a full replay. Check latency separately
 in MuxRT. This screen cannot qualify a plan or estimate accuracy on new data.
+
+## Isolate interacting plan changes
+
+For two independent changes, keep a native control, one run per change and
+one run with both. Record one prediction for every question, in order.
+Use the same checkpoint digest, device, service settings and compiler flags.
+Validate these identities separately before comparing files. Each capture
+contains `quality_sha` (SHA-256 of the original question file), `tokenizer`
+and ordered `rows` with `id`, greedy `token` and its log probability `score`.
+
+```sh
+python -m axonmill.compilers.ablation questions.json control.json peer.json \
+    left.json right.json both.json
+```
+
+The report counts changed choices and losses against each reference.
+`joint_only` counts changes seen only when both options are active.
+`cancelled` counts choices that return to the control when the options
+are combined. Neither number establishes accuracy on unseen questions.
+Single-order diagnostic runs cannot qualify a deployment.

@@ -1,0 +1,30 @@
+import hashlib
+import json
+import unittest
+
+from axonmill.compilers.ablation import compare
+
+
+class AblationTest(unittest.TestCase):
+    raw = json.dumps(dict(tokenizer="t", letters={"A": 1},
+                          rows=[dict(id=i, answer="A") for i in range(4)])).encode()
+
+    def capture(self, *values):
+        return dict(quality_sha=hashlib.sha256(self.raw).hexdigest(), tokenizer="t",
+                    rows=[dict(id=i, token=v, score=-1.) for i, v in enumerate(values)])
+
+    def test_interactions_and_equal_totals(self):
+        report = compare(self.raw, self.capture(1, 1, 2, 2), self.capture(1, 2, 1, 2),
+                         self.capture(1, 2, 2, 2), self.capture(1, 1, 2, 1), self.capture(2, 1, 2, 1))
+        self.assertEqual(report["joint_only"], 1)
+        self.assertEqual(report["cancelled"], 1)
+        self.assertEqual(report["both"], dict(correct=2, changed=2, disagreements=4,
+                                               lost_control=1, lost_peer=2))
+        self.assertNotIn("eligible", report)
+
+    def test_incomplete_or_different_capture(self):
+        base = self.capture(1, 1, 2, 2)
+        for bad in (dict(base, quality_sha="other"), dict(base, tokenizer="other"),
+                    self.capture(1), dict(base, rows=base["rows"][::-1]), self.capture(True, 1, 2, 2)):
+            with self.assertRaises(ValueError):
+                compare(self.raw, base, base, bad, base, base)
