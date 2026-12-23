@@ -181,8 +181,11 @@ def _alternating_report(questions, timing, control, history, name, runs, peers, 
     return result
 
 
-def alternating(questions, timing, control, history, root, *, holdout=None, development_source=None):
+def alternating(questions, timing, control, history, root, *, holdout=None, development_source=None,
+                holdout_history=()):
     """Compare adjacent processes and optionally check the same pair on disjoint inputs."""
+    if holdout_history and holdout is None:
+        raise ValueError("holdout history requires a holdout panel")
     _panel(questions, timing, history)
     name, files, identity, runs, peers = _alternating_inputs(root)
     result = _alternating_report(questions, timing, control, history, name, runs, peers, development_source)
@@ -200,11 +203,10 @@ def alternating(questions, timing, control, history, root, *, holdout=None, deve
     policy, other_files, other_identity, tests, references = _alternating_inputs(directory)
     if (name, files, identity) != (policy, other_files, other_identity):
         raise ValueError("holdout changed policy, checkpoint or reference settings")
-    if len({_arrivals(r) for r in [*runs, *peers, *tests, *references, direct, control]}) != 10:
+    records = [*runs, *peers, *tests, *references, direct, control, *history, *holdout_history]
+    if len({_arrivals(r) for r in records}) != len(records):
         raise ValueError("reused timing across panels")
-    # Development history has no labels on these inputs. Both fresh
-    # references still count for retention, and only the adjacent one for speed.
-    report = _alternating_report(held, timing, direct, [], name, tests, references, source)
+    report = _alternating_report(held, timing, direct, holdout_history, name, tests, references, source)
     report["controls"] = _holdout_controls(held, source, direct, tests, timing, previous)
     if report["controls"]["rejected"] or not report["replay"]:
         report["replay"] = []
@@ -337,6 +339,8 @@ def main(argv=None, *, prog=None):
     reference.add_argument("--peer")
     reference.add_argument("--alternating", type=Path, metavar="DIRECTORY")
     cli.add_argument("--history", action="append", required=True)
+    cli.add_argument("--holdout-history", action="append", type=Path, default=[],
+                     help="prior holdout reference for answer retention (repeatable)")
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
     cli.add_argument("--development-source", type=Path, help="original BF16 predictions for --alternating")
@@ -346,6 +350,8 @@ def main(argv=None, *, prog=None):
                      metavar=("QUESTIONS", "SOURCE", "DIRECT", "BUILD", "PT2", "ONNX"),
                      help="check one fixed --pair against independent source and direct answers")
     args = cli.parse_args(argv)
+    if args.holdout_history and not args.alternating_holdout:
+        cli.error("--holdout-history requires --alternating-holdout")
     if args.alternating_holdout and not args.alternating:
         cli.error("--alternating-holdout requires --alternating")
     if args.alternating_holdout and not args.development_source:
@@ -372,7 +378,8 @@ def main(argv=None, *, prog=None):
                 holdout = (held.read_bytes(), _read(source), _read(direct), directory)
             original = _read(args.development_source) if args.development_source else None
             result = alternating(questions, timing, policies["scalar"][0], history, args.alternating,
-                                 holdout=holdout, development_source=original)
+                                 holdout=holdout, development_source=original,
+                                 holdout_history=[_read(p) for p in args.holdout_history])
         elif args.pair:
             pairs = []
             for mode, rounding, path, pt2, onnx in args.pair:

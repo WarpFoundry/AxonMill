@@ -209,7 +209,10 @@ the command above. Both directories accept raw JSON or gzip recordings.
 
 The two sets must have distinct IDs and prompts. Both runs must use the
 same lowered checkpoints, policy and reference settings. Development
-history applies only to development questions. Each order of each fresh
+history applies only to development questions. Repeat `--holdout-history FILE`
+for archived peer captures from the same holdout. These extend the set of
+correct answers to retain. Only the adjacent peer sets the timing target.
+Each order of each fresh
 reference contributes correct answers to retain. A choice change rejects
 the policy even if the score is unchanged. Both sets require original BF16
 predictions from the same checkpoint manifest. Each capture lists the

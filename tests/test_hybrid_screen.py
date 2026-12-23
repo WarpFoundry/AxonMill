@@ -299,12 +299,25 @@ class PolicyScreenTests(unittest.TestCase):
                       samples=direct["rows"])
         original = dict(source, panel_sha256=dev[3][0]["quality_sha"], samples=self.capture()["rows"])
 
-        def check(other=held, reference=original):
+        def check(other=held, reference=original, history=()):
             with patch("axonmill.compilers.hybrid_screen._alternating_inputs", side_effect=[dev, other]):
                 return alternating(panel(0), self.t, capture(0, 11), [capture(0, 12)], "dev",
-                                   holdout=(panel(400), source, direct, "held"), development_source=reference)
+                                   holdout=(panel(400), source, direct, "held"), development_source=reference,
+                                   holdout_history=history)
 
         self.assertEqual(check()["replay"], ["matrix"])
+        archive = capture(400, 13)
+        archive["rows"][5].update(token=1, reverse=1)
+        reviewed = check(history=[archive])
+        self.assertEqual(reviewed["replay"], [])
+        self.assertEqual(reviewed["captures"], check()["captures"])
+        for metric in reviewed["holdout"]["captures"]:
+            self.assertEqual(metric["lost_any"], [405])
+            self.assertEqual(metric["slower"], [])
+        with self.assertRaisesRegex(ValueError, "reused timing"):
+            check(history=[archive, archive])
+        with self.assertRaises(ValueError):
+            check(history=[capture(0, 13)])
         with self.assertRaisesRegex(ValueError, "development source"):
             check(reference=None)
         with self.assertRaisesRegex(ValueError, "checkpoint manifests"):
