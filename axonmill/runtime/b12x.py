@@ -24,7 +24,15 @@ def prepare(layers, scales, stage):
         if tactic not in runner.get_valid_tactics(args, None):
             raise ValueError(f"unsupported B12x tactic for {(m, n, k)}")
         runner.forward(args, tactic=tactic)
-        key = (x.device.index, (32, *tactic, False, out.dtype))
-        compiled, _ = _B12X_MM_MXFP8_KERNEL_CACHE[key]
+        # FlashInfer can resolve the automatic TMA store choice before
+        # caching. The BF16 row stride must be a multiple of 16 bytes.
+        store = n * out.element_size() % 16 == 0
+        for epilogue in (store, None):
+            key = (x.device.index, (32, *tactic[:-1], epilogue, False, out.dtype))
+            if key in _B12X_MM_MXFP8_KERNEL_CACHE:
+                compiled, _ = _B12X_MM_MXFP8_KERNEL_CACHE[key]
+                break
+        else:
+            raise ValueError("FlashInfer did not cache the requested B12x projection")
         plans.setdefault((n, k), {})[m] = (compiled, (m+127)//128, (n+127)//128, (k+127)//128)
     return plans
