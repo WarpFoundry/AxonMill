@@ -1,5 +1,18 @@
 # Paired checkpoint verification
 
+## Installed compiler and runtime
+
+The [ed26c93 wheel](ed26c93/SHA256SUMS) produced the same six native
+files per size as the earlier builds. We hashed the files on disk after
+each paired export and checked the [0.8B](ed26c93/0.8.json),
+[2B](ed26c93/2.json) and [4B](ed26c93/4.json) reports with
+`bash recheck.sh`. The runtime test used the d27ac834 MuxRT archives.
+See [native replay](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/import-replay)
+for per-response checks across all three input paths. The runtime
+comparison measures output equivalence and includes no export timing.
+
+## Independent imports
+
 Each Qwen3.5 size produced identical native files from separate Torch
 Export and ONNX imports. All six sets of file digests match the previously
 recorded checkpoints. Export archives can have different hashes between

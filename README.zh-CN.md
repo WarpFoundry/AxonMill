@@ -35,13 +35,17 @@ bin/muxrt chat /path/to/verified "法国的首都是哪里？" 16
 
 AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本生成。
 
-| Qwen3.5 | Torch Export 和 ONNX | 验证范围 |
-|---|---|---|
-| 0.8B | 均支持 | 编译器与推理引擎联合验证 |
-| 2B | 均支持 | 原始模型与导出模型的输出一致 |
-| 4B | 均支持 | 已验证分组递归头 |
+### 推理引擎对比
 
-仅 0.8B 通过了本机与 Hyperflare 的配对测试。2B 和 4B 直接加载原始权重的分时测试中，正确答案保留和时延均未达标。这组测试无法衡量计算图导出带来的加速效果。
+在 RTX 5060 Ti 上，MuxRT 分别通过 Torch Export、ONNX 和直接加载权重三种方式运行每个模型。每种方式各返回 848 条响应，三者的 token ID 和对数概率完全一致。下表统计 384 道开发用题的答对数。“失分题数”指 Hyperflare 答对而 MuxRT 答错的题数。
+
+| Qwen3.5 | MuxRT | Hyperflare 0.7.8 | 失分题数 |
+|---|---:|---:|---:|
+| 0.8B | 109 | 106 | 0 |
+| 2B | 131 | 130 | 2 |
+| 4B | 185 | 189 | 4 |
+
+0.8B 采用交替请求，部分轮次中 Hyperflare 返回的对数概率有波动。2B 和 4B 使用同一块显卡上此前采集的 Hyperflare 记录。详细数据见 [MuxRT 时延与显存对比](https://github.com/WarpFoundry/MuxRT#local-benchmarks)。两端的引擎和加载方式均有差异，无法单独衡量计算图导出的加速效果。
 
 ## 许可证
 

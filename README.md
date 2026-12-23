@@ -35,13 +35,17 @@ bin/muxrt chat /path/to/verified "What is the capital of France?" 16
 
 AxonMill 0.1.0 and MuxRT 0.2.0 support BF16 text generation on one NVIDIA GPU.
 
-| Qwen3.5 | Torch Export and ONNX | Verification |
-|---|---|---|
-| 0.8B | Yes | Joint compiler and runtime checks |
-| 2B | Yes | Direct and exported outputs matched |
-| 4B | Yes | Grouped recurrent heads tested |
+### Runtime comparison
 
-Only 0.8B passed the paired local Hyperflare comparison. Separate direct runs on 2B and 4B missed answer retention and latency targets. These runs do not measure the speedup from export.
+On an RTX 5060 Ti, MuxRT returned identical token IDs and log probabilities for Torch Export, ONNX and direct loading across 848 responses per model and input path. The table counts correct answers on 384 development questions. “Lost” counts questions Hyperflare answered correctly and MuxRT missed.
+
+| Qwen3.5 | MuxRT | Hyperflare 0.7.8 | Lost |
+|---|---:|---:|---:|
+| 0.8B | 109 | 106 | 0 |
+| 2B | 131 | 130 | 2 |
+| 4B | 185 | 189 | 4 |
+
+The 0.8B comparison used alternating requests. Some runs showed variation in Hyperflare log probabilities. The 2B and 4B comparisons use earlier Hyperflare captures on the same GPU. See [MuxRT latency and memory results](https://github.com/WarpFoundry/MuxRT#local-benchmarks). These comparisons measure the two engines together with their loading paths. They cannot isolate the effect of export.
 
 ## License
 

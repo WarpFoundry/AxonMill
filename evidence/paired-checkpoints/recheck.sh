@@ -11,6 +11,12 @@ for size in 0.8 2 4;do
         jq -r --arg k "$kind" '.checkpoint|to_entries|sort_by(.key)[]|"\(.value)  \($k)/\(.key)"' "$ref" |
             cmp - <(grep "  $kind/" "$size.sha256")
     done
+    for build in candidate ed26c93; do
+        jq -er '.checkpoints | to_entries | sort_by(.key)[] |
+            .key as $k | .value | to_entries | sort_by(.key)[] |
+            "\(.value)  \($k)/\(.key)"' "$build/$size.json" |
+            cmp - <(grep -v ' graphs/' "$size.sha256" | LC_ALL=C sort -k2)
+    done
 done
 jq -r '(.exports|to_entries|sort_by(.key)[]|"\(.value)  graphs/\(.key)"),
        (.checkpoints|to_entries[]|.key as $k|.value|to_entries|sort_by(.key)[]|"\(.value)  \($k)/\(.key)")' \
