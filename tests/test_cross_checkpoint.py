@@ -64,3 +64,40 @@ class CrossCheckpointTest(unittest.TestCase):
         self.cases["b"][3]["rows"][0].update(reverse=1, reverse_score=-1.)
         with self.assertRaisesRegex(ValueError, "partial reverse"):
             evaluate(self.cases, {"shared": self.runs})
+
+    def test_fixed_score_population_does_not_relax_retention(self):
+        panel = json.loads(self.panel)
+        for row, length in zip(panel["rows"], (1, 2, 3)):
+            row["tokens"] = [7] * length
+        raw = json.dumps(panel).encode()
+        for name, (_, manifest, control, peer) in self.cases.items():
+            for capture in (control, peer, self.runs[name]):
+                capture["quality_sha"] = hashlib.sha256(raw).hexdigest()
+            self.cases[name] = raw, manifest, control, peer
+            for row in peer["rows"]:
+                row.update(reverse=row["token"], reverse_score=row["score"])
+            peer["rows"][2]["reverse_score"] = -2.
+            control["rows"][0]["score"] = -1.5
+        second = deepcopy(self.runs)
+        for run in second.values():
+            run["worker_sha256"] = "c" * 64
+            run["rows"][0]["score"] = -1.25
+        second["b"]["rows"][0]["token"] = 2
+        workers = {"one": self.runs, "two": second}
+        original = evaluate(self.cases, workers)
+        result = evaluate(self.cases, workers, score_boundaries=[2, 3])
+        self.assertEqual(result["workers"], original["workers"])
+        self.assertFalse(result["workers"]["two"]["retained"])
+        first, middle, last = result["checkpoints"]["a"]["score_bands"]
+        self.assertEqual(first["control_mae"], .5)
+        self.assertEqual(first["worker_mae"], {"one": 0., "two": .25})
+        self.assertEqual(middle["different_choice"], 1)
+        self.assertEqual(last["unstable_peer"], 1)
+        self.assertIsNone(last["control_mae"])
+        self.assertEqual(result["checkpoints"]["b"]["score_bands"][0]["worker_mae"],
+                         {"one": None, "two": None})
+
+    def test_invalid_score_bands(self):
+        for bounds in ([1], [4, 2], [2, 2], [2.5], [2]):
+            with self.assertRaises(ValueError):
+                evaluate(self.cases, {"shared": self.runs}, score_boundaries=bounds)

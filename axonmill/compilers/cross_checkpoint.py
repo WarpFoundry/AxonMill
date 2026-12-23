@@ -1,5 +1,6 @@
 """Reject a shared worker change that drops required answers on any checkpoint."""
 import argparse
+from bisect import bisect_right
 import hashlib
 import json
 from pathlib import Path
@@ -24,10 +25,47 @@ def reverse_drift(capture):
     return [row["id"] for row in rows if score(row["reverse_score"]) != row["score"]]
 
 
-def evaluate(cases, candidates):
+def _score_bands(panel, peer, control, candidates, drift, boundaries):
+    """Compare the same greedy event on a fixed set within each length band."""
+    groups = [dict(min_tokens=lo, questions=0, unstable_peer=0,
+                   different_choice=0, common=0, control_mae=0.,
+                   worker_mae=dict.fromkeys(candidates, 0.))
+              for lo in (1, *boundaries)]
+    unstable = set(drift)
+    for i, question in enumerate(panel["rows"]):
+        tokens = question.get("tokens")
+        if not isinstance(tokens, list) or not tokens:
+            raise ValueError("score bands require nonempty token lists")
+        group = groups[bisect_right(boundaries, len(tokens))]
+        group["questions"] += 1
+        ref = peer["rows"][i]
+        if ref["id"] in unstable:
+            group["unstable_peer"] += 1
+            continue
+        base = control["rows"][i]
+        rows = {name: run["rows"][i] for name, run in candidates.items()}
+        if any(row["token"] != ref["token"] for row in (base, *rows.values())):
+            group["different_choice"] += 1
+            continue
+        group["common"] += 1
+        group["control_mae"] += abs(base["score"] - ref["score"])
+        for name, row in rows.items():
+            group["worker_mae"][name] += abs(row["score"] - ref["score"])
+    for group in groups:
+        n = group["common"]
+        group["control_mae"] = group["control_mae"] / n if n else None
+        group["worker_mae"] = {name: total / n if n else None
+                               for name, total in group["worker_mae"].items()}
+    return groups
+
+
+def evaluate(cases, candidates, *, score_boundaries=()):
     """Screen complete workers only. Never choose an execution path per prompt."""
     if len(cases) < 2 or not candidates:
         raise ValueError("need multiple checkpoints and at least one worker")
+    if (any(type(n) is not int or n <= 1 for n in score_boundaries) or
+            sorted(set(score_boundaries)) != list(score_boundaries)):
+        raise ValueError("score boundaries must increase strictly from above 1")
     results = {}
     for name, runs in candidates.items():
         if runs.keys() != cases.keys():
@@ -61,6 +99,10 @@ def evaluate(cases, candidates):
                                peer_reverse_scores=sum("reverse_score" in r for r in peer["rows"]),
                                peer_score_drift=drift,
                                unreachable_peer_answers=unreachable)
+        if score_boundaries:
+            references[key]["score_bands"] = _score_bands(
+                labels, peer, control, {name: runs[key] for name, runs in candidates.items()},
+                drift, score_boundaries)
         for result, run in zip(results.values(), runs, strict=True):
             counts = measure(run)
             result["cases"][key] = counts
@@ -71,6 +113,8 @@ def evaluate(cases, candidates):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--score-boundary", action="append", type=int, default=[],
+                     help="Start a new diagnostic band at this prompt length. Repeat in increasing order.")
     cli.add_argument("--case", action="append", nargs=5, required=True,
                      metavar=("KEY", "PANEL", "MANIFEST", "CONTROL", "PEER"))
     cli.add_argument("--run", action="append", nargs=3, required=True,
@@ -88,7 +132,7 @@ def main():
         if key in runs:
             cli.error("duplicate capture")
         runs[key] = json.loads(Path(path).read_bytes())
-    result = evaluate(cases, candidates)
+    result = evaluate(cases, candidates, score_boundaries=args.score_boundary)
     print(json.dumps(result, indent=2, sort_keys=True))
     if (not any(w["retained"] for w in result["workers"].values()) or
             any(c["peer_score_drift"] for c in result["checkpoints"].values())):

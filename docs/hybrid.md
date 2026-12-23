@@ -279,3 +279,22 @@ The report counts changed choices and losses against each reference.
 `cancelled` counts choices that return to the control when the options
 are combined. Neither number establishes accuracy on unseen questions.
 Single-order diagnostic runs cannot qualify a deployment.
+
+## Compare greedy scores across worker builds
+
+Use `axonmill.compilers.cross_checkpoint` with repeated `--score-boundary`
+arguments to test whether numerical differences cluster near execution
+plan transitions. For example, `--score-boundary 256 --score-boundary 513`
+groups prompts into 1–255, 256–512 and 513 or more tokens. Specify the
+thresholds in increasing order. The [three-checkpoint example](../evidence/precision-interactions/prefill-boundaries/)
+includes the captures, full command and verification procedure.
+
+Within each checkpoint and length range, the report measures mean absolute
+error in greedy log probability against the peer. Every worker and the
+control use exactly the same questions. Rows with observed peer score drift
+are counted separately, then rows where any run chose a different token.
+An empty common set returns null. Changing the set of workers can change
+the comparison population. A missing reverse pass cannot establish stability.
+
+Answer retention still covers every row. Score bands do not participate in
+the acceptance decision, and a lower error cannot offset a lost answer.
