@@ -150,6 +150,34 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "destination exists"):
                 build(root, output, 16)
 
+    def test_paired_bundle(self):
+        from unittest.mock import patch
+        from axonmill.compilers.hybrid_bundle import build
+        from axonmill.compilers.artifacts import sha
+        from safetensors.torch import save_file
+
+        def save_after_release(weights, path):
+            self.assertFalse((path.parents[2] / "decoder.pt2").exists())
+            save_file(weights, path)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tokenizer.json").write_text("{}")
+            output = root / "pair"
+            with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program), \
+                    patch("axonmill.compilers.hybrid_bundle.save_file", side_effect=save_after_release):
+                report = build(root, output, 16, paired=True)
+            self.assertEqual(set(output.iterdir()), {output / "pt2", output / "onnx"})
+            for kind in ("pt2", "onnx"):
+                checkpoint = {p.name: sha(p) for p in (output / kind).iterdir()}
+                self.assertEqual(checkpoint, report["checkpoints"]["pt2"])
+                self.assertEqual(checkpoint, report["checkpoints"]["onnx"])
+                self.assertEqual(set(checkpoint), {"config.json", "model.safetensors", "tokenizer.json"})
+            self.assertFalse((output / "pt2/model.safetensors").samefile(output / "onnx/model.safetensors"))
+            self.assertEqual(set(root.iterdir()), {output, root / "tokenizer.json"})
+            with self.assertRaisesRegex(ValueError, "destination exists"):
+                build(root, output, 16, paired=True)
+
     def test_reject_tensor_mismatch(self):
         from unittest.mock import patch
         from axonmill.compilers.hybrid_bundle import build
@@ -169,6 +197,10 @@ class PlanTests(unittest.TestCase):
                     patch("axonmill.compilers.hybrid_bundle.write_onnx", side_effect=corrupt), \
                     self.assertRaisesRegex(ValueError, "different tensor bytes"):
                 build(root, root / "model", 16)
+            with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program), \
+                    patch("axonmill.compilers.hybrid_bundle.write_onnx", side_effect=corrupt), \
+                    self.assertRaisesRegex(ValueError, "different lowered checkpoints"):
+                build(root, root / "pair", 16, paired=True)
             self.assertEqual(set(root.iterdir()), {root / "tokenizer.json"})
 
     def test_pair(self):

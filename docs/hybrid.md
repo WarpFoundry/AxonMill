@@ -25,7 +25,24 @@ both graph formats. A failed comparison discards the staged files.
 
 Copy the verified directory to the target and run
 `bin/muxrt chat /path/to/verified "What is the capital of France?" 16`.
-For paired benchmarking, retain both independent artifacts as described below.
+For paired benchmarking, create two independently lowered checkpoints in
+one build. The destination must be new.
+
+```sh
+axonmill hybrid-bundle "$CHECKPOINT" verified-pair --capacity 1024 --paired > pair.json
+```
+
+Pass `verified-pair/pt2` and `verified-pair/onnx` to the MuxRT benchmark.
+The two directories contain separate files. The build records the exported
+graph hashes, reloads and lowers each graph, and compares the SHA-256 of
+every output file before installing the pair. An error discards the
+staging directory. The CLI reports both sets of hashes under `checkpoints`.
+
+This path releases the temporary Torch archive before serializing its
+checkpoint and moves the validated ONNX external weights into place.
+Budget space for two weight sets plus graph and filesystem overhead.
+The export files themselves are temporary. Use the separate commands
+below when you need to keep the graphs for inspection.
 
 ## Separate exports
 

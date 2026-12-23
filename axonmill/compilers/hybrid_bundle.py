@@ -1,4 +1,4 @@
-"""Build one native block checkpoint from a verified export pair."""
+"""Build one native block checkpoint or two verified frontend checkpoints."""
 import argparse
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import shutil
 import tempfile
 
 import torch
+from safetensors.torch import save_file
 
 from .artifacts import sha
 from .hybrid_export import capture
@@ -26,7 +27,34 @@ def verify(pt2, onnx):
     return plan
 
 
-def build(source, output, capacity=1024):
+def _paired(root, stage, capacity):
+    """Consume only the private exports created by this build."""
+    tokenizer = stage / "tokenizer.json"
+    checkpoints = {}
+    for kind in ("pt2", "onnx"):
+        graph = root / f"decoder.{kind}"
+        model, weights = read_graph(graph)
+        plan = lower(model, weights)
+        require(plan["dimensions"]["max_position_embeddings"] == capacity, "capacity mismatch")
+        destination = stage / kind
+        destination.mkdir()
+        # The export digest is already recorded. Release the archive before
+        # writing the lowered weights so only two full copies need disk space.
+        graph.unlink()
+        if kind == "pt2":
+            save_file(weights, destination / WEIGHTS)
+        del model, weights
+        if kind == "onnx":
+            (root / WEIGHTS).rename(destination / WEIGHTS)
+        shutil.copyfile(tokenizer, destination / tokenizer.name)
+        (destination / "config.json").write_text(json.dumps(plan, indent=2, allow_nan=False))
+        checkpoints[kind] = {p.name: sha(p) for p in sorted(destination.iterdir())}
+    require(checkpoints["pt2"] == checkpoints["onnx"], "different lowered checkpoints")
+    tokenizer.unlink()
+    return checkpoints
+
+
+def build(source, output, capacity=1024, *, paired=False):
     require(not output.exists() and not output.is_symlink(), "destination exists")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         root = Path(tmp)
@@ -38,6 +66,11 @@ def build(source, output, capacity=1024):
         torch.export.save(program, pt2)
         write_onnx(program, onnx)
         del program
+        if paired:
+            exports = {p.name: sha(p) for p in (pt2, onnx)}
+            checkpoints = _paired(root, stage, capacity)
+            stage.rename(output)
+            return dict(exports=exports, checkpoints=checkpoints)
         plan = verify(pt2, onnx)
         require(plan["dimensions"]["max_position_embeddings"] == capacity, "capacity mismatch")
         (stage / "config.json").write_text(json.dumps(plan, indent=2, allow_nan=False))
@@ -54,8 +87,10 @@ def main(argv=None, *, prog=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--capacity", type=int, default=1024)
+    parser.add_argument("--paired", action="store_true",
+                        help="write separate pt2 and onnx checkpoints after verifying matching files")
     args = parser.parse_args(argv)
-    print(json.dumps(build(args.source, args.output, args.capacity), indent=2))
+    print(json.dumps(build(args.source, args.output, args.capacity, paired=args.paired), indent=2))
 
 
 if __name__ == "__main__":
