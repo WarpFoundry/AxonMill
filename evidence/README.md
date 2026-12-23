@@ -9,6 +9,7 @@ reusing a result.
 |---|---|
 | Did both export paths produce a usable 0.8B or 4B checkpoint? | [Export manifests and native fixture](qualified-0.1.0/) |
 | Did the additional 2B export reproduce the direct run? | [2B checkpoint manifest](qwen35-2b/) |
+| Did the independent frontends generate identical files? | [Paired checkpoints](paired-checkpoints/) |
 | Which decoder met the local performance and answer-retention targets? | [MuxRT comparisons](https://github.com/WarpFoundry/MuxRT/tree/main/replays) |
 | How are proposals checked? | [External strategies](external-strategies/) and [continuations](decoder-continuations/) |
 | Can two execution changes cancel each other? | [BF16 interaction results](precision-interactions/) |

@@ -1,0 +1,35 @@
+# Paired checkpoint verification
+
+Each Qwen3.5 size produced identical native files from separate Torch
+Export and ONNX imports. All six sets of file digests match the previously
+recorded checkpoints. Export archives can have different hashes between
+builds. The comparison uses the lowered configuration, weight file and
+tokenizer.
+
+| Size | Independent imports | Previous checkpoint |
+|---|---|---|
+| 0.8B | [Digests](0.8.sha256) | [Manifest](../qualified-0.1.0/report-08.json) |
+| 2B | [Digests](2.sha256) | [Manifest](../qwen35-2b/manifest.json) |
+| 4B | [Digests](4.sha256) | [Manifest](../qualified-0.1.0/report-4.json) |
+
+The [two local wheels](wheels.sha256) used Python 3.12.16, Torch 2.14.0,
+Transformers 5.25.1, ONNX 1.24.0 and SafeTensors 0.8.0 on Linux x86-64.
+The first wheel used revision 69891ec. Run in a separate new directory
+for each trusted original checkpoint.
+
+```sh
+axonmill hybrid-export "$CHECKPOINT" graphs --capacity 1024
+for kind in pt2 onnx; do
+    axonmill hybrid-plan "graphs/decoder.$kind" "$CHECKPOINT/tokenizer.json" "$kind"
+done
+sha256sum graphs/decoder.* {pt2,onnx}/*
+```
+
+The second wheel used the [paired build](../../docs/hybrid.md#one-deployable-checkpoint)
+at 06ace9b on 0.8B. Its [output](installed.json) matched the independent
+build on both exported graph hashes and all six lowered files. The 2B and
+4B rows above cover the separate commands only.
+
+Run `bash recheck.sh` here with jq to compare the stored manifests. These
+checks concern checkpoint contents. They do not establish runtime speed
+or answer retention against another engine.
