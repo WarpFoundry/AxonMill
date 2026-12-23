@@ -1,5 +1,7 @@
 # Quantization and fidelity policy
 
+For the supported BF16 text workflow, start with [hybrid export](hybrid.md). The protocols below cover experimental strategies and have their own dependencies.
+
 Use a maximum sample-mean KL of **0.005 nats** for the bundled text profile. This is a tenfold reduction from the first pilot's 0.05 ceiling. Compute the gate on the raw value, including equality. Always retain sample-level, P95 and maximum KL for diagnosis. On the pilot search samples, the BF16 TVM combination measured 0.00144 against eager BF16, the gate-only W8A8 candidate measured 0.00494 and the wider FP8 candidate measured 0.02383. These observations informed the budget. They are specific to the model, calibration panel and reference. The number does not represent a task accuracy percentage.
 
 For intuition, Pinsker's inequality and averaging imply that a mean KL of 0.005 nats bounds the corresponding mean total variation by 0.05. This applies to the measured distributions over 127 teacher-selected token IDs plus the tail bucket. Changes inside the tail and rare individual regressions can be hidden by that average. Compare against stock dispatch in the same MuxRT worker, with identical weights, tokenizer and prompts.

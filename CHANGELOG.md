@@ -1,5 +1,9 @@
 # AxonMill changelog
 
+## Unreleased
+
+- Document the additional Qwen3.5-2B export replay and separate decoder guides from experimental workflows.
+
 ## 0.1.0
 
 - Add the installable planner and optional graph frontends for Python 3.12.

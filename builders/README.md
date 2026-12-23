@@ -1,5 +1,7 @@
 # Build an autoregressive deployment
 
+This guide covers assembling a native decoder. For a verified checkpoint without worker assembly, see [hybrid export](https://github.com/WarpFoundry/AxonMill/blob/main/docs/hybrid.md).
+
 AxonMill owns graph import, device planning and offline checks. Use the same environment as the optimizer for Torch Export and ONNX. Use a fresh build prefix for each version. Only transfer the completed decoder directory to a serving host.
 
 From the AxonMill root, set VERSION, DIST and CHECKPOINT to the MuxRT version, directory containing both native decoder archives with checksums, and local checkpoint directory.

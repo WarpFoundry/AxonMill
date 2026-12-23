@@ -1,5 +1,7 @@
 # Run a hardware qualification
 
+Historical workflow for the earlier interpreter-based worker. Current native MuxRT packages cannot load that adapter. Use [hybrid export](hybrid.md) for BF16 deployment.
+
 AxonMill builds a MuxRT ABI 1 Python model package. The included worker supports token scoring, greedy cached generation and templated chat on CUDA. The Blackwell profile exercises the text path of Qwen3.5-0.8B. Each weight transform or operator declares its own supported model layouts. Other architectures may require another worker or transform and tokenizer-specific panels.
 
 ## Environment

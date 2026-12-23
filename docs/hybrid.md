@@ -1,5 +1,7 @@
 # Gated hybrid export
 
+[Supported checkpoints](https://github.com/WarpFoundry/AxonMill#supported-checkpoints) · [Single checkpoint](#one-deployable-checkpoint) · [Separate graphs](#separate-exports) · [Runtime regression](#frozen-runtime-regression)
+
 The optional frontend targets a tied-embedding BF16 text decoder with
 alternating full attention and gated delta blocks. Its source adapter
 currently reads the Qwen3.5 language layout. It preserves FP32 recurrence

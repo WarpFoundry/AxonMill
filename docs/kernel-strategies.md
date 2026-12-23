@@ -1,5 +1,7 @@
 # Comparing kernel strategies
 
+For the supported BF16 text workflow, start with [hybrid export](hybrid.md). The protocols below cover experimental strategies and have their own dependencies.
+
 AxonMill fixes the workloads, checkpoint and MuxRT worker first. A strategy changes the implementation of a bounded part of the model. Batch size, sequence length, dtype, layout and the GPU determine which implementation wins. All reported speedups compare against the stock model executed by the same MuxRT worker.
 
 | Strategy | Fusion boundary | Role in the experiment |

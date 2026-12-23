@@ -1,5 +1,7 @@
 # Offline optimization strategies
 
+[Extension boundaries](#extension-boundaries) · [Adaptive search](#adaptive-search) · [Custom operators](#one-registry-for-torch-and-onnx) · [Runtime handoff](#runtime-handoff)
+
 Proposal generation, inspection and selection have separate owners. A trusted
 optimizer can use rules, a search algorithm or a remote service behind its own
 Python function. AxonMill runs these functions offline. MuxRT receives the

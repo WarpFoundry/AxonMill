@@ -1,5 +1,7 @@
 # Torch 和 ONNX 原生图导入
 
+**常用参考**　[因果注意力](#导入标准因果-sdpa) · [会话容量](#自回归会话容量与每步批量) · [自定义调用](#直接绑定-torch-和-onnx-自定义调用) · [原生 CUDA 库](#将矩阵子图绑定到原生-cuda-库)
+
 当前安装及验收见[离线构建指南](../README.md)。下文保留迁移前各阶段的技术记录。涉及 MuxRT 旧目录、历史脚本及性能回放的命令对应 MuxRT 795d1c3a。
 
 这是独立构建工具。Torch 前端读取 `torch.export.save` 保存的 `.pt2`。ONNX 前端直接读取 `.onnx`。两者都从输出反向找出必要节点，删除未使用的权重和分支，按首次使用顺序和投影对齐要求排列常量，生成相同格式的算子图及执行计划 v1（见 MuxRT）。CUDA 工作进程只读取原生制品。导入时只使用可信的模型文件和工作进程。
@@ -32,7 +34,7 @@
 单行选择也适用于原生路径上只计算最后一行的投影。
 
 MuxRT 在导入时校验映射与真实执行节点，装载时复核物理计划。
-[两种图的试验](../../replays/evidence/graph-checkpoint/linear-providers/)中，
+[两种图的试验](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/linear-providers)中，
 不同归约顺序可能改变生成结果，建议使用 AxonMill 的双面板对照后再决定是否启用。
 
 ## 导入标准因果 SDPA
@@ -100,7 +102,7 @@ axonmill-graph --muxrt "$HOST" --measure-widths TRIALS/0 TRIALS/1 TRIALS/2 --fix
 批宽必须互异，介于 1 和 8 之间且不超过固定会话数。每个批宽单独送入原生工作进程检查。整组在所有检查通过后才交付。私有试验目录内可硬链接同一份权重，文件系统不支持时复制。试验期间不要原地修改权重。
 
 固定容量测量可使用 `axonmill-graph --muxrt "$HOST" --measure-widths serial pair quad --fixed-sessions 4`。
-可附加 `--width-workloads widths.json` 指定[长短混合请求](../../replays/evidence/graph-checkpoint/mixed-widths/widths.json)。
+可附加 `--width-workloads widths.json` 指定[长短混合请求](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/mixed-widths/widths.json)。
 `decoder-width-workloads-v1` 至少包含两组不同的请求，按文件顺序执行。
 每组 `prompt_lengths` 指定各请求输入长度，`generated` 给出每个请求生成的 token 数。
 输入长度与生成长度之和减一不得超过图容量。计时和跟踪使用相同的词表内合成 ID。
@@ -108,8 +110,8 @@ axonmill-graph --muxrt "$HOST" --measure-widths TRIALS/0 TRIALS/1 TRIALS/2 --fix
 
 将批宽 1 放在首位，所有候选使用同一图、权重和会话容量。AxonMill 的
 `select-decoder-width-v1` 据此输出策略。用 `axonmill-graph --muxrt "$HOST" --select` 选择本地部署时，
-设备、主程序、调度器和会话预算必须匹配。详见[测量与选包流程](../../replays/evidence/graph-checkpoint/fixed-widths/README.md)。
-[实测与复现](../../replays/evidence/graph-checkpoint/session-capacity/README.md)覆盖取消、复用和并发续写。
+设备、主程序、调度器和会话预算必须匹配。详见[测量与选包流程](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/fixed-widths/README.md)。
+[实测与复现](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/session-capacity/README.md)覆盖取消、复用和并发续写。
 
 ## 迁移旧版 Torch 图
 
@@ -136,7 +138,7 @@ axonmill-graph --muxrt "$HOST" standard.onnx deployment
 
 样例目录按输入顺序存放 TensorProto 文件 input_0.pb、input_1.pb 等。支持静态输入或下述动态矩阵，
 单个自定义调用仅有一个输出、权重内嵌且无子图和局部函数的推理图。直接导入仍拒绝自定义域。
-[双入口复验](../../replays/evidence/graph-checkpoint/custom-import/README.md)覆盖原生包和 CUDA 输出。
+[双入口复验](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/custom-import/README.md)覆盖原生包和 CUDA 输出。
 
 含自定义调用的 BF16 矩阵图可在 AxonMill 迁移时指定 `--row-range MIN MAX`。
 输入和输出须共享同一符号行，校验样例须包含两个端点，有内部行数时也须覆盖至少一个。
@@ -144,7 +146,7 @@ Torch 将导出时保存的样例计入覆盖，额外的 `--example` 指向单�
 ONNX 的每个 `--example` 指向含 `input_0.pb` 的目录。生成的 ONNX 文件使用模型元数据
 `muxrt.graph.row_range` 记录两个闭区间端点，值为 JSON 整数数组。导入时须显式指定
 相同或更窄的范围。没有此字段的 ONNX 文件仍使用原有导入规则。
-[双入口动态回放](../../replays/evidence/graph-checkpoint/dynamic-custom-import/README.md)
+[双入口动态回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/dynamic-custom-import/README.md)
 覆盖离线分解、部署范围检查和原生库替换。
 
 ## 导入首维可变的 BF16 矩阵
@@ -167,10 +169,10 @@ ONNX 使用输入输出声明的同名符号。范围包含两端。运行时用
 对满足对齐条件的线性投影，最多 8 行的请求可以共享投影，长请求独立执行。
 没有可合批操作的图不能申请多会话。原生库按请求调用，其他节点仍可合批。
 AxonMill 的 `compete_matrices` 会按实际分组、输出、延迟、峰值和预算选择批宽。
-参见[混合长度实测与复验](../../replays/evidence/graph-checkpoint/matrix-batching/README.md)。
+参见[混合长度实测与复验](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/matrix-batching/README.md)。
 
 原生库必须通过每个允许行数的描述检查。AxonMill 用两端和可用的内部行数做输出校验。
-[双入口 CUDA 回放](../../replays/evidence/graph-checkpoint/dynamic-rows/README.md)
+[双入口 CUDA 回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/dynamic-rows/README.md)
 验证了同一进程内交替处理不同长度。构建器和工作进程须同时升级。
 
 ## 显式迭代同一张图
@@ -190,7 +192,7 @@ Torch 的 `.pt2` 使用相同参数。部署上限为 2 到 4294967295 的整数
 
 原生算子只执行当前轮。AxonMill 可替换已识别图中的封闭子图并校验单轮及多轮输出。
 未识别的 Torch 或 ONNX 自定义节点仍需导入映射或等价分解。
-参见[迭代、子图替换及调度实测](../../replays/evidence/graph-checkpoint/iterations/README.md)。
+参见[迭代、子图替换及调度实测](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/iterations/README.md)。
 
 ## 直接绑定 Torch 和 ONNX 自定义调用
 
@@ -203,7 +205,7 @@ axonmill-graph --muxrt "$HOST" input.pt2 deployment --bindings bindings.json \
 ```
 
 固定形状、单步执行时省略最后两项。绑定文件由离线工具提供。
-[双入口回放](../../replays/evidence/graph-checkpoint/direct-bindings/direct_calls.json) 中
+[双入口回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/direct-bindings/direct_calls.json) 中
 各来源的 `bindings` 对象即为完整示例。`matrix-bindings-v1` 通过 SHA-256 关联源文件和库。
 每个调用声明域、名称、有序张量参数名、版本、原生操作名和 `pure-bf16-same-shape` 契约。
 Torch 使用默认重载和空版本，构建进程只声明签名。ONNX 使用精确域版本，
@@ -217,7 +219,7 @@ Torch 使用默认重载和空版本，构建进程只声明签名。ONNX 使用
 已绑定原生调用的部署仍可作为子图替换的基础包。已有原生节点可作为边界，
 不得被新区域覆盖。已有库的顺序和文件摘要必须与原包及绑定记录一致。
 选择器回退到原图时保留已有库。
-参见[混合图实测](../../replays/evidence/graph-checkpoint/mixed-regions/README.md)。
+参见[混合图实测](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/mixed-regions/README.md)。
 
 ## 将矩阵子图绑定到原生 CUDA 库
 
@@ -226,7 +228,7 @@ Torch 使用默认重载和空版本，构建进程只声明签名。ONNX 使用
 图文件不能自行指定库路径。首个库固定为 graph_ops.so，后续按编号命名为 graph_ops_1.so 等。
 选择图部署时，包内 `graph_ops*.so` 文件必须与声明的槽位完全对应。
 未使用原生算子库的批处理和增量解码候选也会拒绝残留库。离线策略复算由
-AxonMill 独立工具执行，详见[复算示例](../../replays/evidence/graph-checkpoint/plan-competition/README.md#offline-replay)。
+AxonMill 独立工具执行，详见[复算示例](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/plan-competition/README.md#offline-replay)。
 每图最多 16 个不同的库。单库包沿用原格式。多库包使用 worker_options.operator_abi 2，
 各库仍实现 C ABI 1。工作进程在加载前检查编号连续性，按节点编号分派，并复用已加载的句柄。
 
@@ -242,7 +244,7 @@ axonmill-graph --muxrt "$HOST" base candidate --plan regions-v2.json \
 选择本轮替换使用的库，可复用现有编号或在末尾新增一个库。
 `--retained-library` 按编号顺序列出其余库，跳过本轮选中的库。
 两种格式均使用 library_sha256 绑定首个库，extra_library_sha256 数组绑定其余库。
-构建器在检查前核对各文件摘要。参见[双库回放及计划样例](../../replays/evidence/graph-checkpoint/library-slots/README.md)。
+构建器在检查前核对各文件摘要。参见[双库回放及计划样例](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/library-slots/README.md)。
 
 ```sh
 axonmill-graph --muxrt "$HOST" base candidate --plan regions.json --operator-library /abs/provider.so
@@ -266,10 +268,10 @@ ABI 1 支持 BF16 矩阵前向图，行数可以固定或指定范围。每次�
 若多个库都能替换同一段子图，可以使用 AxonMill 的 `compete_regions`
 分别构建、验证和测量，最终只发布一个部署目录。默认调用安装版测量命令，调用方可替换测量入口。
 AxonMill 通过 `axonmill-graph --muxrt "$HOST" --select` 校验最终目录，在线执行无需加载
-离线提供方。参见[双库选择与原图回退](../../replays/evidence/graph-checkpoint/region-competition/README.md)。
+离线提供方。参见[双库选择与原图回退](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/region-competition/README.md)。
 
 直接导入只检查结构和 ABI。AxonMill 的 native_regions 命令另行比较原图和候选输出。
-参见[双入口复验](../../replays/evidence/graph-checkpoint/native-regions/README.md)。
+参见[双入口复验](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/native-regions/README.md)。
 
 ## 用安装版测量候选图
 
@@ -288,15 +290,15 @@ axonmill-graph --muxrt "$HOST" --measure --base base --candidate trial candidate
 
 AxonMill 的四个比较命令默认使用此接口，在离线进程中生成候选和选择策略。
 运行成品无需加载测量模块。仍可用 `--measure MODULE:FUNCTION` 显式指定可信测量回调。
-[安装版双入口验证](../../replays/evidence/graph-checkpoint/installed-measurement/README.md)
+[安装版双入口验证](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/installed-measurement/README.md)
 覆盖四种模式。
 
 ## 按本机实测结果选择静态原生图
 
-使用安装版或[源码入口](../../replays/benchmarks/graph_variants.py) 对原图和多个原生区域方案分别预热，
+使用安装版或[源码入口](https://github.com/WarpFoundry/MuxRT/blob/3365993b4051b24c6792e4918c46a5f0e2b20b2e/replays/benchmarks/graph_variants.py) 对原图和多个原生区域方案分别预热，
 正反顺序启动进程，记录每个请求的客户端延迟、输出摘要和进程组显存。
 AxonMill 的 select_regions 从筛选组选择候选，留出组未达标时回到预算内的原图。
-[复验记录](../../replays/evidence/graph-checkpoint/region-selection/README.md)包含测量命令和原始数据。
+[复验记录](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/region-selection/README.md)包含测量命令和原始数据。
 
 ```sh
 axonmill-graph --muxrt "$HOST" --select policy.json base first both --max-session-mib 64
@@ -319,7 +321,7 @@ axonmill-graph --muxrt "$HOST" --select policy.json base first both --max-sessio
 逐项比对候选和原始计划。默认仍可使用旧报告。
 
 `axonmill-graph --muxrt "$HOST" --select` 接受 graph-decoder-v1 策略，按设备和制品摘要匹配
-唯一部署目录。[三种分块的实测与命令](../../replays/evidence/graph-checkpoint/decoder-variants/README.md)
+唯一部署目录。[三种分块的实测与命令](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/decoder-variants/README.md)
 包括输入、进程启动顺序、显存和延迟记录。此流程只覆盖单会话，批量请求沿用原有批处理验收。
 
 ## 多请求解码的批宽选择
@@ -330,7 +332,7 @@ AxonMill 在 `axonmill-graph --muxrt "$HOST" --select` 时核对设备、驱动�
 对没有写入调度器的旧版部署，选择和运行时都要保持 `export MUXRT_POLICY=round-robin`。
 会话预算按每槽容量乘以批宽计算，与整个进程组的显存采样峰值分开检查。
 
-[复验命令与样本](../../replays/evidence/graph-checkpoint/burst-selection/README.md)
+[复验命令与样本](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/burst-selection/README.md)
 使用增量解码图。此结果不扩展静态自定义算子 ABI 的适用范围。
 
 ## 自动发布增量解码部署
@@ -344,8 +346,8 @@ AxonMill 的 `compete_decoder` 接受归一化的 Torch 与 ONNX 基础部署。
 校验目录内的 `competition/policy.json`。新版 AxonMill 在测量前把合批调度器写入 `deploy.json`，策略保存该文件的摘要。
 `run` 和 `serve` 自动使用部署中的调度器，显式配置冲突时拒绝启动。
 原生服务不需要加载离线报告，设备、预算和文件摘要仍需用上述选择命令检查。
-参见[调度器绑定验证](../../replays/evidence/graph-checkpoint/scheduler-binding/README.md)。
-参见[实测与复验命令](../../replays/evidence/graph-checkpoint/decoder-competition/README.md)。
+参见[调度器绑定验证](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/scheduler-binding/README.md)。
+参见[实测与复验命令](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/decoder-competition/README.md)。
 
 ## 独立优化器接口
 
@@ -389,11 +391,11 @@ python3 -m replays.benchmarks.graph_release "$HOST" "$OPTIMIZER" \
 单会话贪心解码可以在构建时添加 `--stream-turns 16`，将每轮执行步数上限写入两个部署包。
 可选的 `--cpu-placement` 支持 `inherit`、`compact` 和 `pair`。省略两个选项会保留导入器默认配置。
 修改配置需要重新构建，直接改写 deploy.json 会导致配对校验失败。
-[双基准实测](../../replays/evidence/graph-checkpoint/paired-stream/)使用制品内的配置。
+[双基准实测](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/paired-stream)使用制品内的配置。
 
 `--pair` 对现有制品执行原生复验，校验来源、映射、规划器、宿主、部署配置、计划、权重和工作进程摘要。
 它不会再次运行策略搜索。若需要独立比较两个入口的策略决策，仍使用不带 `--pair` 的原流程。
-[实测报告与反例](../../replays/evidence/graph-checkpoint/decoder-pair/)覆盖两种规划顺序。
+[实测报告与反例](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/decoder-pair)覆盖两种规划顺序。
 
 ## 只保留一份运行包
 
@@ -446,7 +448,7 @@ suite=.github/scripts/smoke-graph-suite.sh
 
 传入可信运行包时，AxonMill 复核归档和包内两个可执行文件的摘要。
 仅有报告时可省略 `--runtime-archive`，此时只能比较报告中记录的身份。
-[本机双入口验收数据](../../replays/evidence/graph-checkpoint/isolated-runtime/)包含固定及自适应计划。
+[本机双入口验收数据](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/isolated-runtime)包含固定及自适应计划。
 
 ## 安装目录联合检查
 
@@ -631,7 +633,7 @@ ceil((B + W − 1) / 16) 页，另留 R 页写入和最多 R − 1 页尾部空�
 多页连续写入共用一次分配，最后一个引用释放时整块归还。原生头文件已变化，
 使用它的插件需要重新编译。
 
-[原生执行器](../../src/platform/native/include/muxrt/tensor_pages.hpp)按会话额度管理每页 16 行的历史。转置键按连续向量存储，每步只写新行，整轮成功才提交。恢复策略为重放。未启用环形区的状态仍按容量预留空间。开启 `MUXRT_MEASURE_WORKER_STEPS=1` 并请求 `trace` 后，`resources.operators` 记录计算范围、当前输出逻辑字节数和右操作数访问的页数 `rhs_pages`。这些数值不代表实际显存峰值。
+[原生执行器](https://github.com/WarpFoundry/MuxRT/blob/main/src/platform/native/include/muxrt/tensor_pages.hpp)按会话额度管理每页 16 行的历史。转置键按连续向量存储，每步只写新行，整轮成功才提交。恢复策略为重放。未启用环形区的状态仍按容量预留空间。开启 `MUXRT_MEASURE_WORKER_STEPS=1` 并请求 `trace` 后，`resources.operators` 记录计算范围、当前输出逻辑字节数和右操作数访问的页数 `rhs_pages`。这些数值不代表实际显存峰值。
 
 ## 从整数输入生成 token
 
@@ -677,7 +679,7 @@ AxonMill 322cadb 还会在最后一次状态写入和外部调用之后标记可
 `prompt_tail` 为首个可省略节点的逻辑编号，从 0 开始计数。MuxRT 独立检查这个区间，
 拒绝包含输入、历史写入或外部调用的切分。每个请求按实际提示进度决定是否参与合批。
 绑定跟踪用 `skipped_prompt_tail` 记录被省略的物理指令，词表投影仍用原标记。
-不含该字段的旧计划保留原行为。见[两种图的验证记录](../../replays/evidence/graph-checkpoint/prompt-tail/)。
+不含该字段的旧计划保留原行为。见[两种图的验证记录](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/prompt-tail)。
 
 可选字段 `last_rows` 按执行顺序列出紧邻 `last_logits` 前的连续节点。默认计划沿直接相连的逐行 RMS 归一化与残差加法回溯。AxonMill 的可选参数 `--terminal-projections` 允许继续通过线性投影、SiLU、ReLU 和逐行乘法，并追踪最后汇合的并行分支。每个节点都必须被后面的入选节点或词表投影使用，且不能写入历史。加法与乘法要求两侧都是动态行。检查发生在门控融合之前。投影行数可能改变执行内核，启用前需实测分数与延迟。检查器重新验证并回报节点列表。串行和合批均按每个输入自身的行数选择末行，支持已缩减到一行的输入与完整残差相加。完整诊断模式恢复所有行，检查器仍按诊断上界预留空间。旧计划可省略本字段。
 
@@ -688,7 +690,7 @@ AxonMill 322cadb 还会在最后一次状态写入和外部调用之后标记可
 当构建器还报告 `terminal_query_dag: true` 时，后缀内部可包含多次因果查询、分支和合流。
 优化器只沿 Q 传播末行需求。执行器从实际图先收集所有 K/V 写入者，检查后缀连续、各节点均被后续计算使用，
 并拒绝缩小任意历史写入者。每个查询使用对应请求当前完整的 K/V 历史。两种能力都由未规划图的执行器检查结果提供。
-[双入口自动选计划实测](../../replays/evidence/graph-checkpoint/query-dag/)记录候选生成、拒绝和多会话对照。
+[双入口自动选计划实测](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/query-dag)记录候选生成、拒绝和多会话对照。
 
 以下命令使用同一制品切换请求上限，测量常驻 SDK 的首个返回及后续 16 个 ID 耗时。模型、测量协议和结果见验收记录（见 MuxRT）。
 
@@ -811,7 +813,7 @@ manifest 描述该候选将生成的部署，mapping 包含当前 worker 的节�
 每组只计算一次权重摘要。多份计划由匹配版本的原生 worker 在同一进程内检查，
 只读映射一次权重，基础图和批大小只传一次。各份计划独立计算执行图、状态和工作区。
 旧 worker 仍可执行单份检查，批量检查需要同步更新构建器和 worker。
-[双入口复验](../../replays/evidence/graph-checkpoint/plan-groups/README.md)覆盖不同生成模式和多会话。
+[双入口复验](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/plan-groups/README.md)覆盖不同生成模式和多会话。
 图或权重身份不匹配、
 检查期间权重文件发生变更或任一计划失败时，整组失败，不写出部分报告。
 此模式与 `--inspect-plan` 互斥，不接受算子库绑定。候选生成、计时和选择由 AxonMill 负责。
@@ -1016,7 +1018,7 @@ python3 "$check" "$HOST" onnx pt2 joint-onnx joint-pt2
 
 主程序根据检查点选择已安装的插件。导入器只更新暂存目录中插件描述的 denoiser 字段，核对导出图中每份权重和检查点。原生 worker 检查算子实现、依赖和形状，生成去噪阶段、状态及资源额度。部署目录包含检查点文件副本，不要求部署机保留插件或 Python。模型名取检查点目录名，任务为 diffuse。
 
-[外部计划示例](../../replays/evidence/denoise-plan/installed-plan.json)采用 denoiser-implementations-v1。graph_sha256 覆盖基础 denoiser 对象按键排序、无多余空白的 JSON，weights_sha256 覆盖完整 safetensors 文件。choices 每项只允许 node 和 implementation，节点从 2 开始编号，0 和 1 保留给输入与时间编码。优化器不能改写连线、选择可执行文件或覆盖任务。旧的完整描述文件生成命令仍可用于源码验证。
+[外部计划示例](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/denoise-plan/installed-plan.json)采用 denoiser-implementations-v1。graph_sha256 覆盖基础 denoiser 对象按键排序、无多余空白的 JSON，weights_sha256 覆盖完整 safetensors 文件。choices 每项只允许 node 和 implementation，节点从 2 开始编号，0 和 1 保留给输入与时间编码。优化器不能改写连线、选择可执行文件或覆盖任务。旧的完整描述文件生成命令仍可用于源码验证。
 
 ## DDPM 去噪图
 
@@ -1053,7 +1055,7 @@ python -m unittest builders.graph.test_standard_onnx
 (cd "$AXONMILL" && OPENBLAS_NUM_THREADS=3 python -m axonmill.compilers.check_standard_onnx "$EXPORTS" --decoder "$DECODER" --denoiser "$DENOISER")
 ```
 
-[独立参考报告](../../replays/evidence/graph-checkpoint/standard-onnx.json)记录标准域算子、文件摘要和两种 CPU 参考结果。文本使用 ONNX ReferenceEvaluator，去噪使用 ONNX Runtime。文本默认报告首选 token 分歧，添加 `--require-reference-match` 可将分歧视为失败。[原生回放](../../replays/evidence/graph-checkpoint/standard-native.json)使用另一组输入，比较 Torch 和 ONNX 的全量重算、增量运行及外部参考。两项测试独立判定。
+[独立参考报告](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/standard-onnx.json)记录标准域算子、文件摘要和两种 CPU 参考结果。文本使用 ONNX ReferenceEvaluator，去噪使用 ONNX Runtime。文本默认报告首选 token 分歧，添加 `--require-reference-match` 可将分歧视为失败。[原生回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/standard-native.json)使用另一组输入，比较 Torch 和 ONNX 的全量重算、增量运行及外部参考。两项测试独立判定。
 
 ## BF16 节点误差定位
 
@@ -1483,7 +1485,7 @@ MUXRT_GRAPH_ARCH=sm_120 python3 -m replays.benchmarks.graph_prefix_capture \
 步数范围为 1 至 16，放置方式支持 inherit、compact、pair。未配置时默认单步并继承 CPU 亲和性。
 `muxrt stream` 在加载执行器之前应用配置，显式 `--turns` 和 `MUXRT_CPU_PLACEMENT` 分别覆盖对应默认值。
 Rust SDK 可用 `with_stream_placement` 包住执行器创建与整个会话，`stream_jsonl` 从执行器读取步数。
-共享服务继续按调度器和预算运行。详见[安装包测量与离线复算](../../replays/evidence/graph-checkpoint/stream-profiles/README.md)。
+共享服务继续按调度器和预算运行。详见[安装包测量与离线复算](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/stream-profiles/README.md)。
 
 AxonMill 的 `compete-streams-v1` 比较同一单会话包的多个设置。部署文件与策略共同记录选中的配置。
 `axonmill-graph --muxrt "$HOST" --select` 复核配置，外部验收工具拒绝覆盖已选择的参数。
@@ -1502,12 +1504,12 @@ pair 还按生效的 CPU 顺序记录 Linux 的物理插槽和核心编号。无
 无效 ID 不会越界访问词表。检查失败时丢弃本次命令的结果并释放会话。
 迭代矩阵图和逐行输出图在同一 CUDA 流中按序使用临时区和状态，连续步内省去中间同步。
 最后一次结果回读会等待之前的工作。未完成的窗口在命令返回前同步。自定义算子必须使用传入的流。
-逐步调试和多请求调度继续逐步检查。见[双入口与自定义算子对照](../../replays/evidence/graph-checkpoint/command-fence/README.md)。
+逐步调试和多请求调度继续逐步检查。见[双入口与自定义算子对照](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/command-fence/README.md)。
 用 `graph_baseline --screen-worker CONTROL --turns 16` 固定连续步数，只替换工作进程。
-参见[等配置对照和异常回放](../../replays/evidence/graph-checkpoint/prediction-window/README.md)。
+参见[等配置对照和异常回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/prediction-window/README.md)。
 
 用 `graph_baseline --screen-turns 16` 在同一部署按 1、16、16、1 比较。
-未配置直接流的部署可在性能与质量命令中同时传 `--turns 16`。参见[回放](../../replays/evidence/graph-checkpoint/stream-turns/README.md)。
+未配置直接流的部署可在性能与质量命令中同时传 `--turns 16`。参见[回放](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/stream-turns/README.md)。
 
 #### 同一部署分别对照 vLLM 和 SGLang
 
@@ -1520,7 +1522,7 @@ BF16 权重及缓存、16 token 页、贪心解码、关闭前缀复用和推测
 质量面板要求每题实际返回一个 token，按正序和逆序复验。计时面板比较收到首个
 token 和收到剩余 15 个 token 的耗时，分别核算两种进程启动顺序。AxonMill
 的 `promote-decoder-v2` 要求两套报告对应相同的 MuxRT 产物、输入、运行设置和输出。
-任一对照存在退化时，该方案不能入选。详见[双对照复验步骤](../../replays/evidence/graph-checkpoint/dual-reference/README.md)。
+任一对照存在退化时，该方案不能入选。详见[双对照复验步骤](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/dual-reference/README.md)。
 
 新报告同时记录物理 GPU 的队列摘要 `device_sha256` 和执行计划摘要 `plan_sha256`。
 同型号显卡也要分别实测。AxonMill d466549 及后续版本允许复算没有这两个字段的历史报告。
@@ -1539,11 +1541,11 @@ token 和收到剩余 15 个 token 的耗时，分别核算两种进程启动顺
 AxonMill 979aa68 起，独立程序可直接读取四份压缩报告。
 `promote-decoder-v2 --details` 在每个候选的 `checks` 中给出分引擎、分长度、分启动顺序的
 计时、显存、准确率及失败项。省略 `--deployment` 和 `--output` 可离线复算。
-[历史命令行对照](../../replays/evidence/graph-checkpoint/device-bound/README.md)保留原有调用方式。
+[历史命令行对照](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/device-bound/README.md)保留原有调用方式。
 
 #### 对照单个引擎的融合实验
 
-复用[原始面板构造流程](../../replays/evidence/agent-mix/channel/README.md#quality)
+复用[原始面板构造流程](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/agent-mix/channel/README.md#quality)
 的 prefix.json。该文件与已归档标签通过 SHA-256 绑定，题目与分词器都不能替换。
 使用 Qwen3-0.6B 原始权重。容量 640，单请求，512 行预填充，贪心生成一个 ID。
 
@@ -1862,7 +1864,7 @@ OUT 为已存在的绝对目录。计时包含本地套接字传输和服务调�
 
 ### 两个独立解码器共驻实验
 
-[SerialModels](../../src/platform/native/include/muxrt/serial_models.hpp) 在串行命令循环中将任务名映射到独立模型。
+[SerialModels](https://github.com/WarpFoundry/MuxRT/blob/main/src/platform/native/include/muxrt/serial_models.hpp) 在串行命令循环中将任务名映射到独立模型。
 本实验每个模型使用默认的单会话上限。租用期间保留子模型及其缓冲区的所有权，转发预算和追加输入，
 会话结束、取消或异常销毁后释放该槽位。该接口不合并权重、KV 页或执行图，不提供跨模型合批。
 默认 graph worker 仍按一个部署包运行。下列实验绕过正式服务，独立控制两个实例。
@@ -1931,7 +1933,7 @@ MMA 分块，其余可用 16 的形状保留 16。校准时可比较另一种深
 K 是 256 的倍数、至少 1024 且无法按 192 分组时，新增的 8 分块深度只参与实测选择。
 权重布局和 K 累加顺序不变。按下节复验，将长度改为 96、128、512。
 对 CUDA projection.cu 测试程序另传 `--measure-depth`，以 192 MiB 轮转权重比较两种深度，
-按 ABBA 顺序各测两次。见[原始计时](../../replays/evidence/graph-checkpoint/paired-depth/depth.txt)。
+按 ABBA 顺序各测两次。见[原始计时](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/paired-depth/depth.txt)。
 
 在 AxonMill 的 graph_profile.py 中以 `--prompt-tokens 128 --decode-steps 4 --verify-projections`
 加 `--calibrate-projections "$CACHE" --filter-regressions` 复测筛选。CACHE 指向新目录。
@@ -1979,7 +1981,7 @@ SCREEN 用绝对路径。基线和质量回放都用同一 `--cpu-placement` 和
 同源投影与残差归一化可参与固定会话数的批量选型。每个请求独立保存两个输出，
 第二个输出的偏移按该请求的实际行数计算。符合批处理条件的投影按输出分别合批，
 残差归一化按请求独立寻址并合批执行。超过批处理行数上限时使用原来的独立执行路径。
-参见[两种拓扑的同宽对照](../../replays/evidence/graph-checkpoint/batched-plans/)。
+参见[两种拓扑的同宽对照](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/batched-plans)。
 
 ### 同源投影合并复验
 
@@ -2042,7 +2044,7 @@ python -m builders.graph.batch "$OUT/policy.json" "$HOST" "$OUT/a" "$OUT/b" --ma
 `--prefill-rows 64 --fuse-rms-rotary`，仅候选加 `--parallel-linear`。初筛参数保持不变，
 留出命令改为 `replay_plan_panel holdout 4096 17 63 65 129`，两处预算都改为 78 MiB。
 另采集 64 token、解码 16 步的两份 CUPTI 记录，使用 `--verify-projections` 核对实际派发。
-[原始数据](../../replays/evidence/graph-checkpoint/mixed-projection/)中 `qwen-ab/ba` 为初筛，`hold-ab/ba` 为留出。
+[原始数据](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/mixed-projection)中 `qwen-ab/ba` 为初筛，`hold-ab/ba` 为留出。
 
 标准打包和八输出打包混用时，输入宽度至少 768 且为 256 的倍数，两路输出宽度均为 32 的倍数。
 按每 16 输出列一组计，较小分支至多每 SM 两组，较大分支超过两组且至多四组。
@@ -2451,7 +2453,7 @@ Torch 和 ONNX 解码器前端通过 SourceGraph.bind_chunks 登记名称、形�
 
 Python 构建器内部接口已移除 `stream` 参数和可变的 `graph.weights`。读取预期字节数用 `graph.size`，检查图和实际权重摘要用 `graph.identity()`。每次求摘要都会重新读取活跃权重，外置文件需保持可用且不变。需要脱离源文件时先调用 `graph.package(...)`，后续使用部署目录。手工构图的 `graph.weight(...)` 保留传入字节的不可变快照。命令行和部署格式保持不变。
 
-[统一读取路径实测](../../replays/evidence/graph-checkpoint/weight-readers/README.md)同时复核 Python 直接调用与命令行包的摘要。
+[统一读取路径实测](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/weight-readers/README.md)同时复核 Python 直接调用与命令行包的摘要。
 
 导入峰值回归（见 MuxRT）在 Linux 上以相同 worker、相同源文件对比两版构建器。以下命令在当前仓库运行，EXPORTS 指向同一份容量 528 的双格式导出。把 ONNX 外置权重合并为内嵌对照的步骤只适合能放入单个 protobuf 的样例。
 
@@ -2483,13 +2485,13 @@ python3 -I "$AXONMILL/axonmill/compilers/prefix.py" "$BASE" "$PLAN" --greedy --p
 python3 -m builders.graph "$BASE" "$NATIVE" --worker "$WORKER" --plan "$PLAN"
 ```
 
-使用不同的计划和部署目录，给 prefix.py 加 `--replay` 生成完整重算对照。按[验证记录](../../replays/evidence/graph-checkpoint/smollm17-import.json)中的 requests 逐条提交 input，分别经服务和 muxrt stream 运行。PyTorch 参考在 CPU 用 eager 注意力，每次对完整前缀执行 BF16 前向，关闭缓存，取最后一行最大值的下标，固定追加 8 次，不在特殊 ID 处中断。
+使用不同的计划和部署目录，给 prefix.py 加 `--replay` 生成完整重算对照。按[验证记录](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/smollm17-import.json)中的 requests 逐条提交 input，分别经服务和 muxrt stream 运行。PyTorch 参考在 CPU 用 eager 注意力，每次对完整前缀执行 BF16 前向，关闭缓存，取最后一行最大值的下标，固定追加 8 次，不在特殊 ID 处中断。
 
 ## 配对轨迹逐节点诊断
 
 在没有 ABBA 性能报告时，可用两条已知轨迹复现首个分歧。此模式只用于数值分析，不验收跨引擎基准。保留完整原始计划文件，按文件字节计算 plan_sha256。identity 只包含 graph_sha256 和 weights_sha256，取自 Graph.identity()。cases 中每项包含 prompt、native 和 baseline 三个非空整数数组，两个输出必须等长。工具只重放分歧之前的共同前缀及首次不同的决策。临时 worker 必须复现原生路径截至分歧点的全部 ID。
 
-下面用[1.7B 导入记录](../../replays/evidence/graph-checkpoint/smollm17-import.json)生成私有输入。沿用上节容量 64、配对投影、32 行预填充的计划和对应 Torch 程序。HOST、PROGRAM、PLAN、PAIR、CAPTURE 均使用绝对路径，CAPTURE 是尚不存在的私有目录，临时目录需要足够空间存放测试包和缓存。
+下面用[1.7B 导入记录](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/smollm17-import.json)生成私有输入。沿用上节容量 64、配对投影、32 行预填充的计划和对应 Torch 程序。HOST、PROGRAM、PLAN、PAIR、CAPTURE 均使用绝对路径，CAPTURE 是尚不存在的私有目录，临时目录需要足够空间存放测试包和缓存。
 
 ```sh
 python3 - "$PLAN" "$PAIR" <<'PY'
@@ -2734,7 +2736,7 @@ suite=.github/scripts/smoke-graph-suite.sh
 ```
 
 联合脚本也接受 `--pipeline 可执行文件1 可执行文件2 ...`。它向两类部署命令传入同一组有序转换，
-分别与原始计划比较。复验时提供相同顺序的文件和固定报告。参见[命令与记录](../../replays/evidence/pipeline-mixed/README.md)。
+分别与原始计划比较。复验时提供相同顺序的文件和固定报告。参见[命令与记录](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/pipeline-mixed/README.md)。
 
 ## 外部策略的双入口性能与质量对照
 

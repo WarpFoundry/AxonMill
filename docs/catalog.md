@@ -1,5 +1,7 @@
 # Reuse the strategy catalog
 
+For the supported BF16 text workflow, start with [hybrid export](hybrid.md). The protocols below cover experimental strategies and have their own dependencies.
+
 A model, a checkpoint revision, a device and an evaluation protocol identify an experiment. A strategy remains available after any experimental outcome. AxonMill never reads prior rejection decisions to suppress a future candidate.
 
 ## Run on a new model or GPU

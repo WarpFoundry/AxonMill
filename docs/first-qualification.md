@@ -1,5 +1,7 @@
 # Local Qwen3.5-0.8B qualification
 
+This record describes an earlier experiment. See the [validation index](https://github.com/WarpFoundry/AxonMill/blob/main/evidence/README.md) for current package results.
+
 On one GeForce RTX 5060 Ti, MuxRT ran both sides of every comparison. Two search rounds measured eleven recipes. The TVM SwiGLU, grouped projections, SDPA and Triton RMS affine combination retained the original BF16 weights. No compatible single edit cleared the next 2% improvement threshold. FP8 passed the mean KL limit but fell below the decode target. Structured channel pruning exceeded the KL limit. Timing fluctuations can change which closely ranked recipe wins.
 
 ## Qualification against eager BF16
@@ -36,4 +38,4 @@ Maximum sample KL 0.0009358362188201154
 
 The measured convergence applies to the declared neighborhood and batch-1 objective. GPU busy percentages in the evidence use whole-device telemetry sampled during request windows. They do not measure peak tensor-core throughput. End-to-end RPC latency, very long contexts, task accuracy and other GPUs require separate measurement.
 
-[Machine-readable evidence](../evidence/rtx5060ti-qwen08b/qualification.json) · [Eager baseline](../evidence/rtx5060ti-qwen08b/eager-b1.json) · [Default Transformers baseline](../evidence/rtx5060ti-qwen08b/stock-b1-b4.json)
+[Machine-readable evidence](https://github.com/WarpFoundry/AxonMill/blob/main/evidence/rtx5060ti-qwen08b/qualification.json) · [Eager baseline](https://github.com/WarpFoundry/AxonMill/blob/main/evidence/rtx5060ti-qwen08b/eager-b1.json) · [Default Transformers baseline](https://github.com/WarpFoundry/AxonMill/blob/main/evidence/rtx5060ti-qwen08b/stock-b1-b4.json)

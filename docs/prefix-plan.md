@@ -1,5 +1,9 @@
 # Offline prefix planning for MuxRT
 
+[From local weights](#build-from-a-local-checkpoint) · [From exported graphs](#build-a-text-runtime-from-exported-graphs) · [Prefill and decode](#separating-prefill-and-decode) · [Hardware calibration](#hardware-calibration-in-decoder-plan-selection) · [Cross-checkpoint checks](#check-multiple-checkpoints)
+
+For a command-oriented introduction, see [decoder planning](decoder.md). See [hybrid export](hybrid.md) for the single-checkpoint workflow.
+
 AxonMill owns dependency analysis, correctness conditions, graph rewrites and offline candidate selection. MuxRT owns execution, device binding, live resource decisions and state. Neither project imports the other's sources. The current integration uses a base package and a JSON file. A generator runs once, outside the serving process.
 
 ## Partial split-half rotation

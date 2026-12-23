@@ -1,5 +1,7 @@
 # Export a denoising step
 
+For the supported BF16 text workflow, start with [hybrid export](hybrid.md). The protocols below cover experimental strategies and have their own dependencies.
+
 AxonMill isolates the stateless tensor computation of one diffusion step for offline inspection and rewriting. The engine supplies the noisy sample and the time embedding, owns the recurrence and schedules the next step. No engine sources or CUDA runtime are needed to export on CPU.
 
 Use a trusted local Diffusers DDPM CIFAR-10 32 checkpoint with FP32 safetensors. The tested environment used PyTorch 2.14, Diffusers 0.37.0, ONNX 1.24 and safetensors.
