@@ -177,6 +177,12 @@ def _snapshot_commit(transaction, accepted, mirror=None):
 
 
 def _forward(original, module, hidden_states, cache_params=None, attention_mask=None, **kwargs):
+    if "cache" in kwargs:
+        if cache_params is not None:
+            raise ValueError("multiple cache arguments")
+        if getattr(kwargs["cache"], "_axon_verification", None) is None:
+            return original(hidden_states, attention_mask=attention_mask, **kwargs)
+        cache_params = kwargs.pop("cache")
     pending = getattr(cache_params, '_axon_verification', None)
     if pending is None:
         return original(hidden_states, cache_params=cache_params, attention_mask=attention_mask, **kwargs)
@@ -262,6 +268,12 @@ def commit_block(cache, accepted_inputs, mirror_cache=None):
                 other = mirror_cache.layers[idx]
                 mirror = (_slot(other, 'recurrent_states'), _slot(other, 'conv_states'))
             commit(transaction, accepted_inputs, mirror)
+            # Our verification bypasses the framework conv update. Account
+            # only for accepted tokens on caches with a linear cursor.
+            for slot in (layer, mirror_cache.layers[idx] if mirror_cache is not None else None):
+                cursor = getattr(slot, "cumulative_length_linear", None)
+                if cursor is not None:
+                    cursor.add_(accepted_inputs)
         elif width != accepted_inputs:
             layer.crop(accepted_inputs - width)
     cache._axon_verification = None

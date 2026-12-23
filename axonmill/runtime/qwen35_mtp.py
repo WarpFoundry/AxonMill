@@ -274,13 +274,13 @@ class Decoder:
             if self.resident_draft:
                 self.draft_graph.release(state.draft_cache)
             hidden = self.head(self.body, state.verified_hidden, state.shifted, state.draft_cache)
-            confirmed_draft_cache = state.draft_cache.get_seq_length()
             for i in range(width):
                 token = self.draft_lm_head(hidden).argmax(dim=-1)
                 proposed.append(token)
                 if i + 1 != width:
                     hidden = self.head(self.body, hidden, token, state.draft_cache)
-            state.draft_cache.crop(confirmed_draft_cache)
+            if width > 1:
+                state.draft_cache.crop(1 - width)
 
         inputs = torch.cat([state.anchor, *proposed], dim=1)
         graph_width = self.width + 1

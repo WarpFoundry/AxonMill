@@ -37,8 +37,11 @@ class Qwen3Projections(unittest.TestCase):
                     for l, r in zip(a.layers, b.layers):
                         torch.testing.assert_close(l.keys, r.keys, rtol=0, atol=0)
                         torch.testing.assert_close(l.values, r.values, rtol=0, atol=0)
-                    a.crop(keep)
-                    b.crop(keep)
+                    for cache in (a, b):
+                        excess = cache.get_seq_length() - keep
+                        if excess:
+                            cache.crop(-excess)
+                        self.assertEqual(cache.get_seq_length(), keep)
 
 
 if __name__ == "__main__":

@@ -109,14 +109,14 @@ class Decoder:
                     draft = self.proposals.propose(s.draft_cache, s.features, s.shifted)
                 else:
                     raw = self.head.prime(self.model.model, s.features, s.shifted, s.draft_cache)
-                    confirmed = s.draft_cache.get_seq_length()
                     guesses = []
                     for i in range(self.width):
                         token = self.head.token_map[self.head.scores(raw).argmax(-1)]
                         guesses.append(token)
                         if i + 1 < self.width:
                             raw = self.head.prime(self.model.model, raw, token, s.draft_cache)
-                    s.draft_cache.crop(confirmed)
+                    if self.width > 1:
+                        s.draft_cache.crop(1 - self.width)
                     draft = torch.cat(guesses, dim=1)
                 batch = torch.cat((s.anchor, draft), dim=1)
                 predictions, features = s.target_cache.verify(batch)

@@ -40,7 +40,7 @@ class EagleHeadTest(unittest.TestCase):
                     guessed.append(token)
                     if i < 2:
                         h1 = head.prime(body, h1, token, a)
-                a.crop(kept)
+                a.crop(kept - a.get_seq_length())
                 drafts._activate(b)
                 actual = torch.empty((1, 3), dtype=torch.long)
                 drafts._record(target_features, ids, torch.tensor(previous), actual, torch.arange(n))

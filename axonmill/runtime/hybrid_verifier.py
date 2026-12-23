@@ -27,6 +27,10 @@ class ResidentHybridGraph(TargetGraph):
             destination.keys = source.keys[:, :, :n].clone()
             destination.values = source.values[:, :, :n].clone()
         self._copy_recurrent(self.static, cache)
+        for idx in self.recurrent:
+            cursor = getattr(cache.layers[idx], "cumulative_length_linear", None)
+            if cursor is not None:
+                cursor.fill_(n)
         cache.graph_length = None
         self.active = None
 
