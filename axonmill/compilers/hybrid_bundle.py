@@ -72,7 +72,11 @@ def build(source, output, capacity=1024, *, paired=False, prefill_tail=None, gra
             exports = {p.name: sha(p) for p in (pt2, onnx)}
             checkpoints = _paired(root, stage, capacity, prefill_tail, graph_rounding)
             stage.rename(output)
-            return dict(exports=exports, checkpoints=checkpoints)
+            report = dict(exports=exports, checkpoints=checkpoints)
+            if prefill_tail is not None or graph_rounding:
+                report["execution"] = dict(prefill_tail=prefill_tail,
+                                           rounding="graph" if graph_rounding else "native")
+            return report
         plan = verify(pt2, onnx)
         configure_tails(plan, prefill_tail, graph_rounding=graph_rounding)
         require(plan["dimensions"]["max_position_embeddings"] == capacity, "capacity mismatch")

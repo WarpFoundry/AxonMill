@@ -208,7 +208,8 @@ class PlanTests(unittest.TestCase):
                 build(root, root/"rounded", 16, paired=True, graph_rounding=True)
                 build(root, root/"single-round", 16, graph_rounding=True, prefill_tail="mixer-matrix")
                 build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
-                build(root, root/"mixed", 16, paired=True, prefill_tail="delta=ffn-matrix,gqa=mixer-matrix")
+                report = build(root, root/"mixed", 16, paired=True, prefill_tail="delta=ffn-matrix,gqa=mixer-matrix")
+                self.assertEqual(report["execution"], dict(prefill_tail="delta=ffn-matrix,gqa=mixer-matrix", rounding="native"))
                 for mode in ("ffn-matrix", "mixer-matrix"):
                     build(root, root/mode, 16, paired=True, prefill_tail=mode)
                 build(root, root/"one", 16, prefill_tail="gqa-matrix")

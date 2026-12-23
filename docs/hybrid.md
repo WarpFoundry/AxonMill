@@ -149,6 +149,35 @@ survived. Exit 2 indicates invalid input. No deployment is written.
 A shortlist still requires independent checks of source fidelity,
 live performance, memory and lifecycle behavior on target hardware.
 
+### Compare paired service captures
+
+Use an explicit `--prefill-tail` with `hybrid-bundle --paired`. The build
+report records the tail setting and rounding mode. MuxRT's
+`run-graph-sequential.sh` checks those settings against the checkpoint
+and its imported options and adds both raw capture hashes to the report.
+Pass that copy of `build.json` to the screen.
+
+```sh
+axonmill hybrid-screen questions.json samples.json \
+    --peer peer.json --history earlier-peer.json --policy scalar control.json \
+    --pair matrix native baseline/build.json baseline/pt2.json baseline/onnx.json \
+    --pair matrix graph trial/build.json trial/pt2.json trial/onnx.json
+```
+
+Each `--pair` takes the tail setting, rounding mode, manifest and the two
+captures in Torch Export then ONNX order. Use `native` without
+`--graph-rounding` and `graph` with it. The latter appears as `graph:matrix`
+in this example. A single control cannot qualify as a pair. The screen
+rejects unequal checkpoint files, different weight or tokenizer hashes,
+inconsistent declarations and reused timing traces. It compares both
+frontends with the control, current peer and history, and requires equal
+token IDs and scores between frontends. Timings are evaluated separately.
+
+Archived reports can lack execution settings or capture hashes. In that
+case the caller supplies the missing association. Check `build.declared`
+and `build.captures` in the output. An unbound archive alone cannot
+establish which runtime and settings produced a result.
+
 ## Separate exports
 
 ```sh

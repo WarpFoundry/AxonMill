@@ -2,14 +2,14 @@ import hashlib
 import json
 import unittest
 
-from axonmill.compilers.hybrid_screen import shortlist
+from axonmill.compilers.hybrid_screen import paired_shortlist, shortlist
 
 
 class PolicyScreenTests(unittest.TestCase):
     def setUp(self):
-        self.q = json.dumps(dict(tokenizer="t", letters={"A": 1, "B": 2},
+        self.q = json.dumps(dict(tokenizer="a"*64, letters={"A": 1, "B": 2},
                                  rows=[dict(id=i, answer="A") for i in range(384)])).encode()
-        self.panel = dict(options=dict(max_tokens=16), local_source_sha256={"tokenizer.json": "t"},
+        self.panel = dict(options=dict(max_tokens=16), local_source_sha256={"tokenizer.json": "a"*64},
                           samples=[dict(prompt=[1]*length, warmup=i < 2)
                                    for i in range(10) for length in (16, 128, 512)])
         self.t = json.dumps(self.panel).encode()
@@ -18,7 +18,7 @@ class PolicyScreenTests(unittest.TestCase):
         def trial():
             return [dict(arrival_ns=list(range(1, 17)), ids=[2]*16, token_logprobs=[-1.]*16)
                     for _ in range(30)]
-        return dict(tokenizer="t", before=[0]*3, after=[0]*3, first=trial(), repeat=trial(),
+        return dict(tokenizer="a"*64, before=[0]*3, after=[0]*3, first=trial(), repeat=trial(),
                     quality_sha=hashlib.sha256(self.q).hexdigest(), timing_sha=hashlib.sha256(self.t).hexdigest(),
                     rows=[dict(id=i, answer=1, token=t, reverse=t, score=-1., reverse_score=-1.)
                           for i in range(384) for t in [1 if i in correct else 2]])
@@ -81,3 +81,78 @@ class PolicyScreenTests(unittest.TestCase):
                       {"scalar": [self.capture(), self.capture((1,))]}):
             with self.assertRaises(ValueError):
                 shortlist(self.q, self.t, self.capture(), [self.capture()], plans)
+
+    def pair(self, rounding, offset=0):
+        files = {"tokenizer.json": "a"*64, "config.json": "b"*64, "model.safetensors": "c"*64}
+        manifest = dict(exports={"decoder.pt2": "d"*64, "decoder.onnx": "e"*64},
+                        checkpoints=dict(pt2=files, onnx=files.copy()),
+                        execution=dict(prefill_tail="matrix", rounding=rounding))
+        runs = [self.capture(), self.capture()]
+        for i, run in enumerate(runs, offset+2):
+            run["first"][0]["arrival_ns"] = list(range(i, i+16))
+        return "matrix", rounding, manifest, *runs
+
+    def paired(self, *pairs):
+        return paired_shortlist(self.q, self.t, self.capture(), [self.capture()], self.capture(), pairs)
+
+    def test_pair_requires_both_frontends_and_keeps_rounding_separate(self):
+        native, graph = self.pair("native"), self.pair("graph", 2)
+        native[-1]["rows"][0].update(token=2, reverse=2)
+        result = self.paired(native, graph)
+        self.assertEqual(result["replay"], ["graph:matrix"])
+        self.assertEqual(result["policies"]["scalar"]["status"], "control_only")
+        failed = result["policies"]["matrix"]
+        self.assertFalse(failed["matching_outputs"])
+        self.assertEqual([r["frontend"] for r in failed["captures"]], ["pt2", "onnx"])
+        self.assertEqual(failed["captures"][1]["lost_peer"], [0])
+        self.assertTrue(result["policies"]["graph:matrix"]["build"]["declared"])
+
+    def test_pair_rejects_invalid_identity(self):
+        pair = self.pair("graph")
+        for invalid in [(), (pair, pair), ((*pair[:3], pair[3], pair[3]),),
+                        ((pair[0], "native", *pair[2:]),)]:
+            with self.assertRaises(ValueError):
+                self.paired(*invalid)
+        for name in ("config.json", "tokenizer.json", "model.safetensors"):
+            native = self.pair("native", 2)
+            native[2]["checkpoints"]["onnx"][name] = "f"*64
+            with self.assertRaises(ValueError):
+                self.paired(pair, native)
+        for name in ("tokenizer.json", "model.safetensors"):
+            native = self.pair("native", 2)
+            for files in native[2]["checkpoints"].values():
+                files[name] = "f"*64
+            with self.assertRaises(ValueError):
+                self.paired(pair, native)
+
+    def test_pair_cli_binds_each_raw_capture_even_when_compressed(self):
+        import gzip
+        import io
+        import tempfile
+        from contextlib import redirect_stderr, redirect_stdout
+        from pathlib import Path
+        from axonmill.compilers.hybrid_screen import main
+
+        mode, rounding, build, first, second = self.pair("graph")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def write(name, data):
+                path = root / name
+                path.write_bytes(data)
+                return str(path)
+
+            pt, on = (json.dumps(r).encode() for r in (first, second))
+            build["captures"] = dict(pt2=hashlib.sha256(pt).hexdigest(), onnx=hashlib.sha256(on).hexdigest())
+            common = write("sample", json.dumps(self.capture()).encode())
+            args = [write("q", self.q), write("t", self.t), "--peer", common, "--history", common,
+                    "--policy", "scalar", common, "--pair", mode, rounding,
+                    write("manifest", json.dumps(build).encode()),
+                    write("pt2.gz", gzip.compress(pt)), write("onnx", on)]
+            with redirect_stdout(io.StringIO()) as result:
+                self.assertEqual(main(args), 0)
+            self.assertEqual(json.loads(result.getvalue())["replay"], ["graph:matrix"])
+            args[-2:] = reversed(args[-2:])
+            with redirect_stderr(io.StringIO()) as log, self.assertRaises(SystemExit) as caught:
+                main(args)
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn("capture hash", log.getvalue())

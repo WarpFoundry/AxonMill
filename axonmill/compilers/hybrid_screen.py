@@ -11,6 +11,7 @@ from .sequential import differences
 from .tail_policy import PREFILL_TAILS
 
 _LENGTHS = (16, 128, 512)
+_POLICIES = set(PREFILL_TAILS) | {"graph:" + name for name in PREFILL_TAILS}
 
 
 def _medians(capture):
@@ -45,7 +46,7 @@ def shortlist(questions, timing, peer, history, policies):
     for i, prompt in enumerate(panel["samples"]):
         if prompt["warmup"] is not (i < 6) or len(prompt["prompt"]) != _LENGTHS[i % 3]:
             raise ValueError("unexpected timing workload")
-    if not policies.get("scalar") or set(policies) - set(PREFILL_TAILS) or not all(policies.values()):
+    if not policies.get("scalar") or set(policies) - _POLICIES or not all(policies.values()):
         raise ValueError("expected a scalar control and known policies with captures")
     control = policies["scalar"][0]
     if any(_outputs(r) != _outputs(control) for r in policies["scalar"][1:]):
@@ -80,10 +81,71 @@ def shortlist(questions, timing, peer, history, policies):
                 shared_peer_losses=sorted(shared), replay=sorted(eligible))
 
 
-def _read(path):
+def _read(path, expected=None):
     path = Path(path)
     data = path.read_bytes()
-    return json.loads(gzip.decompress(data) if path.suffix == ".gz" else data)
+    if path.suffix == ".gz":
+        data = gzip.decompress(data)
+    if expected is not None and hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("capture hash does not match the recorded frontend")
+    return json.loads(data)
+
+
+def _digests(record, names):
+    if not isinstance(record, dict) or set(record) != set(names) or any(
+            not isinstance(s, str) or len(s) != 64 or any(c not in "0123456789abcdef" for c in s)
+            for s in record.values()):
+        raise ValueError("invalid paired build hashes")
+
+
+def paired_shortlist(questions, timing, peer, history, control, pairs):
+    """Keep named frontends and rounding choices separate from the native control."""
+    policies = {"scalar": [control]}
+    metadata = {}
+    weights = None
+    seen = set()
+    for mode, rounding, build, pt2, onnx in pairs:
+        if mode not in PREFILL_TAILS or rounding not in ("native", "graph"):
+            raise ValueError("unknown schedule or rounding")
+        name = ("graph:" if rounding == "graph" else "") + mode
+        if name in metadata:
+            raise ValueError("duplicate checkpoint pair")
+        _digests(build["exports"], ("decoder.pt2", "decoder.onnx"))
+        checkpoints = build["checkpoints"]
+        if (not isinstance(checkpoints, dict) or set(checkpoints) != {"pt2", "onnx"}
+                or checkpoints["pt2"] != checkpoints["onnx"]):
+            raise ValueError("different lowered checkpoints")
+        files = checkpoints["pt2"]
+        _digests(files, ("config.json", "model.safetensors", "tokenizer.json"))
+        if "execution" in build and build["execution"] != {"prefill_tail": mode, "rounding": rounding}:
+            raise ValueError("schedule differs from build declaration")
+        if weights is None:
+            weights = files["model.safetensors"]
+        if weights != files["model.safetensors"]:
+            raise ValueError("different paired weights")
+        for run in (pt2, onnx):
+            if run["tokenizer"] != files["tokenizer.json"]:
+                raise ValueError("different paired tokenizer")
+            # Exact reuse of all arrival timestamps is not a second measurement.
+            arrivals = json.dumps([r["arrival_ns"] for key in ("first", "repeat") for r in run[key]])
+            if arrivals in seen:
+                raise ValueError("reused timing capture")
+            seen.add(arrivals)
+        policies.setdefault(name, []).extend((pt2, onnx))
+        metadata[name] = dict(files=files, exports=build["exports"], declared="execution" in build,
+                              captures=build.get("captures"))
+    if not metadata:
+        raise ValueError("expected at least one checkpoint pair")
+    result = shortlist(questions, timing, peer, history, policies)
+    for name, entry in result["policies"].items():
+        if name not in metadata:
+            entry["status"] = "control_only"
+            continue
+        entry["build"] = metadata[name]
+        for kind, capture in zip(("pt2", "onnx"), entry["captures"][-2:], strict=True):
+            capture["frontend"] = kind
+    result["replay"] = [name for name in result["replay"] if name in metadata]
+    return result
 
 
 def main(argv=None, *, prog=None):
@@ -93,13 +155,30 @@ def main(argv=None, *, prog=None):
     cli.add_argument("--peer", required=True)
     cli.add_argument("--history", action="append", required=True)
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
+    cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
     args = cli.parse_args(argv)
     try:
         policies = {}
         for mode, path in args.policy:
             policies.setdefault(mode, []).append(_read(path))
-        result = shortlist(args.questions.read_bytes(), args.timing.read_bytes(), _read(args.peer),
-                           [_read(p) for p in args.history], policies)
+        inputs = (args.questions.read_bytes(), args.timing.read_bytes(), _read(args.peer),
+                  [_read(p) for p in args.history])
+        if args.pair:
+            if set(policies) != {"scalar"} or len(policies["scalar"]) != 1:
+                raise ValueError("paired screening requires one --policy scalar control")
+            pairs = []
+            for mode, rounding, path, pt2, onnx in args.pair:
+                build = _read(path)
+                if not isinstance(build, dict):
+                    raise ValueError("invalid paired build")
+                if "captures" in build:
+                    _digests(build["captures"], ("pt2", "onnx"))
+                hashes = build.get("captures", {})
+                pairs.append((mode, rounding, build, _read(pt2, hashes.get("pt2")),
+                              _read(onnx, hashes.get("onnx"))))
+            result = paired_shortlist(*inputs, policies["scalar"][0], pairs)
+        else:
+            result = shortlist(*inputs, policies)
     except (OSError, ValueError, TypeError, KeyError, EOFError, OverflowError) as exc:
         cli.error(str(exc))
     print(json.dumps(result, indent=2))
