@@ -1,0 +1,259 @@
+{
+  "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
+  "prior_captures": 1,
+  "peer_median_ns": {
+    "first/16/first_token": 20346637.0,
+    "first/16/decode15": 143200689.5,
+    "first/128/first_token": 20823282.0,
+    "first/128/decode15": 143327463.5,
+    "first/512/first_token": 37119603.5,
+    "first/512/decode15": 143481138.0,
+    "repeat/16/first_token": 20190834.5,
+    "repeat/16/decode15": 143266084.5,
+    "repeat/128/first_token": 20432611.5,
+    "repeat/128/decode15": 143334685.5,
+    "repeat/512/first_token": 36606478.5,
+    "repeat/512/decode15": 143542208.0
+  },
+  "policies": {
+    "scalar": {
+      "captures": [
+        {
+          "correct": 131,
+          "lost_control": [],
+          "lost_peer": [
+            7324,
+            7152,
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10808586.0,
+            "first/16/decode15": 112556263.0,
+            "first/128/first_token": 12363026.0,
+            "first/128/decode15": 112795250.0,
+            "first/512/first_token": 36887622.0,
+            "first/512/decode15": 113522775.5,
+            "repeat/16/first_token": 10744471.5,
+            "repeat/16/decode15": 112486788.5,
+            "repeat/128/first_token": 12470856.5,
+            "repeat/128/decode15": 112760778.0,
+            "repeat/512/first_token": 36879825.0,
+            "repeat/512/decode15": 113468676.5
+          },
+          "slower": [
+            "repeat/512/first_token"
+          ]
+        }
+      ],
+      "matching_outputs": true,
+      "status": "control_only"
+    },
+    "ffn-matrix": {
+      "captures": [
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10188870.5,
+            "first/16/decode15": 112331244.0,
+            "first/128/first_token": 11821864.5,
+            "first/128/decode15": 112575709.5,
+            "first/512/first_token": 36068408.0,
+            "first/512/decode15": 113289345.5,
+            "repeat/16/first_token": 10160283.5,
+            "repeat/16/decode15": 112414156.5,
+            "repeat/128/first_token": 11843877.0,
+            "repeat/128/decode15": 112565591.0,
+            "repeat/512/first_token": 36106871.5,
+            "repeat/512/decode15": 113367307.5
+          },
+          "slower": [],
+          "frontend": "pt2"
+        },
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10456737.5,
+            "first/16/decode15": 112399649.5,
+            "first/128/first_token": 11853954.0,
+            "first/128/decode15": 112591355.5,
+            "first/512/first_token": 36189592.0,
+            "first/512/decode15": 113311178.5,
+            "repeat/16/first_token": 10335981.0,
+            "repeat/16/decode15": 112417099.0,
+            "repeat/128/first_token": 12136711.5,
+            "repeat/128/decode15": 112593726.0,
+            "repeat/512/first_token": 36119602.0,
+            "repeat/512/decode15": 113377678.5
+          },
+          "slower": [],
+          "frontend": "onnx"
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected",
+      "build": {
+        "files": {
+          "config.json": "eb9f8b32af480a4124d8fd1ad0f54744dc420e94a593029aa56e2cfefcf514d2",
+          "model.safetensors": "2c1d4a8b05fbe82f1b4debb5d73fe2cfb3d046faf07bcb03bdf13e8f1fb5d3b8",
+          "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+        },
+        "exports": {
+          "decoder.pt2": "6904cc298e7fae28f586624aa2d7ae6899da256949a478511f0945f2184c6201",
+          "decoder.onnx": "963f14067696d289c1ad009056b280f2068ddb11af903c0641ba0765a4edfccb"
+        },
+        "declared": false,
+        "captures": null
+      }
+    },
+    "graph:matrix": {
+      "captures": [
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10162474.0,
+            "first/16/decode15": 112418420.5,
+            "first/128/first_token": 12126765.0,
+            "first/128/decode15": 112691316.0,
+            "first/512/first_token": 36597029.5,
+            "first/512/decode15": 113284843.5,
+            "repeat/16/first_token": 10167042.0,
+            "repeat/16/decode15": 112375111.0,
+            "repeat/128/first_token": 12018327.0,
+            "repeat/128/decode15": 112633219.5,
+            "repeat/512/first_token": 36099579.0,
+            "repeat/512/decode15": 113350822.5
+          },
+          "slower": [],
+          "frontend": "pt2"
+        },
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10855000.5,
+            "first/16/decode15": 112517463.5,
+            "first/128/first_token": 12261273.5,
+            "first/128/decode15": 112691660.5,
+            "first/512/first_token": 36876111.0,
+            "first/512/decode15": 113374237.0,
+            "repeat/16/first_token": 10278681.0,
+            "repeat/16/decode15": 112449414.5,
+            "repeat/128/first_token": 12164164.5,
+            "repeat/128/decode15": 112468618.0,
+            "repeat/512/first_token": 36157006.0,
+            "repeat/512/decode15": 113317257.0
+          },
+          "slower": [],
+          "frontend": "onnx"
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected",
+      "build": {
+        "files": {
+          "config.json": "71a71383f7ec6928d3958afed48e4e534b16413deee8a8c05318f644bac17af8",
+          "model.safetensors": "2c1d4a8b05fbe82f1b4debb5d73fe2cfb3d046faf07bcb03bdf13e8f1fb5d3b8",
+          "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+        },
+        "exports": {
+          "decoder.pt2": "6904cc298e7fae28f586624aa2d7ae6899da256949a478511f0945f2184c6201",
+          "decoder.onnx": "963f14067696d289c1ad009056b280f2068ddb11af903c0641ba0765a4edfccb"
+        },
+        "declared": true,
+        "captures": {
+          "pt2": "0ff1d98ed25784a4222e97601515fb137b0e1c8678fb5e4da67e1aee2ac2a64e",
+          "onnx": "d8ba89bfb57cde67d25cac4618993067e074bb442c71793e3553319b442679a8"
+        }
+      }
+    }
+  },
+  "shared_peer_losses": [],
+  "replay": []
+}
