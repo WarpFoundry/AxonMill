@@ -1,0 +1,60 @@
+{
+  "panel_sha256": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "captures": 62,
+  "required": 109,
+  "signatures": 42,
+  "historical": {
+    "tile": 16,
+    "plans": 70,
+    "unavoidable": 0,
+    "fixed": {
+      "groups": 1,
+      "infeasible_groups": 1,
+      "minimum_lost": 2
+    },
+    "power_of_two": {
+      "groups": 5,
+      "infeasible_groups": 0,
+      "minimum_lost": 0
+    },
+    "tail": {
+      "groups": 3,
+      "infeasible_groups": 1,
+      "minimum_lost": 1
+    },
+    "combined": {
+      "groups": 14,
+      "infeasible_groups": 0,
+      "minimum_lost": 0
+    }
+  },
+  "also_preserve_local": {
+    "tile": 16,
+    "plans": 70,
+    "unavoidable": 0,
+    "fixed": {
+      "groups": 1,
+      "infeasible_groups": 1,
+      "minimum_lost": 3
+    },
+    "power_of_two": {
+      "groups": 5,
+      "infeasible_groups": 1,
+      "minimum_lost": 1
+    },
+    "tail": {
+      "groups": 3,
+      "infeasible_groups": 1,
+      "minimum_lost": 2
+    },
+    "combined": {
+      "groups": 14,
+      "infeasible_groups": 1,
+      "minimum_lost": 1
+    }
+  },
+  "exact_length_with_local": {
+    "groups": 205,
+    "minimum_lost": 1
+  }
+}
