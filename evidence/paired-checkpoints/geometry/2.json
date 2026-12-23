@@ -1,0 +1,18 @@
+{
+  "exports": {
+    "decoder.pt2": "6904cc298e7fae28f586624aa2d7ae6899da256949a478511f0945f2184c6201",
+    "decoder.onnx": "963f14067696d289c1ad009056b280f2068ddb11af903c0641ba0765a4edfccb"
+  },
+  "checkpoints": {
+    "pt2": {
+      "config.json": "3e425dac108dde69b70f9d7ef42a0ec325b94691763459a18cb14c54ebf5dd5e",
+      "model.safetensors": "2c1d4a8b05fbe82f1b4debb5d73fe2cfb3d046faf07bcb03bdf13e8f1fb5d3b8",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+    },
+    "onnx": {
+      "config.json": "3e425dac108dde69b70f9d7ef42a0ec325b94691763459a18cb14c54ebf5dd5e",
+      "model.safetensors": "2c1d4a8b05fbe82f1b4debb5d73fe2cfb3d046faf07bcb03bdf13e8f1fb5d3b8",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+    }
+  }
+}

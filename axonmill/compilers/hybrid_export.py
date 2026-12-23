@@ -139,7 +139,10 @@ class Hybrid(nn.Module):
         self.body = source.model
         self.eps = float(c.rms_norm_eps)
         self.theta = float(c.rope_parameters["rope_theta"])
-        self.span = int(c.head_dim * c.rope_parameters["partial_rotary_factor"])
+        span = c.head_dim * c.rope_parameters["partial_rotary_factor"]
+        if not (2 <= span <= c.head_dim and span % 2 == 0):
+            raise ValueError("invalid rotary span")
+        self.span = int(span)
         self.key = c.linear_key_head_dim
 
     def forward(self, ids):

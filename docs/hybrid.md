@@ -70,7 +70,12 @@ These checks cover operator boundaries. They cannot establish the internal
 accumulation precision or reduction order of a CUDA implementation.
 The compiler consumes all nodes and validates the projection, residual,
 normalization and feed-forward edges before producing muxrt_blocks_v1.
-The native runtime validates the resulting parameter types and shapes.
+Both importers check the native target's width alignment, head counts,
+vocabulary size and convolution length before publishing a checkpoint.
+The rotary fraction must select an even, integral number of channels
+between two and the head width. Export rejects fractional spans before
+truncation can change the model. The runtime independently checks the
+checkpoint when it loads the weights.
 
 This is a bounded graph dialect. Generic unmodified exports with different
 operator boundaries need their own rewrite rules. Use `python3 -m unittest

@@ -287,7 +287,33 @@ def lower(model, weights):
     require(output == logits.name and next(nodes, None) is None and used == weights.keys(),
             "unconsumed graph outputs or parameters")
     verify_activations(graph, ordered, weights, axis)
+    check_block_dimensions(dims)
     return plan
+
+
+def check_block_dimensions(dims):
+    """Validate muxrt_blocks_v1 geometry before publishing either graph format."""
+    # Keep these limits specific to the native gated-block target.
+    for name, limit, alignment in (
+        ("vocab_size", 1 << 20, 1),
+        ("hidden_size", 65536, 16),
+        ("intermediate_size", 65536, 16),
+        ("num_attention_heads", 256, 1),
+        ("num_key_value_heads", 256, 1),
+        ("head_dim", 256, 16),
+        ("linear_num_key_heads", 256, 1),
+        ("linear_num_value_heads", 256, 1),
+        ("linear_key_head_dim", 256, 32),
+        ("linear_value_head_dim", 256, 16),
+        ("linear_conv_kernel_dim", 32, 1),
+    ):
+        size = dims[name]
+        require(0 < size <= limit and size % alignment == 0,
+                f"invalid muxrt_blocks_v1 {name}: {size}")
+    require(dims["linear_conv_kernel_dim"] > 1, "invalid linear_conv_kernel_dim")
+    # The native reader reconstructs an integer span from the JSON fraction.
+    span = dims["head_dim"] * dims["rope_parameters"]["partial_rotary_factor"]
+    require(2 <= span <= dims["head_dim"] and span % 2 == 0, "invalid rotary span")
 
 
 def verify_activations(graph, ordered, weights, axis):

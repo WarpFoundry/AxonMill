@@ -21,7 +21,7 @@ class MLP(nn.Module):
         return self.down(nn.functional.silu(self.gate(x)) * self.up(x))
 
 
-def tiny(groups=1):
+def tiny(groups=1, *, rotary_fraction=0.5, taps=4):
     body = nn.Module()
     body.embed_tokens = nn.Embedding(64, 32)
     body.norm = nn.RMSNorm(32)
@@ -33,7 +33,7 @@ def tiny(groups=1):
         layer.post_attention_layernorm = nn.RMSNorm(32)
     m = delta.linear_attn = nn.Module()
     packed = 64 + 32 * groups
-    m.conv1d = nn.Conv1d(packed, packed, 4, groups=packed, bias=False)
+    m.conv1d = nn.Conv1d(packed, packed, taps, groups=packed, bias=False)
     m.in_proj_qkv = nn.Linear(32, packed, bias=False)
     m.in_proj_a = nn.Linear(32, groups, bias=False)
     m.in_proj_b = nn.Linear(32, groups, bias=False)
@@ -53,7 +53,7 @@ def tiny(groups=1):
     m.A_log.data = m.A_log.data.float()
     cfg = SimpleNamespace(tie_word_embeddings=True, attn_output_gate=True, attention_bias=False,
                           hidden_act="silu", linear_num_key_heads=1, linear_num_value_heads=groups,
-                          rope_parameters=dict(rope_type="default", rope_theta=10000, partial_rotary_factor=0.5),
+                          rope_parameters=dict(rope_type="default", rope_theta=10000, partial_rotary_factor=rotary_fraction),
                           rms_norm_eps=1e-6, head_dim=32, linear_key_head_dim=32)
     return Hybrid(SimpleNamespace(model=body, lm_head=body.embed_tokens, config=cfg)).eval()
 
@@ -282,6 +282,37 @@ class PlanTests(unittest.TestCase):
                         name = block[role]
                         with self.assertRaisesRegex(ValueError, "invalid"):
                             lower(graph, {**weights, name: mutate(weights[name])})
+
+    def test_no_silent_rotary_truncation(self):
+        for fraction in (0.51, 15/32, 0, 2, float("nan")):
+            with self.subTest(fraction=fraction), self.assertRaisesRegex(ValueError, "rotary span"):
+                tiny(rotary_fraction=fraction)
+        self.assertEqual(tiny(rotary_fraction=1).span, 32)
+
+    def test_native_limits(self):
+        from axonmill.compilers.hybrid_plan import check_block_dimensions
+        dims = lower(*from_export(self.program))["dimensions"]
+        for name, invalid in (
+                ("hidden_size", 33), ("intermediate_size", 65552),
+                ("vocab_size", 1048577), ("num_attention_heads", 257),
+                ("num_key_value_heads", 257), ("head_dim", 24),
+                ("linear_key_head_dim", 48), ("linear_value_head_dim", 17),
+                ("linear_num_key_heads", 257), ("linear_num_value_heads", 257)):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                check_block_dimensions({**dims, name: invalid})
+
+    def test_native_geometry_both_formats(self):
+        for taps in (1, 33):
+            program = torch.export.export(tiny(taps=taps), (torch.arange(16),))
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                torch.export.save(program, root/"decoder.pt2")
+                write_onnx(program, root/"decoder.onnx")
+                for ext in ("pt2", "onnx"):
+                    with self.subTest(taps=taps, format=ext):
+                        graph, weights = read_graph(root/f"decoder.{ext}")
+                        with self.assertRaisesRegex(ValueError, "linear_conv_kernel_dim"):
+                            lower(graph, weights)
 
     def test_reject_nonfinite_rms(self):
         model, weights = from_export(self.program)

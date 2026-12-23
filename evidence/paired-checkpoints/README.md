@@ -1,5 +1,26 @@
 # Paired checkpoint verification
 
+## Native shape limits
+
+On 24 December 2026 we rebuilt the three BF16 models at capacity 1024
+with the same environment and paired command as the activation check
+below. The compiler now rejects unsupported native dimensions and
+fractional rotary spans before deployment. The [manifests](geometry/)
+record the original exports and both sets of checkpoint hashes. The
+ONNX digests and all lowered files matched the activation check. The
+Torch Export archive digest can change between serializations.
+
+For each model we ran the MuxRT a61f45d6 runtime on one RTX 5060 Ti
+using the raw checkpoint and each of the two lowered directories.
+We used `replays/benchmarks/decoder_panel/trace.sh` and the 30 requests
+in `replays/evidence/graph-checkpoint/hyperflare-baseline/samples.json`.
+All three traces matched byte for byte within each model, covering
+480 greedy tokens and their log probabilities per path. We kept one
+compressed trace per model. Run `bash recheck.sh` to compare each trace
+to the three recorded digests and check the file manifests. These
+checks measure import consistency only. They do not retest Hyperflare
+or establish answer retention.
+
 ## Activation declarations
 
 On 24 December 2026 we used Torch 2.14.0+cu130, Transformers 5.25.1 and
