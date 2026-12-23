@@ -39,52 +39,50 @@ AxonMill 0.1.0 and MuxRT 0.2.0 support BF16 text generation on one NVIDIA GPU.
 
 **Qwen3.5 · RTX 5060 Ti (16 GiB) · 24 December 2026.** We compared MuxRT 0.2.0 with Hyperflare 0.7.8 using the same weights, tokenizer and input IDs. Both used BF16 weights and KV cache, a 1,024-token context and one greedy request at a time. Pruning, speculative decoding and prefix reuse were off.
 
-**512 input tokens.** Lower time to first token (TTFT) and higher decode throughput are better. TTFT includes prefill and service overhead. Throughput covers the next 15 tokens.
+**512 input tokens.** Lower time to first token (TTFT) and higher decode throughput are better. TTFT includes prefill and service overhead. Decode covers the next 15 tokens. These timings come from the holdout runs.
 
-| Model | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare tok/s | MuxRT tok/s | Decode gain | Checks across all lengths |
+| Model | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare tok/s | MuxRT tok/s | Decode gain | Checks (dev / holdout) |
 |---|---:|---:|---:|---:|---:|---:|
-| 0.8B | 16.83–17.68 | 16.00–16.37 | 238.9–239.2 | 262.0–262.4 | +9.6–9.8% | 24/24 |
-| 2B | 36.61–37.12 | 35.91–36.60 | 104.5 | 132.4 | +26.6–26.7% | 24/24 |
-| 4B | 84.47–84.83 | 83.07–83.20 | 47.9 | 54.5–54.6 | +13.8–14.0% | 24/24 |
+| 0.8B | 16.83–17.25 | 16.19–16.52 | 238.9–239.4 | 261.9–262.5 | +9.5–9.8% | 24/24 · 24/24 |
+| 2B | 36.67–37.11 | 36.32–36.57 | 104.5 | 132.3–132.4 | +26.6–26.7% | 24/24 · 24/24 |
+| 4B | 84.74–85.57 | 82.99–84.99 | 48.0 | 54.4–54.6 | +13.5–13.8% | 24/24 · 23/24 |
 
-**Correct answers on 384 development questions.** A miss means Hyperflare answered correctly and MuxRT did not. We used these questions to select the prefill policies, so the scores cannot establish accuracy on unseen inputs.
+**Correct answers on two MMLU-Pro subsets, 384 questions each.** We used the development set to choose prefill policies. We fixed the holdout before testing and excluded 2,944 previously used IDs. A miss means Hyperflare answered correctly in at least one run and MuxRT missed the question.
 
-| Model | Hyperflare | MuxRT | Misses |
-|---|---:|---:|---:|
-| 0.8B | 106 | 109 | 0 |
-| 2B | 130 | 136 | 0 |
-| 4B | 188 | 190 | 1 |
+| Model | Hyperflare dev | MuxRT dev | Dev misses | Hyperflare holdout | MuxRT holdout | Holdout misses |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.8B | 106 | 109 | 0 | 107 | 112 | 0 |
+| 2B | 131–132 | 136 | 0 | 141 | 144 | 1 |
+| 4B | 189 | 190 | 1 | 200 | 201 | 0 |
 
-**Release checks remain open.** The 4B policy scored two more correct answers overall but missed question 11095. Hyperflare log probabilities also varied between passes at every size. The numbers compare complete engine configurations and include the effect of the selected policies.
-
-On 0.8B the engines alternated requests with optional MuxRT layer views disabled. Sampled peak memory was 1,658 MiB for Hyperflare and 1,520 MiB for MuxRT. On 2B and 4B we compared new MuxRT runs with layer views enabled against archived Hyperflare runs on the same GPU. These used AxonMill graph rounding with the `matrix` and `mixer-matrix` prefill policies respectively. Small timing differences can vary across runs.
-
-**Separate evaluation on 384 additional questions.** We froze the IDs before testing and excluded 2,944 IDs used in earlier panels. The source column uses the original BF16 model. A dash means that configuration was not measured on these questions.
-
-| Model | Source | Hyperflare | MuxRT direct | MuxRT with AxonMill | Source answers lost after export |
-|---|---:|---:|---:|---:|---:|
-| 0.8B | 111 | 107 | — | 112 | 0 |
-| 2B | 148 | — | 144 | 144 | 5 |
-| 4B | 201 | — | 200 | 201 | 1 |
-
-Both imports agreed. On 2B, direct loading also fell four answers short of the source. On 4B, both paths missed the same source answer. Only 0.8B had a fresh Hyperflare comparison on this panel. [Reproduce the comparison](https://github.com/WarpFoundry/MuxRT/tree/cec0baf19a3debb498b3d2740e3d530e0d301024/replays/evidence/graph-checkpoint/hyperflare-bf16/holdout-5ea78f6a/)
+**Release checks remain open.** MuxRT missed question 11074 on the 2B holdout and 11095 on the 4B development set. Hyperflare changed its answer on 4832 when the order changed on 2B. The 4B holdout also missed one first-token target by 0.19 ms.
 
 <details>
-<summary>All input lengths and measurement method</summary>
+<summary>Original BF16 model, direct loading and latency by input length</summary>
+
+The holdout also tests answer retention against the original BF16 model. Both AxonMill imports agreed. The 4B graph matched the original total but lost question 531 and gained 7422.
+
+| Model | Original BF16 | MuxRT direct | MuxRT with AxonMill | Original answers lost with AxonMill |
+|---|---:|---:|---:|---:|
+| 0.8B | 111 | 112 | 112 | 0 |
+| 2B | 148 | 144 | 144 | 5 |
+| 4B | 201 | 200 | 201 | 1 |
 
 | Model | Input tokens | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare next 15 (ms) | MuxRT next 15 (ms) |
 |---|---:|---:|---:|---:|---:|
-| 0.8B | 16 | 9.72–10.01 | 4.80–5.17 | 62.40–62.45 | 55.38–55.45 |
-| 0.8B | 128 | 9.99–10.34 | 6.12–6.70 | 62.52–62.84 | 55.74–55.83 |
-| 0.8B | 512 | 16.83–17.68 | 16.00–16.37 | 62.72–62.80 | 57.17–57.24 |
-| 2B | 16 | 20.19–20.35 | 10.20–10.25 | 143.20–143.27 | 112.33–112.45 |
-| 2B | 128 | 20.43–20.82 | 11.80–12.11 | 143.33 | 112.55–112.62 |
-| 2B | 512 | 36.61–37.12 | 35.91–36.60 | 143.48–143.54 | 113.29–113.33 |
-| 4B | 16 | 44.62–44.84 | 23.36–23.42 | 312.33–312.34 | 271.47–271.77 |
-| 4B | 128 | 45.36–45.41 | 28.16–28.22 | 312.39–312.59 | 271.96–272.33 |
-| 4B | 512 | 84.47–84.83 | 83.07–83.20 | 312.98–313.08 | 274.68–275.14 |
+| 0.8B | 16 | 9.76–10.06 | 4.79–5.34 | 62.41–62.53 | 55.37–55.56 |
+| 0.8B | 128 | 10.29–10.51 | 6.27–6.66 | 62.46–62.66 | 55.67–55.77 |
+| 0.8B | 512 | 16.83–17.25 | 16.19–16.52 | 62.64–62.79 | 57.15–57.26 |
+| 2B | 16 | 20.28–20.49 | 10.14–10.44 | 143.14–143.25 | 112.40–112.48 |
+| 2B | 128 | 20.62–20.85 | 11.89–12.16 | 143.26–143.34 | 112.56–112.67 |
+| 2B | 512 | 36.67–37.11 | 36.32–36.57 | 143.50–143.56 | 113.31–113.41 |
+| 4B | 16 | 44.78–44.89 | 23.37–23.91 | 311.98–312.07 | 271.54–272.44 |
+| 4B | 128 | 45.49–45.77 | 28.14–28.66 | 312.13–312.17 | 272.07–272.42 |
+| 4B | 512 | 84.74–85.57 | 82.99–84.99 | 312.60–312.76 | 274.76–275.57 |
 
-Each latency check compares one median with Hyperflare. Two imports (Torch Export and ONNX), two rounds, three input lengths and two phases give 24 checks per model. Each median uses eight requests after two warmups. Ranges span the medians. We calculated throughput gains per round before rounding. [Captures and replay script](https://github.com/WarpFoundry/MuxRT/tree/b36659fc291497ab0d055d9a713dfb93b4298c12/replays/evidence/graph-checkpoint/hyperflare-bf16/installed-graphs-5ea78f6a/)
+Each check compares median latency for one import (Torch Export or ONNX), round, input length and phase. Two rounds give 24 checks per model. Each median uses eight requests after two warmups. We computed gains within each matched round before rounding.
+
+For 0.8B we alternated requests with optional MuxRT layer views disabled. Sampled peak memory was 1,658 MiB for Hyperflare and 1,520 MiB for MuxRT. For 2B and 4B we alternated entire processes on the same GPU with layer views enabled. AxonMill used graph rounding with the `matrix` and `mixer-matrix` prefill policies respectively. [Measurements and replay](https://github.com/WarpFoundry/MuxRT/tree/58dbc018b62803fa6b1a30c4af58ce2b964ccecc/replays/evidence/graph-checkpoint/hyperflare-bf16/fresh-panels-5ea78f6a/)
 
 </details>
 
