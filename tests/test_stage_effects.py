@@ -3,7 +3,7 @@ import hashlib
 import json
 import unittest
 
-from axonmill.compilers.stage_effects import evaluate
+from axonmill.compilers.stage_effects import _TieConstraints, evaluate
 
 
 class StageEffectsTest(unittest.TestCase):
@@ -35,6 +35,8 @@ class StageEffectsTest(unittest.TestCase):
     def test_reversal_and_unreachable_answer(self):
         result = self.report()
         self.assertEqual(result["questions"], 2)
+        self.assertEqual(result["cuts"][0]["peer_truncated_ties"], 1)
+        self.assertEqual(result["cuts"][0]["peer_order_conflict"], [])
         self.assertEqual(result["returned_to_control"], 1)
         self.assertEqual(result["multiple_changes"], 1)
         self.assertEqual(result["unreachable_peer_answers"], 1)
@@ -97,3 +99,26 @@ class StageEffectsTest(unittest.TestCase):
             row["rankings"][1] = [[1, 1], [1, 0]]
         with self.assertRaisesRegex(ValueError, "ranked score"):
             self.report()
+
+
+class TieConstraintsTest(unittest.TestCase):
+    def test_transitive_conflict(self):
+        ties = _TieConstraints()
+        ties.require(10, 1, [[1, 4], [2, 4], [3, 2]])
+        ties.require(20, 2, [[2, 4], [3, 4], [1, 3]])
+        ties.require(30, 3, [[1, 4], [3, 4], [2, 0]])
+        self.assertCountEqual(ties.conflict(), [10, 20, 30])
+
+    def test_lower_scores_cannot_impose_a_tie_order(self):
+        ties = _TieConstraints()
+        ties.require(1, 1, [[1, 4], [2, 4], [3, 2]])
+        ties.require(2, 2, [[1, 4], [2, 3], [3, 1]])
+        ties.require(3, 2, [[1, 4], [3, 3], [4, 1]])
+        self.assertEqual(ties.conflict(), [])
+
+    def test_truncated_ranking_can_still_prove_a_conflict(self):
+        ties = _TieConstraints()
+        ties.require(1, 3, [[1, 4], [2, 4]])
+        ties.require(2, 1, [[1, 4], [3, 4]])
+        self.assertEqual(ties.truncated, 2)
+        self.assertCountEqual(ties.conflict(), [1, 2])

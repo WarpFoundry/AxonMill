@@ -76,3 +76,22 @@ because the corresponding control logits were strictly lower. Even
 allowing a different prefix for every question would miss one 4B answer.
 No nonzero cut retained every control and peer answer on any size.
 See the [0.8B](0.8.json), [2B](2.json) and [4B](4.json) reports.
+
+## Can one fixed token priority recover the reference answers?
+
+No for the 4B control. On question 4997 tokens 32 and 33 both scored
+22.25 and Hyperflare correctly chose 33. On 10853 the same pair scored
+22.375 and Hyperflare correctly chose 32. Any fixed priority between
+these tokens loses at least one answer, even if the two strict misses
+are handled separately. This result concerns the captured rankings
+for prompts up to 255 tokens. It does not identify how Hyperflare broke
+ties or establish a tie in its own logits.
+
+For each stage cut, every correct reference choice at the top of the
+native ranking must precede all other tied tokens. A directed cycle
+proves these requirements conflict. The report lists question IDs for
+one cycle under `peer_order_conflict`. Each cut is checked independently.
+An empty list only means no conflict was demonstrated. Unseen tokens may
+tie when the entire returned list ties, counted in `peer_truncated_ties`.
+Strict misses remain separate under `lost_peer_below_max`. This diagnostic
+does not generate a priority table or change greedy selection.

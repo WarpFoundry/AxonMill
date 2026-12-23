@@ -2,12 +2,43 @@
 import argparse
 import gzip
 import json
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 from .ablation import _panel
 from .cross_checkpoint import digest
 from .rank_alignment import gaps
 from .retention import score, token
+
+
+class _TieConstraints:
+    """Prove conflicts without deriving a decoding policy from answer labels."""
+
+    def __init__(self):
+        self.order = TopologicalSorter()
+        self.witnesses = {}
+        self.truncated = 0
+
+    def require(self, key, answer, rank):
+        top = rank[0][1]
+        if rank[-1][1] == top:
+            self.truncated += 1
+        if dict(rank).get(answer, rank[-1][1]) != top:
+            return  # The required token is strictly lower. Counted separately.
+        for other, value in rank:
+            if other != answer and value == top:
+                self.order.add(other, answer)
+                self.witnesses.setdefault((answer, other), key)
+
+    def conflict(self):
+        try:
+            self.order.prepare()
+        except CycleError as exc:
+            cycle = exc.args[1]
+            return [self.witnesses[a, b] for a, b in zip(cycle, cycle[1:])]
+        return []
+
+
 
 
 def evaluate(raw, control, peer, candidate, trace):
@@ -34,6 +65,7 @@ def evaluate(raw, control, peer, candidate, trace):
                  lost_peer_below_max=0, ties=0, changed=0, first_change=0,
                  first_rank_change=0, transitions=0, strict_transitions=0)
             for i in range(len(stages) + 1)]
+    constraints = [_TieConstraints() for _ in cuts]
     returned = multiple = unreachable = 0
     for j, (q, ref, final) in enumerate(data):
         key = q["id"]
@@ -57,6 +89,8 @@ def evaluate(raw, control, peer, candidate, trace):
             cut["lost_peer"] += ref["token"] == answer != choice
             tied = rank[0][1] == rank[1][1]
             cut["ties"] += tied
+            if ref["token"] == answer:
+                constraints[i].require(key, answer, rank)
             if ref["token"] == answer != choice:
                 # If the whole returned list ties, an absent ID could
                 # still tie. Count only a demonstrated lower score.
@@ -75,6 +109,9 @@ def evaluate(raw, control, peer, candidate, trace):
         multiple += changes > 1
         returned += changes > 0 and choices[0] == choices[-1]
         unreachable += ref["token"] == answer and answer not in choices
+    for cut, ties in zip(cuts, constraints, strict=True):
+        cut["peer_order_conflict"] = ties.conflict()
+        cut["peer_truncated_ties"] = ties.truncated
     return dict(quality_sha=sha, checkpoint_sha256=trace["checkpoint_sha256"],
                 probe_sha256=digest(trace["probe_sha256"]), stages=stages,
                 questions=count, max_tokens=limit, width=width, cuts=cuts,
