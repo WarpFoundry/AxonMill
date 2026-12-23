@@ -217,3 +217,28 @@ or inconsistent capture raises an error. The only other outcome is
 the source and live peer checks, latency, memory and lifecycle tests.
 Never use the ordering of these probes to route a serving request.
 Results on a panel used to select a precision policy are in-sample.
+
+## Compare a lossless plan across checkpoints
+
+Use the offline screen when a compiler or device plan promises to preserve
+outputs exactly. Run the same checkpoints with the original and candidate
+plans using the [sequential runner](https://github.com/WarpFoundry/MuxRT/blob/main/docs/benchmarks.md#check-both-sequential-runs).
+Match each report to its weight manifest before passing it to the screen.
+The original 2B and 4B reports share a tokenizer and panel, so those hashes
+alone cannot identify the model.
+
+```sh
+base="$MUXRT_SOURCE/replays/evidence/graph-checkpoint"
+control="$base/hyperflare-bf16/direct-2b-4b"
+python -m axonmill.compilers.sequential questions.json "$base/hyperflare-baseline/samples.json" \
+  --case 2B "$control/local2.json" "$control/peer2.json" new-run/local2.json \
+  --case 4B "$control/local4.json" "$control/peer4.json" new-run/local4.json
+```
+
+Each case supplies a name, native control, independent peer and candidate.
+The screen checks answer IDs and log probabilities in both orders, plus
+every generated token and score in both timing rounds. It identifies lost
+control answers separately from peer answers that the control already
+missed. Any drift or missed peer answer rejects the matrix. An unchanged
+candidate without losses still needs a full replay. Check latency separately
+in MuxRT. This screen cannot qualify a plan or estimate accuracy on new data.
