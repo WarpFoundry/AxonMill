@@ -47,7 +47,7 @@ On an RTX 5060 Ti, MuxRT returned identical token IDs and log probabilities for 
 
 Both 0.8B and 2B used alternating requests with fresh Hyperflare processes for each graph import. Hyperflare log probabilities varied on one question per size with optional MuxRT layer views disabled. The 4B engines ran separately on the same GPU. Counting both current and earlier peer answers, MuxRT missed three distinct questions on 2B and four on 4B. See [MuxRT latency and memory results](https://github.com/WarpFoundry/MuxRT#local-benchmarks). These comparisons measure the two engines together with their loading paths. They cannot isolate the effect of export.
 
-**With separate prefill settings for each stage, MuxRT scored 136/384 on 2B and 189/384 on 4B.** Each retained every correct answer from the default policy but missed one question Hyperflare had answered correctly.
+**The best measured MuxRT scores were 136/384 on 2B and 190/384 on 4B.** Each retained every correct answer from the default policy but missed one question Hyperflare had answered correctly.
 
 <details>
 <summary>24 December review · Qwen3.5 prefill policies vs Hyperflare</summary>
@@ -68,8 +68,11 @@ The [24 December 2026 measurements](https://github.com/WarpFoundry/MuxRT/tree/8d
 | 4B | MuxRT · delta-matrix | 83.02–83.91 | 274.75–275.47 | 188 | 2 / 3 | 12/12 |
 | 4B | MuxRT · gqa-matrix | 83.05–83.27 | 274.80–276.58 | 188 | 2 / 3 | 12/12 |
 | 4B | MuxRT · mixer-matrix | 83.16–83.96 | 274.75–275.05 | 189 | 1 / 1 | 24/24 |
+| 4B | MuxRT · mixer-matrix + graph | 83.03–83.85 | 274.78–275.92 | 190 | 1 / 1 | 24/24 |
 
-The [stage comparison](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/stage-tails/) used matrix tails only in the feed-forward network on 2B and only in the attention and recurrent projections on 4B. Each of these two rows combines 24 checks across Torch Export and ONNX against the same archived Hyperflare reference.
+The [stage comparison](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/stage-tails/) used matrix tails only in the feed-forward network on 2B and only in the attention and recurrent projections on 4B. Each stage-specific row combines 24 checks across Torch Export and ONNX against the same archived Hyperflare reference.
+
+[Graph rounding](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/graph-rounding/) raised the 4B score from 189 to 190 and lowered the 2B score from 136 to 130. Only 4B was timed with this option across both imports.
 
 Latency ranges cover two round medians at 512 input tokens, each with two warmups and eight measured requests. Each check requires matching or beating the reference for one length (16, 128 or 512), phase and round. The delta-matrix ranges include Torch Export and ONNX, each passing 12 checks. Misses count correct Hyperflare answers that MuxRT lost, first against the rebuilt reference, then across both reference builds combined. The 384 questions informed policy selection.
 

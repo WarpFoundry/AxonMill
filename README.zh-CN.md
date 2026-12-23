@@ -47,7 +47,7 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 
 0.8B 和 2B 均采用交替请求，每种图导入方式分别启动新的 Hyperflare 进程。关闭 MuxRT 可选层缓存的测试中，两个规模各有一道题的 Hyperflare 对数概率出现波动。4B 采用同卡分时测试。合并新旧两次对照的正确答案后，MuxRT 分别漏掉 3 道和 4 道题。详细数据见 [MuxRT 时延与显存对比](https://github.com/WarpFoundry/MuxRT#local-benchmarks)。两端的引擎和加载方式均有差异，无法单独衡量计算图导出的加速效果。
 
-**分阶段预填充测试中，MuxRT 在 2B 上答对 136 题，4B 上答对 189 题。** 两组均保留了默认方案的全部正确答案，各漏掉 1 道 Hyperflare 曾答对的题。
+**MuxRT 的最佳实测成绩为 2B 答对 136 题，4B 答对 190 题。** 两组均保留了默认方案的全部正确答案，各漏掉 1 道 Hyperflare 曾答对的题。
 
 <details>
 <summary>12 月 24 日复核 · Qwen3.5 的预填充方案与 Hyperflare 对比</summary>
@@ -68,8 +68,11 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 | 4B | MuxRT · delta-matrix | 83.02–83.91 | 274.75–275.47 | 188 | 2 / 3 | 12/12 |
 | 4B | MuxRT · gqa-matrix | 83.05–83.27 | 274.80–276.58 | 188 | 2 / 3 | 12/12 |
 | 4B | MuxRT · mixer-matrix | 83.16–83.96 | 274.75–275.05 | 189 | 1 / 1 | 24/24 |
+| 4B | MuxRT · mixer-matrix + graph | 83.03–83.85 | 274.78–275.92 | 190 | 1 / 1 | 24/24 |
 
-[分阶段复测](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/stage-tails/)在 2B 上仅对前馈网络使用矩阵尾行，在 4B 上仅对注意力和递归部分使用矩阵尾行。两行各合并 Torch Export 和 ONNX 的 24 项时延检查，使用上表相同的 Hyperflare 存档。
+[分阶段复测](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/stage-tails/)在 2B 上仅对前馈网络使用矩阵尾行，在 4B 上仅对注意力和递归部分使用矩阵尾行。分阶段方案每行合并 Torch Export 和 ONNX 的 24 项时延检查，使用上表相同的 Hyperflare 存档。
+
+[按图舍入](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/graph-rounding/)后，4B 从 189 题增至 190 题，2B 从 136 题降至 130 题。表中仅 4B 对该选项做了双入口计时。
 
 时延列为输入 512 个 token 时的两轮中位数范围，每轮预热 2 次后测 8 次。时延达标数按 16、128、512 三种输入长度、两个阶段和两轮逐项比较，用时不超过基线即达标。delta-matrix 合并 Torch Export 和 ONNX 的范围，两条路径各通过 12 项。漏题列依次统计 MuxRT 漏掉的重建版基线正确题数、合并新旧两版基线后漏掉的不同题数。384 题用于开发选型。
 
