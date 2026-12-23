@@ -33,3 +33,25 @@ build on both exported graph hashes and all six lowered files. The 2B and
 Run `bash recheck.sh` here with jq to compare the stored manifests. These
 checks concern checkpoint contents. They do not establish runtime speed
 or answer retention against another engine.
+
+## Wheel built from the source distribution
+
+The [candidate package](candidate/SHA256SUMS) from 5cad2c2 was checked
+with a clean standalone install and a separate graph environment on
+Linux x86-64. With CUDA hidden, the source distribution test suite ran
+646 cases with 57 skipped. The graph builder suite ran 127 cases with
+three skipped. Both suites reported zero failures. All six native files
+per size matched the independent builds after running the installed wheel
+once for [0.8B](candidate/0.8.json), [2B](candidate/2.json) and
+[4B](candidate/4.json). Use an empty destination per size.
+
+```sh
+axonmill hybrid-bundle "$CHECKPOINT" "$OUTPUT" --capacity 1024 --paired
+(cd "$OUTPUT" && sha256sum {pt2,onnx}/{config.json,model.safetensors,tokenizer.json}) |
+  cmp - <(grep -v ' graphs/' "$SIZE.sha256")
+```
+
+The native files were hashed on disk before the temporary checkpoints
+were removed. Torch Export archive hashes can change between invocations.
+Matching file contents establishes packaging parity only. See MuxRT's
+separate results for runtime latency, memory and accuracy.
