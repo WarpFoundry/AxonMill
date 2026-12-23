@@ -71,7 +71,13 @@ python -m axonmill.compilers.hybrid_replay CHECKPOINT TRACES/{13,16,128,512}.bin
 
 Each reference operation consumes the preceding native operands, so an
 earlier rounding difference does not automatically count in later layers.
-The GQA and feed-forward comparisons include their input projections.
+The feed-forward comparison and `gqa_with_projections` include their input
+projections. With a recent MuxRT operand capture, `query`, `key` and `value`
+measure the three projections directly. The `gqa` comparison runs reference
+attention on the recorded projections. `gqa_projection_effect` compares
+reference attention using recorded and recomputed projections. These
+counts can overlap. Only the live query rows are compared in the last
+block. See the [paired replay](../evidence/precision-interactions/attention-operands/).
 The head comparison uses the observed final hidden row. The reported
 selected ID comes from the recorded logits. Verify checkpoint digests and
 selected IDs against the capture run. These measurements describe local

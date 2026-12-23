@@ -32,6 +32,27 @@ def compare(actual, expected):
     return [int(delta.count_nonzero()), actual.numel(), float(delta.max())]
 
 
+def attention_operands(stream, projected, live, measure):
+    """Replay projections separately when the trace includes pre-rotation Q/K/V."""
+    pos = stream.tell()
+    header = stream.read(8)
+    stream.seek(pos)
+    if header == struct.pack("<Q", 8):
+        return None  # Legacy trace starts with the attention output.
+    query, key, value = projected
+    require(0 < live <= len(query), "invalid live query count")
+    actual = []
+    for role, name, expected in ((15, "query", query[-live:]), (16, "key", key), (17, "value", value)):
+        observed = read_tensor(stream, role, *expected.shape).to(expected.device)
+        measure(name, observed, expected)
+        actual.append(observed)
+    # Earlier queries are dead in the terminal block. Keep the full row
+    # count for position indices and matrix shapes. Only the tail is scored.
+    if live < len(query):
+        actual[0] = torch.cat((query[:-live], actual[0]))
+    return actual
+
+
 def controls(stream, rows, channels):
     paired = rows >= 16 and channels % 16 == 0
     packed = read_tensor(stream, 4 if paired else 5, rows, 2 * channels)
@@ -84,9 +105,15 @@ def replay(stream, plan, weights, suffix=None):
             require(block["kind"] == "gqa", "unknown mixer")
             rope = dims["rope_parameters"]
             span = int(dims["head_dim"] * rope["partial_rotary_factor"])
-            ref = gated_gqa(*(F.linear(unit, w[k]) for k in ("q", "k", "v")),
-                            w["qn"], w["kn"], span, rope["rope_theta"], eps)
+            projected = [F.linear(unit, w[k]) for k in ("q", "k", "v")]
+            native = attention_operands(stream, projected, live, measure)
+            args = (w["qn"], w["kn"], span, rope["rope_theta"], eps)
+            ref = gated_gqa(*projected, *args)
             mix = measure("gqa_with_projections", read(8, ref.size(1), live), ref[-live:])
+            if native is not None:
+                isolated = gated_gqa(*native, *args)[-live:]
+                measure("gqa", mix, isolated)
+                measure("gqa_projection_effect", isolated, ref[-live:])
             proj = w["o"]
         output = measure("output", read(9, hidden, live), F.linear(mix, proj))
         added = residual[-live:] + output

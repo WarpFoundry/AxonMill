@@ -13,6 +13,37 @@ def record(role, rows, cols, x):
 
 
 class ReplayTest(unittest.TestCase):
+    def test_attention_operands_preserve_positions(self):
+        from axonmill.compilers.hybrid_replay import attention_operands
+        query = torch.arange(24).reshape(3, 8).bfloat16()
+        key = torch.arange(12).reshape(3, 4).bfloat16()
+        value = -key
+        projected = [query, key, value]
+        errors = {}
+
+        def measure(name, observed, expected):
+            errors[name] = compare(observed, expected)
+
+        legacy = record(8, 1, 4, key[:1]).getvalue()
+        stream = BytesIO(legacy)
+        self.assertIsNone(attention_operands(stream, projected, 1, measure))
+        self.assertEqual(stream.tell(), 0)
+        for live in (1, 3):
+            data = (record(15, live, 8, query[-live:] + 1).getvalue()
+                    + record(16, 3, 4, key).getvalue()
+                    + record(17, 3, 4, value).getvalue())
+            stream = BytesIO(data + legacy)
+            q, k, v = attention_operands(stream, projected, live, measure)
+            self.assertTrue(torch.equal(q[:-live], query[:-live]))
+            self.assertTrue(torch.equal(q[-live:], query[-live:] + 1))
+            self.assertTrue(torch.equal(k, key) and torch.equal(v, value))
+            self.assertEqual(errors["query"], [8 * live, 8 * live, 1.])
+            self.assertEqual(stream.read(), legacy)
+            for bad in (b"", data[:-1], data[8:], data.replace(struct.pack("<Q", 16),
+                                                            struct.pack("<Q", 17), 1)):
+                with self.assertRaises(ValueError):
+                    attention_operands(BytesIO(bad), projected, live, measure)
+
     def test_header_does_not_consume_operand(self):
         stream = record(1, 2, 4, torch.zeros(2, 4, dtype=torch.bfloat16))
         self.assertEqual(rows_at(stream, 4), 2)
