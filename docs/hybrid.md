@@ -253,6 +253,16 @@ python -m axonmill.compilers.sequential questions.json "$base/hyperflare-baselin
 ```
 
 Each case supplies a name, native control, independent peer and candidate.
+Append `--history NAME EARLIER_PEER` once per prior capture of the same
+checkpoint. Every capture must match the labels, order, tokenizer, timing
+panel and sampling settings. The caller must verify the actual weights.
+Unknown case names fail before scoring. `peer_losses` covers the current
+peer. `required_losses` counts each missed question once across all
+peers, in panel order. `inherited_peer_losses` is the subset also missed
+by the native control. `score_drift` records within-run changes by capture
+using question IDs and zero-based timing indices. Prior captures are
+numbered from zero in argument order within each case.
+
 The screen checks answer IDs and log probabilities in both orders, plus
 every generated token and score in both timing rounds. It identifies lost
 control answers separately from peer answers that the control already

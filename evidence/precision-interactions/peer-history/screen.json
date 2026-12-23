@@ -1,0 +1,86 @@
+{
+  "2B": {
+    "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
+    "questions": 384,
+    "changed_answers_or_scores": [],
+    "changed_trace_positions": 0,
+    "trace_positions": 960,
+    "lost_control": [],
+    "inherited_peer_losses": [
+      7324,
+      7152,
+      11012
+    ],
+    "peer_losses": [
+      7324,
+      7152
+    ],
+    "required_losses": [
+      7324,
+      7152,
+      11012
+    ],
+    "prior_captures": 1,
+    "score_drift": {
+      "peer": {
+        "questions": [
+          4900,
+          4896
+        ],
+        "timing_cases": []
+      },
+      "history-0": {
+        "questions": [
+          4896
+        ],
+        "timing_cases": []
+      }
+    },
+    "status": "rejected"
+  },
+  "4B": {
+    "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
+    "questions": 384,
+    "changed_answers_or_scores": [],
+    "changed_trace_positions": 0,
+    "trace_positions": 960,
+    "lost_control": [],
+    "inherited_peer_losses": [
+      4997,
+      8920,
+      11095,
+      10802
+    ],
+    "peer_losses": [
+      4997,
+      8920,
+      11095
+    ],
+    "required_losses": [
+      4997,
+      8920,
+      11095,
+      10802
+    ],
+    "prior_captures": 1,
+    "score_drift": {
+      "peer": {
+        "questions": [
+          4896,
+          4832
+        ],
+        "timing_cases": []
+      },
+      "history-0": {
+        "questions": [
+          4900,
+          4691
+        ],
+        "timing_cases": []
+      }
+    },
+    "status": "rejected"
+  }
+}

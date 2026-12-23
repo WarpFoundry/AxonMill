@@ -65,6 +65,31 @@ class SequentialTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compare(plan)
 
+    def test_history_retains_distinct_answers_even_after_peer_rebuild(self):
+        earlier = self.capture((1, 2, 1))
+        result = screen(self.questions, self.timing, self.capture(), self.capture((1, 1, 2)),
+                        self.capture(), history=[earlier, earlier])
+        self.assertEqual(result["peer_losses"], [1])
+        self.assertEqual(result["required_losses"], [1, 2])
+        self.assertEqual(result["inherited_peer_losses"], [1, 2])
+        self.assertEqual(result["prior_captures"], 2)
+        result = screen(self.questions, self.timing, self.capture(), self.capture(),
+                        self.capture(), history=[earlier])
+        self.assertEqual(result["peer_losses"], [])
+        self.assertEqual(result["status"], "rejected")
+        with self.assertRaises(ValueError):
+            screen(self.questions, self.timing, self.capture(), self.capture(),
+                   self.capture(), history=[dict(earlier, tokenizer="different")])
+
+    def test_peer_only_score_drift_rejects_unchanged_choices(self):
+        peer = self.capture()
+        peer["rows"][0]["reverse_score"] = -2.
+        peer["repeat"][0]["token_logprobs"][1] = -4.
+        result = self.compare(self.capture(), peer)
+        self.assertEqual(result["required_losses"], [])
+        self.assertEqual(result["score_drift"], {"peer": {"questions": [0], "timing_cases": [0]}})
+        self.assertEqual(result["status"], "rejected")
+
     def test_repeated_case_names_and_invalid_second_case(self):
         from contextlib import redirect_stderr, redirect_stdout
         from io import StringIO
@@ -87,6 +112,16 @@ class SequentialTest(unittest.TestCase):
             reports = json.loads(output.getvalue())
             self.assertEqual(reports["one"]["status"], "needs_full_replay")
             self.assertEqual(reports["two"]["status"], "rejected")
+            output = StringIO()
+            with patch("sys.argv", args + ["--history", "one", str(peer)]), redirect_stdout(output):
+                self.assertEqual(main(), 1)
+            reports = json.loads(output.getvalue())
+            self.assertEqual(reports["one"]["required_losses"], [1])
+            self.assertEqual(reports["two"]["prior_captures"], 0)
+            unknown = args + ["--history", "other", str(peer)]
+            with patch("sys.argv", unknown), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(error.exception.code, 2)
             for name in ("one", "two"):
                 args[-4] = name
                 peer.write_text("{}")
