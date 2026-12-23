@@ -7,6 +7,7 @@ reusing a result.
 
 | Question | Record |
 |---|---|
+| Can separate mixer and feed-forward policies retain every peer answer? | [Stage-specific replay](precision-interactions/stage-tails/) |
 | Did both export paths produce a usable 0.8B or 4B checkpoint? | [Export manifests and native fixture](qualified-0.1.0/) |
 | Did the additional 2B export reproduce the direct run? | [2B checkpoint manifest](qwen35-2b/) |
 | Did the independent frontends generate identical files? | [Paired checkpoints](paired-checkpoints/) |

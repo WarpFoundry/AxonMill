@@ -1,0 +1,422 @@
+{
+  "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+  "timing_sha": "26f97780ddadc6a4ad9678dfcce80284bcb29f97d53d50f2fc792b45fe0a4af6",
+  "prior_captures": 1,
+  "peer_median_ns": {
+    "first/16/first_token": 20346637.0,
+    "first/16/decode15": 143200689.5,
+    "first/128/first_token": 20823282.0,
+    "first/128/decode15": 143327463.5,
+    "first/512/first_token": 37119603.5,
+    "first/512/decode15": 143481138.0,
+    "repeat/16/first_token": 20190834.5,
+    "repeat/16/decode15": 143266084.5,
+    "repeat/128/first_token": 20432611.5,
+    "repeat/128/decode15": 143334685.5,
+    "repeat/512/first_token": 36606478.5,
+    "repeat/512/decode15": 143542208.0
+  },
+  "policies": {
+    "scalar": {
+      "captures": [
+        {
+          "correct": 131,
+          "lost_control": [],
+          "lost_peer": [
+            7324,
+            7152,
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10808586.0,
+            "first/16/decode15": 112556263.0,
+            "first/128/first_token": 12363026.0,
+            "first/128/decode15": 112795250.0,
+            "first/512/first_token": 36887622.0,
+            "first/512/decode15": 113522775.5,
+            "repeat/16/first_token": 10744471.5,
+            "repeat/16/decode15": 112486788.5,
+            "repeat/128/first_token": 12470856.5,
+            "repeat/128/decode15": 112760778.0,
+            "repeat/512/first_token": 36879825.0,
+            "repeat/512/decode15": 113468676.5
+          },
+          "slower": [
+            "repeat/512/first_token"
+          ]
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    },
+    "matrix": {
+      "captures": [
+        {
+          "correct": 130,
+          "lost_control": [
+            715,
+            7333,
+            4832,
+            11174
+          ],
+          "lost_peer": [
+            7333,
+            4832,
+            11174,
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10159895.5,
+            "first/16/decode15": 112420485.5,
+            "first/128/first_token": 11818202.0,
+            "first/128/decode15": 112566512.0,
+            "first/512/first_token": 36072940.0,
+            "first/512/decode15": 113309088.0,
+            "repeat/16/first_token": 10466115.5,
+            "repeat/16/decode15": 112413888.5,
+            "repeat/128/first_token": 12110572.5,
+            "repeat/128/decode15": 112728400.5,
+            "repeat/512/first_token": 36783258.0,
+            "repeat/512/decode15": 113318572.0
+          },
+          "slower": [
+            "repeat/512/first_token"
+          ]
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    },
+    "delta-matrix": {
+      "captures": [
+        {
+          "correct": 132,
+          "lost_control": [
+            11174
+          ],
+          "lost_peer": [
+            7152,
+            11174,
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10909702.0,
+            "first/16/decode15": 112481582.0,
+            "first/128/first_token": 12391429.5,
+            "first/128/decode15": 112709807.5,
+            "first/512/first_token": 36604430.5,
+            "first/512/decode15": 113323768.5,
+            "repeat/16/first_token": 10279336.5,
+            "repeat/16/decode15": 112454053.0,
+            "repeat/128/first_token": 11949232.5,
+            "repeat/128/decode15": 112598843.5,
+            "repeat/512/first_token": 36336540.5,
+            "repeat/512/decode15": 113417324.5
+          },
+          "slower": []
+        },
+        {
+          "correct": 132,
+          "lost_control": [
+            11174
+          ],
+          "lost_peer": [
+            7152,
+            11174,
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10699622.5,
+            "first/16/decode15": 112455580.5,
+            "first/128/first_token": 11923354.0,
+            "first/128/decode15": 112535705.5,
+            "first/512/first_token": 36345079.0,
+            "first/512/decode15": 113455829.5,
+            "repeat/16/first_token": 10160498.5,
+            "repeat/16/decode15": 112380204.0,
+            "repeat/128/first_token": 11948041.5,
+            "repeat/128/decode15": 112657321.5,
+            "repeat/512/first_token": 36334400.0,
+            "repeat/512/decode15": 113291612.0
+          },
+          "slower": []
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    },
+    "gqa-matrix": {
+      "captures": [
+        {
+          "correct": 133,
+          "lost_control": [
+            4832,
+            11174
+          ],
+          "lost_peer": [
+            4832,
+            11174
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10754167.5,
+            "first/16/decode15": 112424279.0,
+            "first/128/first_token": 12338774.0,
+            "first/128/decode15": 112551195.0,
+            "first/512/first_token": 36230265.5,
+            "first/512/decode15": 113275958.5,
+            "repeat/16/first_token": 10183894.5,
+            "repeat/16/decode15": 112361676.0,
+            "repeat/128/first_token": 11863962.5,
+            "repeat/128/decode15": 112610665.0,
+            "repeat/512/first_token": 36206603.0,
+            "repeat/512/decode15": 113309510.0
+          },
+          "slower": []
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    },
+    "ffn-matrix": {
+      "captures": [
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10784101.0,
+            "first/16/decode15": 112530797.5,
+            "first/128/first_token": 12338764.0,
+            "first/128/decode15": 112570425.0,
+            "first/512/first_token": 36743498.0,
+            "first/512/decode15": 113443685.0,
+            "repeat/16/first_token": 10478798.5,
+            "repeat/16/decode15": 112448199.0,
+            "repeat/128/first_token": 12143058.5,
+            "repeat/128/decode15": 112625148.5,
+            "repeat/512/first_token": 36645920.5,
+            "repeat/512/decode15": 113323537.5
+          },
+          "slower": [
+            "repeat/512/first_token"
+          ]
+        },
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10188870.5,
+            "first/16/decode15": 112331244.0,
+            "first/128/first_token": 11821864.5,
+            "first/128/decode15": 112575709.5,
+            "first/512/first_token": 36068408.0,
+            "first/512/decode15": 113289345.5,
+            "repeat/16/first_token": 10160283.5,
+            "repeat/16/decode15": 112414156.5,
+            "repeat/128/first_token": 11843877.0,
+            "repeat/128/decode15": 112565591.0,
+            "repeat/512/first_token": 36106871.5,
+            "repeat/512/decode15": 113367307.5
+          },
+          "slower": []
+        },
+        {
+          "correct": 136,
+          "lost_control": [],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10456737.5,
+            "first/16/decode15": 112399649.5,
+            "first/128/first_token": 11853954.0,
+            "first/128/decode15": 112591355.5,
+            "first/512/first_token": 36189592.0,
+            "first/512/decode15": 113311178.5,
+            "repeat/16/first_token": 10335981.0,
+            "repeat/16/decode15": 112417099.0,
+            "repeat/128/first_token": 12136711.5,
+            "repeat/128/decode15": 112593726.0,
+            "repeat/512/first_token": 36119602.0,
+            "repeat/512/decode15": 113377678.5
+          },
+          "slower": []
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    },
+    "mixer-matrix": {
+      "captures": [
+        {
+          "correct": 132,
+          "lost_control": [
+            715
+          ],
+          "lost_peer": [
+            11012
+          ],
+          "drift": {
+            "peer": {
+              "questions": [
+                4900,
+                4896
+              ],
+              "timing_cases": []
+            },
+            "history-0": {
+              "questions": [
+                4896
+              ],
+              "timing_cases": []
+            }
+          },
+          "median_ns": {
+            "first/16/first_token": 10514108.0,
+            "first/16/decode15": 112415689.5,
+            "first/128/first_token": 12408661.0,
+            "first/128/decode15": 112697831.0,
+            "first/512/first_token": 36452001.5,
+            "first/512/decode15": 113269315.5,
+            "repeat/16/first_token": 10163144.5,
+            "repeat/16/decode15": 112436777.0,
+            "repeat/128/first_token": 11826360.5,
+            "repeat/128/decode15": 112563496.0,
+            "repeat/512/first_token": 36179848.5,
+            "repeat/512/decode15": 113327402.5
+          },
+          "slower": []
+        }
+      ],
+      "matching_outputs": true,
+      "status": "rejected"
+    }
+  },
+  "shared_peer_losses": [],
+  "replay": []
+}
