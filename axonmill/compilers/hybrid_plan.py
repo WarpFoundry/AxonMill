@@ -10,7 +10,7 @@ import onnx
 from onnx import TensorProto as T, helper as H
 from safetensors.torch import save_file, load_file
 
-from .tail_policy import PREFILL_TAILS, STAGE_TAILS
+from .tail_policy import PREFILL_TAILS, block_modes
 
 DOMAIN = "org.axonmill.decoder"
 WEIGHTS = "model.safetensors"
@@ -352,9 +352,9 @@ def configure_tails(plan, policy):
     if policy is None:
         return
     require(policy in PREFILL_TAILS, "invalid prefill tail policy")
+    modes = block_modes(policy)
     for block in plan["blocks"]:
-        matrix = policy == "matrix" or policy == block["kind"] + "-matrix"
-        block["prefill_tail"] = policy if policy in STAGE_TAILS else ("matrix" if matrix else "scalar")
+        block["prefill_tail"] = modes[block["kind"]]
 
 
 def compile_graph(path, tokenizer, output, *, prefill_tail=None):

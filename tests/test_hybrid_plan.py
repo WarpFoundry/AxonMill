@@ -180,6 +180,20 @@ class PlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "sequence axis"):
                     lower(graph, weights)
 
+    def test_projection_schedules_cover_each_stage_once(self):
+        from itertools import product
+        from axonmill.compilers.tail_policy import PREFILL_TAILS
+        from axonmill.compilers.hybrid_plan import configure_tails
+        modes = ("scalar", "matrix", "ffn-matrix", "mixer-matrix")
+        schedules = []
+        for policy in PREFILL_TAILS:
+            plan = {"blocks": [{"kind": k} for k in ("gqa", "delta", "gqa")]}
+            configure_tails(plan, policy)
+            a, b, c = [block["prefill_tail"] for block in plan["blocks"]]
+            self.assertEqual(a, c)
+            schedules.append((b, a))
+        self.assertCountEqual(schedules, product(modes, repeat=2))
+
     def test_projection_policy(self):
         import json
         from unittest.mock import patch
@@ -192,6 +206,7 @@ class PlanTests(unittest.TestCase):
             with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
                 build(root, root/"old", 16)
                 build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
+                build(root, root/"mixed", 16, paired=True, prefill_tail="delta=ffn-matrix,gqa=mixer-matrix")
                 for mode in ("ffn-matrix", "mixer-matrix"):
                     build(root, root/mode, 16, paired=True, prefill_tail=mode)
                 build(root, root/"one", 16, prefill_tail="gqa-matrix")
@@ -202,6 +217,8 @@ class PlanTests(unittest.TestCase):
             for path, modes in (
                     *((mode+"/"+kind, [mode]*2) for mode in ("ffn-matrix", "mixer-matrix")
                       for kind in ("pt2", "onnx")),
+                    ("mixed/pt2", ["ffn-matrix", "mixer-matrix"]),
+                    ("mixed/onnx", ["ffn-matrix", "mixer-matrix"]),
                     ("pair/pt2", ["matrix", "scalar"]), ("pair/onnx", ["matrix", "scalar"]),
                     ("one", ["scalar", "matrix"]), ("matrix", ["matrix"]*2), ("scalar", ["scalar"]*2)):
                 plan = json.loads((root/path/"config.json").read_text())

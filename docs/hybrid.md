@@ -69,6 +69,20 @@ handles attention or recurrent state. FFN denotes the feed-forward network.
 The last two options require a MuxRT worker with separate mixer and FFN
 settings. Earlier workers reject these values at import.
 
+For the ten other combinations, set the Delta and GQA block modes
+separately. Each takes `scalar`, `matrix`, `ffn-matrix` or `mixer-matrix`.
+This example uses matrix tails for Delta feed-forward projections and
+GQA mixer projections only.
+
+```sh
+axonmill hybrid-bundle "$CHECKPOINT" trial --capacity 1024 --paired \
+  --prefill-tail delta=ffn-matrix,gqa=mixer-matrix
+```
+
+Each of the 16 combinations has one name. Use the short names above
+whenever they apply. This lets `hybrid-screen` group repeat captures of
+the same schedule. Use the same name in `--policy` and `--prefill-tail`.
+
 Each setting controls the reduction order for the incomplete final rows
 of a multi-token prefill. It leaves the weights, precision, classifier
 and single-token decode policy unchanged. Rounding can change the

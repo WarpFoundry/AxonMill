@@ -32,6 +32,16 @@ class PolicyScreenTests(unittest.TestCase):
         self.assertEqual(result["replay"], ["matrix"])
         self.assertEqual(result["policies"]["matrix"]["status"], "needs_full_replay")
 
+    def test_composite_policy_has_no_alias(self):
+        policy = "delta=ffn-matrix,gqa=mixer-matrix"
+        captures = {"scalar": [self.capture()], policy: [self.capture((0, 1))]}
+        report = shortlist(self.q, self.t, self.capture(), [self.capture()], captures)
+        self.assertIn(policy, report["replay"])
+        for alias in ("delta=scalar,gqa=scalar", "gqa=mixer-matrix,delta=ffn-matrix"):
+            with self.assertRaises(ValueError):
+                shortlist(self.q, self.t, self.capture(), [self.capture()],
+                          {**captures, alias: [self.capture()]})
+
     def test_gains_do_not_offset_losses(self):
         result = self.compare(self.capture((2, 3, 4)), peer=self.capture((2,)), history=self.capture((1,)))
         self.assertEqual(result["replay"], [])
