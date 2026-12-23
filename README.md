@@ -47,26 +47,18 @@ AxonMill 0.1.0 and MuxRT 0.2.0 support BF16 text generation on one NVIDIA GPU.
 | 2B | 36.67–37.11 / 36.32–36.57 | +0.35–0.64 | 104.5 / 132.3–132.4 | +26.6–26.7% | 36.7% / 37.5% |
 | 4B | 84.74–85.57 / 82.99–84.99 | -0.19 … +1.97 | 48.0 / 54.4–54.6 | +13.5–13.8% | 52.1% / 52.3% |
 
-**Release checks remain open.** MuxRT passed 71 of 72 holdout latency checks. In one 4B round, TTFT reached 84.93 ms against 84.74 ms. Higher totals still hid individual misses on 2B and 4B. Hyperflare log probabilities varied across all three sizes, and one 2B answer changed with question order.
+**Release checks remain open.** MuxRT passed 72/72 development and 71/72 holdout latency checks. One 4B round took 84.93 ms to first token against Hyperflare’s 84.74 ms. Across both sets, MuxRT missed two questions Hyperflare got right. Including the original BF16 model and MuxRT controls raises the total to nine distinct misses. Hyperflare log probabilities varied on all three sizes and one 2B answer changed with question order.
 
 <details>
-<summary>Latency checks, answer retention and timings by input length</summary>
+<summary>Answer retention and timings for 16, 128 and 512 input tokens</summary>
 
-The 512-token timings below come from the holdout runs. Check counts cover all three input lengths.
+Each column shows **development / holdout**. Each set contains 384 MMLU-Pro questions. The development set informed policy selection. The holdout excluded 2,944 previously used IDs. A loss counts a question MuxRT with AxonMill missed that a reference answered correctly in at least one run. The last column counts each question once across Hyperflare, the original BF16 model and MuxRT controls.
 
-| Model | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare tok/s | MuxRT tok/s | Decode gain | Checks (dev / holdout) |
-|---|---:|---:|---:|---:|---:|---:|
-| 0.8B | 16.83–17.25 | 16.19–16.52 | 238.9–239.4 | 261.9–262.5 | +9.5–9.8% | 24/24 · 24/24 |
-| 2B | 36.67–37.11 | 36.32–36.57 | 104.5 | 132.3–132.4 | +26.6–26.7% | 24/24 · 24/24 |
-| 4B | 84.74–85.57 | 82.99–84.99 | 48.0 | 54.4–54.6 | +13.5–13.8% | 24/24 · 23/24 |
-
-**Correct answers on two MMLU-Pro subsets, 384 questions each.** We used the development set to choose prefill policies. We fixed the holdout before testing and excluded 2,944 previously used IDs. A miss means Hyperflare answered correctly in at least one run and MuxRT missed the question.
-
-| Model | Hyperflare dev | MuxRT dev | Dev misses | Hyperflare holdout | MuxRT holdout | Holdout misses |
-|---|---:|---:|---:|---:|---:|---:|
-| 0.8B | 106 | 109 | 0 | 107 | 112 | 0 |
-| 2B | 131–132 | 136 | 0 | 141 | 144 | 1 |
-| 4B | 189 | 190 | 1 | 200 | 201 | 0 |
+| Model | Hyperflare correct | MuxRT correct | Latency checks passed | Lost vs Hyperflare | Lost vs any reference |
+|---|---:|---:|---:|---:|---:|
+| 0.8B | 106 / 107 | 109 / 112 | 24/24 · 24/24 | 0 / 0 | 0 / 0 |
+| 2B | 131–132 / 141 | 136 / 144 | 24/24 · 24/24 | 0 / 1 | 0 / 5 |
+| 4B | 189 / 200 | 190 / 201 | 24/24 · 23/24 | 1 / 0 | 3 / 1 |
 
 MuxRT missed question 11074 on the 2B holdout and 11095 on the 4B development set. Hyperflare changed its answer on 4832 when the order changed on 2B. The 4B holdout also missed one first-token target by 0.19 ms.
 
@@ -93,6 +85,22 @@ The original BF16 models scored 103, 133 and 189 on development, in order of inc
 Each check compares median latency for one import (Torch Export or ONNX), round, input length and phase. Two rounds give 24 checks per model. Each median uses eight requests after two warmups. We computed gains within each matched round before rounding.
 
 For 0.8B we alternated requests with optional MuxRT layer views disabled. Sampled peak memory was 1,658 MiB for Hyperflare and 1,520 MiB for MuxRT. For 2B and 4B we alternated entire processes on the same GPU with layer views enabled. AxonMill used graph rounding with the `matrix` and `mixer-matrix` prefill policies respectively. [Measurements and replay](https://github.com/WarpFoundry/MuxRT/tree/6b81fbae262cff00dbcd9e8440575918061710d4/replays/evidence/graph-checkpoint/hyperflare-bf16/fresh-panels-5ea78f6a/)
+
+</details>
+
+<details>
+<summary>Earlier BF16 comparisons with vLLM and SGLang · 22 December 2026</summary>
+
+**External engine / MuxRT** in each pair. The [earlier decoder build](https://github.com/WarpFoundry/MuxRT/tree/6e8c981c5665dd13aacd144ef9d4e6942d72b6e8/replays/evidence/graph-checkpoint/decoder-runtime-suite/) used AxonMill 177379b, a 640-token context and one greedy request on the same RTX 5060 Ti. Both engines used BF16 weights and KV with pruning, speculation and prefix reuse off. Timings cover 512 input tokens and the next 15 tokens. Peak GPU memory was sampled. Losses count answers only the external engine got right.
+
+| Model | External engine | TTFT (ms) ↓ | Decode (tok/s) ↑ | Peak MiB ↓ | Correct / 384 ↑ | Losses ↓ |
+|---|---|---:|---:|---:|---:|---:|
+| SmolLM2-135M-Instruct | vLLM 0.35.0 | 6.45 / 6.86 | 713.1 / 600.8 | 634 / 546 | 43 / 44 | 0 |
+| SmolLM2-135M-Instruct | SGLang 1.0.0 | 7.25 / 6.93 | 765.4 / 600.7 | 1218 / 546 | 44 / 44 | 1 |
+| Qwen3-0.6B | vLLM 0.35.0 | 16.91 / 18.63 | 275.9 / 251.5 | 1762 / 1474 | 87 / 86 | 2 |
+| Qwen3-0.6B | SGLang 1.0.0 | 16.38 / 18.59 | 289.1 / 251.9 | 2358 / 1474 | 87 / 86 | 1 |
+
+MuxRT used less peak memory and decoded more slowly in all four comparisons. Only SmolLM2 against SGLang had a faster first token at this length. Neither model passed.
 
 </details>
 
