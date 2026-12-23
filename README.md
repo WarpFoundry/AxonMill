@@ -41,16 +41,20 @@ We verified Torch Export and ONNX imports for Qwen3.5-0.8B, 2B and 4B with AxonM
 
 **Qwen3.5 · RTX 5060 Ti (16 GiB) · 24 December 2026.** We compared MuxRT 0.2.0 with Hyperflare 0.7.8 using the same weights, tokenizer and input IDs. Both used BF16 weights and KV cache, a 1,024-token context and one greedy request at a time. Pruning, speculative decoding and prefix reuse were off.
 
-Each pair shows **Hyperflare / MuxRT** for the holdout run. With 512 input tokens, time to first token (TTFT) includes prefill and service overhead. Decode covers the next 15 tokens. Ranges span four round medians. We calculated differences within matched rounds. Accuracy covers 384 MMLU-Pro holdout questions.
+Each model lists Hyperflare first, followed by MuxRT running AxonMill artifacts. With 512 input tokens, time to first token (TTFT) includes prefill and service overhead. Decode covers the next 15 tokens. Ranges span four round medians. Savings and gains use matched rounds. Accuracy covers 384 MMLU-Pro holdout questions.
 
-| Model | TTFT (ms) ↓ | TTFT saved (ms) | Decode (tok/s) ↑ | Decode gain | Holdout accuracy ↑ |
-|---|---:|---:|---:|---:|---:|
-| 0.8B | 16.83–17.25 / 16.19–16.52 | +0.59–0.85 | 238.9–239.4 / 261.9–262.5 | +9.5–9.8% | 27.9% / 29.2% |
-| 2B | 36.67–37.11 / 36.32–36.57 | +0.35–0.64 | 104.5 / 132.3–132.4 | +26.6–26.7% | 36.7% / 37.5% |
-| 4B | 84.74–85.57 / 82.99–84.99 | -0.19 … +1.97 | 48.0 / 54.4–54.6 | +13.5–13.8% | 52.1% / 52.3% |
-| [4B retest](evidence/activation-window/) | 84.54–85.48 / 82.56–84.71 | -0.17 … +2.93 | 47.9 / 54.5–54.7 | +13.8–14.1% | 52.1% / 52.3% |
+| Model | Engine | TTFT (ms) ↓ | Saved (ms) | Decode (tok/s) ↑ | Gain | Accuracy ↑ |
+|---|---|---:|---:|---:|---:|---:|
+| 0.8B | Hyperflare | 16.83–17.25 | — | 238.9–239.4 | — | 27.9% |
+| 0.8B | MuxRT | 16.19–16.52 | +0.59–0.85 | 261.9–262.5 | +9.5–9.8% | 29.2% |
+| 2B | Hyperflare | 36.67–37.11 | — | 104.5 | — | 36.7% |
+| 2B | MuxRT | 36.32–36.57 | +0.35–0.64 | 132.3–132.4 | +26.6–26.7% | 37.5% |
+| 4B | Hyperflare | 84.74–85.57 | — | 48.0 | — | 52.1% |
+| 4B | MuxRT | 82.99–84.99 | -0.19 … +1.97 | 54.4–54.6 | +13.5–13.8% | 52.3% |
+| [4B retest](evidence/admission-4b/) | Hyperflare | 84.51–85.30 | — | 48.0 | — | 52.1% |
+| [4B retest](evidence/admission-4b/) | MuxRT | 82.51–83.47 | +1.17–2.52 | 54.5–54.6 | +13.5–13.8% | 52.3% |
 
-The first three rows use `5ea78f6a`. The 4B retest used the `a61f45d6` host and `4b41dad9` CUDA worker. It passed 23/24 holdout latency checks. In the second ONNX round, TTFT was 84.71 ms against Hyperflare’s 84.54 ms. Both imports retained all correct Hyperflare holdout answers but missed one question the original BF16 model answered correctly. On development, MuxRT passed 24/24 latency checks but lost three previously correct answers across references.
+The first three pairs use MuxRT `5ea78f6a`. The 4B retest with MuxRT `73bcd188` and AxonMill `de6a135` passed 24/24 holdout latency checks. Both imports answered 201/384 correctly, including all 200 that Hyperflare got right. Both missed question 531, which the original BF16 model answered correctly. On development, MuxRT passed 24/24 latency checks and missed three previously correct answers, one against Hyperflare and two against the original model.
 
 **Release checks remain open.** Across the three original runs, MuxRT passed 143/144 latency checks but missed two answers Hyperflare got right. Including the original BF16 model and MuxRT controls brings the total to nine distinct misses.
 
