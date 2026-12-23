@@ -1,0 +1,368 @@
+{
+  "checkpoints": {
+    "0.8": {
+      "checkpoint_sha256": "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc",
+      "control": {
+        "changed": 0,
+        "correct": 109,
+        "disagreements": 22,
+        "lost_control": 0,
+        "lost_peer": 0
+      },
+      "peer_reverse_scores": 0,
+      "peer_score_drift": [],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 285,
+          "control_mae": 0.032215404405928495,
+          "different_choice": 29,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.028662843152619244,
+            "combined": 0.03350191316322276,
+            "deferred": 0.030598175185814237
+          }
+        },
+        {
+          "common": 61,
+          "control_mae": 0.030600146192019104,
+          "different_choice": 4,
+          "min_tokens": 256,
+          "questions": 65,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.030600146192019104,
+            "combined": 0.02867911230833804,
+            "deferred": 0.0312130088444616
+          }
+        },
+        {
+          "common": 4,
+          "control_mae": 0.02923300862312317,
+          "different_choice": 1,
+          "min_tokens": 513,
+          "questions": 5,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.015631064772605896,
+            "combined": 0.0367361456155777,
+            "deferred": 0.03682795166969299
+          }
+        }
+      ],
+      "source": {
+        "changed": 27,
+        "control": {
+          "lost_source": 0,
+          "matches": 357,
+          "peer_loss_matches_source": 0,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 0
+        },
+        "correct": 103,
+        "disagreements": 23,
+        "lost_control": 6,
+        "lost_peer": 4,
+        "tied": 37
+      },
+      "unreachable_peer_answers": 0
+    },
+    "2": {
+      "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+      "control": {
+        "changed": 0,
+        "correct": 131,
+        "disagreements": 8,
+        "lost_control": 0,
+        "lost_peer": 2
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4896
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 298,
+          "control_mae": 0.0300397853923324,
+          "different_choice": 16,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.030705155617238692,
+            "combined": 0.029693196333894795,
+            "deferred": 0.028677824684637504
+          }
+        },
+        {
+          "common": 65,
+          "control_mae": 0.029408888174937323,
+          "different_choice": 0,
+          "min_tokens": 256,
+          "questions": 65,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.029408888174937323,
+            "combined": 0.030297595721024733,
+            "deferred": 0.029671310232235834
+          }
+        },
+        {
+          "common": 3,
+          "control_mae": 0.01442966858545939,
+          "different_choice": 1,
+          "min_tokens": 513,
+          "questions": 5,
+          "unstable_peer": 1,
+          "worker_mae": {
+            "attention": 0.015340487162272135,
+            "combined": 0.01857789357503255,
+            "deferred": 0.038188000520070396
+          }
+        }
+      ],
+      "source": {
+        "changed": 7,
+        "control": {
+          "lost_source": 3,
+          "matches": 377,
+          "peer_loss_matches_source": 1,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 2
+        },
+        "correct": 133,
+        "disagreements": 7,
+        "lost_control": 1,
+        "lost_peer": 1,
+        "tied": 26
+      },
+      "unreachable_peer_answers": 0
+    },
+    "4": {
+      "checkpoint_sha256": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
+      "control": {
+        "changed": 0,
+        "correct": 185,
+        "disagreements": 7,
+        "lost_control": 0,
+        "lost_peer": 4
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4900,
+        4691
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 297,
+          "control_mae": 0.02085274468593124,
+          "different_choice": 17,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.018905435378352802,
+            "combined": 0.021102690479721284,
+            "deferred": 0.019965821312684002
+          }
+        },
+        {
+          "common": 65,
+          "control_mae": 0.016353075177623674,
+          "different_choice": 0,
+          "min_tokens": 256,
+          "questions": 65,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "attention": 0.016353075177623674,
+            "combined": 0.01645340036887389,
+            "deferred": 0.01645340036887389
+          }
+        },
+        {
+          "common": 3,
+          "control_mae": 0.03507500886917114,
+          "different_choice": 0,
+          "min_tokens": 513,
+          "questions": 5,
+          "unstable_peer": 2,
+          "worker_mae": {
+            "attention": 0.03984794020652771,
+            "combined": 0.01642642418543498,
+            "deferred": 0.02456367015838623
+          }
+        }
+      ],
+      "source": {
+        "changed": 9,
+        "control": {
+          "lost_source": 4,
+          "matches": 375,
+          "peer_loss_matches_source": 3,
+          "peer_loss_source_below_top": 2,
+          "peer_loss_source_top_tie": 1
+        },
+        "correct": 189,
+        "disagreements": 12,
+        "lost_control": 0,
+        "lost_peer": 3,
+        "tied": 25
+      },
+      "unreachable_peer_answers": 1
+    }
+  },
+  "workers": {
+    "attention": {
+      "cases": {
+        "0.8": {
+          "changed": 20,
+          "correct": 104,
+          "disagreements": 20,
+          "lost_control": 5,
+          "lost_peer": 2,
+          "source": {
+            "lost_source": 2,
+            "matches": 364,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 8,
+          "correct": 135,
+          "disagreements": 8,
+          "lost_control": 1,
+          "lost_peer": 0,
+          "source": {
+            "lost_source": 1,
+            "matches": 377,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "4": {
+          "changed": 11,
+          "correct": 189,
+          "disagreements": 12,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "source": {
+            "lost_source": 2,
+            "matches": 376,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "9e14457e4d755a443ece985469f9fcc26278949d185d266c772095736d00c8cc"
+    },
+    "combined": {
+      "cases": {
+        "0.8": {
+          "changed": 14,
+          "correct": 105,
+          "disagreements": 20,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "source": {
+            "lost_source": 1,
+            "matches": 361,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 9,
+          "correct": 132,
+          "disagreements": 9,
+          "lost_control": 2,
+          "lost_peer": 1,
+          "source": {
+            "lost_source": 3,
+            "matches": 376,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 9,
+          "correct": 189,
+          "disagreements": 8,
+          "lost_control": 0,
+          "lost_peer": 1,
+          "source": {
+            "lost_source": 2,
+            "matches": 376,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "2f0c9bc769a3df2691aadf31277e56a6549017e6ae186c13fc2cdb5738367d08"
+    },
+    "deferred": {
+      "cases": {
+        "0.8": {
+          "changed": 14,
+          "correct": 105,
+          "disagreements": 14,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "source": {
+            "lost_source": 0,
+            "matches": 369,
+            "peer_loss_matches_source": 2,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "2": {
+          "changed": 8,
+          "correct": 133,
+          "disagreements": 6,
+          "lost_control": 2,
+          "lost_peer": 1,
+          "source": {
+            "lost_source": 1,
+            "matches": 381,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 7,
+          "correct": 189,
+          "disagreements": 7,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "source": {
+            "lost_source": 2,
+            "matches": 375,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "dd5ad99f782fcc040a19521921be90cc1d616eee2dafb0051fb2da5f31272fc7"
+    }
+  }
+}

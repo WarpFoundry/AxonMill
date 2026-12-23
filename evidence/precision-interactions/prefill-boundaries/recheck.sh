@@ -19,4 +19,4 @@ for n in 0.8 2 4;do
     args+=(--case "$n" "$q" "$manifest" "$base/resident-views/local$n.json" "$peer")
     for name in combined deferred attention;do args+=(--run "$name" "$n" "$name$n.json");done
 done
-python3 -m axonmill.compilers.cross_checkpoint --score-boundary 256 --score-boundary 513 "${args[@]}"
+python3 -m axonmill.compilers.cross_checkpoint --score-boundary 256 --score-boundary 513 "${args[@]}" "${@:3}"

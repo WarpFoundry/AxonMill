@@ -39,6 +39,34 @@ class CrossCheckpointTest(unittest.TestCase):
         self.assertTrue(all(not r["unreachable_peer_answers"]
                             for r in result["checkpoints"].values()))
 
+    def test_source_comparison_keeps_both_floors(self):
+        sources = {key: dict(panel_sha256=hashlib.sha256(self.panel).hexdigest(),
+                             tokenizer="test", checkpoint_sha256=key * 64,
+                             samples=[dict(id=i, token=t, answer=1, logprob=-1., margin=0.,
+                                           gap=float(t != 1), higher=int(t != 1))
+                                      for i, t in enumerate((1, 2, 1))]) for key in self.cases}
+        self.runs["b"] = self.capture(1, 2, 1, key="b")
+        def check():
+            return evaluate(self.cases, {"same": self.runs}, sources=sources)
+        result = check()["workers"]["same"]
+        self.assertFalse(result["retained"])
+        self.assertEqual(result["cases"]["b"]["source"]["matches"], 3)
+        self.assertEqual(result["cases"]["b"]["source"]["peer_loss_source_below_top"], 1)
+        self.assertEqual(result["cases"]["a"]["source"]["lost_source"], 1)
+        for field, value in (("margin", -1.), ("higher", 2), ("gap", float("nan")),
+                             ("answer", 3), ("logprob", 0.5)):
+            previous = sources["a"]["samples"][0].copy()
+            sources["a"]["samples"][0][field] = value
+            with self.assertRaises(ValueError):
+                check()
+            sources["a"]["samples"][0] = previous
+        sources["a"]["checkpoint_sha256"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "source checkpoint"):
+            check()
+        del sources["a"]
+        with self.assertRaisesRegex(ValueError, "source coverage"):
+            check()
+
     def test_missing_or_swapped_captures(self):
         for bad in ({"a": self.runs["a"]}, self.runs | {"b": self.runs["a"]},
                     self.runs | {"b": dict(self.runs["b"], worker_sha256="d" * 64)},

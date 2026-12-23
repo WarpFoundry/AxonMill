@@ -7,7 +7,40 @@ from pathlib import Path
 import re
 
 from .ablation import _panel
-from .retention import score
+from .retention import score, token
+
+
+def _source_comparison(source, manifest, raw, control, peer, runs):
+    """Describe source agreement without relaxing either retention floor."""
+    if source["checkpoint_sha256"] != manifest:
+        raise ValueError("source checkpoint mismatch")
+    rows = source["samples"]
+    reference = dict(quality_sha=source["panel_sha256"], tokenizer=source["tokenizer"],
+                     rows=[dict(id=r["id"], answer=r["answer"], token=r["token"],
+                                score=r["logprob"]) for r in rows])
+    _, base, (original,), measure = _panel(raw, control, peer, reference)
+    for row in rows:
+        gap, margin = row["gap"], row["margin"]
+        for value in (gap, margin):
+            if type(value) not in (int, float) or not 0 <= value < float("inf"):
+                raise ValueError("invalid source gap")
+        higher = token(row["higher"])
+        if ((higher == 0) != (gap == 0) or
+                (row["token"] == row["answer"] and gap != 0) or
+                (row["token"] != row["answer"] and gap < margin)):
+            raise ValueError("inconsistent source ranks")
+
+    def compare(run):
+        missed = [r for r, p in zip(rows, peer["rows"], strict=True)
+                  if p["token"] == r["answer"] != run[r["id"]]]
+        return dict(matches=sum(run[k] == original[k] for k in original),
+                    lost_source=sum(run[r["id"]] != r["answer"] == r["token"] for r in rows),
+                    peer_loss_matches_source=sum(run[r["id"]] == r["token"] for r in missed),
+                    peer_loss_source_top_tie=sum(r["gap"] == r["margin"] == 0 for r in missed),
+                    peer_loss_source_below_top=sum(r["gap"] > 0 for r in missed))
+
+    return (dict(**measure(original), tied=sum(r["margin"] == 0 for r in rows),
+                 control=compare(base)), [compare(run) for run in runs])
 
 
 def digest(value):
@@ -59,10 +92,12 @@ def _score_bands(panel, peer, control, candidates, drift, boundaries):
     return groups
 
 
-def evaluate(cases, candidates, *, score_boundaries=()):
+def evaluate(cases, candidates, *, score_boundaries=(), sources=None):
     """Screen complete workers only. Never choose an execution path per prompt."""
     if len(cases) < 2 or not candidates:
         raise ValueError("need multiple checkpoints and at least one worker")
+    if sources is not None and sources.keys() != cases.keys():
+        raise ValueError("incomplete source coverage")
     if (any(type(n) is not int or n <= 1 for n in score_boundaries) or
             sorted(set(score_boundaries)) != list(score_boundaries)):
         raise ValueError("score boundaries must increase strictly from above 1")
@@ -108,6 +143,11 @@ def evaluate(cases, candidates, *, score_boundaries=()):
             result["cases"][key] = counts
             if counts["lost_control"] or counts["lost_peer"]:
                 result["retained"] = False
+        if sources is not None:
+            references[key]["source"], comparisons = _source_comparison(
+                sources[key], manifest, raw, control, peer, runs)
+            for result, comparison in zip(results.values(), comparisons, strict=True):
+                result["cases"][key]["source"] = comparison
     return dict(checkpoints=references, workers=results)
 
 
@@ -119,6 +159,8 @@ def main():
                      metavar=("KEY", "PANEL", "MANIFEST", "CONTROL", "PEER"))
     cli.add_argument("--run", action="append", nargs=3, required=True,
                      metavar=("WORKER", "KEY", "CAPTURE"))
+    cli.add_argument("--source", action="append", nargs=2, metavar=("KEY", "SOURCE"),
+                     help="Attach original model diagnostics for every checkpoint.")
     args = cli.parse_args()
     cases, candidates = {}, {}
     for key, panel, manifest, control, peer in args.case:
@@ -132,7 +174,12 @@ def main():
         if key in runs:
             cli.error("duplicate capture")
         runs[key] = json.loads(Path(path).read_bytes())
-    result = evaluate(cases, candidates, score_boundaries=args.score_boundary)
+    sources = {}
+    for key, path in args.source or ():
+        if key in sources:
+            cli.error("duplicate source")
+        sources[key] = json.loads(Path(path).read_bytes())
+    result = evaluate(cases, candidates, score_boundaries=args.score_boundary, sources=sources or None)
     print(json.dumps(result, indent=2, sort_keys=True))
     if (not any(w["retained"] for w in result["workers"].values()) or
             any(c["peer_score_drift"] for c in result["checkpoints"].values())):

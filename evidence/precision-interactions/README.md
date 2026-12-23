@@ -1,5 +1,7 @@
 # Two BF16 execution choices on Qwen3.5-4B
 
+See the [original checkpoint comparison](source-panel/) for all three sizes.
+
 Reject all three alternatives. Padding alone scored 190/384 against
 Hyperflare's 189/384, yet missed two answers Hyperflare got right and one
 the original worker got right. Combining the changes recovered that native
