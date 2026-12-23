@@ -7,7 +7,8 @@ from pathlib import Path
 from statistics import median
 
 from .retention import token
-from .sequential import differences
+from .sequential import _capture, _trace, differences
+from .source_panel import check_disjoint
 from .tail_policy import PREFILL_TAILS
 
 _LENGTHS = (16, 128, 512)
@@ -207,6 +208,62 @@ def paired_shortlist(questions, timing, peer, history, control, pairs):
     return result
 
 
+def check_holdout(result, questions, timing, held, source, control, build, runs):
+    """Reject a selected pair on independent evidence. Never promote a failed screen."""
+    previous = check_disjoint(held, [questions])
+    labels = json.loads(held)
+    digest = hashlib.sha256(held).hexdigest()
+    timing_digest = hashlib.sha256(timing).hexdigest()
+    if result["quality_sha"] != previous[0] or result["timing_sha"] != timing_digest:
+        raise ValueError("screen used a different selection panel")
+    if len(labels["rows"]) != 384 or source["panel_sha256"] != digest or (
+            source["tokenizer"] != labels["tokenizer"]):
+        raise ValueError("different or incomplete holdout source panel")
+    selected = [(k, v) for k, v in result["policies"].items() if "build" in v]
+    if len(selected) != 1 or len(runs) != 2:
+        raise ValueError("holdout requires exactly one selected pair")
+    name, entry = selected[0]
+    mode, rounding = (build["execution"][k] for k in ("prefill_tail", "rounding"))
+    files = _pair_files(build, mode, rounding)
+    if (not entry["build"]["declared"] or files != entry["build"]["files"] or
+            name != ("graph:" if rounding == "graph" else "") + mode or
+            files["tokenizer.json"] != labels["tokenizer"]):
+        raise ValueError("holdout changed the selected checkpoint")
+    gold = {token(q["id"]): token(labels["letters"][q["answer"]]) for q in labels["rows"]}
+    original = set()
+    for row, (key, answer) in zip(source["samples"], gold.items(), strict=True):
+        if token(row["id"]) != key or token(row["answer"]) != answer:
+            raise ValueError("different source order or labels")
+        if token(row["token"]) == answer:
+            original.add(key)
+    captures = {}
+    seen = set()
+    for kind, report in zip(("direct", "pt2", "onnx"), [control, *runs], strict=True):
+        rows = _capture(report, digest, timing_digest, gold)
+        _medians(report)
+        trace = _trace(report, 30, 16)
+        arrivals = _arrivals(report)
+        if report["tokenizer"] != labels["tokenizer"] or arrivals in seen:
+            raise ValueError("different tokenizer or reused holdout timing")
+        seen.add(arrivals)
+        correct = {i for i, (choice, _, _) in rows.items() if choice == gold[i]}
+        if kind == "direct":
+            direct = correct
+        captures[kind] = dict(correct=len(correct), lost_source=sorted(original - correct),
+                              lost_direct=sorted(direct - correct),
+                              score_drift=[i for i, (_, x, y) in rows.items() if x != y],
+                              timing_drift=trace[:len(trace)//2] != trace[len(trace)//2:])
+    match = _outputs(runs[0]) == _outputs(runs[1])
+    failed = (not match or any(c["score_drift"] or c["timing_drift"] for c in captures.values())
+              or any(captures[k]["lost_source"] or captures[k]["lost_direct"] for k in ("pt2", "onnx")))
+    entry["holdout"] = dict(quality_sha=digest, disjoint_from_sha256=previous,
+                            matching_outputs=match, captures=captures, rejected=failed)
+    if failed:
+        entry["status"] = "rejected"
+        result["replay"] = []
+    return result
+
+
 def main(argv=None, *, prog=None):
     cli = argparse.ArgumentParser(prog=prog, description=__doc__)
     cli.add_argument("questions", type=Path)
@@ -217,7 +274,12 @@ def main(argv=None, *, prog=None):
     cli.add_argument("--history", action="append", required=True)
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
+    cli.add_argument("--holdout", nargs=6, type=Path,
+                     metavar=("QUESTIONS", "SOURCE", "DIRECT", "BUILD", "PT2", "ONNX"),
+                     help="check one fixed --pair against independent source and direct answers")
     args = cli.parse_args(argv)
+    if args.holdout and len(args.pair or []) != 1:
+        cli.error("--holdout requires exactly one --pair")
     try:
         policies = {}
         for mode, path in args.policy:
@@ -243,6 +305,13 @@ def main(argv=None, *, prog=None):
                 pairs.append((mode, rounding, build, _read(pt2, hashes.get("pt2")),
                               _read(onnx, hashes.get("onnx"))))
             result = paired_shortlist(questions, timing, _read(args.peer), history, policies["scalar"][0], pairs)
+            if args.holdout:
+                held, source, direct, path, pt2, onnx = args.holdout
+                build = _read(path)
+                _digests(build["captures"], ("pt2", "onnx"))
+                runs = [_read(pt2, build["captures"]["pt2"]), _read(onnx, build["captures"]["onnx"])]
+                check_holdout(result, questions, timing, held.read_bytes(), _read(source),
+                              _read(direct), build, runs)
         else:
             result = shortlist(questions, timing, _read(args.peer), history, policies)
     except (OSError, ValueError, TypeError, KeyError, EOFError, OverflowError) as exc:

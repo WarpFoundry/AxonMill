@@ -29,3 +29,12 @@ additional selection panels with the same dataset and tokenizer. Before
 loading weights, AxonMill checks for shared question IDs and identical
 token sequences. It records the supplied files' SHA-256 digests in the
 result. This check cannot detect paraphrases or training data overlap.
+
+After selecting one pair, append
+`--holdout QUESTIONS SOURCE DIRECT BUILD PT2 ONNX` to its
+`axonmill hybrid-screen` command. The six inputs come from the additional
+panel. Use source_panel predictions, the sequential direct control and
+the graph build manifest with both capture digests. The selected configuration,
+weights and tokenizer must stay fixed. Holdout failures remove the pair from
+the replay list. Success cannot reverse a development rejection or replace a
+live peer comparison. See the [2B and 4B replay](../evidence/precision-interactions/holdout-5ea78f6a/).

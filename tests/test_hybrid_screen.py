@@ -2,7 +2,7 @@ import hashlib
 import json
 import unittest
 
-from axonmill.compilers.hybrid_screen import paired_shortlist, shortlist
+from axonmill.compilers.hybrid_screen import check_holdout, paired_shortlist, shortlist
 
 
 class PolicyScreenTests(unittest.TestCase):
@@ -94,6 +94,51 @@ class PolicyScreenTests(unittest.TestCase):
 
     def paired(self, *pairs):
         return paired_shortlist(self.q, self.t, self.capture(), [self.capture()], self.capture(), pairs)
+
+    def test_holdout_only_removes_pairs_and_accounts_for_each_reference(self):
+        pair = self.pair("graph")
+        result = self.paired(pair)
+        dev = json.dumps(dict(data="data", tokenizer="a"*64, rows=[dict(id=400, tokens=[400])])).encode()
+        result["quality_sha"] = hashlib.sha256(dev).hexdigest()
+        panel = json.loads(self.q)
+        panel["data"] = "data"
+        for row in panel["rows"]:
+            row["tokens"] = [row["id"]]
+        raw = json.dumps(panel).encode()
+        digest = hashlib.sha256(raw).hexdigest()
+        direct = self.capture((0, 1))
+        first, second = pair[-2:]
+        for report in direct, first, second:
+            report["quality_sha"] = digest
+        source = dict(panel_sha256=digest, tokenizer=panel["tokenizer"],
+                      samples=self.capture((0, 2))["rows"])
+
+        def run():
+            return check_holdout(result, dev, self.t, raw, source, direct,
+                                 pair[2], [first, second])
+
+        for report in first, second:
+            for i in (1, 2):
+                report["rows"][i].update(token=1, reverse=1)
+        self.assertEqual(run()["replay"], ["graph:matrix"])
+        for report in first, second:
+            for i in (1, 2):
+                report["rows"][i].update(token=2, reverse=2)
+            for i in (3, 4, 5):
+                report["rows"][i].update(token=1, reverse=1)
+        self.assertEqual(run()["replay"], [])
+        held = result["policies"]["graph:matrix"]["holdout"]
+        self.assertTrue(held["rejected"])
+        self.assertEqual(held["captures"]["onnx"]["lost_source"], [2])
+        self.assertEqual(held["captures"]["pt2"]["lost_direct"], [1])
+        with self.assertRaisesRegex(ValueError, "overlaps"):
+            check_holdout(result, raw, self.t, raw, source, direct, pair[2], [first, second])
+        with self.assertRaisesRegex(ValueError, "different holdout|different or incomplete"):
+            run_source = dict(source, panel_sha256="f"*64)
+            check_holdout(result, dev, self.t, raw, run_source, direct, pair[2], [first, second])
+        pair[2]["execution"]["rounding"] = "native"
+        with self.assertRaisesRegex(ValueError, "changed the selected checkpoint"):
+            run()
 
     def test_pair_requires_both_frontends_and_keeps_rounding_separate(self):
         native, graph = self.pair("native"), self.pair("graph", 2)
