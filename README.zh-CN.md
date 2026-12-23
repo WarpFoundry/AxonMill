@@ -59,6 +59,16 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 
 0.8B 在两个引擎间交替发送请求，关闭 MuxRT 可选层缓存。Hyperflare 和 MuxRT 的显存采样峰值分别为 1,658 和 1,520 MiB。2B、4B 开启可选层缓存，以同卡 Hyperflare 归档数据对照本轮 MuxRT 实测。两者均采用 AxonMill 计算图舍入，预填充策略分别为 `matrix` 和 `mixer-matrix`。跨轮次的小幅时差可能受运行环境影响。
 
+**另测 384 道题**。测试前固定题号并排除历史题单使用过的 2,944 个题号。原始模型按 BF16 运行。破折号表示该配置未在这批题上测量。
+
+| 模型 | 原始模型 | Hyperflare | MuxRT 直接加载 | MuxRT 加载 AxonMill 制品 | 导出路径相对原始模型的失分题数 |
+|---|---:|---:|---:|---:|---:|
+| 0.8B | 111 | 107 | — | 112 | 0 |
+| 2B | 148 | — | 144 | 144 | 5 |
+| 4B | 201 | — | 200 | 201 | 1 |
+
+两个导入入口结果一致。2B 直接加载也比原始模型少答对 4 题。4B 的两条路径都漏掉了同一道原始模型答对的题。只有 0.8B 在这批题上实测了 Hyperflare。[复算方法和记录](https://github.com/WarpFoundry/MuxRT/tree/cec0baf19a3debb498b3d2740e3d530e0d301024/replays/evidence/graph-checkpoint/hyperflare-bf16/holdout-5ea78f6a/)
+
 <details>
 <summary>各输入长度的延迟和测试方法</summary>
 

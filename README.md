@@ -59,6 +59,16 @@ AxonMill 0.1.0 and MuxRT 0.2.0 support BF16 text generation on one NVIDIA GPU.
 
 On 0.8B the engines alternated requests with optional MuxRT layer views disabled. Sampled peak memory was 1,658 MiB for Hyperflare and 1,520 MiB for MuxRT. On 2B and 4B we compared new MuxRT runs with layer views enabled against archived Hyperflare runs on the same GPU. These used AxonMill graph rounding with the `matrix` and `mixer-matrix` prefill policies respectively. Small timing differences can vary across runs.
 
+**Separate evaluation on 384 additional questions.** We froze the IDs before testing and excluded 2,944 IDs used in earlier panels. The source column uses the original BF16 model. A dash means that configuration was not measured on these questions.
+
+| Model | Source | Hyperflare | MuxRT direct | MuxRT with AxonMill | Source answers lost after export |
+|---|---:|---:|---:|---:|---:|
+| 0.8B | 111 | 107 | — | 112 | 0 |
+| 2B | 148 | — | 144 | 144 | 5 |
+| 4B | 201 | — | 200 | 201 | 1 |
+
+Both imports agreed. On 2B, direct loading also fell four answers short of the source. On 4B, both paths missed the same source answer. Only 0.8B had a fresh Hyperflare comparison on this panel. [Reproduce the comparison](https://github.com/WarpFoundry/MuxRT/tree/cec0baf19a3debb498b3d2740e3d530e0d301024/replays/evidence/graph-checkpoint/hyperflare-bf16/holdout-5ea78f6a/)
+
 <details>
 <summary>All input lengths and measurement method</summary>
 
