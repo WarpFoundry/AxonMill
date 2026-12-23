@@ -13,16 +13,46 @@ from .artifacts import sha
 from .hybrid_export import delta_filter, gated_gqa, unit_rms
 from .hybrid_plan import require
 from .node_error import read_tensor
+from .tail_policy import BLOCK_TAILS
 
 
-def rows_at(stream, width):
+def _peek(stream):
     pos = stream.tell()
     header = stream.read(24)
     stream.seek(pos)
-    require(len(header) == 24, "missing residual")
-    role, rows, cols = struct.unpack("<QQQ", header)
+    require(len(header) == 24, "missing operand header")
+    return struct.unpack("<QQQ", header)
+
+
+def rows_at(stream, width):
+    role, rows, cols = _peek(stream)
     require(role == 1 and 0 < rows <= 8192 and cols == width, "bad residual")
     return rows
+
+
+def block_weights(block, weights):
+    """Resolve tensor bindings separately from the lowering options."""
+    require(block["kind"] in ("delta", "gqa"), "unknown mixer")
+    require("rounding" not in block or block["rounding"] == "graph", "invalid rounding")
+    require(block.get("prefill_tail", "scalar") in BLOCK_TAILS,
+            "invalid block tail")
+    return {role: weights[key] for role, key in block.items()
+            if role not in ("kind", "prefill_tail", "rounding")}
+
+
+def live_rows(stream, block, rows, final):
+    """Read the first trimmed operand without shortening the input or KV history."""
+    if not final:
+        return rows
+    role, recorded, _ = _peek(stream)
+    expected = (rows - 1) % 16 + 1
+    # Delta first trims its gated output. GQA trims Q, or the attention
+    # output in legacy traces that omitted the pre-rotation projections.
+    require(role in ((7,) if block["kind"] == "delta" else (15, 8)), "unexpected final operand")
+    mode = block.get("prefill_tail", "scalar")
+    single = expected < 16 and mode in ("scalar", "mixer-matrix") and role in (7, 15)
+    require(recorded == expected or (single and recorded == 1), "invalid final row count")
+    return recorded
 
 
 def compare(actual, expected):
@@ -84,8 +114,8 @@ def replay(stream, plan, weights, suffix=None):
     for i, block in enumerate(plan["blocks"]):
         local = {}
         layers.append(local)
-        w = {role: weights[key] for role, key in block.items() if role not in ("kind", "prefill_tail")}
-        live = (n - 1) % 16 + 1 if i == len(plan["blocks"]) - 1 else n
+        w = block_weights(block, weights)
+        final = i == len(plan["blocks"]) - 1
         residual = read(1, hidden)
         if suffix is not None:
             suffixes.append(dict(from_input=suffix(block["input"], residual)))
@@ -99,6 +129,7 @@ def replay(stream, plan, weights, suffix=None):
             z = measure("z", read(6, len(w["z"])), F.linear(unit, w["z"]))
             ref = delta_filter(packed, z, *pair.chunk(2, 1), w["filter"], w["bias"],
                                w["rate"], w["scale"], dims["linear_key_head_dim"], eps)
+            live = live_rows(stream, block, n, final)
             mix = measure("delta_filter", read(7, z.size(1), live), ref[-live:])
             proj = w["out"]
         else:
@@ -106,6 +137,7 @@ def replay(stream, plan, weights, suffix=None):
             rope = dims["rope_parameters"]
             span = int(dims["head_dim"] * rope["partial_rotary_factor"])
             projected = [F.linear(unit, w[k]) for k in ("q", "k", "v")]
+            live = live_rows(stream, block, n, final)
             native = attention_operands(stream, projected, live, measure)
             args = (w["qn"], w["kn"], span, rope["rope_theta"], eps)
             ref = gated_gqa(*projected, *args)

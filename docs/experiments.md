@@ -69,6 +69,15 @@ checkpoint. Use the trace directory from its check-operands.sh test.
 python -m axonmill.compilers.hybrid_replay CHECKPOINT TRACES/{13,16,128,512}.bin
 ```
 
+For final blocks, replay reads the live row count from the recorded query
+or gated output. A partial scalar feed-forward tile may contain just the
+last row on SM120. Older workers keep the entire remainder. Complete
+tiles and matrix feed-forward plans must retain the original row count.
+Keys, values and recurrent inputs still cover the whole prompt. The
+`rounding` and `prefill_tail` options describe execution and have no
+corresponding weight tensors.
+See the [SM120 terminal block measurements](../evidence/precision-interactions/final-rows/).
+
 Each reference operation consumes the preceding native operands, so an
 earlier rounding difference does not automatically count in later layers.
 The feed-forward comparison and `gqa_with_projections` include their input

@@ -13,6 +13,46 @@ def record(role, rows, cols, x):
 
 
 class ReplayTest(unittest.TestCase):
+    def test_graph_options_are_not_weight_bindings(self):
+        from axonmill.compilers.hybrid_replay import block_weights
+        block = dict(kind="delta", input="norm", rounding="graph", prefill_tail="matrix")
+        self.assertEqual(block_weights(block, {"norm": 7}), {"input": 7})
+        for invalid in (dict(rounding="missing"), dict(prefill_tail="delta-matrix"), dict(kind="other")):
+            with self.assertRaises(ValueError):
+                block_weights({**block, **invalid}, {"norm": 7})
+        with self.assertRaises(KeyError):
+            block_weights(block, {})
+
+    def test_final_projection_row_contract(self):
+        from axonmill.compilers.hybrid_replay import live_rows
+        for kind, role in (("gqa", 15), ("delta", 7)):
+            for mode in ("scalar", "mixer-matrix", "ffn-matrix", "matrix"):
+                block = dict(kind=kind, prefill_tail=mode)
+                for n in (1, 13, 16, 17, 127, 128, 511, 512):
+                    tail = (n-1) % 16 + 1
+                    for count in {0, 1, 2, tail, 17}:
+                        stream = BytesIO(struct.pack("<QQQ", role, count, 8))
+                        single = mode in ("scalar", "mixer-matrix") and tail < 16
+                        if count == tail or (single and count == 1):
+                            self.assertEqual(live_rows(stream, block, n, True), count)
+                        else:
+                            with self.assertRaises(ValueError):
+                                live_rows(stream, block, n, True)
+                        self.assertEqual(stream.tell(), 0)
+                        self.assertEqual(live_rows(stream, block, n, False), n)
+
+    def test_legacy_and_malformed_final_records(self):
+        from axonmill.compilers.hybrid_replay import live_rows
+        block = dict(kind="gqa")
+        def header(role, rows):
+            return BytesIO(struct.pack("<QQQ", role, rows, 4))
+
+        self.assertEqual(live_rows(header(8, 3), block, 19, True), 3)
+        self.assertEqual(live_rows(header(15, 1), block, 19, True), 1)
+        for stream in (BytesIO(b""), header(7, 1), header(8, 1), header(16, 3)):
+            with self.assertRaises(ValueError):
+                live_rows(stream, block, 19, True)
+
     def test_attention_operands_preserve_positions(self):
         from axonmill.compilers.hybrid_replay import attention_operands
         query = torch.arange(24).reshape(3, 8).bfloat16()
