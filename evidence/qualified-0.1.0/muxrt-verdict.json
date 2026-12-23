@@ -1,0 +1,63 @@
+{
+  "timing_ok": true,
+  "quality_ok": true,
+  "peer_score_drift": [],
+  "history": {
+    "panel_sha256": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+    "prior_captures": 69,
+    "historical_only": [
+      7127,
+      7324
+    ],
+    "required": 109,
+    "lost": []
+  },
+  "original": {
+    "correct": 103,
+    "matches": 357,
+    "lost": [],
+    "peer_only_correct": [
+      7677,
+      4774,
+      7730,
+      11275
+    ],
+    "required_correct": 107
+  },
+  "quality": {
+    "local": 109,
+    "peer": 106,
+    "lost": [],
+    "gained": [
+      7127,
+      7610,
+      7324
+    ]
+  },
+  "cycles": 300,
+  "residency": {
+    "pt2": {
+      "interval_ms": 10,
+      "worker_mib": 1648,
+      "peer_mib": 1658,
+      "worker_samples": 473,
+      "peer_samples": 537
+    },
+    "onnx": {
+      "interval_ms": 10,
+      "worker_mib": 1648,
+      "peer_mib": 1658,
+      "worker_samples": 459,
+      "peer_samples": 527
+    }
+  },
+  "sampled_memory_ok": true,
+  "passed": true,
+  "runtime_checks": [
+    "topology",
+    "direct",
+    "windows",
+    "panel-windows",
+    "fragments"
+  ]
+}

@@ -1,0 +1,4 @@
+pt2 run matched all 32 BF16 values
+pt2 stream matched all 32 BF16 values
+onnx run matched all 32 BF16 values
+onnx stream matched all 32 BF16 values

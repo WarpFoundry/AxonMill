@@ -1,0 +1,18 @@
+ax-cpu
+Ran 635 tests in 28.762s
+OK (skipped=57)
+axg-cpu
+Ran 127 tests in 4.254s
+OK (skipped=3)
+ax-declared
+Ran 635 tests in 29.686s
+OK (skipped=21)
+axg-declared
+Ran 127 tests in 3.545s
+OK (skipped=3)
+ax-optional
+ERROR: test_measured_tile_and_adjacent_fallback_apply_each_layers_scale_on_replay (tests.test_b12x.B12xRoutingTest.test_measured_tile_and_adjacent_fallback_apply_each_layers_scale_on_replay)
+ERROR: test_replay_matches_eager_across_requests_and_grouped_heads (tests.test_fixed_gdn_graph.FixedGraphTest.test_replay_matches_eager_across_requests_and_grouped_heads)
+FAIL: test_graph_replays_across_requests (tests.test_request_memory.RequestMemoryTest.test_graph_replays_across_requests)
+Ran 635 tests in 124.782s
+FAILED (failures=1, errors=2, skipped=7)
