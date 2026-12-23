@@ -61,7 +61,7 @@ this milestone.
 
 **Primary target.** Reach Hyperflare on the same GPU and checkpoint without losing accuracy. Compare first-token and next-15-token median latency separately at 16, 128 and 512 input tokens for both graph sources. Require equivalent service timing and no lost correct answers. A mixed-precision run with FP8 KV cannot qualify BF16.
 
-AxonMill must represent recurrent state, causal convolution history and KV updates through graph contracts. MuxRT owns their lifetime. Use Qwen3.5-0.8B as a validation case. Matched native qualification is pending.
+AxonMill must represent recurrent state, causal convolution history and KV updates through graph contracts. MuxRT owns their lifetime. Use Qwen3.5-0.8B as a validation case. Use the MuxRT installation verdict for the exact runtime and builder digests. A successful graph export alone does not qualify the serving runtime.
 
 **Earlier vLLM and SGLang regression results (2026-12-22).** The [two-checkpoint check](docs/prefix-plan.md#check-multiple-checkpoints)
 reproduced the plan choices for both Torch Export and ONNX. Neither

@@ -199,3 +199,19 @@ lost and gained answers, changed choices and changed selected-token log
 probabilities. An unscored trial reports null for the last count. Losing
 a prior correct answer blocks promotion even when aggregate accuracy
 increases. Independent peer and source checks still apply.
+
+## Reject a candidate before measuring throughput
+
+Use `axonmill.compilers.rejection.reject` on the build machine. Pass the
+original panel bytes, the frozen source report, verified peer reports,
+a callable for one fixed graph plan and optional archived captures via
+`history=`. The callable receives a tuple of input token IDs and returns
+one greedy token ID. Start each prompt with clean state.
+
+The compiler prioritizes disagreements among independent sources. A
+wrong choice on a required positive returns `rejected`. An invalid token
+or inconsistent capture raises an error. The only other outcome is
+`needs_full_replay`, which requires the entire panel in both orders,
+the source and live peer checks, latency, memory and lifecycle tests.
+Never use the ordering of these probes to route a serving request.
+Results on a panel used to select a precision policy are in-sample.
