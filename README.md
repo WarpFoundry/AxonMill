@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64%20%7C%20Python%203.12-087f8c)
 
-[Documentation](docs/README.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md)
+[Documentation](docs/README.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](docs/development.md#contributing)
 
 AxonMill is an extensible offline graph compiler and optimizer for on-device inference. It checks Torch Export and ONNX plans against the same weights and prepares one checkpoint for [MuxRT](https://github.com/WarpFoundry/MuxRT).
 

@@ -22,4 +22,15 @@ python -m venv "$envdir"
 
 Use a clean checkout and an unused environment path. The build creates the
 wheel from the source distribution. Verify the packaged profiles and license
-when changing packaging. See [contributing](../CONTRIBUTING.md).
+when changing packaging.
+
+## Contributing
+
+For a new strategy,
+describe the graph contract, target hardware and fallback when the strategy
+does not apply. Include a small test that works without downloading weights.
+
+When reporting a performance change, include the baseline revision, device,
+precision, workload and command. Report rejected candidates and correctness
+failures alongside timing results. Keep weights, build caches and local paths
+out of patches. See [third-party notices](../THIRD-PARTY-NOTICES.md).

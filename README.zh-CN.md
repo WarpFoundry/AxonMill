@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64%20%7C%20Python%203.12-087f8c)
 
-[文档](docs/README.md) · [基准测试](docs/benchmarks.md) · [参与贡献](CONTRIBUTING.md)
+[文档](docs/README.md) · [基准测试](docs/benchmarks.md) · [参与贡献](docs/development.md#contributing)
 
 AxonMill 是面向端侧推理的可扩展离线计算图编译与优化工具。它基于同一份权重核对 Torch Export 和 ONNX 两种执行计划，生成一份可由 [MuxRT](https://github.com/WarpFoundry/MuxRT) 直接加载的模型。
 
