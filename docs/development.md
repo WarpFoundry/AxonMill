@@ -1,7 +1,14 @@
 # Development
 
-Run [both test suites](../README.md#development) in the source root. Record
-which GPU checks skipped. For a portable planner change, also exercise the
+Use Python 3.12 in the source root. The gpu-tests extra adds TorchAO for CUDA tests.
+
+```sh
+python -m pip install '.[graph,gpu-tests]'
+python -m unittest discover -s tests -t .
+python -m unittest discover -s builders/graph -t .
+```
+
+Record which GPU checks were skipped. For a portable planner change, also exercise the
 installed wheel from outside the checkout in a fresh Python 3.12 environment.
 
 ```sh

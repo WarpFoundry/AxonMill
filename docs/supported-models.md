@@ -1,7 +1,7 @@
 # Choosing an export path
 
 The [checkpoint table](../README.md#supported-checkpoints) identifies the
-exact tested variants and links to the evidence for each. For those entries,
+exact tested variants and summarizes the checks for each. For those entries,
 use the BF16 text path with both graph frontends.
 
 For other models, first check the [native loading matrix](https://github.com/WarpFoundry/MuxRT/blob/main/docs/graph-runtime.md#supported-models).
