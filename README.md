@@ -43,9 +43,9 @@ On an RTX 5060 Ti, MuxRT returned identical token IDs and log probabilities for 
 |---|---:|---:|---:|
 | 0.8B | 109 | 106 | 0 |
 | 2B | 131 | 130 | 2 |
-| 4B | 185 | 189 | 4 |
+| 4B | 185 | 188 | 3 |
 
-The 0.8B comparison used alternating requests. Some runs showed variation in Hyperflare log probabilities. The 2B and 4B comparisons use earlier Hyperflare captures on the same GPU. See [MuxRT latency and memory results](https://github.com/WarpFoundry/MuxRT#local-benchmarks). These comparisons measure the two engines together with their loading paths. They cannot isolate the effect of export.
+The 0.8B comparison used alternating requests. Some runs showed variation in Hyperflare log probabilities. The 2B and 4B rows use rebuilt Hyperflare deployments on the same GPU. Counting both current and earlier peer answers, MuxRT missed three distinct questions on 2B and four on 4B. See [MuxRT latency and memory results](https://github.com/WarpFoundry/MuxRT#local-benchmarks). These comparisons measure the two engines together with their loading paths. They cannot isolate the effect of export.
 
 ## License
 

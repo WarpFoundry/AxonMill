@@ -43,9 +43,9 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 |---|---:|---:|---:|
 | 0.8B | 109 | 106 | 0 |
 | 2B | 131 | 130 | 2 |
-| 4B | 185 | 189 | 4 |
+| 4B | 185 | 188 | 3 |
 
-0.8B 采用交替请求，部分轮次中 Hyperflare 返回的对数概率有波动。2B 和 4B 使用同一块显卡上此前采集的 Hyperflare 记录。详细数据见 [MuxRT 时延与显存对比](https://github.com/WarpFoundry/MuxRT#local-benchmarks)。两端的引擎和加载方式均有差异，无法单独衡量计算图导出的加速效果。
+0.8B 采用交替请求，部分轮次中 Hyperflare 返回的对数概率有波动。表中 2B 和 4B 使用同一块显卡上重建的 Hyperflare 对照。合并新旧两次对照的正确答案后，MuxRT 分别漏掉 3 道和 4 道题。详细数据见 [MuxRT 时延与显存对比](https://github.com/WarpFoundry/MuxRT#local-benchmarks)。两端的引擎和加载方式均有差异，无法单独衡量计算图导出的加速效果。
 
 ## 许可证
 
