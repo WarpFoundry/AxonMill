@@ -37,12 +37,12 @@ class NativeFP4Test(unittest.TestCase):
 
     def test_fitted_block_scales_preserve_native_layout_and_improve_weights(self):
         import torch
-        from axonmill.compilers.nvfp4_scales import pack_fitted
-        from axonmill.runtime.nvfp4 import pack
-        from torchao.prototype.mx_formats.nvfp4_tensor import NVFP4Tensor
 
         if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (12, 0):
             self.skipTest("requires SM120")
+        from axonmill.compilers.nvfp4_scales import pack_fitted
+        from axonmill.runtime.nvfp4 import pack
+        from torchao.prototype.mx_formats.nvfp4_tensor import NVFP4Tensor
         rng = torch.Generator(device="cuda").manual_seed(101)
         w = torch.randn(192, 320, device="cuda", dtype=torch.bfloat16, generator=rng)
         w[0].zero_()

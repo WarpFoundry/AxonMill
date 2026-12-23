@@ -6,10 +6,10 @@ import unittest
 class FusedDownTest(unittest.TestCase):
     def test_packed_codes_and_tile_scales(self):
         import torch
-        from axonmill.runtime.nvfp4_down import encode
-        from torchao.prototype.mx_formats.kernels import triton_quantize_nvfp4
         if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (12, 0):
             self.skipTest("requires SM120")
+        from axonmill.runtime.nvfp4_down import encode
+        from torchao.prototype.mx_formats.kernels import triton_quantize_nvfp4
         rng = torch.Generator(device="cuda").manual_seed(47)
         for rows, width in ((16, 64), (129, 320), (513, 1024)):
             pair = torch.randn(rows, 2 * width, device="cuda", dtype=torch.bfloat16, generator=rng)
