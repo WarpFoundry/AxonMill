@@ -3,6 +3,7 @@ import unittest
 
 
 @unittest.skipUnless(importlib.util.find_spec("triton"), "requires the CUDA kernel environment")
+@unittest.skipUnless(importlib.util.find_spec("torchao"), "requires the gpu-tests extra")
 class HardwarePackTest(unittest.TestCase):
     def test_codes_and_padded_scales_at_rounding_boundaries(self):
         import torch
