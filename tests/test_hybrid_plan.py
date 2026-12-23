@@ -204,15 +204,22 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "prefill tail policy"):
                 build(root, root/"bad", 16, prefill_tail="unknown")
             with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
-                build(root, root/"old", 16)
-                build(root, root/"rounded", 16, paired=True, graph_rounding=True)
-                build(root, root/"single-round", 16, graph_rounding=True, prefill_tail="mixer-matrix")
+                default = build(root, root/"old", 16)
+                self.assertNotIn("execution", default)
+                rounded_pair = build(root, root/"rounded", 16, paired=True, graph_rounding=True)
+                self.assertEqual(rounded_pair["execution"], dict(prefill_tail=None, rounding="graph"))
+                single = build(root, root/"single-round", 16, graph_rounding=True, prefill_tail="mixer-matrix")
+                self.assertEqual(single["execution"], dict(prefill_tail="mixer-matrix", rounding="graph"))
+                pair = build(root, root/"same-round", 16, paired=True, graph_rounding=True, prefill_tail="mixer-matrix")
+                self.assertEqual(single["execution"], pair["execution"])
+                self.assertEqual(single["checkpoint"], pair["checkpoints"]["pt2"])
                 build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
                 report = build(root, root/"mixed", 16, paired=True, prefill_tail="delta=ffn-matrix,gqa=mixer-matrix")
                 self.assertEqual(report["execution"], dict(prefill_tail="delta=ffn-matrix,gqa=mixer-matrix", rounding="native"))
                 for mode in ("ffn-matrix", "mixer-matrix"):
                     build(root, root/mode, 16, paired=True, prefill_tail=mode)
-                build(root, root/"one", 16, prefill_tail="gqa-matrix")
+                one = build(root, root/"one", 16, prefill_tail="gqa-matrix")
+                self.assertEqual(one["execution"], dict(prefill_tail="gqa-matrix", rounding="native"))
             torch.export.save(self.program, root/"decoder.pt2")
             for mode in ("matrix", "scalar"):
                 compile_graph(root/"decoder.pt2", root/"tokenizer.json", root/mode, prefill_tail=mode)

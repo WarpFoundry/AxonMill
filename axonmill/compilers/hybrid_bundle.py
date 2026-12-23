@@ -68,23 +68,19 @@ def build(source, output, capacity=1024, *, paired=False, prefill_tail=None, gra
         torch.export.save(program, pt2)
         write_onnx(program, onnx)
         del program
+        report = dict(exports={p.name: sha(p) for p in (pt2, onnx)})
+        if prefill_tail is not None or graph_rounding:
+            report["execution"] = dict(prefill_tail=prefill_tail, rounding="graph" if graph_rounding else "native")
         if paired:
-            exports = {p.name: sha(p) for p in (pt2, onnx)}
-            checkpoints = _paired(root, stage, capacity, prefill_tail, graph_rounding)
-            stage.rename(output)
-            report = dict(exports=exports, checkpoints=checkpoints)
-            if prefill_tail is not None or graph_rounding:
-                report["execution"] = dict(prefill_tail=prefill_tail,
-                                           rounding="graph" if graph_rounding else "native")
-            return report
-        plan = verify(pt2, onnx)
-        configure_tails(plan, prefill_tail, graph_rounding=graph_rounding)
-        require(plan["dimensions"]["max_position_embeddings"] == capacity, "capacity mismatch")
-        (stage / "config.json").write_text(json.dumps(plan, indent=2, allow_nan=False))
-        # Reuse the validated external tensor file on the destination filesystem.
-        (root / WEIGHTS).rename(stage / WEIGHTS)
-        report = dict(exports={p.name: sha(p) for p in (pt2, onnx)},
-                      checkpoint={p.name: sha(p) for p in sorted(stage.iterdir())})
+            report["checkpoints"] = _paired(root, stage, capacity, prefill_tail, graph_rounding)
+        else:
+            plan = verify(pt2, onnx)
+            configure_tails(plan, prefill_tail, graph_rounding=graph_rounding)
+            require(plan["dimensions"]["max_position_embeddings"] == capacity, "capacity mismatch")
+            (stage / "config.json").write_text(json.dumps(plan, indent=2, allow_nan=False))
+            # Reuse the validated external tensor file on the destination filesystem.
+            (root / WEIGHTS).rename(stage / WEIGHTS)
+            report["checkpoint"] = {p.name: sha(p) for p in sorted(stage.iterdir())}
         stage.rename(output)
         return report
 

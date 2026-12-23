@@ -151,8 +151,14 @@ live performance, memory and lifecycle behavior on target hardware.
 
 ### Compare paired service captures
 
-Use an explicit `--prefill-tail` with `hybrid-bundle --paired`. The build
-report records the tail setting and rounding mode. MuxRT's
+Both single and paired bundles record explicit choices in the build
+report's `execution` object. With only `--graph-rounding`, `prefill_tail`
+is null. With neither option, the report omits `execution` and the worker
+uses its defaults. A single report lists file hashes under `checkpoint`.
+Paired reports list them under `checkpoints.pt2` and `checkpoints.onnx`.
+
+For service comparisons, use an explicit `--prefill-tail` with
+`hybrid-bundle --paired`. MuxRT's
 `run-graph-sequential.sh` checks those settings against the checkpoint
 and its imported options and adds both raw capture hashes to the report.
 Pass that copy of `build.json` to the screen.
