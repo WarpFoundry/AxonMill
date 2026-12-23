@@ -37,6 +37,50 @@ AxonMill 0.1.0 and MuxRT 0.2.0 support BF16 text generation on one NVIDIA GPU.
 
 ### Runtime comparison
 
+**Qwen3.5 · RTX 5060 Ti (16 GiB) · 24 December 2026.** We compared MuxRT 0.2.0 with Hyperflare 0.7.8 using the same weights, tokenizer and input IDs. Both used BF16 weights and KV cache, a 1,024-token context and one greedy request at a time. Pruning, speculative decoding and prefix reuse were off.
+
+**512 input tokens.** Lower time to first token (TTFT) and higher decode throughput are better. TTFT includes prefill and service overhead. Throughput covers the next 15 tokens.
+
+| Model | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare tok/s | MuxRT tok/s | Decode gain | Checks across all lengths |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.8B | 16.83–17.68 | 16.00–16.37 | 238.9–239.2 | 262.0–262.4 | +9.6–9.8% | 24/24 |
+| 2B | 36.61–37.12 | 35.91–36.60 | 104.5 | 132.4 | +26.6–26.7% | 24/24 |
+| 4B | 84.47–84.83 | 83.07–83.20 | 47.9 | 54.5–54.6 | +13.8–14.0% | 24/24 |
+
+**Correct answers on 384 development questions.** A miss means Hyperflare answered correctly and MuxRT did not. We used these questions to select the prefill policies, so the scores cannot establish accuracy on unseen inputs.
+
+| Model | Hyperflare | MuxRT | Misses |
+|---|---:|---:|---:|
+| 0.8B | 106 | 109 | 0 |
+| 2B | 130 | 136 | 0 |
+| 4B | 188 | 190 | 1 |
+
+**Release checks remain open.** The 4B policy scored two more correct answers overall but missed question 11095. Hyperflare log probabilities also varied between passes at every size. The numbers compare complete engine configurations and include the effect of the selected policies.
+
+On 0.8B the engines alternated requests with optional MuxRT layer views disabled. Sampled peak memory was 1,658 MiB for Hyperflare and 1,520 MiB for MuxRT. On 2B and 4B we compared new MuxRT runs with layer views enabled against archived Hyperflare runs on the same GPU. These used AxonMill graph rounding with the `matrix` and `mixer-matrix` prefill policies respectively. Small timing differences can vary across runs.
+
+<details>
+<summary>All input lengths and measurement method</summary>
+
+| Model | Input tokens | Hyperflare TTFT (ms) | MuxRT TTFT (ms) | Hyperflare next 15 (ms) | MuxRT next 15 (ms) |
+|---|---:|---:|---:|---:|---:|
+| 0.8B | 16 | 9.72–10.01 | 4.80–5.17 | 62.40–62.45 | 55.38–55.45 |
+| 0.8B | 128 | 9.99–10.34 | 6.12–6.70 | 62.52–62.84 | 55.74–55.83 |
+| 0.8B | 512 | 16.83–17.68 | 16.00–16.37 | 62.72–62.80 | 57.17–57.24 |
+| 2B | 16 | 20.19–20.35 | 10.20–10.25 | 143.20–143.27 | 112.33–112.45 |
+| 2B | 128 | 20.43–20.82 | 11.80–12.11 | 143.33 | 112.55–112.62 |
+| 2B | 512 | 36.61–37.12 | 35.91–36.60 | 143.48–143.54 | 113.29–113.33 |
+| 4B | 16 | 44.62–44.84 | 23.36–23.42 | 312.33–312.34 | 271.47–271.77 |
+| 4B | 128 | 45.36–45.41 | 28.16–28.22 | 312.39–312.59 | 271.96–272.33 |
+| 4B | 512 | 84.47–84.83 | 83.07–83.20 | 312.98–313.08 | 274.68–275.14 |
+
+Each latency check compares one median with Hyperflare. Two imports (Torch Export and ONNX), two rounds, three input lengths and two phases give 24 checks per model. Each median uses eight requests after two warmups. Ranges span the medians. We calculated throughput gains per round before rounding. [Captures and replay script](https://github.com/WarpFoundry/MuxRT/tree/b36659fc291497ab0d055d9a713dfb93b4298c12/replays/evidence/graph-checkpoint/hyperflare-bf16/installed-graphs-5ea78f6a/)
+
+</details>
+
+<details>
+<summary>Earlier builds, default settings and policy experiments</summary>
+
 On an RTX 5060 Ti, MuxRT returned identical token IDs and log probabilities for Torch Export, ONNX and direct loading across 848 responses per model and input path. The table counts correct answers on 384 development questions. “Lost” counts questions Hyperflare answered correctly and MuxRT missed.
 
 | Qwen3.5 | MuxRT | Hyperflare 0.7.8 | Lost |
@@ -84,6 +128,8 @@ The [stage comparison](https://github.com/WarpFoundry/MuxRT/tree/main/replays/ev
 On 2B, graph rounding with matrix tails only in the feed-forward network reduced the score from 136 to 130. Using [matrix tails and graph rounding at every stage](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/hyperflare-bf16/rounding-pairs/) restored the score to 136. Torch Export and ONNX gave identical outputs and each passed 12 latency checks.
 
 Latency ranges cover two round medians at 512 input tokens, each with two warmups and eight measured requests. Each check requires matching or beating the reference for one length (16, 128 or 512), phase and round. The delta-matrix ranges include Torch Export and ONNX, each passing 12 checks. Misses count correct Hyperflare answers that MuxRT lost, first against the rebuilt reference, then across both reference builds combined. The 384 questions informed policy selection.
+
+</details>
 
 </details>
 
