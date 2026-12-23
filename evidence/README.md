@@ -1,0 +1,17 @@
+# AxonMill validation records
+
+Start with [0.1.0 qualification](qualified-0.1.0/) for the wheel and source
+digests, build environment, tests and limitations. [Earlier local runs](local-0.1.0/)
+describe another build with the same version number. Compare hashes before
+reusing a result.
+
+| Question | Record |
+|---|---|
+| Did both export paths produce a usable 0.8B or 4B checkpoint? | [Export manifests and native fixture](qualified-0.1.0/) |
+| Did the additional 2B export reproduce the direct run? | [2B checkpoint manifest](qwen35-2b/) |
+| Which decoder met the local performance and answer-retention targets? | [MuxRT comparisons](https://github.com/WarpFoundry/MuxRT/tree/main/replays) |
+| How are proposals checked? | [External strategies](external-strategies/) and [continuations](decoder-continuations/) |
+
+Earlier [kernel trials](fivefold/), [speculation](speculative-precision/)
+and [mixed workloads](../docs/experiments.md) are research records.
+Their hardware, build and scoring choices belong to each experiment.

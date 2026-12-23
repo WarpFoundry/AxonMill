@@ -1,0 +1,11 @@
+{
+  "exports": {
+    "decoder.pt2": "edefad901a962b085dbcf10f0d613fb095522e6f922d6b120d676ceb01cf5766",
+    "decoder.onnx": "a7478c6fba071eb6aed90fcd192d8988d5417bdae682796e7bfa7afbffb3abb8"
+  },
+  "checkpoint": {
+    "config.json": "3e425dac108dde69b70f9d7ef42a0ec325b94691763459a18cb14c54ebf5dd5e",
+    "model.safetensors": "2c1d4a8b05fbe82f1b4debb5d73fe2cfb3d046faf07bcb03bdf13e8f1fb5d3b8",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+  }
+}
