@@ -47,6 +47,30 @@ On an RTX 5060 Ti, MuxRT returned identical token IDs and log probabilities for 
 
 Both 0.8B and 2B used alternating requests with fresh Hyperflare processes for each graph import. Hyperflare log probabilities varied on one question per size with optional MuxRT layer views disabled. The 4B engines ran separately on the same GPU. Counting both current and earlier peer answers, MuxRT missed three distinct questions on 2B and four on 4B. See [MuxRT latency and memory results](https://github.com/WarpFoundry/MuxRT#local-benchmarks). These comparisons measure the two engines together with their loading paths. They cannot isolate the effect of export.
 
+**In the separate 2B and 4B comparison, the highest-scoring policy for each size passed all 12 latency checks but missed two questions Hyperflare had answered correctly.** The two sizes used different policies. Neither qualified for release.
+
+<details>
+<summary>24 December review · Four Qwen3.5 prefill policies vs Hyperflare</summary>
+
+The [24 December 2026 measurements](https://github.com/WarpFoundry/MuxRT/tree/8d30f59a/replays/evidence/graph-checkpoint/hyperflare-bf16/block-policies/) used the same RTX 5060 Ti, weights and inputs, BF16 weights and KV cache, and single-session greedy decoding. AxonMill fixed one policy per checkpoint for the same MuxRT worker. Hyperflare 0.7.8 timings came from a separate archived run on that GPU.
+
+| Size | Engine and policy | First token (ms) | Next 15 (ms) | Correct / 384 | Misses (reference / all runs) | Latency checks passed |
+|---|---|---:|---:|---:|---:|---:|
+| 2B | Hyperflare | 36.61–37.12 | 143.48–143.54 | 130 | — | — |
+| 2B | MuxRT · scalar | 36.88–36.89 | 113.47–113.52 | 131 | 2 / 3 | 11/12 |
+| 2B | MuxRT · matrix | 36.07–36.78 | 113.31–113.32 | 130 | 2 / 4 | 11/12 |
+| 2B | MuxRT · delta-matrix | 36.33–36.60 | 113.29–113.46 | 132 | 2 / 3 | 12/12 |
+| 2B | MuxRT · gqa-matrix | 36.21–36.23 | 113.28–113.31 | 133 | 1 / 2 | 12/12 |
+| 4B | Hyperflare | 84.47–84.83 | 312.98–313.08 | 188 | — | — |
+| 4B | MuxRT · scalar | 83.53–84.06 | 275.46–275.49 | 185 | 3 / 4 | 12/12 |
+| 4B | MuxRT · matrix | 83.22–84.00 | 274.82–275.14 | 189 | 1 / 2 | 12/12 |
+| 4B | MuxRT · delta-matrix | 83.02–83.91 | 274.75–275.47 | 188 | 2 / 3 | 12/12 |
+| 4B | MuxRT · gqa-matrix | 83.05–83.27 | 274.80–276.58 | 188 | 2 / 3 | 12/12 |
+
+Latency ranges cover two round medians at 512 input tokens, each with two warmups and eight measured requests. Each check requires matching or beating the reference for one length (16, 128 or 512), phase and round. The delta-matrix ranges include Torch Export and ONNX, each passing 12 checks. Misses count correct Hyperflare answers that MuxRT lost, first against the rebuilt reference, then across both reference builds combined. The 384 questions informed policy selection.
+
+</details>
+
 ## License
 
 Apache-2.0. Model weights and dependencies retain their own licenses.
