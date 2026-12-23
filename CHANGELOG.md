@@ -1,0 +1,8 @@
+# AxonMill changelog
+
+## 0.1.0
+
+- Add the installable planner and optional graph frontends for Python 3.12.
+- Verify paired PT2 and ONNX graphs and emit a single muxrt_blocks_v1 checkpoint for MuxRT 0.2.0.
+- Support equal and grouped recurrent heads in BF16 Qwen3.5 text checkpoints.
+- Track accepted token counts across cache rollback and cursor handoff in experimental verifiers.

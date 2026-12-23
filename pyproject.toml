@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axonmill"
+version = "0.1.0"
+description = "Offline graph planning and checkpoint preparation for MuxRT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+gpu-tests = ["torchao==0.13.0"]
+graph = [
+    "torch==2.14.0",
+    "transformers==5.25.1",
+    "onnx==1.24.0",
+    "safetensors==0.8.0",
+    "numpy>=2,<3",
+]
+
+[project.scripts]
+axonmill = "axonmill.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["axonmill", "axonmill.*", "builders", "builders.graph"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"axonmill.compilers" = ["*.cu", "*.cpp"]
+builders = ["tools/*.sh", "README.md", "graph/README.md"]
+
+[tool.setuptools.data-files]
+"share/doc/axonmill" = ["CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "docs/hybrid.md"]

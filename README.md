@@ -1,5 +1,55 @@
 # AxonMill
 
+## Install and prepare a local checkpoint
+
+AxonMill 0.1.0 prepares BF16 text checkpoints offline for MuxRT 0.2.0.
+Use Linux x86_64 and Python 3.12 on the build machine. The serving machine
+only needs the native MuxRT runtime, a compatible NVIDIA driver and the
+prepared model directory. Use trusted local weights and graphs.
+
+From the repository root or unpacked source distribution, run
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install '.[graph]'
+axonmill --version
+axonmill hybrid-bundle "$HOME/models/Qwen3.5-0.8B" verified --capacity 1024 > build.json
+```
+
+For a wheel, install `'./axonmill-0.1.0-py3-none-any.whl[graph]'` instead.
+The base wheel without extras provides the portable planner. The graph extra
+adds Torch, Transformers, ONNX and SafeTensors. Use a new output directory.
+Allow disk space for two temporary weight copies. The report contains
+the digests of both graphs and the generated checkpoint.
+
+Copy the entire verified directory to the runtime machine. From the
+extracted MuxRT runtime directory, run
+
+```sh
+bin/muxrt chat /path/to/verified "What is the capital of France?" 16
+```
+
+| Source checkpoint | PT2 and ONNX | Native output |
+|---|---|---|
+| Qwen/Qwen3.5-0.8B | Verified | muxrt_blocks_v1, text only |
+| Qwen/Qwen3.5-4B | Verified | muxrt_blocks_v1, grouped recurrence, text only |
+
+Direct model support in MuxRT can be wider than this exporter. Other
+architectures, FP4, multimodal inputs and experimental optimization strategies
+are outside this release scope. No Hyperflare equivalence is claimed.
+
+Use `axonmill hybrid-export --help` to save the two graphs separately and
+`axonmill hybrid-plan --help` to compile one. See [hybrid export](docs/hybrid.md)
+for the tensor checks, graph restrictions and replay procedure.
+
+## Development and qualification
+
+Run `python -m unittest discover -s tests -t .` and
+`python -m unittest discover -s builders/graph -t .` from the source root.
+For experimental CUDA tests install `.[graph,gpu-tests]` in a separate
+environment. Device-specific checks can skip when prerequisites are absent.
+
 The [offline graph frontends](builders/README.md) now ship here. Install them into a private build prefix before using a native MuxRT worker archive.
 
 [Independent continuation checks](evidence/decoder-continuations/) cover both built-in and external proposals.

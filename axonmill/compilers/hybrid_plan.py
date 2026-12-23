@@ -294,10 +294,14 @@ def compile_graph(path, tokenizer, output):
         stage.rename(output)
 
 
-if __name__ == "__main__":
-    cli = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    cli = argparse.ArgumentParser(prog=prog, description=__doc__)
     cli.add_argument("graph", type=Path)
     cli.add_argument("tokenizer", type=Path)
     cli.add_argument("output", type=Path)
-    args = cli.parse_args()
+    args = cli.parse_args(argv)
     compile_graph(args.graph, args.tokenizer, args.output)
+
+
+if __name__ == "__main__":
+    main()

@@ -17,6 +17,24 @@ _EXPERIMENTS = frozenset((
 
 def main():
     args = sys.argv[1:]
+    if args == ["--version"]:
+        from importlib.metadata import version, PackageNotFoundError
+        try:
+            release = version("axonmill")
+        except PackageNotFoundError:
+            import tomllib
+            with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as f:
+                release = tomllib.load(f)["project"]["version"]
+        print(f"AxonMill {release}")
+        return 0
+    if args and args[0] in ("hybrid-bundle", "hybrid-export", "hybrid-plan"):
+        from importlib import import_module
+        try:
+            tool = import_module(".compilers." + args[0].replace("-", "_"), __package__)
+        except ModuleNotFoundError as exc:
+            print(f"Missing {exc.name}. Install AxonMill with the [graph] extra.", file=sys.stderr)
+            return 2
+        return tool.main(args[1:], prog=f"axonmill {args[0]}")
     if args and args[0] in _EXPERIMENTS:
         from .experiments import main as experiments
         return experiments()

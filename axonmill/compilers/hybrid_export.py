@@ -198,14 +198,18 @@ def capture(source, capacity):
     return torch.export.export(adapter, (torch.arange(min(16, capacity)),), dynamic_shapes=({0: rows},))
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--capacity", type=int, default=1024)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.output.mkdir()
     ep = capture(args.source, args.capacity)
     torch.export.save(ep, args.output / "decoder.pt2")
     from .hybrid_plan import write_onnx
     write_onnx(ep, args.output / "decoder.onnx")
+
+
+if __name__ == "__main__":
+    main()
