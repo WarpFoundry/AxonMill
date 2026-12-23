@@ -37,8 +37,7 @@ def _outputs(report):
                              for group in ("first", "repeat") for x in report[group]])
 
 
-def shortlist(questions, timing, peer, history, policies):
-    """Evaluate all captures of each policy, without routing individual requests."""
+def _panel(questions, timing, history):
     labels, panel = json.loads(questions), json.loads(timing)
     if (len(labels["rows"]) != 384 or len(panel["samples"]) != 30 or
             panel["options"]["max_tokens"] != 16 or not history):
@@ -46,6 +45,20 @@ def shortlist(questions, timing, peer, history, policies):
     for i, prompt in enumerate(panel["samples"]):
         if prompt["warmup"] is not (i < 6) or len(prompt["prompt"]) != _LENGTHS[i % 3]:
             raise ValueError("unexpected timing workload")
+
+
+def _metric(questions, timing, control, peer, run, history, target):
+    diff = differences(questions, timing, control, peer, run, history=history)
+    measured = _medians(run)
+    return dict(correct=sum(r["answer"] == r["token"] for r in run["rows"]),
+                lost_control=diff["lost_control"], lost_peer=diff["required_losses"],
+                drift=diff["score_drift"], median_ns=measured,
+                slower=[k for k in target if measured[k] > target[k]])
+
+
+def shortlist(questions, timing, peer, history, policies):
+    """Evaluate all captures of each policy, without routing individual requests."""
+    _panel(questions, timing, history)
     if not policies.get("scalar") or set(policies) - _POLICIES or not all(policies.values()):
         raise ValueError("expected a scalar control and known policies with captures")
     control = policies["scalar"][0]
@@ -58,14 +71,7 @@ def shortlist(questions, timing, peer, history, policies):
     for mode, runs in policies.items():
         metrics = []
         for run in runs:
-            # A numerical policy can change scores relative to the control.
-            # It must retain correct answers and reproduce its own scores.
-            diff = differences(questions, timing, control, peer, run, history=history)
-            measured = _medians(run)
-            metrics.append(dict(correct=sum(r["answer"] == r["token"] for r in run["rows"]),
-                                lost_control=diff["lost_control"], lost_peer=diff["required_losses"],
-                                drift=diff["score_drift"], median_ns=measured,
-                                slower=[k for k in target if measured[k] > target[k]]))
+            metrics.append(_metric(questions, timing, control, peer, run, history, target))
         repeatable = all(_outputs(r) == _outputs(runs[0]) for r in runs[1:])
         failed = not repeatable or any(m["lost_control"] or m["lost_peer"] or m["drift"] or m["slower"]
                                        for m in metrics)
@@ -98,6 +104,67 @@ def _digests(record, names):
         raise ValueError("invalid paired build hashes")
 
 
+def _pair_files(build, mode, rounding):
+    _digests(build["exports"], ("decoder.pt2", "decoder.onnx"))
+    checkpoints = build["checkpoints"]
+    if (not isinstance(checkpoints, dict) or set(checkpoints) != {"pt2", "onnx"}
+            or checkpoints["pt2"] != checkpoints["onnx"]):
+        raise ValueError("different lowered checkpoints")
+    files = checkpoints["pt2"]
+    _digests(files, ("config.json", "model.safetensors", "tokenizer.json"))
+    if "execution" in build and build["execution"] != {"prefill_tail": mode, "rounding": rounding}:
+        raise ValueError("schedule differs from build declaration")
+    return files
+
+
+def alternating(questions, timing, control, history, root):
+    """Compare each import against its own reference process on a single GPU."""
+    _panel(questions, timing, history)
+    build = _read(root / "build.json")
+    mode, rounding = (build["execution"][key] for key in ("prefill_tail", "rounding"))
+    if mode not in PREFILL_TAILS or rounding not in ("native", "graph"):
+        raise ValueError("unknown schedule or rounding")
+    files = _pair_files(build, mode, rounding)
+    if _read(root / "weights.json")["graph_sha256"] != files["model.safetensors"]:
+        raise ValueError("different audited weights")
+    kinds = ("pt2", "onnx")
+    peer_sha = _read(root / "comparison.json")["reference_sha256"]
+    _digests(peer_sha, kinds)
+    _digests(build["captures"], kinds)
+    runs = [_read(root / f"{k}.json", build["captures"][k]) for k in kinds]
+    peers = [_read(root / k / "peer.json", peer_sha[k]) for k in kinds]
+    identities = [(root / k / "peer.identity").read_bytes() for k in kinds]
+    if not identities[0] or identities[0] != identities[1]:
+        raise ValueError("reference process settings differ")
+    if any(r["tokenizer"] != files["tokenizer.json"] for r in runs):
+        raise ValueError("different paired tokenizer")
+    if len({_arrivals(r) for r in runs + peers}) != 4:
+        raise ValueError("reused timing capture")
+    for archive in history:
+        _medians(archive)
+    captures = []
+    for i, kind in enumerate(kinds):
+        # Keep both reference positives, but use only the adjacent run for latency.
+        target = _medians(peers[i])
+        metric = _metric(questions, timing, control, peers[i], runs[i],
+                         [*history, peers[1-i]], target)
+        if f"history-{len(history)}" in metric["drift"]:
+            metric["drift"]["other_reference"] = metric["drift"].pop(f"history-{len(history)}")
+        captures.append(dict(frontend=kind, peer_median_ns=target, **metric))
+    local_match = _outputs(runs[0]) == _outputs(runs[1])
+    peer_match = _outputs(peers[0]) == _outputs(peers[1])
+    failed = not local_match or not peer_match or any(
+        m["lost_control"] or m["lost_peer"] or m["drift"] or m["slower"] for m in captures)
+    name = ("graph:" if rounding == "graph" else "") + mode
+    return dict(quality_sha=runs[0]["quality_sha"], timing_sha=runs[0]["timing_sha"],
+                prior_captures=len(history), policy=name, matching_outputs=local_match,
+                matching_references=peer_match, captures=captures, replay=[] if failed else [name])
+
+
+def _arrivals(run):
+    return json.dumps([r["arrival_ns"] for key in ("first", "repeat") for r in run[key]])
+
+
 def paired_shortlist(questions, timing, peer, history, control, pairs):
     """Keep named frontends and rounding choices separate from the native control."""
     policies = {"scalar": [control]}
@@ -110,15 +177,7 @@ def paired_shortlist(questions, timing, peer, history, control, pairs):
         name = ("graph:" if rounding == "graph" else "") + mode
         if name in metadata:
             raise ValueError("duplicate checkpoint pair")
-        _digests(build["exports"], ("decoder.pt2", "decoder.onnx"))
-        checkpoints = build["checkpoints"]
-        if (not isinstance(checkpoints, dict) or set(checkpoints) != {"pt2", "onnx"}
-                or checkpoints["pt2"] != checkpoints["onnx"]):
-            raise ValueError("different lowered checkpoints")
-        files = checkpoints["pt2"]
-        _digests(files, ("config.json", "model.safetensors", "tokenizer.json"))
-        if "execution" in build and build["execution"] != {"prefill_tail": mode, "rounding": rounding}:
-            raise ValueError("schedule differs from build declaration")
+        files = _pair_files(build, mode, rounding)
         if weights is None:
             weights = files["model.safetensors"]
         if weights != files["model.safetensors"]:
@@ -127,7 +186,7 @@ def paired_shortlist(questions, timing, peer, history, control, pairs):
             if run["tokenizer"] != files["tokenizer.json"]:
                 raise ValueError("different paired tokenizer")
             # Exact reuse of all arrival timestamps is not a second measurement.
-            arrivals = json.dumps([r["arrival_ns"] for key in ("first", "repeat") for r in run[key]])
+            arrivals = _arrivals(run)
             if arrivals in seen:
                 raise ValueError("reused timing capture")
             seen.add(arrivals)
@@ -152,7 +211,9 @@ def main(argv=None, *, prog=None):
     cli = argparse.ArgumentParser(prog=prog, description=__doc__)
     cli.add_argument("questions", type=Path)
     cli.add_argument("timing", type=Path)
-    cli.add_argument("--peer", required=True)
+    reference = cli.add_mutually_exclusive_group(required=True)
+    reference.add_argument("--peer")
+    reference.add_argument("--alternating", type=Path, metavar="DIRECTORY")
     cli.add_argument("--history", action="append", required=True)
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
@@ -161,11 +222,16 @@ def main(argv=None, *, prog=None):
         policies = {}
         for mode, path in args.policy:
             policies.setdefault(mode, []).append(_read(path))
-        inputs = (args.questions.read_bytes(), args.timing.read_bytes(), _read(args.peer),
-                  [_read(p) for p in args.history])
-        if args.pair:
+        questions, timing = args.questions.read_bytes(), args.timing.read_bytes()
+        history = [_read(p) for p in args.history]
+        if args.pair or args.alternating:
             if set(policies) != {"scalar"} or len(policies["scalar"]) != 1:
                 raise ValueError("paired screening requires one --policy scalar control")
+        if args.alternating:
+            if args.pair:
+                raise ValueError("alternating directory already contains both imports")
+            result = alternating(questions, timing, policies["scalar"][0], history, args.alternating)
+        elif args.pair:
             pairs = []
             for mode, rounding, path, pt2, onnx in args.pair:
                 build = _read(path)
@@ -176,9 +242,9 @@ def main(argv=None, *, prog=None):
                 hashes = build.get("captures", {})
                 pairs.append((mode, rounding, build, _read(pt2, hashes.get("pt2")),
                               _read(onnx, hashes.get("onnx"))))
-            result = paired_shortlist(*inputs, policies["scalar"][0], pairs)
+            result = paired_shortlist(questions, timing, _read(args.peer), history, policies["scalar"][0], pairs)
         else:
-            result = shortlist(*inputs, policies)
+            result = shortlist(questions, timing, _read(args.peer), history, policies)
     except (OSError, ValueError, TypeError, KeyError, EOFError, OverflowError) as exc:
         cli.error(str(exc))
     print(json.dumps(result, indent=2))

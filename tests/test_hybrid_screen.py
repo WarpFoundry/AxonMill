@@ -156,3 +156,48 @@ class PolicyScreenTests(unittest.TestCase):
                 main(args)
             self.assertEqual(caught.exception.code, 2)
             self.assertIn("capture hash", log.getvalue())
+
+    def test_process_alternation_uses_adjacent_reference_and_joint_retention(self):
+        import tempfile
+        from pathlib import Path
+        from axonmill.compilers.hybrid_screen import alternating
+
+        _, _, build, pt2, onnx = self.pair("graph")
+        _, _, _, left, right = self.pair("graph", 4)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def save(name, data):
+                raw = json.dumps(data).encode()
+                (root / name).write_bytes(raw)
+                return hashlib.sha256(raw).hexdigest()
+
+            for kind in ("pt2", "onnx"):
+                (root / kind).mkdir()
+                (root / kind / "peer.identity").write_text("peer")
+            build["captures"] = dict(pt2=save("pt2.json", pt2), onnx=save("onnx.json", onnx))
+            save("build.json", build)
+            save("weights.json", dict(graph_sha256="c"*64))
+
+            def evaluate():
+                save("comparison.json", dict(reference_sha256={
+                    "pt2": save("pt2/peer.json", left), "onnx": save("onnx/peer.json", right)}))
+                return alternating(self.q, self.t, self.capture(), [self.capture()], root)
+
+            self.assertEqual(evaluate()["replay"], ["graph:matrix"])
+            for i in range(8, 30, 3):
+                right["repeat"][i]["arrival_ns"] = [1, *range(1, 16)]
+            report = evaluate()
+            self.assertEqual(report["replay"], [])
+            self.assertEqual([m["slower"] for m in report["captures"]], [[], ["repeat/512/decode15"]])
+            right["rows"][1].update(token=1, reverse=1)
+            report = evaluate()
+            self.assertFalse(report["matching_references"])
+            self.assertEqual([m["lost_peer"] for m in report["captures"]], [[1], [1]])
+            right["first"] = left["first"]
+            right["repeat"] = left["repeat"]
+            with self.assertRaisesRegex(ValueError, "reused timing"):
+                evaluate()
+            save("pt2.json", onnx)
+            with self.assertRaisesRegex(ValueError, "capture hash"):
+                evaluate()

@@ -7,6 +7,7 @@ reusing a result.
 
 | Question | Record |
 |---|---|
+| Can each import use its own timing reference? | [Process alternation](precision-interactions/alternating/) |
 | Does graph rounding preserve the answers across both imports? | [Paired policy comparison](precision-interactions/rounding-pairs/) |
 | Can separate mixer and feed-forward policies retain every peer answer? | [Stage-specific replay](precision-interactions/stage-tails/) |
 | Did both export paths produce a usable 0.8B or 4B checkpoint? | [Export manifests and native fixture](qualified-0.1.0/) |

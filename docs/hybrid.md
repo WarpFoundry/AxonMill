@@ -178,6 +178,27 @@ case the caller supplies the missing association. Check `build.declared`
 and `build.captures` in the output. An unbound archive alone cannot
 establish which runtime and settings produced a result.
 
+### One reference process per graph import
+
+For a memory-limited device, use the directory produced by MuxRT's
+`run-graph-sequential.sh --fresh-peer`. Verify it first with MuxRT's
+`check-alternating.sh` and keep the original directory intact.
+
+```sh
+axonmill hybrid-screen questions.json samples.json \
+  --alternating "$RUN" --history previous-peer.json \
+  --policy scalar direct-control.json
+```
+
+This mode reads both graph captures and both reference captures, checks
+their digests against the build and comparison records, and recomputes
+the medians. Each import must match or beat the adjacent reference in
+every length, phase and round. Answers from either reference or earlier
+history count toward retention. Output choices and scores must repeat
+within and across processes. A successful screen still requires a full
+release replay. The screen cannot certify the running binary, cache
+configuration or provenance of the supplied records.
+
 ## Separate exports
 
 ```sh
