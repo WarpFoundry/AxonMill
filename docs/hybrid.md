@@ -309,6 +309,20 @@ the comparison population. A missing reverse pass cannot establish stability.
 Answer retention still covers every row. Score bands do not participate in
 the acceptance decision, and a lower error cannot offset a lost answer.
 
+For repeated peer deployments, supply one `--history KEY EARLIER_PEER`
+per earlier capture. Verify the weights before attaching a capture that
+lacks a checkpoint digest. The current peer remains the reference for
+score bands and `lost_peer`. With history, `required_losses` lists the
+distinct missed answers across all peers for the checkpoint. Any loss
+rejects the whole worker. `unreachable_peer_answers` counts required
+answers missed by the control and every candidate. A positive count
+rules out the entire set, even if a different candidate could be chosen
+for each row. A zero count alone cannot qualify a worker.
+
+The history report separates within-run reverse score changes from
+differences between builds. Scores across builds are compared only when
+both peers selected the same token. See the [three-checkpoint screen](../evidence/precision-interactions/whole-prefill/).
+
 ## Locate changes in greedy choices across graph stages
 
 To study one transformation, run it on successively longer prefixes of

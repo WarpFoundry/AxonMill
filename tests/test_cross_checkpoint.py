@@ -39,6 +39,37 @@ class CrossCheckpointTest(unittest.TestCase):
         self.assertTrue(all(not r["unreachable_peer_answers"]
                             for r in result["checkpoints"].values()))
 
+    def test_earlier_peer_only_answers_count_once_and_stay_local(self):
+        old = self.capture(1, 1, 1)
+        result = evaluate(self.cases, {"same": self.runs}, history={"a": [old, old]})
+        worker = result["workers"]["same"]
+        self.assertFalse(worker["retained"])
+        self.assertEqual(worker["cases"]["a"]["lost_peer"], 0)
+        self.assertEqual(worker["cases"]["a"]["required_losses"], [2])
+        self.assertEqual(result["checkpoints"]["a"]["history"]["additional"], 1)
+        self.assertEqual(result["checkpoints"]["a"]["history"]["differences"],
+                         [dict(choices=1, scores_on_same_choice=0)] * 2)
+        self.assertEqual(result["checkpoints"]["a"]["unreachable_peer_answers"], 1)
+        self.assertEqual(result["checkpoints"]["b"]["unreachable_peer_answers"], 0)
+        self.runs["a"] = self.capture(1, 1, 1)
+        result = evaluate(self.cases, {"same": self.runs}, history={"a": [old]})
+        self.assertTrue(result["workers"]["same"]["retained"])
+
+    def test_history_validation_and_score_drift(self):
+        earlier = self.capture(1, 2, 2)
+        for r in earlier["rows"]:
+            r.update(reverse=r["token"], reverse_score=r["score"])
+        earlier["rows"][0]["reverse_score"] = -2.
+        result = evaluate(self.cases, {"same": self.runs}, history={"a": [earlier]})
+        self.assertEqual(result["checkpoints"]["a"]["history"]["score_drift"], [[0]])
+        for key, report in (("a", dict(earlier, quality_sha="wrong")), ("b", earlier),
+                            ("a", dict(earlier, rows=[])), ("unknown", earlier)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                evaluate(self.cases, {"same": self.runs}, history={key: [report]})
+        earlier["rows"][0]["reverse"] = 2
+        with self.assertRaises(ValueError):
+            evaluate(self.cases, {"same": self.runs}, history={"a": [earlier]})
+
     def test_source_comparison_keeps_both_floors(self):
         sources = {key: dict(panel_sha256=hashlib.sha256(self.panel).hexdigest(),
                              tokenizer="test", checkpoint_sha256=key * 64,

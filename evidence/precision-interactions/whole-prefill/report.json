@@ -1,0 +1,561 @@
+{
+  "checkpoints": {
+    "0.8": {
+      "checkpoint_sha256": "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc",
+      "control": {
+        "changed": 0,
+        "correct": 109,
+        "disagreements": 22,
+        "lost_control": 0,
+        "lost_peer": 0
+      },
+      "history": {
+        "additional": 0,
+        "differences": [
+          {
+            "choices": 0,
+            "scores_on_same_choice": 1
+          }
+        ],
+        "required": 106,
+        "score_drift": [
+          []
+        ]
+      },
+      "peer_reverse_scores": 0,
+      "peer_score_drift": [],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "source": {
+        "changed": 27,
+        "control": {
+          "lost_source": 0,
+          "matches": 357,
+          "peer_loss_matches_source": 0,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 0
+        },
+        "correct": 103,
+        "disagreements": 23,
+        "lost_control": 6,
+        "lost_peer": 4,
+        "tied": 37
+      },
+      "unreachable_peer_answers": 0
+    },
+    "2": {
+      "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+      "control": {
+        "changed": 0,
+        "correct": 131,
+        "disagreements": 9,
+        "lost_control": 0,
+        "lost_peer": 2
+      },
+      "history": {
+        "additional": 3,
+        "differences": [
+          {
+            "choices": 11,
+            "scores_on_same_choice": 372
+          }
+        ],
+        "required": 133,
+        "score_drift": [
+          [
+            4896
+          ]
+        ]
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4900,
+        4896
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "source": {
+        "changed": 7,
+        "control": {
+          "lost_source": 3,
+          "matches": 377,
+          "peer_loss_matches_source": 0,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 2
+        },
+        "correct": 133,
+        "disagreements": 8,
+        "lost_control": 1,
+        "lost_peer": 1,
+        "tied": 26
+      },
+      "unreachable_peer_answers": 0
+    },
+    "4": {
+      "checkpoint_sha256": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
+      "control": {
+        "changed": 0,
+        "correct": 185,
+        "disagreements": 6,
+        "lost_control": 0,
+        "lost_peer": 3
+      },
+      "history": {
+        "additional": 1,
+        "differences": [
+          {
+            "choices": 1,
+            "scores_on_same_choice": 131
+          }
+        ],
+        "required": 189,
+        "score_drift": [
+          [
+            4900,
+            4691
+          ]
+        ]
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4896,
+        4832
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "source": {
+        "changed": 9,
+        "control": {
+          "lost_source": 4,
+          "matches": 375,
+          "peer_loss_matches_source": 2,
+          "peer_loss_source_below_top": 1,
+          "peer_loss_source_top_tie": 1
+        },
+        "correct": 189,
+        "disagreements": 11,
+        "lost_control": 0,
+        "lost_peer": 2,
+        "tied": 25
+      },
+      "unreachable_peer_answers": 1
+    }
+  },
+  "workers": {
+    "attention": {
+      "cases": {
+        "0.8": {
+          "changed": 20,
+          "correct": 104,
+          "disagreements": 20,
+          "lost_control": 5,
+          "lost_peer": 2,
+          "required_losses": [
+            7441,
+            7730
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 364,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 8,
+          "correct": 135,
+          "disagreements": 9,
+          "lost_control": 1,
+          "lost_peer": 0,
+          "required_losses": [],
+          "source": {
+            "lost_source": 1,
+            "matches": 377,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "4": {
+          "changed": 11,
+          "correct": 189,
+          "disagreements": 13,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "required_losses": [
+            333,
+            11095
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 376,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "9e14457e4d755a443ece985469f9fcc26278949d185d266c772095736d00c8cc"
+    },
+    "balanced": {
+      "cases": {
+        "0.8": {
+          "changed": 14,
+          "correct": 105,
+          "disagreements": 16,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            7441,
+            7730
+          ],
+          "source": {
+            "lost_source": 1,
+            "matches": 366,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 8,
+          "correct": 135,
+          "disagreements": 9,
+          "lost_control": 1,
+          "lost_peer": 0,
+          "required_losses": [],
+          "source": {
+            "lost_source": 1,
+            "matches": 377,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "4": {
+          "changed": 12,
+          "correct": 190,
+          "disagreements": 11,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "required_losses": [
+            333,
+            11095
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 371,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "724b806362a05c68253c32b35245c55623a35f1a6f35ebcc943f6bd4215a421c"
+    },
+    "combined": {
+      "cases": {
+        "0.8": {
+          "changed": 14,
+          "correct": 105,
+          "disagreements": 20,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            7441,
+            7730
+          ],
+          "source": {
+            "lost_source": 1,
+            "matches": 361,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 9,
+          "correct": 132,
+          "disagreements": 6,
+          "lost_control": 2,
+          "lost_peer": 0,
+          "required_losses": [
+            4832
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 376,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "4": {
+          "changed": 9,
+          "correct": 189,
+          "disagreements": 9,
+          "lost_control": 0,
+          "lost_peer": 1,
+          "required_losses": [
+            11095
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 376,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "2f0c9bc769a3df2691aadf31277e56a6549017e6ae186c13fc2cdb5738367d08"
+    },
+    "deferred": {
+      "cases": {
+        "0.8": {
+          "changed": 14,
+          "correct": 105,
+          "disagreements": 14,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            4774,
+            11275
+          ],
+          "source": {
+            "lost_source": 0,
+            "matches": 369,
+            "peer_loss_matches_source": 2,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "2": {
+          "changed": 8,
+          "correct": 133,
+          "disagreements": 9,
+          "lost_control": 2,
+          "lost_peer": 1,
+          "required_losses": [
+            11174,
+            11012
+          ],
+          "source": {
+            "lost_source": 1,
+            "matches": 381,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 7,
+          "correct": 189,
+          "disagreements": 8,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "required_losses": [
+            333,
+            11095
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 375,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "dd5ad99f782fcc040a19521921be90cc1d616eee2dafb0051fb2da5f31272fc7"
+    },
+    "matrix": {
+      "cases": {
+        "0.8": {
+          "changed": 17,
+          "correct": 106,
+          "disagreements": 21,
+          "lost_control": 4,
+          "lost_peer": 3,
+          "required_losses": [
+            7441,
+            4774,
+            2057
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 360,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 11,
+          "correct": 130,
+          "disagreements": 8,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            7333,
+            4832,
+            11174,
+            11012
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 380,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 10,
+          "correct": 189,
+          "disagreements": 10,
+          "lost_control": 0,
+          "lost_peer": 1,
+          "required_losses": [
+            11095,
+            10802
+          ],
+          "source": {
+            "lost_source": 1,
+            "matches": 379,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "ea66236d70377b34090514b9ecb2ee951bd5cfaecf21017cd0cb0147380247d4"
+    },
+    "seq": {
+      "cases": {
+        "0.8": {
+          "changed": 1,
+          "correct": 109,
+          "disagreements": 21,
+          "lost_control": 0,
+          "lost_peer": 0,
+          "required_losses": [],
+          "source": {
+            "lost_source": 0,
+            "matches": 358,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 0,
+          "correct": 131,
+          "disagreements": 9,
+          "lost_control": 0,
+          "lost_peer": 2,
+          "required_losses": [
+            7324,
+            7152,
+            11012
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 377,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 2
+          }
+        },
+        "4": {
+          "changed": 1,
+          "correct": 186,
+          "disagreements": 7,
+          "lost_control": 0,
+          "lost_peer": 3,
+          "required_losses": [
+            4997,
+            8920,
+            11095,
+            10802
+          ],
+          "source": {
+            "lost_source": 4,
+            "matches": 374,
+            "peer_loss_matches_source": 2,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "33fd538e06ab70c900de406b8c9543ae9cb73ce0fa1d3beb15d8c8960217a0dd"
+    },
+    "split": {
+      "cases": {
+        "0.8": {
+          "changed": 22,
+          "correct": 107,
+          "disagreements": 23,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            7508,
+            7677
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 360,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 10,
+          "correct": 133,
+          "disagreements": 9,
+          "lost_control": 2,
+          "lost_peer": 1,
+          "required_losses": [
+            11174,
+            2737
+          ],
+          "source": {
+            "lost_source": 1,
+            "matches": 381,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 10,
+          "correct": 188,
+          "disagreements": 10,
+          "lost_control": 1,
+          "lost_peer": 2,
+          "required_losses": [
+            333,
+            11095
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 375,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "7fab439473bbead16c0f87eb6a9e9e48b6c06493e451a0133d55b5424e5100ee"
+    }
+  }
+}

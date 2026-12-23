@@ -1,0 +1,67 @@
+--- a/extensions/hybrid-cuda/ops.cuh
++++ b/extensions/hybrid-cuda/ops.cuh
+@@ -160,7 +160,7 @@
+ // summation depth logarithmic, including across the eight warps.
+ template<int Items,bool Add=false>
+ __global__ void short_norm(B* x,const B* w,B* y,int n,float eps,const B* add=nullptr) {
+-    static_assert(Items==8);
++    static_assert(Items==8 || Items==16);
+     __shared__ float partial[8];
+     int lane=threadIdx.x;
+     x+=blockIdx.x*n;
+@@ -220,8 +220,9 @@
+     // The short reduction uses a different FP32 summation tree.
+     // Choose it once per logical window, but launch only the granted rows.
+     const bool small=rows<=16 && window<=16;
+-    if(small && n<=2048)
++    if(n<=2048)
+         short_norm<8><<<rows,256>>>(x,w,y,n,eps);
++    else if(n<=4096) short_norm<16><<<rows,256>>>(x,w,y,n,eps);
+     else norm<<<rows,32>>>(x,w,y,n,eps);
+ }
+ __global__ void combine(B* x,const B* b,int n,bool gate) {
+@@ -300,6 +301,7 @@
+ }
+ inline void residual_norm(B* x,const B* add,const B* w,B* y,int n,float eps,int rows) {
+     if(n<=2048) short_norm<8,true><<<rows,256>>>(x,w,y,n,eps,add);
++    else if(n<=4096) short_norm<16,true><<<rows,256>>>(x,w,y,n,eps,add);
+     else if(n%256==0 && n<=4096 && rows>=128 &&
+             !((uintptr_t(x)|uintptr_t(add)|uintptr_t(w)|uintptr_t(y))&15))
+         staged_residual<4096><<<rows,128>>>(x,add,w,y,n,eps);
+@@ -535,6 +537,7 @@
+     static_assert(Rows==1 || Rows==8);
+     if(step) first=step->position;
+     extern __shared__ float scores[];
++    __shared__ float denominator[Rows];
+     int head=blockIdx.x%heads,t=(blockIdx.x/heads)*Rows,end=first+t+Rows;
+     q+=(t*heads+head)*width*2;
+     k+=head/(heads/kv)*width;v+=head/(heads/kv)*width;
+@@ -550,11 +553,17 @@
+         #pragma unroll
+         for(int r=0;r<Rows;++r) {
+             float score=sum(dot[r]);
+-            if(!lane) scores[r*stride+pos]=float(B(float(B(score))*rsqrtf(float(width))));
++            if(!lane) scores[r*stride+pos]=score*rsqrtf(float(width));
+         }
+     }
+     __syncthreads();
+-    if(warp<Rows) score_softmax(scores+warp*stride,first+t+warp+1);
++    if(warp<Rows) {
++        int stop=first+t+warp+1;float* p=scores+warp*stride;
++        float m=-INFINITY;for(int j=lane;j<stop;j+=32)m=fmaxf(m,p[j]);
++        for(int j=16;j;j>>=1)m=fmaxf(m,__shfl_xor_sync(0xffffffff,m,j));
++        float z=0;for(int j=lane;j<stop;j+=32){float v=expf(p[j]-m);z+=v;p[j]=float(B(v));}
++        z=sum(z);if(!lane) denominator[warp]=z;
++    }
+     __syncthreads();
+     int i=threadIdx.x;
+     if(i>=width) return;
+@@ -567,7 +576,7 @@
+     #pragma unroll
+     for(int r=0;r<Rows;++r) {
+         for(int j=first+t+1;j<=first+t+r;++j) a[r]+=scores[r*stride+j]*float(v[j*kv*width+i]);
+-        out[r*heads*width+i]=B(float(B(a[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
++        out[r*heads*width+i]=B(float(B(a[r]/denominator[r]))*float(B(sigmoid(float(q[(2*r*heads+1)*width+i])))));
+     }
+ }
+ // Split the key search from the ordered value reduction. Rows use the

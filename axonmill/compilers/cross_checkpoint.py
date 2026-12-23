@@ -92,7 +92,7 @@ def _score_bands(panel, peer, control, candidates, drift, boundaries):
     return groups
 
 
-def evaluate(cases, candidates, *, score_boundaries=(), sources=None):
+def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=None):
     """Screen complete workers only. Never choose an execution path per prompt."""
     if len(cases) < 2 or not candidates:
         raise ValueError("need multiple checkpoints and at least one worker")
@@ -109,6 +109,9 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None):
         if len(workers) != 1:
             raise ValueError("worker changed across checkpoints")
         results[name] = dict(worker_sha256=workers.pop(), cases={}, retained=True)
+    history = history or {}
+    if history.keys() - cases.keys():
+        raise ValueError("unknown checkpoint in peer history")
     references = {}
     if len({digest(case[1]) for case in cases.values()}) != len(cases):
         raise ValueError("duplicate checkpoint manifest")
@@ -122,18 +125,35 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None):
         drift = reverse_drift(peer)
         labels = json.loads(raw)
         required = {row["id"]: labels["letters"][row["answer"]] for row in labels["rows"]}
+        prior = history.get(key, ())
+        historical = set()
+        prior_drift, differences = [], []
+        for capture in prior:
+            if capture.get("checkpoint_sha256", manifest) != manifest:
+                raise ValueError("historical checkpoint mismatch")
+            _, _, (predictions,), _ = _panel(raw, control, peer, capture)
+            historical.update(i for i, correct in required.items() if predictions[i] == correct)
+            prior_drift.append(reverse_drift(capture))
+            pairs = list(zip(peer["rows"], capture["rows"], strict=True))
+            differences.append(dict(
+                choices=sum(a["token"] != b["token"] for a, b in pairs),
+                scores_on_same_choice=sum(a["token"] == b["token"] and a["score"] != b["score"]
+                                          for a, b in pairs)))
+        current = {r["id"] for r in peer["rows"] if r["token"] == required[r["id"]]}
+        floor = current | historical
         # This lower bound even permits an impossible oracle to pick a
         # different result on every row. It cannot certify a real worker.
         unreachable = sum(
-            row["token"] == required[row["id"]] and
-            all(run[row["id"]] != row["token"] for run in [base, *runs])
-            for row in peer["rows"]
+            all(run[i] != required[i] for run in [base, *runs]) for i in floor
         )
         references[key] = dict(quality_sha=sha, checkpoint_sha256=manifest,
                                questions=len(base), control=measure(base),
                                peer_reverse_scores=sum("reverse_score" in r for r in peer["rows"]),
                                peer_score_drift=drift,
                                unreachable_peer_answers=unreachable)
+        if prior_drift:
+            references[key]["history"] = dict(required=len(floor), additional=len(floor-current),
+                                              score_drift=prior_drift, differences=differences)
         if score_boundaries:
             references[key]["score_bands"] = _score_bands(
                 labels, peer, control, {name: runs[key] for name, runs in candidates.items()},
@@ -141,7 +161,9 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None):
         for result, run in zip(results.values(), runs, strict=True):
             counts = measure(run)
             result["cases"][key] = counts
-            if counts["lost_control"] or counts["lost_peer"]:
+            if prior_drift:
+                counts["required_losses"] = [i for i in required if i in floor and run[i] != required[i]]
+            if counts["lost_control"] or counts["lost_peer"] or counts.get("required_losses"):
                 result["retained"] = False
         if sources is not None:
             references[key]["source"], comparisons = _source_comparison(
@@ -161,6 +183,7 @@ def main():
                      metavar=("WORKER", "KEY", "CAPTURE"))
     cli.add_argument("--source", action="append", nargs=2, metavar=("KEY", "SOURCE"),
                      help="Attach original model diagnostics for every checkpoint.")
+    cli.add_argument("--history", action="append", nargs=2, metavar=("KEY", "EARLIER_PEER"))
     args = cli.parse_args()
     cases, candidates = {}, {}
     for key, panel, manifest, control, peer in args.case:
@@ -179,10 +202,17 @@ def main():
         if key in sources:
             cli.error("duplicate source")
         sources[key] = json.loads(Path(path).read_bytes())
-    result = evaluate(cases, candidates, score_boundaries=args.score_boundary, sources=sources or None)
+    history = {}
+    for key, path in args.history or ():
+        if key not in cases:
+            cli.error("unknown checkpoint in peer history")
+        history.setdefault(key, []).append(json.loads(Path(path).read_bytes()))
+    result = evaluate(cases, candidates, score_boundaries=args.score_boundary, sources=sources or None,
+                      history=history)
     print(json.dumps(result, indent=2, sort_keys=True))
     if (not any(w["retained"] for w in result["workers"].values()) or
-            any(c["peer_score_drift"] for c in result["checkpoints"].values())):
+            any(c["peer_score_drift"] or any(c.get("history", {}).get("score_drift", []))
+                for c in result["checkpoints"].values())):
         raise SystemExit(1)
 
 
