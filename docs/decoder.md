@@ -49,6 +49,16 @@ The command still returns 1 if no one worker passes every checkpoint
 or the reference has within-run score drift. See the
 [three-checkpoint example](../evidence/precision-interactions/cuda-shortlist/).
 
+For an installed runtime, add `--graph-pair WORKER KEY CAPTURE` for
+every candidate and checkpoint when using `--timing-shortlist`. Generate
+CAPTURE with MuxRT's `capture-graphs.sh` and both outputs from the same
+[paired export](hybrid.md#one-deployable-checkpoint). Use the same trusted
+source checkpoint as for the direct capture. The evaluator checks
+the two lowered manifests and compares the panel, host, worker, CUDA
+target and every answer and log probability against direct loading.
+An incomplete or inconsistent pair fails before a shortlist is emitted.
+Matching imports can still fail retention against the original or peer.
+
 ## Compile a decoder
 
 The checkpoint exporter captures the original forward. For a custom module

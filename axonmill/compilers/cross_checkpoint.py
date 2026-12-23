@@ -143,7 +143,40 @@ def _shortlist(cases, candidates, sources, history, results):
                 covered=all(eligible.values()))
 
 
-def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=None, timing_shortlist=False):
+def _verify_imports(candidates, imports):
+    """Compare the two installed graph paths to the same direct worker."""
+    if imports.keys() != candidates.keys():
+        raise ValueError("missing or unexpected worker in graph captures")
+    signatures = {}
+    for name, runs in candidates.items():
+        if runs.keys() != imports[name].keys():
+            raise ValueError("incomplete checkpoint coverage in graph captures")
+        for key, direct in runs.items():
+            pair = imports[name][key]
+            build = pair["build"]
+            if set(build["exports"]) != {"decoder.pt2", "decoder.onnx"}:
+                raise ValueError("expected both export fingerprints")
+            for value in build["exports"].values():
+                digest(value)
+            graphs = build["checkpoints"]
+            files = ("config.json", "model.safetensors", "tokenizer.json")
+            if (set(graphs) != {"pt2", "onnx"} or graphs["pt2"] != graphs["onnx"]
+                    or set(graphs["pt2"]) != set(files)):
+                raise ValueError("inconsistent lowered checkpoints")
+            hashes = graphs["pt2"]
+            manifest = "".join(f"{digest(hashes[f])}  {f}\n" for f in files)
+            sha = hashlib.sha256(manifest.encode()).hexdigest()
+            if signatures.setdefault(key, sha) != sha or hashes["tokenizer.json"] != direct["tokenizer"]:
+                raise ValueError("graph changed between workers or wrong tokenizer")
+            expected = dict(direct, checkpoint_sha256=sha)
+            for kind in ("pt2", "onnx"):
+                if json.dumps(pair[kind], sort_keys=True) != json.dumps(expected, sort_keys=True):
+                    raise ValueError(f"{name}/{key}/{kind} differs from the direct capture")
+    return signatures
+
+
+def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=None, timing_shortlist=False,
+             graph_pairs=None):
     """Screen complete workers only. Never choose an execution path per prompt."""
     if len(cases) < 2 or not candidates:
         raise ValueError("need multiple checkpoints and at least one worker")
@@ -226,11 +259,17 @@ def evaluate(cases, candidates, *, score_boundaries=(), sources=None, history=No
     report = dict(checkpoints=references, workers=results)
     if timing_shortlist:
         report["timing_shortlist"] = _shortlist(cases, candidates, sources, history, results)
+    if graph_pairs is not None:
+        if not timing_shortlist:
+            raise ValueError("graph captures require a target-bound timing shortlist")
+        report["verified_graph_manifests"] = _verify_imports(candidates, graph_pairs)
     return report
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--graph-pair", action="append", nargs=3, metavar=("WORKER", "KEY", "CAPTURE"),
+                     help="Require both installed graph imports to reproduce each direct run.")
     cli.add_argument("--timing-shortlist", action="store_true",
                      help="List answer-preserving workers for timing on one measured CUDA target.")
     cli.add_argument("--score-boundary", action="append", type=int, default=[],
@@ -265,8 +304,14 @@ def main():
         if key not in cases:
             cli.error("unknown checkpoint in peer history")
         history.setdefault(key, []).append(json.loads(Path(path).read_bytes()))
+    pairs = {}
+    for name, key, path in args.graph_pair or ():
+        if key in pairs.setdefault(name, {}):
+            cli.error("duplicate graph pair")
+        pairs[name][key] = json.loads(Path(path).read_bytes())
     result = evaluate(cases, candidates, score_boundaries=args.score_boundary, sources=sources or None,
-                      history=history, timing_shortlist=args.timing_shortlist)
+                      history=history, timing_shortlist=args.timing_shortlist,
+                      graph_pairs=pairs or None)
     print(json.dumps(result, indent=2, sort_keys=True))
     if (not any(w["retained"] for w in result["workers"].values()) or
             any(c["peer_score_drift"] or any(c.get("history", {}).get("score_drift", []))

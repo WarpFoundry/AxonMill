@@ -231,3 +231,43 @@ class CrossCheckpointTest(unittest.TestCase):
                 del row["target"]
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 evaluate(**args)
+
+    def test_graph_imports_match_direct_captures_on_the_same_target(self):
+        args = self.bound_inputs()
+        files = {"config.json": "1"*64, "model.safetensors": "2"*64, "tokenizer.json": "3"*64}
+        build = dict(exports={"decoder.pt2": "4"*64, "decoder.onnx": "5"*64},
+                     checkpoints=dict(pt2=files, onnx=dict(files)))
+        sha = hashlib.sha256("".join(f"{v}  {k}\n" for k, v in files.items()).encode()).hexdigest()
+        panel = self.panel.replace(b'"test"', b'"' + b'3'*64 + b'"')
+        panel_sha = hashlib.sha256(panel).hexdigest()
+        pairs = args["graph_pairs"] = {}
+        for key, (_, manifest, control, peer) in self.cases.items():
+            self.cases[key] = (panel, manifest, control, peer)
+            for capture in (control, peer, *args["history"][key]):
+                capture.update(tokenizer="3"*64, quality_sha=panel_sha)
+            args["sources"][key].update(tokenizer="3"*64, panel_sha256=panel_sha)
+            for name, runs in args["candidates"].items():
+                runs[key].update(tokenizer="3"*64, quality_sha=panel_sha)
+                lowered = dict(runs[key], checkpoint_sha256=sha)
+                pairs.setdefault(name, {})[key] = dict(build=deepcopy(build),
+                                                       pt2=deepcopy(lowered), onnx=deepcopy(lowered))
+        result = evaluate(**args)
+        self.assertEqual(result["verified_graph_manifests"], {"a": sha, "b": sha})
+        self.assertFalse(any(w["retained"] for w in result["workers"].values()))
+        for fault in ("reverse", "worker", "weight", "missing", "manifest", "unbound"):
+            altered = deepcopy(args)
+            pair = altered["graph_pairs"]["first"]["a"]
+            if fault == "reverse":
+                pair["pt2"]["rows"][0]["reverse_score"] = -2
+            elif fault == "worker":
+                pair["onnx"]["worker_sha256"] = "a"*64
+            elif fault == "weight":
+                pair["build"]["checkpoints"]["onnx"]["model.safetensors"] = "b"*64
+            elif fault == "missing":
+                del altered["graph_pairs"]["second"]["b"]
+            elif fault == "manifest":
+                pair["pt2"]["checkpoint_sha256"] = "a"*64
+            else:
+                altered["timing_shortlist"] = False
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                evaluate(**altered)
