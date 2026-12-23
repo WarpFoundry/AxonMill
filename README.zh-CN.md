@@ -39,7 +39,20 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 
 **Qwen3.5 · RTX 5060 Ti（16 GiB）· 2026 年 12 月 24 日**。MuxRT 0.2.0 和 Hyperflare 0.7.8 使用相同的权重、分词器和输入 ID。权重与 KV 缓存均为 BF16，上下文为 1,024 个 token，单并发贪心解码，关闭剪枝、投机解码和前缀复用。
 
-**输入 512 个 token**。首 token 延迟（TTFT）包含预填充和服务开销，越低越好。解码吞吐按后续 15 个 token 计算，越高越好。下表取自独立题测试期间的测速轮次。
+**每对数值按 Hyperflare 0.7.8 / MuxRT 0.2.0（`5ea78f6a`）排列。** 输入 512 个 token 时，MuxRT 每轮生成后续 15 个 token 的速度都更快。首 token 延迟（TTFT）包含预填充和服务开销，节省时间为正表示 MuxRT 更快。正确率另用 384 道 MMLU-Pro 独立题测得。
+
+| 模型 | TTFT（ms）↓ | 节省时间（ms） | 解码（tok/s）↑ | 解码增幅 | 独立题正确率 ↑ |
+|---|---:|---:|---:|---:|---:|
+| 0.8B | 16.83–17.25 / 16.19–16.52 | +0.59–0.85 | 238.9–239.4 / 261.9–262.5 | +9.5–9.8% | 27.9% / 29.2% |
+| 2B | 36.67–37.11 / 36.32–36.57 | +0.35–0.64 | 104.5 / 132.3–132.4 | +26.6–26.7% | 36.7% / 37.5% |
+| 4B | 84.74–85.57 / 82.99–84.99 | -0.19 … +1.97 | 48.0 / 54.4–54.6 | +13.5–13.8% | 52.1% / 52.3% |
+
+**发布验收仍未通过。** 独立题测试期间，MuxRT 通过了 72 项延迟检查中的 71 项。4B 有一轮首 token 用时 84.93 ms，Hyperflare 为 84.74 ms。2B 和 4B 总分更高，仍各有一道对照答对、MuxRT 答错的题。Hyperflare 在三个模型上的对数概率有波动，2B 有一道题的答案随题序变化。
+
+<details>
+<summary>延迟达标项、正确答案保留情况与各输入长度的测速数据</summary>
+
+下表的 512 token 测速数据来自独立题测试期间，达标项统计覆盖全部三种输入长度。
 
 | 模型 | Hyperflare TTFT（ms） | MuxRT TTFT（ms） | Hyperflare tok/s | MuxRT tok/s | 解码增幅 | 时延达标（开发题 / 独立题） |
 |---|---:|---:|---:|---:|---:|---:|
@@ -55,10 +68,7 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 | 2B | 131–132 | 136 | 0 | 141 | 144 | 1 |
 | 4B | 189 | 190 | 1 | 200 | 201 | 0 |
 
-**发布验收仍未通过。** MuxRT 在 2B 独立题集漏掉第 11074 题，在 4B 开发题集漏掉第 11095 题。2B 开发题中，Hyperflare 对第 4832 题的答案随顺序变化。4B 独立题测试中有一项首 token 延迟比对照慢 0.19 ms。
-
-<details>
-<summary>原始 BF16 模型、直接加载与各输入长度的延迟</summary>
+MuxRT 在 2B 独立题集漏掉第 11074 题，在 4B 开发题集漏掉第 11095 题。2B 开发题中，Hyperflare 对第 4832 题的答案随顺序变化。4B 独立题测试中有一项首 token 延迟比对照慢 0.19 ms。
 
 独立题集还对照了原始 BF16 模型。AxonMill 两种导入方式的答案一致。4B 导出后总分与原始模型相同，但答错了第 531 题，新答对了第 7422 题。
 
@@ -82,7 +92,7 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，支持单张 NVIDIA 显卡上的 BF16 文本
 
 每项检查比较同一导入方式（Torch Export 或 ONNX）、轮次、输入长度和阶段的延迟中位数。每个模型测两轮，共 24 项。每个中位数取自预热两次后的八次请求。增幅按同轮原始数据计算，保留一位小数。
 
-0.8B 交替发送请求，关闭 MuxRT 可选层缓存，Hyperflare 和 MuxRT 的显存采样峰值分别为 1,658 和 1,520 MiB。2B、4B 在同一张卡上轮换进程，开启可选层缓存。两者均采用 AxonMill 计算图舍入，预填充策略分别为 `matrix` 和 `mixer-matrix`。[测量记录与复算方法](https://github.com/WarpFoundry/MuxRT/tree/58dbc018b62803fa6b1a30c4af58ce2b964ccecc/replays/evidence/graph-checkpoint/hyperflare-bf16/fresh-panels-5ea78f6a/)
+0.8B 交替发送请求，关闭 MuxRT 可选层缓存，Hyperflare 和 MuxRT 的显存采样峰值分别为 1,658 和 1,520 MiB。2B、4B 在同一张卡上轮换进程，开启可选层缓存。两者均采用 AxonMill 计算图舍入，预填充策略分别为 `matrix` 和 `mixer-matrix`。[测量记录与复算方法](https://github.com/WarpFoundry/MuxRT/tree/6b81fbae262cff00dbcd9e8440575918061710d4/replays/evidence/graph-checkpoint/hyperflare-bf16/fresh-panels-5ea78f6a/)
 
 </details>
 
