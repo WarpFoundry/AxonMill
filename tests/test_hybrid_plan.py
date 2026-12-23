@@ -205,6 +205,8 @@ class PlanTests(unittest.TestCase):
                 build(root, root/"bad", 16, prefill_tail="unknown")
             with patch("axonmill.compilers.hybrid_bundle.capture", return_value=self.program):
                 build(root, root/"old", 16)
+                build(root, root/"rounded", 16, paired=True, graph_rounding=True)
+                build(root, root/"single-round", 16, graph_rounding=True, prefill_tail="mixer-matrix")
                 build(root, root/"pair", 16, paired=True, prefill_tail="delta-matrix")
                 build(root, root/"mixed", 16, paired=True, prefill_tail="delta=ffn-matrix,gqa=mixer-matrix")
                 for mode in ("ffn-matrix", "mixer-matrix"):
@@ -214,6 +216,14 @@ class PlanTests(unittest.TestCase):
             for mode in ("matrix", "scalar"):
                 compile_graph(root/"decoder.pt2", root/"tokenizer.json", root/mode, prefill_tail=mode)
             original = json.loads((root/"old/config.json").read_text())
+            compile_graph(root/"decoder.pt2", root/"tokenizer.json", root/"compiled-round", graph_rounding=True)
+            for path in ("rounded/pt2", "rounded/onnx", "compiled-round", "single-round"):
+                rounded = json.loads((root/path/"config.json").read_text())
+                for block in rounded["blocks"]:
+                    self.assertEqual(block.pop("rounding"), "graph")
+                    if path == "single-round":
+                        self.assertEqual(block.pop("prefill_tail"), "mixer-matrix")
+                self.assertEqual(rounded, original)
             for path, modes in (
                     *((mode+"/"+kind, [mode]*2) for mode in ("ffn-matrix", "mixer-matrix")
                       for kind in ("pt2", "onnx")),

@@ -347,8 +347,11 @@ def verify_activations(graph, ordered, weights, axis):
                 f"invalid activation declaration {info.name}")
 
 
-def configure_tails(plan, policy):
+def configure_tails(plan, policy, *, graph_rounding=False):
     """Annotate projection order after lowering. Leave old artifacts unchanged by default."""
+    if graph_rounding:
+        for block in plan["blocks"]:
+            block["rounding"] = "graph"
     if policy is None:
         return
     require(policy in PREFILL_TAILS, "invalid prefill tail policy")
@@ -357,10 +360,10 @@ def configure_tails(plan, policy):
         block["prefill_tail"] = modes[block["kind"]]
 
 
-def compile_graph(path, tokenizer, output, *, prefill_tail=None):
+def compile_graph(path, tokenizer, output, *, prefill_tail=None, graph_rounding=False):
     model, weights = read_graph(path)
     plan = lower(model, weights)
-    configure_tails(plan, prefill_tail)
+    configure_tails(plan, prefill_tail, graph_rounding=graph_rounding)
     require(not output.exists(), "destination exists")
     with tempfile.TemporaryDirectory(dir=output.parent) as work:
         stage = Path(work) / "artifact"
@@ -376,9 +379,11 @@ def main(argv=None, *, prog=None):
     cli.add_argument("graph", type=Path)
     cli.add_argument("tokenizer", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--graph-rounding", action="store_true", help="preserve graph gate and rotary rounding")
     cli.add_argument("--prefill-tail", choices=PREFILL_TAILS)
     args = cli.parse_args(argv)
-    compile_graph(args.graph, args.tokenizer, args.output, prefill_tail=args.prefill_tail)
+    compile_graph(args.graph, args.tokenizer, args.output, prefill_tail=args.prefill_tail,
+                  graph_rounding=args.graph_rounding)
 
 
 if __name__ == "__main__":

@@ -95,6 +95,23 @@ Explicit policies add a `prefill_tail` field to every block. Older MuxRT
 workers reject the extra field. Use the same policy for both exports
 when comparing graph formats.
 
+### Reproduce intermediate rounding
+
+Pass `--graph-rounding` to `hybrid-bundle` or `hybrid-plan` to request the
+exported BF16 boundaries at the delta sigmoid gate, the normalized
+value before gated scaling, and the attention rotation. MuxRT evaluates
+rotary frequencies with the same order of operations as the graph.
+This also applies during decode, since keys and recurrent state can live
+beyond the initial prompt. Projection tail selection remains independent.
+
+The flag writes `"rounding": "graph"` into every block. Older workers
+reject this field. Without the flag, the configuration and the native
+worker's hardware-dependent rounding remain unchanged.
+
+Use this setting for numerical comparison. Reductions, matrix products
+and the recurrent scan can still differ from the offline implementation.
+Verify answer retention and performance separately before deployment.
+
 ### Screen candidate policies before a full replay
 
 Run `axonmill hybrid-screen` on the build machine with sequential MuxRT
