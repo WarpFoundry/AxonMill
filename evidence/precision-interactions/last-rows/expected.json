@@ -1,0 +1,56 @@
+[
+  {
+    "first": [
+      {
+        "stage": "0.mixer",
+        "count": 768
+      }
+    ],
+    "first_mixer": 0.002643478893741441,
+    "middle": 0.020209766341272355,
+    "classifier": 0.016300609934176074,
+    "panels": [
+      {
+        "source_correct": 133,
+        "native_correct": 136,
+        "projected_correct": 136,
+        "vs_native": [],
+        "vs_source": 4
+      },
+      {
+        "source_correct": 148,
+        "native_correct": 144,
+        "projected_correct": 144,
+        "vs_native": [],
+        "vs_source": 15
+      }
+    ]
+  },
+  {
+    "first": [
+      {
+        "stage": "0.mixer",
+        "count": 768
+      }
+    ],
+    "first_mixer": 0.0031592759388387385,
+    "middle": 0.017175282387336652,
+    "classifier": 0.01755708036332283,
+    "panels": [
+      {
+        "source_correct": 189,
+        "native_correct": 190,
+        "projected_correct": 190,
+        "vs_native": [],
+        "vs_source": 10
+      },
+      {
+        "source_correct": 201,
+        "native_correct": 201,
+        "projected_correct": 201,
+        "vs_native": [],
+        "vs_source": 3
+      }
+    ]
+  }
+]

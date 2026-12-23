@@ -77,6 +77,7 @@ Keys, values and recurrent inputs still cover the whole prompt. The
 `rounding` and `prefill_tail` options describe execution and have no
 corresponding weight tensors.
 See the [SM120 terminal block measurements](../evidence/precision-interactions/final-rows/).
+For batches of independent prompts, [compare terminal activations](../evidence/precision-interactions/last-rows/) with the original model and reapply its output head.
 
 Each reference operation consumes the preceding native operands, so an
 earlier rounding difference does not automatically count in later layers.
