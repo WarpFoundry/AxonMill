@@ -120,6 +120,51 @@ class PlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "grouped delta"):
                 lower(graph, weights)
 
+    def test_activation_contract(self):
+        from onnx import TensorProto as T
+
+        rows = torch.export.Dim("tokens", min=1, max=1024)
+        ep = torch.export.export(tiny(groups=2), (torch.arange(16),), dynamic_shapes=({0: rows},))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            torch.export.save(ep, root/"decoder.pt2")
+            write_onnx(ep, root/"decoder.onnx")
+            for ext in ("pt2", "onnx"):
+                model, weights = read_graph(root/f"decoder.{ext}")
+                graph = model.graph
+                expected = lower(model, weights)
+                info = {v.name: v.type.tensor_type for v in graph.value_info}
+                self.assertEqual(set(info), {n.output[0] for n in graph.node} - {graph.output[0].name})
+                for node in graph.node:
+                    if node.op_type not in ("DeltaFilter", "GatedGQA", "Add", "Swish"):
+                        continue
+                    tensor = info[node.output[0]]
+                    self.assertEqual(tensor.shape.dim[0].dim_param, "tokens")
+                    tensor.elem_type = T.FLOAT
+                    with self.assertRaisesRegex(ValueError, "activation declaration"):
+                        lower(model, weights)
+                    tensor.elem_type = T.BFLOAT16
+                    tensor.shape.dim[1].dim_value += 1
+                    with self.assertRaisesRegex(ValueError, "activation declaration"):
+                        lower(model, weights)
+                    tensor.shape.dim[1].dim_value -= 1
+                graph.value_info.add().CopyFrom(graph.value_info[0])
+                with self.assertRaisesRegex(ValueError, "activation declaration"):
+                    lower(model, weights)
+                del graph.value_info[-1]
+                graph.value_info[0].type.tensor_type.shape.dim[0].dim_value = 16
+                with self.assertRaisesRegex(ValueError, "activation declaration"):
+                    lower(model, weights)
+                del graph.value_info[:]
+                self.assertEqual(lower(model, weights), expected)
+
+    def test_reject_wide_activation_before_export(self):
+        ep = torch.export.export(tiny(), (torch.arange(16),))
+        node = next(n for n in ep.graph.nodes if n.target == torch.ops.aten.silu.default)
+        node.meta["val"] = torch.empty(16, 64, dtype=torch.float32)
+        with self.assertRaisesRegex(ValueError, "invalid activation"):
+            from_export(ep)
+
     def test_dynamic_token_bound(self):
         rows = torch.export.Dim("tokens", min=1, max=1024)
         ep = torch.export.export(tiny(), (torch.arange(16),), dynamic_shapes=({0: rows},))

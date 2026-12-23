@@ -60,6 +60,14 @@ The external initializers point into graphs/model.safetensors.
 Deployment consumes just one graph, its tensors and a tokenizer.
 No source checkpoint or model implementation is consulted during lowering.
 The ONNX reader validates each external location, extent and type.
+New exports record the BF16 type and two-dimensional shape of each
+intermediate activation in ONNX `value_info`. The first axis tracks the
+input token axis. Lowering infers widths from validated weight shapes and
+operator semantics, including the value gate in DeltaFilter and the split
+query in GatedGQA. A conflicting type, width or token axis fails before
+checkpoint creation. Earlier graphs without these annotations still load.
+These checks cover operator boundaries. They cannot establish the internal
+accumulation precision or reduction order of a CUDA implementation.
 The compiler consumes all nodes and validates the projection, residual,
 normalization and feed-forward edges before producing muxrt_blocks_v1.
 The native runtime validates the resulting parameter types and shapes.

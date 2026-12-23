@@ -41,7 +41,7 @@ def from_export(program):
     x, y = (by_name[k].meta["val"] for k in (ids, logits))
     require(x.ndim == 1 and x.dtype == torch.int64 and y.ndim == 2 and
             y.shape[0] == x.shape[0] and y.dtype == torch.bfloat16, "invalid decoder signature")
-    nodes, weights = [], {}
+    nodes, weights, activations = [], {}, []
     for node in program.graph.nodes:
         if node.op == "placeholder":
             if node.name != ids:
@@ -55,6 +55,12 @@ def from_export(program):
             continue
         require(node.op == "call_function" and node.target in ops and not node.kwargs,
                 f"unsupported operation {node.target}")
+        value = node.meta["val"]
+        require(value.dtype == torch.bfloat16 and value.ndim == 2 and value.shape[0] == x.shape[0]
+                and type(value.shape[1]) is int and value.shape[1] > 0,
+                f"invalid activation {node.name}")
+        if node.name != logits:
+            activations.append((node.name, value.shape[1]))
         op, count, names = ops[node.target]
         inputs = [n.name for n in node.args[:count]]
         attrs = dict(zip(names, node.args[count:], strict=True))
@@ -69,6 +75,8 @@ def from_export(program):
         rows = "tokens"
     graph = H.make_graph(nodes, "gated_blocks", [H.make_tensor_value_info(ids, T.INT64, [rows])],
                          [H.make_tensor_value_info(logits, T.BFLOAT16, [rows, y.shape[1]])])
+    for name, width in activations:
+        graph.value_info.append(H.make_tensor_value_info(name, T.BFLOAT16, [rows, width]))
     model = H.make_model(graph, opset_imports=[H.make_opsetid("", 24), H.make_opsetid(DOMAIN, 1)])
     if symbolic:
         H.set_model_props(model, {"axonmill.max_tokens": str(limits.upper)})
@@ -278,7 +286,37 @@ def lower(model, weights):
     shapes(plan, norm=(width,))
     require(output == logits.name and next(nodes, None) is None and used == weights.keys(),
             "unconsumed graph outputs or parameters")
+    verify_activations(graph, ordered, weights, axis)
     return plan
+
+
+def verify_activations(graph, ordered, weights, axis):
+    """Infer each validated operator's result independently of exporter metadata."""
+    widths = {}
+    for node in ordered:
+        inputs = node.input
+        if node.op_type == "Gather":
+            width = weights[inputs[0]].size(1)
+        elif node.op_type == "Gemm":
+            width = weights[inputs[1]].size(0)
+        elif node.op_type == "DeltaFilter":
+            width = widths[inputs[1]]  # Output has the shape of the value gate.
+        elif node.op_type == "GatedGQA":
+            width = widths[inputs[0]] // 2  # Query and output gate are interleaved.
+        else:
+            require(node.op_type in ("UnitRMS", "Swish", "Mul", "Add"), "unknown activation")
+            width = widths[inputs[0]]
+        widths[node.output[0]] = width
+
+    # Older exports have no intermediate annotations. Check every supplied
+    # declaration by name, including redundant declarations on the logits.
+    for info in graph.value_info:
+        expected = widths.pop(info.name, None)
+        tensor = info.type.tensor_type
+        dims = tensor.shape.dim
+        require(expected is not None and tensor.elem_type == T.BFLOAT16 and len(dims) == 2
+                and dims[0] == axis and dims[1].dim_value == expected,
+                f"invalid activation declaration {info.name}")
 
 
 def compile_graph(path, tokenizer, output):

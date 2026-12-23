@@ -1,5 +1,26 @@
 # Paired checkpoint verification
 
+## Activation declarations
+
+On 24 December 2026 we used Torch 2.14.0+cu130, Transformers 5.25.1 and
+ONNX 1.24.0 to export the three original BF16 checkpoints at capacity
+1024. We ran `python -m axonmill.compilers.hybrid_bundle SOURCE OUTPUT --paired`
+in a 14 GiB scope with swap disabled for the export process. The new ONNX
+graphs record intermediate tensor types and shapes. All 18 lowered files
+matched the previous digests when hashed on disk. Run `bash recheck.sh`
+to compare the recorded [0.8B](activations/0.8.json), [2B](activations/2.json)
+and [4B](activations/4.json) results with the archived manifests.
+
+We also rebuilt the seven-layer synthetic decoder with
+`tests/check_frozen_decoder.py`. Its 105 ONNX operators produced 104
+intermediate BF16 declarations and one declared output. Both checkpoints
+and the prompts and answers matched the [frozen inputs](activations/inputs.sha256).
+We used MuxRT 47be4d4e's verify-topology.sh and SDK example with the
+installed a61f45d6 runtime on an RTX 5060 Ti. All [88 positions](activations/comparison.json)
+matched the source in full-prefix and incremental execution. These checks
+do not establish language accuracy or numerical equivalence inside fused
+operators.
+
 ## Installed compiler and runtime
 
 The [ed26c93 wheel](ed26c93/SHA256SUMS) produced the same six native
