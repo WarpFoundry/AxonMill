@@ -299,6 +299,12 @@ groups prompts into 1–255, 256–512 and 513 or more tokens. Specify the
 thresholds in increasing order. The [three-checkpoint example](../evidence/precision-interactions/prefill-boundaries/)
 includes the captures, full command and verification procedure.
 
+For `--case` peer inputs and `--history`, pass a new MuxRT paired
+`quality.json` directly. AxonMill checks the greedy sampling counters,
+the loopback port and both answer passes. It reports peer log probability
+changes even when both passes return identical IDs. Existing row captures
+remain supported. See the [paired example](../evidence/precision-interactions/paired-scores/).
+
 Within each checkpoint and length range, the report measures mean absolute
 error in greedy log probability against the peer. Every worker and the
 control use exactly the same questions. Rows with observed peer score drift

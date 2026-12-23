@@ -1,9 +1,11 @@
 from copy import deepcopy
 import hashlib
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from axonmill.compilers.cross_checkpoint import evaluate
+from axonmill.compilers.cross_checkpoint import evaluate, read_peer, reverse_drift
 
 
 class CrossCheckpointTest(unittest.TestCase):
@@ -19,6 +21,33 @@ class CrossCheckpointTest(unittest.TestCase):
         self.cases = {k: (self.panel, k * 64, self.capture(1, 2, 2), self.capture(1, 1, 2))
                       for k in "ab"}
         self.runs = {k: self.capture(1, 1, 2, key=k) for k in "ab"}
+
+    def test_paired_peer_keeps_reverse_scores(self):
+        trace = dict(mode="quality", greedy_verified=True, peer="18789",
+                     clamps_before=[0, 0, 0], clamps_after=[0, 0, 0],
+                     panel_sha256="a"*64, text_tokenizer_sha256="b"*64,
+                     samples=[dict(id=5, answer=2, peer=2, peer_logprob=-1.,
+                                   reverse=dict(peer=2, peer_logprob=-1.5))])
+        with TemporaryDirectory() as work:
+            path = Path(work) / "quality.json"
+            path.write_text(json.dumps(trace))
+            peer = read_peer(path)
+            self.assertEqual(reverse_drift(peer), [5])
+            self.assertEqual(peer["rows"][0]["token"], 2)
+            path.write_text(json.dumps(peer))
+            self.assertEqual(read_peer(path), peer)
+            for change in (dict(mode="order"), dict(peer="self"),
+                           dict(greedy_verified=False), dict(clamps_after=[0, 0, 1]),
+                           dict(rows=[]), dict(clamps_before=[False, 0, 0])):
+                path.write_text(json.dumps(trace | change))
+                with self.assertRaises(ValueError):
+                    read_peer(path)
+            for reverse in (None, dict(peer=2), dict(peer=3, peer_logprob=-1.),
+                            dict(peer=2, peer_logprob=0.1)):
+                trace["samples"][0]["reverse"] = reverse
+                path.write_text(json.dumps(trace))
+                with self.assertRaises(ValueError):
+                    read_peer(path)
 
     def test_source_only_loss_blocks_the_whole_worker(self):
         sources = {key: dict(panel_sha256=hashlib.sha256(self.panel).hexdigest(),

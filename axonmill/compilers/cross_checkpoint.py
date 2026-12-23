@@ -49,6 +49,36 @@ def digest(value):
     return value
 
 
+def read_peer(path):
+    """Accept native rows or a paired quality trace without dropping reverse scores."""
+    trace = json.loads(Path(path).read_bytes())
+    if "samples" not in trace:
+        return trace
+    if "rows" in trace or trace.get("mode") != "quality" or trace.get("greedy_verified") is not True:
+        raise ValueError("expected paired greedy quality trace")
+    port = trace.get("peer")
+    if not isinstance(port, str) or not re.fullmatch("[1-9][0-9]{0,4}", port) or int(port) > 65535:
+        raise ValueError("expected independent loopback peer")
+    counts = trace.get("clamps_before")
+    if not isinstance(counts, list) or len(counts) != 3 or counts != trace.get("clamps_after"):
+        raise ValueError("missing or changed sampling counters")
+    for value in counts + trace["clamps_after"]:
+        token(value)
+    rows = []
+    for sample in trace["samples"]:
+        reverse = sample.get("reverse")
+        if not isinstance(reverse, dict):
+            raise ValueError("paired quality trace requires reverse scores")
+        choice = token(sample["peer"])
+        if token(reverse.get("peer")) != choice:
+            raise ValueError("unstable peer choice")
+        rows.append(dict(id=token(sample["id"]), answer=token(sample["answer"]),
+                         token=choice, score=score(sample["peer_logprob"]),
+                         reverse=choice, reverse_score=score(reverse.get("peer_logprob"))))
+    return dict(quality_sha=digest(trace["panel_sha256"]),
+                tokenizer=digest(trace["text_tokenizer_sha256"]), rows=rows)
+
+
 def reverse_drift(capture):
     rows = capture["rows"]
     if not any("reverse_score" in row or "reverse" in row for row in rows):
@@ -288,7 +318,7 @@ def main():
             cli.error("duplicate checkpoint")
         cases[key] = (Path(panel).read_bytes(), hashlib.sha256(Path(manifest).read_bytes()).hexdigest(),
                       json.loads(Path(control).read_bytes()),
-                      json.loads(Path(peer).read_bytes()))
+                      read_peer(peer))
     for name, key, path in args.run:
         runs = candidates.setdefault(name, {})
         if key in runs:
@@ -303,7 +333,7 @@ def main():
     for key, path in args.history or ():
         if key not in cases:
             cli.error("unknown checkpoint in peer history")
-        history.setdefault(key, []).append(json.loads(Path(path).read_bytes()))
+        history.setdefault(key, []).append(read_peer(path))
     pairs = {}
     for name, key, path in args.graph_pair or ():
         if key in pairs.setdefault(name, {}):

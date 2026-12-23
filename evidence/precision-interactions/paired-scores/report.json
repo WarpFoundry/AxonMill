@@ -1,0 +1,397 @@
+{
+  "checkpoints": {
+    "0.8": {
+      "checkpoint_sha256": "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc",
+      "control": {
+        "changed": 0,
+        "correct": 109,
+        "disagreements": 22,
+        "lost_control": 0,
+        "lost_peer": 0
+      },
+      "history": {
+        "additional": 0,
+        "differences": [
+          {
+            "choices": 0,
+            "scores_on_same_choice": 1
+          },
+          {
+            "choices": 0,
+            "scores_on_same_choice": 0
+          }
+        ],
+        "required": 106,
+        "score_drift": [
+          [],
+          []
+        ]
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4896
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 288,
+          "control_mae": 0.03232723298586077,
+          "different_choice": 26,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "default": 0.03232723298586077,
+            "schedule": 0.03347412235517469
+          }
+        },
+        {
+          "common": 64,
+          "control_mae": 0.02997694816440344,
+          "different_choice": 5,
+          "min_tokens": 256,
+          "questions": 70,
+          "unstable_peer": 1,
+          "worker_mae": {
+            "default": 0.02997694816440344,
+            "schedule": 0.03461030637845397
+          }
+        }
+      ],
+      "source": {
+        "changed": 27,
+        "control": {
+          "lost_source": 0,
+          "matches": 357,
+          "peer_loss_matches_source": 0,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 0
+        },
+        "correct": 103,
+        "disagreements": 23,
+        "lost_control": 6,
+        "lost_peer": 4,
+        "tied": 37
+      },
+      "unreachable_peer_answers": 0
+    },
+    "2": {
+      "checkpoint_sha256": "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe",
+      "control": {
+        "changed": 0,
+        "correct": 131,
+        "disagreements": 9,
+        "lost_control": 0,
+        "lost_peer": 2
+      },
+      "history": {
+        "additional": 3,
+        "differences": [
+          {
+            "choices": 11,
+            "scores_on_same_choice": 372
+          },
+          {
+            "choices": 0,
+            "scores_on_same_choice": 22
+          },
+          {
+            "choices": 0,
+            "scores_on_same_choice": 22
+          },
+          {
+            "choices": 0,
+            "scores_on_same_choice": 23
+          },
+          {
+            "choices": 0,
+            "scores_on_same_choice": 22
+          }
+        ],
+        "required": 133,
+        "score_drift": [
+          [
+            4896
+          ],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4900,
+        4896
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 301,
+          "control_mae": 0.030825501759582975,
+          "different_choice": 13,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "default": 0.030825501759582975,
+            "schedule": 0.027779341486601338
+          }
+        },
+        {
+          "common": 67,
+          "control_mae": 0.02339455707749324,
+          "different_choice": 1,
+          "min_tokens": 256,
+          "questions": 70,
+          "unstable_peer": 2,
+          "worker_mae": {
+            "default": 0.02339455707749324,
+            "schedule": 0.02126347017821981
+          }
+        }
+      ],
+      "source": {
+        "changed": 7,
+        "control": {
+          "lost_source": 3,
+          "matches": 377,
+          "peer_loss_matches_source": 0,
+          "peer_loss_source_below_top": 0,
+          "peer_loss_source_top_tie": 2
+        },
+        "correct": 133,
+        "disagreements": 8,
+        "lost_control": 1,
+        "lost_peer": 1,
+        "tied": 26
+      },
+      "unreachable_peer_answers": 1
+    },
+    "4": {
+      "checkpoint_sha256": "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec",
+      "control": {
+        "changed": 0,
+        "correct": 185,
+        "disagreements": 6,
+        "lost_control": 0,
+        "lost_peer": 3
+      },
+      "history": {
+        "additional": 1,
+        "differences": [
+          {
+            "choices": 1,
+            "scores_on_same_choice": 131
+          }
+        ],
+        "required": 189,
+        "score_drift": [
+          [
+            4900,
+            4691
+          ]
+        ]
+      },
+      "peer_reverse_scores": 384,
+      "peer_score_drift": [
+        4896,
+        4832
+      ],
+      "quality_sha": "1361a4a96c49f262a391d831e3bb9d875ae83f3955799cae18b0b6a0cfbf8912",
+      "questions": 384,
+      "score_bands": [
+        {
+          "common": 304,
+          "control_mae": 0.02076891910799436,
+          "different_choice": 10,
+          "min_tokens": 1,
+          "questions": 314,
+          "unstable_peer": 0,
+          "worker_mae": {
+            "default": 0.02076891910799436,
+            "schedule": 0.01868160208074474
+          }
+        },
+        {
+          "common": 68,
+          "control_mae": 0.016566546551664087,
+          "different_choice": 0,
+          "min_tokens": 256,
+          "questions": 70,
+          "unstable_peer": 2,
+          "worker_mae": {
+            "default": 0.016566546551664087,
+            "schedule": 0.0189784505568883
+          }
+        }
+      ],
+      "source": {
+        "changed": 9,
+        "control": {
+          "lost_source": 4,
+          "matches": 375,
+          "peer_loss_matches_source": 2,
+          "peer_loss_source_below_top": 1,
+          "peer_loss_source_top_tie": 1
+        },
+        "correct": 189,
+        "disagreements": 11,
+        "lost_control": 0,
+        "lost_peer": 2,
+        "tied": 25
+      },
+      "unreachable_peer_answers": 3
+    }
+  },
+  "timing_shortlist": {
+    "covered": false,
+    "eligible_by_checkpoint": {
+      "00a88af145647194a6dc87ad2aa2ecfa615b21d1c6ea8bbdd2d42dc7c4c5dcfe": [],
+      "0a9fa8a022df8adaff5dcf1710d62d569742f43ab6a1ce2f63581d1dfdb754cc": [
+        "ff82d3292a4bf773876d234260edea5f1c4c32f66a6725d7f3698093a2b81296"
+      ],
+      "394ac1a3f3c3636bea4017ea66d5d1c0e791db4bb320873b82ca2a45cdeaf4ec": []
+    },
+    "target": {
+      "context": 1024,
+      "cuda": {
+        "compute_capability": "12.0",
+        "driver": "595.112.07",
+        "memory_mib": 16311,
+        "name": "NVIDIA GeForce RTX 5060 Ti"
+      },
+      "host_sha256": "c0a7d98d4bc4bb8d341e0a9e8fab3cb4388bb7fb984f1d192b19f0a519164559",
+      "sessions": 1
+    }
+  },
+  "workers": {
+    "default": {
+      "cases": {
+        "0.8": {
+          "changed": 0,
+          "correct": 109,
+          "disagreements": 22,
+          "lost_control": 0,
+          "lost_peer": 0,
+          "required_losses": [],
+          "source": {
+            "lost_source": 0,
+            "matches": 357,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 0,
+          "correct": 131,
+          "disagreements": 9,
+          "lost_control": 0,
+          "lost_peer": 2,
+          "required_losses": [
+            7324,
+            7152,
+            11012
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 377,
+            "peer_loss_matches_source": 0,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 2
+          }
+        },
+        "4": {
+          "changed": 0,
+          "correct": 185,
+          "disagreements": 6,
+          "lost_control": 0,
+          "lost_peer": 3,
+          "required_losses": [
+            4997,
+            8920,
+            11095,
+            10802
+          ],
+          "source": {
+            "lost_source": 4,
+            "matches": 375,
+            "peer_loss_matches_source": 2,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "ff82d3292a4bf773876d234260edea5f1c4c32f66a6725d7f3698093a2b81296"
+    },
+    "schedule": {
+      "cases": {
+        "0.8": {
+          "changed": 19,
+          "correct": 106,
+          "disagreements": 21,
+          "lost_control": 4,
+          "lost_peer": 3,
+          "required_losses": [
+            7441,
+            4774,
+            2057
+          ],
+          "source": {
+            "lost_source": 2,
+            "matches": 360,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 1,
+            "peer_loss_source_top_tie": 0
+          }
+        },
+        "2": {
+          "changed": 11,
+          "correct": 130,
+          "disagreements": 8,
+          "lost_control": 4,
+          "lost_peer": 2,
+          "required_losses": [
+            7333,
+            4832,
+            11174,
+            11012
+          ],
+          "source": {
+            "lost_source": 3,
+            "matches": 380,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        },
+        "4": {
+          "changed": 6,
+          "correct": 185,
+          "disagreements": 9,
+          "lost_control": 1,
+          "lost_peer": 3,
+          "required_losses": [
+            333,
+            4997,
+            11095,
+            10802
+          ],
+          "source": {
+            "lost_source": 5,
+            "matches": 373,
+            "peer_loss_matches_source": 1,
+            "peer_loss_source_below_top": 0,
+            "peer_loss_source_top_tie": 1
+          }
+        }
+      },
+      "retained": false,
+      "worker_sha256": "526d99cd38e9bcfe17e4f7de983a5ddf584c72658a21acefbee250555df9e1d4"
+    }
+  }
+}
