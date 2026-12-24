@@ -14,6 +14,15 @@ direct runs missed the peer targets. They do not isolate export overhead.
 
 ## Keeping evaluation prompts separate
 
+Pass `--development-source development-source.json` to `axonmill hybrid-screen`
+for policy, paired or alternating comparisons. Use predictions from the
+original BF16 checkpoint on the selection panel. The screen rejects a plan
+if any capture loses a source answer, even when both reference engines
+missed it too. For policy and pair screens, `shared_source_losses` lists
+questions missed by every capture including the scalar control. An empty
+intersection does not mean any single plan passed. See the
+[replayed policy screens](../evidence/precision-interactions/source-selection/).
+
 Use the [native panel builder](https://github.com/WarpFoundry/MuxRT/tree/34273e6b/replays/benchmarks/decoder_panel/questions)
 to reconstruct the Qwen3.5 inputs. In the AxonMill graph environment run
 

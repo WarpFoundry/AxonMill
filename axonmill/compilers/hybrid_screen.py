@@ -58,9 +58,21 @@ def _metric(questions, timing, control, peer, run, history, target, *, report_pe
                 slower=[k for k in target if measured[k] > target[k]])
 
 
-def shortlist(questions, timing, peer, history, policies):
+def _retention(metric, run, original):
+    if original is not None:
+        correct = {r["id"] for r in run["rows"] if r["token"] == r["answer"]}
+        metric["lost_source"] = sorted(original - correct)
+        metric["lost_any"] = sorted(set(metric["lost_control"] + metric["lost_peer"] + metric["lost_source"]))
+    return metric
+
+
+def shortlist(questions, timing, peer, history, policies, *, development_source=None):
     """Evaluate all captures of each policy, without routing individual requests."""
     _panel(questions, timing, history)
+    original = None
+    if development_source is not None:
+        _digests({"checkpoint": development_source["checkpoint_sha256"]}, ("checkpoint",))
+        original = _source_correct(questions, development_source)[1]
     if not policies.get("scalar") or set(policies) - _POLICIES or not all(policies.values()):
         raise ValueError("expected a scalar control and known policies with captures")
     control = policies["scalar"][0]
@@ -73,9 +85,11 @@ def shortlist(questions, timing, peer, history, policies):
     for mode, runs in policies.items():
         metrics = []
         for run in runs:
-            metrics.append(_metric(questions, timing, control, peer, run, history, target))
+            metric = _metric(questions, timing, control, peer, run, history, target)
+            metrics.append(_retention(metric, run, original))
         repeatable = all(_outputs(r) == _outputs(runs[0]) for r in runs[1:])
-        failed = not repeatable or any(m["lost_control"] or m["lost_peer"] or m["drift"] or m["slower"]
+        failed = not repeatable or any(m["lost_control"] or m["lost_peer"] or m.get("lost_source")
+                                       or m["drift"] or m["slower"]
                                        for m in metrics)
         results[mode] = dict(captures=metrics, matching_outputs=repeatable,
                              status="rejected" if failed else "needs_full_replay")
@@ -84,9 +98,14 @@ def shortlist(questions, timing, peer, history, policies):
     # observed runs. Never use the individual labels to dispatch requests.
     shared = set.intersection(*(set(m["lost_peer"]) for policy in results.values()
                                 for m in policy["captures"]))
-    return dict(quality_sha=hashlib.sha256(questions).hexdigest(), timing_sha=hashlib.sha256(timing).hexdigest(),
-                prior_captures=len(history), peer_median_ns=target, policies=results,
-                shared_peer_losses=sorted(shared), replay=sorted(eligible))
+    report = dict(quality_sha=hashlib.sha256(questions).hexdigest(), timing_sha=hashlib.sha256(timing).hexdigest(),
+                  prior_captures=len(history), peer_median_ns=target, policies=results,
+                  shared_peer_losses=sorted(shared), replay=sorted(eligible))
+    if original is not None:
+        report.update(checkpoint_sha256=development_source["checkpoint_sha256"], source_correct=len(original))
+        report["shared_source_losses"] = sorted(set.intersection(*(
+            set(m["lost_source"]) for policy in results.values() for m in policy["captures"])))
+    return report
 
 
 def _read(path, expected=None):
@@ -163,10 +182,7 @@ def _alternating_report(questions, timing, control, history, name, runs, peers, 
                          [*history, peers[1-i]], target, report_peer_drift=True)
         if f"history-{len(history)}" in metric["drift"]:
             metric["drift"]["other_reference"] = metric["drift"].pop(f"history-{len(history)}")
-        if original is not None:
-            correct = {r["id"] for r in runs[i]["rows"] if r["token"] == r["answer"]}
-            metric["lost_source"] = sorted(original - correct)
-            metric["lost_any"] = sorted(set(metric["lost_control"] + metric["lost_peer"] + metric["lost_source"]))
+        _retention(metric, runs[i], original)
         captures.append(dict(frontend=kind, peer_median_ns=target, **metric))
     local_match = _outputs(runs[0]) == _outputs(runs[1])
     peer_match = _outputs(peers[0]) == _outputs(peers[1])
@@ -219,7 +235,7 @@ def _arrivals(run):
     return json.dumps([r["arrival_ns"] for key in ("first", "repeat") for r in run[key]])
 
 
-def paired_shortlist(questions, timing, peer, history, control, pairs):
+def paired_shortlist(questions, timing, peer, history, control, pairs, *, development_source=None):
     """Keep named frontends and rounding choices separate from the native control."""
     policies = {"scalar": [control]}
     metadata = {}
@@ -249,7 +265,7 @@ def paired_shortlist(questions, timing, peer, history, control, pairs):
                               captures=build.get("captures"))
     if not metadata:
         raise ValueError("expected at least one checkpoint pair")
-    result = shortlist(questions, timing, peer, history, policies)
+    result = shortlist(questions, timing, peer, history, policies, development_source=development_source)
     for name, entry in result["policies"].items():
         if name not in metadata:
             entry["status"] = "control_only"
@@ -265,6 +281,8 @@ def check_holdout(result, questions, timing, held, source, control, build, runs)
     """Reject a selected pair on independent evidence. Never promote a failed screen."""
     previous = check_disjoint(held, [questions])
     labels = json.loads(held)
+    if "checkpoint_sha256" in result and source.get("checkpoint_sha256") != result["checkpoint_sha256"]:
+        raise ValueError("different source checkpoint manifests")
     timing_digest = hashlib.sha256(timing).hexdigest()
     if result["quality_sha"] != previous[0] or result["timing_sha"] != timing_digest:
         raise ValueError("screen used a different selection panel")
@@ -343,7 +361,7 @@ def main(argv=None, *, prog=None):
                      help="prior holdout reference for answer retention (repeatable)")
     cli.add_argument("--policy", action="append", nargs=2, required=True, metavar=("MODE", "CAPTURE"))
     cli.add_argument("--pair", action="append", nargs=5, metavar=("MODE", "ROUNDING", "BUILD", "PT2", "ONNX"))
-    cli.add_argument("--development-source", type=Path, help="original BF16 predictions for --alternating")
+    cli.add_argument("--development-source", type=Path, help="retain original BF16 answers during selection")
     cli.add_argument("--alternating-holdout", nargs=4, type=Path,
                      metavar=("QUESTIONS", "SOURCE", "DIRECT", "DIRECTORY"))
     cli.add_argument("--holdout", nargs=6, type=Path,
@@ -356,8 +374,6 @@ def main(argv=None, *, prog=None):
         cli.error("--alternating-holdout requires --alternating")
     if args.alternating_holdout and not args.development_source:
         cli.error("--alternating-holdout requires --development-source")
-    if args.development_source and not args.alternating:
-        cli.error("--development-source requires --alternating")
     if args.holdout and len(args.pair or []) != 1:
         cli.error("--holdout requires exactly one --pair")
     try:
@@ -366,6 +382,9 @@ def main(argv=None, *, prog=None):
             policies.setdefault(mode, []).append(_read(path))
         questions, timing = args.questions.read_bytes(), args.timing.read_bytes()
         history = [_read(p) for p in args.history]
+        original = _read(args.development_source) if args.development_source else None
+        if args.development_source and not isinstance(original, dict):
+            raise ValueError("invalid development source")
         if args.pair or args.alternating:
             if set(policies) != {"scalar"} or len(policies["scalar"]) != 1:
                 raise ValueError("paired screening requires one --policy scalar control")
@@ -376,7 +395,6 @@ def main(argv=None, *, prog=None):
             if args.alternating_holdout:
                 held, source, direct, directory = args.alternating_holdout
                 holdout = (held.read_bytes(), _read(source), _read(direct), directory)
-            original = _read(args.development_source) if args.development_source else None
             result = alternating(questions, timing, policies["scalar"][0], history, args.alternating,
                                  holdout=holdout, development_source=original,
                                  holdout_history=[_read(p) for p in args.holdout_history])
@@ -391,7 +409,8 @@ def main(argv=None, *, prog=None):
                 hashes = build.get("captures", {})
                 pairs.append((mode, rounding, build, _read(pt2, hashes.get("pt2")),
                               _read(onnx, hashes.get("onnx"))))
-            result = paired_shortlist(questions, timing, _read(args.peer), history, policies["scalar"][0], pairs)
+            result = paired_shortlist(questions, timing, _read(args.peer), history, policies["scalar"][0], pairs,
+                                      development_source=original)
             if args.holdout:
                 held, source, direct, path, pt2, onnx = args.holdout
                 build = _read(path)
@@ -400,7 +419,7 @@ def main(argv=None, *, prog=None):
                 check_holdout(result, questions, timing, held.read_bytes(), _read(source),
                               _read(direct), build, runs)
         else:
-            result = shortlist(questions, timing, _read(args.peer), history, policies)
+            result = shortlist(questions, timing, _read(args.peer), history, policies, development_source=original)
     except (OSError, ValueError, TypeError, KeyError, EOFError, OverflowError) as exc:
         cli.error(str(exc))
     print(json.dumps(result, indent=2))

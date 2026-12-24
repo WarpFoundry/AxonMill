@@ -95,6 +95,33 @@ class PolicyScreenTests(unittest.TestCase):
     def paired(self, *pairs):
         return paired_shortlist(self.q, self.t, self.capture(), [self.capture()], self.capture(), pairs)
 
+    def test_selection_retains_original_even_when_both_engines_missed_it(self):
+        source = dict(panel_sha256=hashlib.sha256(self.q).hexdigest(), tokenizer="a"*64,
+                      checkpoint_sha256="d"*64, samples=self.capture((0, 7))["rows"])
+        policies = {"scalar": [self.capture()], "matrix": [self.capture((0, 1, 2))],
+                    "delta-matrix": [self.capture((0, 7))]}
+        result = shortlist(self.q, self.t, self.capture(), [self.capture()], policies,
+                           development_source=source)
+        self.assertEqual(result["replay"], ["delta-matrix"])
+        self.assertEqual(result["source_correct"], 2)
+        self.assertEqual(result["shared_source_losses"], [])
+        metric = result["policies"]["matrix"]["captures"][0]
+        self.assertEqual(metric["lost_source"], [7])
+        self.assertEqual(metric["lost_any"], [7])
+        pair = self.pair("graph")
+        self.assertEqual(self.paired(pair)["replay"], ["graph:matrix"])
+        result = paired_shortlist(self.q, self.t, self.capture(), [self.capture()], self.capture(),
+                                  [pair], development_source=source)
+        self.assertEqual(result["replay"], [])
+        self.assertEqual([x["lost_source"] for x in result["policies"]["graph:matrix"]["captures"]],
+                         [[7], [7]])
+        self.assertEqual(result["shared_source_losses"], [7])
+        for bad in (dict(checkpoint_sha256="bad"), dict(panel_sha256="a"*64),
+                    dict(samples=source["samples"][:-1])):
+            with self.assertRaises(ValueError):
+                shortlist(self.q, self.t, self.capture(), [self.capture()], policies,
+                          development_source={**source, **bad})
+
     def test_holdout_only_removes_pairs_and_accounts_for_each_reference(self):
         pair = self.pair("graph")
         result = self.paired(pair)
@@ -136,6 +163,10 @@ class PolicyScreenTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different holdout|different or incomplete"):
             run_source = dict(source, panel_sha256="f"*64)
             check_holdout(result, dev, self.t, raw, run_source, direct, pair[2], [first, second])
+        result["checkpoint_sha256"] = "d"*64
+        with self.assertRaisesRegex(ValueError, "different source checkpoint"):
+            run()
+        source["checkpoint_sha256"] = "d"*64
         pair[2]["execution"]["rounding"] = "native"
         with self.assertRaisesRegex(ValueError, "changed the selected checkpoint"):
             run()
