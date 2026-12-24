@@ -59,6 +59,19 @@ The first three pairs use MuxRT `5ea78f6a`. The 4B retest with MuxRT `73bcd188` 
 **Release checks remain open.** Across the three original runs, MuxRT passed 143/144 latency checks but missed two answers Hyperflare got right. Including the original BF16 model and MuxRT controls brings the total to nine distinct misses.
 
 <details>
+<summary>Installed MuxRT 73bcd188 · Device prefill and worker memory</summary>
+
+| Model | 16 tokens (ms) | 128 tokens (ms) | 512 tokens (ms) | Sampled peak (MiB) |
+|---|---:|---:|---:|---:|
+| 0.8B | 4.24 | 5.44 | 15.03 | 1,520 |
+| 2B | 9.69 | 11.32 | 35.26 | 5,552 |
+| 4B | 23.00–23.01 | 27.73–27.75 | 81.93–82.00 | 13,170 |
+
+[Six runs](https://github.com/WarpFoundry/MuxRT/tree/e2f3308f/replays/evidence/graph-checkpoint/hyperflare-bf16/device-73bcd188/) with AxonMill de6a135. Device times span Torch Export and ONNX medians and exclude service overhead. Memory was sampled every 10 ms in a separate pass and may miss short peaks.
+
+</details>
+
+<details>
 <summary>5ea78f6a · Answer retention and timings for 16, 128 and 512 input tokens</summary>
 
 Each column shows **development / holdout**. Each set contains 384 MMLU-Pro questions. The development set informed policy selection. The holdout excluded 2,944 previously used IDs. A loss counts a question MuxRT with AxonMill missed that a reference answered correctly in at least one run. The last column counts each question once across Hyperflare, the original BF16 model and MuxRT controls.

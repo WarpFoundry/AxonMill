@@ -59,6 +59,19 @@ AxonMill 0.1.0 搭配 MuxRT 0.2.0，已验证 Qwen3.5 的 0.8B、2B 和 4B 均�
 **发布验收仍未通过。** 原三组测试共通过 143/144 项延迟检查，但漏掉了 Hyperflare 答对的 2 题。计入原始 BF16 模型和 MuxRT 对照配置后，去重共漏 9 题。
 
 <details>
+<summary>MuxRT 73bcd188 安装包 · 设备预填充与工作进程显存</summary>
+
+| 模型 | 16 token（ms） | 128 token（ms） | 512 token（ms） | 采样峰值（MiB） |
+|---|---:|---:|---:|---:|
+| 0.8B | 4.24 | 5.44 | 15.03 | 1,520 |
+| 2B | 9.69 | 11.32 | 35.26 | 5,552 |
+| 4B | 23.00–23.01 | 27.73–27.75 | 81.93–82.00 | 13,170 |
+
+[六组实测](https://github.com/WarpFoundry/MuxRT/tree/e2f3308f/replays/evidence/graph-checkpoint/hyperflare-bf16/device-73bcd188/)使用 AxonMill de6a135。设备耗时取 Torch Export 和 ONNX 两个入口的中位数范围，不含服务开销。显存单独测量，每 10 ms 采样一次，可能漏掉短时峰值。
+
+</details>
+
+<details>
 <summary>5ea78f6a · 正确答案保留情况和输入 16、128、512 个 token 时的测速数据</summary>
 
 各列按**开发题 / 独立题**排列。两组 MMLU-Pro 子集各 384 题。开发题用于选择策略，独立题排除了历史使用过的 2,944 个题号。漏题指对照至少一次答对、MuxRT 加载 AxonMill 制品后答错的题。最后一列合并 Hyperflare、原始 BF16 模型和 MuxRT 对照配置的结果，同一道题只计一次。
