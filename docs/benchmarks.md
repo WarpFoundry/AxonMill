@@ -1,5 +1,7 @@
 # Reading the results
 
+For runtime numbers, see [full measurements](measurements.md) or [中文实测](measurements.zh-CN.md). The [latest 4B comparison](../evidence/admission-4b/) passed the latency checks and failed answer retention. The [selection screen](../evidence/precision-interactions/source-selection/) checks the original model before advancing a candidate.
+
 | Question | Evidence |
 |---|---|
 | Did both frontends produce a usable checkpoint? | [Joint verification](https://github.com/WarpFoundry/AxonMill/tree/main/evidence/qualified-0.1.0) |

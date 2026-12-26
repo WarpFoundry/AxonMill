@@ -1,5 +1,7 @@
 # Offline graph preparation
 
+Start with the [single-checkpoint workflow](getting-started.md). When diagnosing a mismatch, keep both imports and compare their plans before measuring runtime speed. See [how the selection screen checks original answers](benchmarks.md).
+
 ```mermaid
 flowchart LR
     W[Trusted checkpoint] --> T[Torch Export]

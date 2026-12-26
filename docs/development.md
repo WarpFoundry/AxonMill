@@ -1,5 +1,7 @@
 # Development
 
+**First contribution idea** · Try both graph frontends on a supported checkpoint. Include the model revision, AxonMill commit, dependency versions and the first failing operation. A small synthetic reproducer is more useful than a full model upload.
+
 Use Python 3.12 in the source root. The gpu-tests extra adds TorchAO for CUDA tests.
 
 ```sh

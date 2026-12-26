@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check original BF16 predictions during native and paired plan selection with `--development-source`. Report losses shared by all candidates.
+
 - Document the additional Qwen3.5-2B export replay and separate decoder guides from experimental workflows.
 
 ## 0.1.0

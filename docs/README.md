@@ -1,6 +1,14 @@
 # AxonMill documentation
 
-[Reference](reference/README.md) · [Archive](archive/README.md) · [Getting started](getting-started.md) · [Architecture](architecture.md) · [Models](supported-models.md) · [Benchmarks](benchmarks.md) · [Development](development.md)
+| I want to… | Start here |
+|---|---|
+| Prepare a checkpoint | [First run and troubleshooting](getting-started.md) |
+| Check compatibility | [Supported models](supported-models.md) |
+| Understand the design | [Architecture](architecture.md) |
+| Compare performance and accuracy | [English measurements](measurements.md) · [中文实测](measurements.zh-CN.md) · [Method](benchmarks.md) |
+| Reproduce a result or contribute | [Development](development.md) |
+
+[Project home](../README.md) · [简体中文](../README.zh-CN.md) · [Reference](reference/README.md) · [Archive](archive/README.md)
 
 AxonMill runs on the build machine. MuxRT runs on the inference device.
 They exchange a checkpoint or a prepared deployment. The serving process

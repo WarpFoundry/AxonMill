@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 176" width="960" height="176" role="img">
+  <title>Torch Export and ONNX plans and tensors are compared before writing one checkpoint for MuxRT.</title>
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.1" fill="#cadbec"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="176" rx="22" fill="#f4f9ff"/>
+  <rect width="960" height="176" rx="22" fill="url(#grid)"/>
+  <g fill="none" stroke="#5047be" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M247 50 H280 C311 50 300 88 333 88 H366 M247 126 H280 C311 126 300 88 333 88 M354 79 L366 88 L354 97 M595 88 H696 M684 79 L696 88 L684 97"/>
+    <circle cx="646" cy="88" r="5" fill="#fff"/>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="bold" text-anchor="middle">
+
+  <rect x="28" y="22" width="219" height="56" rx="13" fill="#ffffff" stroke="#b6cadf" stroke-width="1.6"/>
+  <text x="137.5" y="57" fill="#203b56">Torch Export</text>
+
+  <rect x="28" y="98" width="219" height="56" rx="13" fill="#ffffff" stroke="#b6cadf" stroke-width="1.6"/>
+  <text x="137.5" y="133" fill="#203b56">ONNX</text>
+
+  <rect x="378" y="48" width="217" height="80" rx="13" fill="#e7e4ff" stroke="#5047be" stroke-width="1.6"/>
+  <text x="486.5" y="95" fill="#5047be">Verify graphs</text>
+
+  <rect x="708" y="48" width="224" height="80" rx="13" fill="#ffffff" stroke="#b6cadf" stroke-width="1.6"/>
+  <text x="820" y="95" fill="#203b56">MuxRT checkpoint</text>
+  </g>
+</svg>

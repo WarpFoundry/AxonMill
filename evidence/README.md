@@ -1,5 +1,7 @@
 # AxonMill validation records
 
+Start with [the 4B retest](admission-4b/) for the joint runtime result and [policy selection](precision-interactions/source-selection/) for losses against the original model. The [benchmark guide](../docs/benchmarks.md) explains the difference.
+
 Start with [0.1.0 qualification](qualified-0.1.0/) for the wheel and source
 digests, build environment, tests and limitations. [Earlier local runs](local-0.1.0/)
 describe another build with the same version number. Compare hashes before
