@@ -20,6 +20,12 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), f"AxonMill {version}")
 
+    def test_native_profiles_without_graph_dependencies(self):
+        result = self.run_cli("native-profiles", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--cap-mib", result.stdout)
+        self.assertIn("--single", result.stdout)
+
     def test_policy_screen_without_graph_dependencies(self):
         result = self.run_cli("hybrid-screen", "--help")
         self.assertEqual(result.returncode, 0, result.stderr)

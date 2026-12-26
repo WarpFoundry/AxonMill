@@ -256,7 +256,7 @@ def verification(commands, name, check, identity_field):
 
 def main(*, register_extra=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.epilog = ("The installed AxonMill CLI also provides hybrid-screen. "
+    parser.epilog = ("The installed AxonMill CLI also provides hybrid-screen and native-profiles. "
                      "The graph extra enables hybrid-bundle, hybrid-export and hybrid-plan. "
                      "These commands run outside the standalone planner.")
     commands = parser.add_subparsers(dest="command", required=True)

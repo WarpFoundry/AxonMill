@@ -27,7 +27,7 @@ def main():
                 release = tomllib.load(f)["project"]["version"]
         print(f"AxonMill {release}")
         return 0
-    if args and args[0] in ("hybrid-bundle", "hybrid-export", "hybrid-plan", "hybrid-screen"):
+    if args and args[0] in ("hybrid-bundle", "hybrid-export", "hybrid-plan", "hybrid-screen", "native-profiles"):
         from importlib import import_module
         try:
             tool = import_module(".compilers." + args[0].replace("-", "_"), __package__)

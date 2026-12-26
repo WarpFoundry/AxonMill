@@ -3,6 +3,7 @@
 | I want to… | Start here |
 |---|---|
 | Prepare a checkpoint | [First run and troubleshooting](getting-started.md) |
+| Compare native GPU layouts | [Measured profiles and deployment](native-profiles.md) |
 | Check compatibility | [Supported models](supported-models.md) |
 | Understand the design | [Architecture](architecture.md) |
 | Compare performance and accuracy | [English measurements](measurements.md) · [中文实测](measurements.zh-CN.md) · [Method](benchmarks.md) |

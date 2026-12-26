@@ -25,6 +25,7 @@ jobs:
           base/bin/axonmill --version
           base/bin/python -c 'from axonmill.family_transfer import PROFILE'
           base/bin/axonmill --help
+          base/bin/axonmill native-profiles --help
       - name: Check graph frontends and installed commands
         run: |
           wheel=$(realpath dist/*.whl)

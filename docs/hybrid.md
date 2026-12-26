@@ -7,6 +7,8 @@ alternating full attention and gated delta blocks. Its source adapter
 currently reads the Qwen3.5 language layout. It preserves FP32 recurrence
 parameters directly from SafeTensors. Use trusted local graphs only.
 
+For native workers with optional weight layouts, see [measured deployment profiles](native-profiles.md).
+
 ## One deployable checkpoint
 
 For an installed native MuxRT decoder runtime, run the following from the

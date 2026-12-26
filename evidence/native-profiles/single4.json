@@ -1,0 +1,97 @@
+{
+  "model": "Qwen3.5-4B",
+  "layouts": {
+    "base": null,
+    "wide": "bf16-layers-152"
+  },
+  "reference": true,
+  "budget": 12,
+  "samples": [
+    {
+      "input_tokens": 16,
+      "generated": 12,
+      "ids_sha256": "c7d211a6701d82e9211c447eda0354e1532ba8e48b2613380efc20a3cb27b56f",
+      "median_ms": {
+        "base": 263.38689700000003,
+        "wide": 221.86157999999998
+      },
+      "work_ms": {
+        "base": [
+          266.945922,
+          263.38689700000003,
+          263.30929499999996,
+          263.339403,
+          270.109597
+        ],
+        "wide": [
+          224.09137399999997,
+          221.801827,
+          221.852913,
+          222.58276800000002,
+          221.86157999999998
+        ]
+      }
+    },
+    {
+      "input_tokens": 128,
+      "generated": 12,
+      "ids_sha256": "5b339f1d944ff2a82bde21beb697aa4a45243d53a09792346856109f22fad558",
+      "median_ms": {
+        "base": 268.319133,
+        "wide": 226.97370400000003
+      },
+      "work_ms": {
+        "base": [
+          270.05730700000004,
+          271.78039,
+          268.303849,
+          268.29819200000003,
+          268.319133
+        ],
+        "wide": [
+          230.31063899999998,
+          226.95108700000003,
+          226.91250899999997,
+          226.98411099999998,
+          226.97370400000003
+        ]
+      }
+    },
+    {
+      "input_tokens": 512,
+      "generated": 12,
+      "ids_sha256": "b2b186d06fb287a0d4f5906bdc06aa26185d5faebf46f37ba768cf1f6ae18446",
+      "median_ms": {
+        "base": 327.32232,
+        "wide": 283.274547
+      },
+      "work_ms": {
+        "base": [
+          327.32232,
+          330.616584,
+          324.64456099999995,
+          324.58459700000003,
+          328.74524599999995
+        ],
+        "wide": [
+          285.96290899999997,
+          288.565084,
+          283.264456,
+          283.212142,
+          283.274547
+        ]
+      }
+    }
+  ],
+  "single_profile": "wide",
+  "release": {
+    "config.json": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+    "model.safetensors-00001-of-00002.safetensors": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61",
+    "model.safetensors-00002-of-00002.safetensors": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188",
+    "model.safetensors.index.json": "cf3f798ee02ba45f9622aa8892a47369ab667d0afbf154ee7c2212de42e6302d",
+    "muxrt_model.json": "58b44d80a11ce8fc7b2377ff035ef02bc682f8105199c1f5c1dcc207cb0c499d",
+    "plugin.json": "db38019d5bf0844b3647eb3fe20b50f52cf6a437ba7c4bc16d116639ef1cdd21",
+    "worker": "7a80605ab19d0d9e2ff76ffeddac7600c15cad17695647308ce50fc7f7ddd7ea"
+  },
+  "host_sha256": "efbc387970dfca766acf7b8d7c2d5da9d3637c4145d1891d39f1c37d7fe8ea62"
+}
