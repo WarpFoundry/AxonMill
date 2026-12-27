@@ -68,7 +68,7 @@ identifies the main K/V storage type. It does not verify activation arithmetic,
 accuracy or the actual sequence of graph executions.
 
 On the pinned checkpoint, 6,992 MiB reproduces the default 2,048 slots.
-The example above yields 5,186 slots and plan SHA-256
+The first example with default BF16 cache and file backing yields 5,186 slots and plan SHA-256
 `9b03e5c4c5c10451cb86386b98d98fd947f9ae750e4e9dd280682f747cb6e144`.
 Pass that file as the optional second argument to MuxRT's
 [plugin build script](https://github.com/WarpFoundry/MuxRT/blob/main/extensions/mixed-moe/build.sh).
