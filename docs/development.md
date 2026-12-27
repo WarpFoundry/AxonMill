@@ -15,6 +15,38 @@ settings, no lost correct answers, and MuxRT meeting or beating Flare on
 prefill, first-token latency and decode at each input length. This remains
 open. The BF16 release checks continue independently.
 
+### Inspect original mixed weights
+
+Run the offline inspector with a new output path. It needs only the Python
+standard library. The output contains no model payloads.
+
+```bash
+python3.12 -m axonmill.compilers.mixed_layout "$CHECKPOINT" "$LAYOUT"
+python3.12 -m unittest tests.test_mixed_layout
+```
+
+The v1 layout records the absolute byte offset within each original shard,
+stored shape, dtype and size for every tensor. Each packed matrix names
+its block scales and, where applicable, its input and global scales.
+The inspector validates dense scale groups, expert triples and PLE table
+shards. The exported MTP configuration lists the same rule under local
+layer 0 and absolute layer 40. The plan exposes the unused absolute rule
+when both definitions agree. Other unmatched rules fail validation.
+
+For the [pinned Qwen4 source](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/qwen4-fp4-local),
+the inventory covered 127,184 tensors. The generated layout SHA-256 was
+`fb5fd7102dbd3c1f089324da81520e4a107db4c0fa37689a12633feb3feb41fb`.
+
+| Access group | Source bytes | Intended use |
+|---|---:|---|
+| resident | 3,781,724,700 | Dense text parameters and shared metadata |
+| routed | 18,119,639,040 | Select experts per layer |
+| lookup | 11,520,258,048 | Fetch PLE rows on demand |
+| auxiliary | 884,948,928 | Preserve visual and draft tensors |
+
+These totals exclude workspace, runtime state and allocator overhead.
+The inventory does not certify graph coverage or a runtime memory fit.
+
 **First contribution idea** · Try both graph frontends on a supported checkpoint. Include the model revision, AxonMill commit, dependency versions and the first failing operation. A small synthetic reproducer is more useful than a full model upload.
 
 Use Python 3.12 in the source root. The gpu-tests extra adds TorchAO for CUDA tests.
