@@ -1,6 +1,10 @@
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 import unittest
 
-from axonmill.compilers.mixed_plan import graph, residency
+from axonmill.compilers.mixed_plan import cache_state, graph, plan, residency
 
 
 class MixedPlan(unittest.TestCase):
@@ -47,3 +51,31 @@ class MixedPlan(unittest.TestCase):
         for budget in (False, 767, 769, 8192, 9300):
             with self.assertRaises(ValueError):
                 residency(self.text, 12288, 24, budget)
+
+    def test_runtime_kv_format(self):
+        fp8 = "float8_e4m3fn"
+        config = {"kv_cache_quant_algo": None}
+        self.assertEqual(cache_state("bf16", config, {}), dict(linear_attention="fp32", full_attention="bf16"))
+        self.assertEqual(cache_state(fp8, config, {}), dict(linear_attention="fp32", full_attention=fp8, kv_scale=1))
+        for q, tensors in [({}, {}), ({"kv_cache_quant_algo": "FP8"}, {}),
+                           (config, {"layer.k_proj.k_scale": {}}), (config, {"layer.v_proj.v_scale": {}})]:
+            with self.assertRaises(ValueError):
+                cache_state(fp8, q, tensors)
+        with self.assertRaises(ValueError):
+            cache_state("float16", config, {})
+
+    @patch("axonmill.compilers.mixed_plan.build", return_value={"tensors": {}, "sha256": {}})
+    def test_export_changes_only_the_session_contract(self, _audit):
+        self.text["indexer_budget"] = 2048
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "config.json").write_text(json.dumps(dict(
+                model_type="qwen4_moe", text_config=self.text, quantization_config={"kv_cache_quant_algo": None})))
+            (root / "tokenizer-compat").mkdir()
+            for name in ("tokenizer.json", "chat_template.jinja"):
+                (root / "tokenizer-compat" / name).write_text("fixture")
+            before = plan(root, 12288, 24, 11264)
+            after = plan(root, 12288, 24, 11264, "float8_e4m3fn")
+            self.assertEqual(before.pop("state"), dict(linear_attention="fp32", full_attention="bf16"))
+            self.assertEqual(after.pop("state"), dict(linear_attention="fp32", full_attention="float8_e4m3fn", kv_scale=1))
+            self.assertEqual(before, after)

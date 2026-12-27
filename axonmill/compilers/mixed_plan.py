@@ -58,7 +58,19 @@ def residency(text, device_mib, chunk, host_mib=768):
     return allocation
 
 
-def plan(root, budget, chunk, host_mib=768):
+def cache_state(dtype, quantization, tensors):
+    if dtype == "bf16":
+        return dict(linear_attention="fp32", full_attention="bf16")
+    if dtype != "float8_e4m3fn":
+        raise ValueError("unsupported KV format")
+    if quantization.get("kv_cache_quant_algo", "unknown") is not None or any(
+        key.endswith((".k_proj.k_scale", ".v_proj.v_scale")) for key in tensors
+    ):
+        raise ValueError("unit-scale KV requires an unscaled checkpoint")
+    return dict(linear_attention="fp32", full_attention=dtype, kv_scale=1)
+
+
+def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16"):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -75,7 +87,7 @@ def plan(root, budget, chunk, host_mib=768):
         key = "tokenizer-compat/" + name
         source[key] = digest(root / key)
     return dict(format="axonmill.mixed-text.v1", graph=ops, context=2048,
-                state={"linear_attention": "fp32", "full_attention": "bf16"},
+                state=cache_state(kv_dtype, config["quantization_config"], audited["tensors"]),
                 routing={"experts": text["num_experts"], "top_k": text["num_experts_per_tok"]},
                 allocation=allocation, source_sha256=source)
 
@@ -87,8 +99,9 @@ def main():
     parser.add_argument("--device-mib", type=int, required=True)
     parser.add_argument("--chunk", type=int, default=32)
     parser.add_argument("--host-mib", type=int, default=768)
+    parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
     args = parser.parse_args()
-    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib)
+    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib, args.kv_dtype)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))

@@ -51,6 +51,22 @@ on demand in RAM and share 1,146 replaceable device slots. No input prompts,
 benchmark traces or routing frequencies enter the placement decision.
 These counts describe capacity. They do not establish performance parity.
 
+### Selecting runtime KV storage
+
+The original model keeps all packed weights, global scales and block scales.
+By default the session uses BF16 K/V. For the signed FP4-Local comparison,
+add `--kv-dtype float8_e4m3fn` to the host-backed example above. The resulting
+plan has SHA-256
+`88437aa29a39398e0e521fc003ed5610ed7a11c069407dcff13e0e6a9057d059`.
+Only `state.full_attention` and the explicit unit `state.kv_scale` change.
+The linear recurrent matrix remains FP32. This policy requires an explicit
+null checkpoint KV quantization setting and no K/V projection scale tensors.
+A checkpoint with its own scales requires separate handling.
+
+The [signed buffer inspection](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/qwen4-fp4-local/deployment.json)
+identifies the main K/V storage type. It does not verify activation arithmetic,
+accuracy or the actual sequence of graph executions.
+
 On the pinned checkpoint, 6,992 MiB reproduces the default 2,048 slots.
 The example above yields 5,186 slots and plan SHA-256
 `9b03e5c4c5c10451cb86386b98d98fd947f9ae750e4e9dd280682f747cb6e144`.
