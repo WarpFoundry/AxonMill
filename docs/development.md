@@ -155,3 +155,18 @@ in the first 39 layers. MuxRT reads the scale values at runtime. The last
 layer and decode keep BF16 expert inputs. Shared experts are unchanged.
 Omitting the flag retains the original plan. This policy encodes a candidate
 precision schedule pending a comparison of actual graph launches.
+
+### Larger prefill workspaces
+
+The optional mixed worker accepts `--chunk` from 1 through 512. The
+default stays at 32. For every row beyond the original 32, the planner
+budgets 94,224 additional bytes for BF16 residuals and inputs, FP32 gains
+and updates, and top-eight routed outputs. It rounds the total increase
+up to MiB and reduces the number of device expert slots before fitting the
+host tier. This bounds the workspace independently of the selected experts.
+
+Changing only the previous command's chunk to 512 yields SHA-256
+`00a39753097d8bdf39cb2d8ec561bc91a1a67446d946b7677eb80e968986fac4`.
+The 12,288 MiB budget now fits 5,160 GPU slots. Larger grants can reuse
+experts across more tokens but increase work between cancellation checks.
+Choose a size using end-to-end measurements on the target machine.

@@ -23,7 +23,7 @@ def graph(text):
 
 def residency(text, device_mib, chunk, host_mib=768):
     """Fit complete packed expert triples into a fixed-pool device grant."""
-    if type(chunk) is not int or not 1 <= chunk <= 32:
+    if type(chunk) is not int or not 1 <= chunk <= 512:
         raise ValueError("unsupported prefill chunk")
     if type(device_mib) is not int or device_mib <= 0:
         raise ValueError("invalid device budget")
@@ -33,6 +33,10 @@ def residency(text, device_mib, chunk, host_mib=768):
     slot = elements // 16 * 9
     # Worker v1 reserves an upload arena, scratch, CUDA overhead, work and session.
     fixed = 2560 + 384 + 448 + 16 + 128
+    # The original reserve covers 32 rows. Include BF16 residuals and
+    # inputs, four FP32 gains, the update and one vector per selected expert.
+    row_bytes = text["hidden_size"] * (2 * (4 + 1) + 4 * (1 + text["num_experts_per_tok"])) + 4 * 4
+    fixed += (max(0, chunk - 32) * row_bytes + MIB - 1) // MIB
     total = text["num_hidden_layers"] * text["num_experts"]
     slots = min(total, (device_mib - fixed) * MIB // slot)
     if slots < text["num_experts_per_tok"]:

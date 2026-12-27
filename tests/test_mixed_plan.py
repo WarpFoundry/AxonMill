@@ -48,8 +48,21 @@ class MixedPlan(unittest.TestCase):
         self.assertEqual(residency(self.text, 6992, 32)["expert_slots"], 2048)
         self.assertEqual(residency(self.text, 65536, 32)["expert_slots"], 10240)
 
+    def test_larger_chunks_trade_expert_slots_for_workspace(self):
+        previous = 10241
+        for chunk in [32, 33, 128, 256, 512]:
+            a = residency(self.text, 12288, chunk, 11264)
+            self.assertLessEqual(a["device_mib"], 12288)
+            self.assertLessEqual(a["expert_slots"], previous)
+            previous = a["expert_slots"]
+            self.assertEqual(a["fixed_per_layer"] * 40 + a["host_expert_slots"], 10240)
+            extra = ((chunk - 32) * 94224 + 1048575) // 1048576
+            self.assertEqual(a["expert_slots"], (12288 - 3536 - extra) * 1048576 // 1769472)
+        with self.assertRaises(ValueError):
+            residency(self.text, 3550, 512)
+
     def test_reject_invalid_budget_or_chunk(self):
-        for budget, chunk in [(3549, 1), (12288, 33), (8192, 0), (8192, True)]:
+        for budget, chunk in [(3549, 1), (12288, 513), (8192, 0), (8192, True)]:
             with self.assertRaises(ValueError):
                 residency(self.text, budget, chunk)
 
