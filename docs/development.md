@@ -1,5 +1,20 @@
 # Development
 
+## Current engineering goal · 2026-12-27
+
+Support the [Qwen4 FP4-Local comparison on one 16 GiB RTX 5060 Ti](https://github.com/WarpFoundry/MuxRT/blob/main/docs/development-plan.md#当前研发目标2026-12-27).
+AxonMill owns offline preparation and validation. MuxRT owns native execution,
+scheduling and memory. Flare runs independently as the reference.
+
+1. Validate the [pinned input](https://github.com/WarpFoundry/MuxRT/tree/main/replays/evidence/graph-checkpoint/qwen4-fp4-local) and record original tensor names, shapes, types, scale bindings and shard offsets. Preserve the mixed NVFP4 and MXFP8 export. No re-quantization, pruning, model substitution or edits to source files.
+2. Describe attention, recurrent state, embedding lookups and expert routing in a versioned execution plan. Report unsupported graph operations explicitly. Keep the import and planning interfaces replaceable. Verify any layout change against the original tensor bytes and scales.
+3. Provide device and host memory estimates and candidate residency plans for measured workloads. Confirm that the installed MuxRT worker can consume the plan without Python or a Flare runtime. Archive plan hashes and numerical checks alongside the input identity.
+
+The joint gate requires real generation in both engines, matched runtime
+settings, no lost correct answers, and MuxRT meeting or beating Flare on
+prefill, first-token latency and decode at each input length. This remains
+open. The BF16 release checks continue independently.
+
 **First contribution idea** · Try both graph frontends on a supported checkpoint. Include the model revision, AxonMill commit, dependency versions and the first failing operation. A small synthetic reproducer is more useful than a full model upload.
 
 Use Python 3.12 in the source root. The gpu-tests extra adds TorchAO for CUDA tests.
