@@ -32,3 +32,18 @@ class MixedPlan(unittest.TestCase):
         for budget, chunk in [(3549, 1), (12288, 33), (8192, 0), (8192, True)]:
             with self.assertRaises(ValueError):
                 residency(self.text, budget, chunk)
+
+    def test_two_tiers_cover_all_experts(self):
+        for budget in (10240, 11264, 18432):
+            a = residency(self.text, 12288, 24, budget)
+            fixed = 40 * a["fixed_per_layer"]
+            self.assertEqual(fixed + a["host_expert_slots"], 10240)
+            self.assertGreaterEqual(a["expert_slots"] - fixed, 8)
+            self.assertLessEqual(a["host_mib"], budget)
+            self.assertEqual(a["host_mib"], 768 + (a["host_expert_slots"] * a["slot_bytes"] + 2**20 - 1) // 2**20)
+        self.assertEqual(residency(self.text, 12288, 24, 11264)["fixed_per_layer"], 101)
+        self.assertNotIn("host_expert_slots", residency(self.text, 12288, 24))
+        self.assertNotIn("host_expert_slots", residency(self.text, 65536, 24, 11264))
+        for budget in (False, 767, 769, 8192, 9300):
+            with self.assertRaises(ValueError):
+                residency(self.text, 12288, 24, budget)

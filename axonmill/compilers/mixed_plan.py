@@ -21,7 +21,7 @@ def graph(text):
     return ops
 
 
-def residency(text, device_mib, chunk):
+def residency(text, device_mib, chunk, host_mib=768):
     """Fit complete packed expert triples into a fixed-pool device grant."""
     if type(chunk) is not int or not 1 <= chunk <= 32:
         raise ValueError("unsupported prefill chunk")
@@ -37,12 +37,28 @@ def residency(text, device_mib, chunk):
     slots = min(total, (device_mib - fixed) * MIB // slot)
     if slots < text["num_experts_per_tok"]:
         raise ValueError("device budget cannot fit one routed row")
-    return dict(expert_slots=slots, slot_bytes=slot, chunk=chunk,
-                device_mib=fixed + (slots * slot + MIB - 1) // MIB,
-                host_mib=768)
+    allocation = dict(expert_slots=slots, slot_bytes=slot, chunk=chunk,
+                      device_mib=fixed + (slots * slot + MIB - 1) // MIB,
+                      host_mib=768)
+    if type(host_mib) is not int or host_mib < 768:
+        raise ValueError("invalid host budget")
+    if host_mib == 768 or slots == total:
+        return allocation
+    # Back every replaceable expert in RAM. An equal fixed quota per layer
+    # keeps the table independent of request order, routing and benchmark data.
+    layers = text["num_hidden_layers"]
+    available = (host_mib - 768) * MIB // slot
+    fixed_per_layer = max(0, (total - available + layers - 1) // layers)
+    replaceable = slots - layers * fixed_per_layer
+    if replaceable < text["num_experts_per_tok"]:
+        raise ValueError("host budget cannot back all replaceable experts")
+    backed = total - layers * fixed_per_layer
+    allocation.update(fixed_per_layer=fixed_per_layer, host_expert_slots=backed,
+                      host_mib=768 + (backed * slot + MIB - 1) // MIB)
+    return allocation
 
 
-def plan(root, budget, chunk):
+def plan(root, budget, chunk, host_mib=768):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -52,7 +68,7 @@ def plan(root, budget, chunk):
             or text["ple_layer_ids"] != [2] or text["indexer_budget"] != 2048
             or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
         raise ValueError("unsupported text worker topology")
-    allocation = residency(text, budget, chunk)
+    allocation = residency(text, budget, chunk, host_mib)
     audited = build(root)
     source = audited["sha256"]
     for name in ("tokenizer.json", "chat_template.jinja"):
@@ -70,8 +86,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--device-mib", type=int, required=True)
     parser.add_argument("--chunk", type=int, default=32)
+    parser.add_argument("--host-mib", type=int, default=768)
     args = parser.parse_args()
-    result = plan(args.checkpoint, args.device_mib, args.chunk)
+    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))

@@ -36,6 +36,21 @@ expert count. Host memory reserves 768 MiB for worker metadata and staging.
 These are admission estimates. File-backed OS caches and other processes
 consume additional resources. The planner does not measure or predict speed.
 
+To retain replaceable experts on the host, add `--host-mib 11264` to the
+example command. This opts into a two-tier worker. Omitting it keeps the
+original file-backed policy. The planner assigns the smallest uniform
+number of fixed experts per layer that lets all other packed triples fit
+in host RAM. At least one top-k row must still fit in replaceable device
+slots. An insufficient explicit budget fails before the checkpoint scan.
+
+For the pinned input the new plan has SHA-256
+`08258278b683446f9fa5848271f762363c30115341eccaf29536607fbcf16207`.
+It grants 12,288 MiB on device and 11,231 MiB on host. Each of 40 layers
+reserves expert IDs 0 through 100. The remaining 6,200 experts are backed
+on demand in RAM and share 1,146 replaceable device slots. No input prompts,
+benchmark traces or routing frequencies enter the placement decision.
+These counts describe capacity. They do not establish performance parity.
+
 On the pinned checkpoint, 6,992 MiB reproduces the default 2,048 slots.
 The example above yields 5,186 slots and plan SHA-256
 `9b03e5c4c5c10451cb86386b98d98fd947f9ae750e4e9dd280682f747cb6e144`.
