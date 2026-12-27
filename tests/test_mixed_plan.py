@@ -4,10 +4,26 @@ from pathlib import Path
 from unittest.mock import patch
 import unittest
 
-from axonmill.compilers.mixed_plan import cache_state, graph, plan, residency
+from axonmill.compilers.mixed_plan import cache_state, graph, plan, residency, routing_policy
 
 
 class MixedPlan(unittest.TestCase):
+    def test_prefill_calibration(self):
+        text = dict(num_hidden_layers=2, num_experts=1, num_experts_per_tok=1)
+        tensors = {}
+        for proj in ("gate", "up", "down"):
+            base = f"model.language_model.layers.0.mlp.experts.0.{proj}_proj"
+            tensors[base + ".weight"] = dict(encoding="W4A16_NVFP4", input_scale=base + ".input_scale")
+            tensors[base + ".input_scale"] = dict(dtype="F32", shape=[])
+        self.assertEqual(routing_policy(text, tensors, "nvfp4"),
+                         dict(experts=1, top_k=1, prefill_activation="nvfp4_except_last_layer"))
+        tensors[base + ".input_scale"]["shape"] = [1]
+        with self.assertRaises(ValueError):
+            routing_policy(text, tensors, "nvfp4")
+        with self.assertRaises(ValueError):
+            routing_policy(text, {}, "fp8")
+        self.assertEqual(routing_policy(text, {}, "bf16"), dict(experts=1, top_k=1))
+
     def setUp(self):
         self.text = dict(num_hidden_layers=40, num_experts=256, num_experts_per_tok=8,
                          hidden_size=2048, moe_intermediate_size=512, ple_layer_ids=[2],

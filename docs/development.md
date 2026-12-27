@@ -142,3 +142,16 @@ When reporting a performance change, include the baseline revision, device,
 precision, workload and command. Report rejected candidates and correctness
 failures alongside timing results. Keep weights, build caches and local paths
 out of patches. See [third-party notices](../THIRD-PARTY-NOTICES.md).
+
+### Selecting routed expert activations
+
+Add `--moe-prefill nvfp4` to the E4M3 KV example for an experimental
+single-term NVFP4 activation plan. The original FP4-Local checkpoint,
+12,288 MiB device budget, 11,264 MiB host budget and 24-token chunk yield
+SHA-256 `7563f4e8fc82b9bb4c1040117e596704e97011a5a0b1bd19cede32f99890b95e`.
+Only `routing.prefill_activation` changes. The planner checks the input
+scale binding for each gate, up and down projection of each routed expert
+in the first 39 layers. MuxRT reads the scale values at runtime. The last
+layer and decode keep BF16 expert inputs. Shared experts are unchanged.
+Omitting the flag retains the original plan. This policy encodes a candidate
+precision schedule pending a comparison of actual graph launches.

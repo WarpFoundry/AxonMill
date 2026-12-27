@@ -70,7 +70,26 @@ def cache_state(dtype, quantization, tensors):
     return dict(linear_attention="fp32", full_attention=dtype, kv_scale=1)
 
 
-def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16"):
+def routing_policy(text, tensors, activation):
+    routing = {"experts": text["num_experts"], "top_k": text["num_experts_per_tok"]}
+    if activation == "bf16":
+        return routing
+    if activation != "nvfp4":
+        raise ValueError("unsupported expert activation")
+    for layer in range(text["num_hidden_layers"] - 1):
+        for expert in range(text["num_experts"]):
+            for proj in ("gate", "up", "down"):
+                base = f"model.language_model.layers.{layer}.mlp.experts.{expert}.{proj}_proj"
+                matrix = tensors.get(base + ".weight", {})
+                scale = tensors.get(base + ".input_scale", {})
+                if (matrix.get("encoding") != "W4A16_NVFP4" or matrix.get("input_scale") != base + ".input_scale"
+                        or scale.get("dtype") != "F32" or scale.get("shape") != []):
+                    raise ValueError(f"missing calibrated NVFP4 projection {base}")
+    routing["prefill_activation"] = "nvfp4_except_last_layer"
+    return routing
+
+
+def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16"):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -88,7 +107,7 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16"):
         source[key] = digest(root / key)
     return dict(format="axonmill.mixed-text.v1", graph=ops, context=2048,
                 state=cache_state(kv_dtype, config["quantization_config"], audited["tensors"]),
-                routing={"experts": text["num_experts"], "top_k": text["num_experts_per_tok"]},
+                routing=routing_policy(text, audited["tensors"], moe_prefill),
                 allocation=allocation, source_sha256=source)
 
 
@@ -100,8 +119,10 @@ def main():
     parser.add_argument("--chunk", type=int, default=32)
     parser.add_argument("--host-mib", type=int, default=768)
     parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
+    parser.add_argument("--moe-prefill", choices=("bf16", "nvfp4"), default="bf16",
+                        help="Routed activations before the final layer. Decode stays BF16.")
     args = parser.parse_args()
-    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib, args.kv_dtype)
+    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib, args.kv_dtype, args.moe_prefill)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))
