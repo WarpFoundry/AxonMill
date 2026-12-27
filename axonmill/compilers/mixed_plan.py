@@ -1,0 +1,81 @@
+"""Plan one text worker from an audited mixed checkpoint without changing weights."""
+import argparse
+import json
+from pathlib import Path
+
+from .check_weights import digest, unique_object
+from .mixed_layout import build
+
+MIB = 1 << 20
+
+
+def graph(text):
+    ops = []
+    for layer in range(text["num_hidden_layers"]):
+        if layer + 1 in text["ple_layer_ids"]:
+            ops.append([layer, "ngram_lookup"])
+        kind = text["layer_types"][layer]
+        if kind not in ("linear_attention", "full_attention"):
+            raise ValueError(f"unsupported operation at layer {layer}: {kind}")
+        ops.extend([[layer, kind], [layer, "routed_shared_mlp"]])
+    return ops
+
+
+def residency(text, device_mib, chunk):
+    """Fit complete packed expert triples into a fixed-pool device grant."""
+    if type(chunk) is not int or not 1 <= chunk <= 32:
+        raise ValueError("unsupported prefill chunk")
+    if type(device_mib) is not int or device_mib <= 0:
+        raise ValueError("invalid device budget")
+    elements = text["hidden_size"] * text["moe_intermediate_size"] * 3
+    if elements % 16:
+        raise ValueError("unaligned NVFP4 block")
+    slot = elements // 16 * 9
+    # Worker v1 reserves an upload arena, scratch, CUDA overhead, work and session.
+    fixed = 2560 + 384 + 448 + 16 + 128
+    total = text["num_hidden_layers"] * text["num_experts"]
+    slots = min(total, (device_mib - fixed) * MIB // slot)
+    if slots < text["num_experts_per_tok"]:
+        raise ValueError("device budget cannot fit one routed row")
+    return dict(expert_slots=slots, slot_bytes=slot, chunk=chunk,
+                device_mib=fixed + (slots * slot + MIB - 1) // MIB,
+                host_mib=768)
+
+
+def plan(root, budget, chunk):
+    config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
+    text = config["text_config"]
+    ops = graph(text)
+    if (config["model_type"] != "qwen4_moe" or text["num_hidden_layers"] != 40
+            or text["hidden_size"] != 2048 or text["moe_intermediate_size"] != 512
+            or text["num_experts"] != 256 or text["num_experts_per_tok"] != 8
+            or text["ple_layer_ids"] != [2] or text["indexer_budget"] != 2048
+            or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
+        raise ValueError("unsupported text worker topology")
+    allocation = residency(text, budget, chunk)
+    audited = build(root)
+    source = audited["sha256"]
+    for name in ("tokenizer.json", "chat_template.jinja"):
+        key = "tokenizer-compat/" + name
+        source[key] = digest(root / key)
+    return dict(format="axonmill.mixed-text.v1", graph=ops, context=2048,
+                state={"linear_attention": "fp32", "full_attention": "bf16"},
+                routing={"experts": text["num_experts"], "top_k": text["num_experts_per_tok"]},
+                allocation=allocation, source_sha256=source)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--device-mib", type=int, required=True)
+    parser.add_argument("--chunk", type=int, default=32)
+    args = parser.parse_args()
+    result = plan(args.checkpoint, args.device_mib, args.chunk)
+    with args.output.open("x") as file:
+        json.dump(result, file, sort_keys=True, separators=(",", ":"))
+    print(json.dumps(result["allocation"]))
+
+
+if __name__ == "__main__":
+    main()

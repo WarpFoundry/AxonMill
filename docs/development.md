@@ -15,6 +15,34 @@ settings, no lost correct answers, and MuxRT meeting or beating Flare on
 prefill, first-token latency and decode at each input length. This remains
 open. The BF16 release checks continue independently.
 
+### Plan one mixed text worker
+
+```sh
+python3.12 -m axonmill.compilers.mixed_plan "$CHECKPOINT" "$PLAN" --device-mib 12288 --chunk 24
+python3.12 -m unittest discover -s tests -p 'test_mixed_*.py'
+```
+
+The v1 planner runs the shard audit, emits 81 ordered operations across 40
+layers, and records recurrent FP32 state, BF16 attention KV, top-8 routing
+and a bounded cache of complete packed expert triples. Unsupported attention
+operations and incompatible worker topologies fail before export. The plan
+contains no weights. It pins configuration, index, nine weight shards and
+two tokenizer assets. Use a fresh output file.
+
+For this worker, 3,536 MiB covers the resident arena, scratch, CUDA allowance,
+work and one session. Each expert slot adds 1,769,472 bytes. The planner fits
+whole slots into the remaining budget and caps the result at the checkpoint's
+expert count. Host memory reserves 768 MiB for worker metadata and staging.
+These are admission estimates. File-backed OS caches and other processes
+consume additional resources. The planner does not measure or predict speed.
+
+On the pinned checkpoint, 6,992 MiB reproduces the default 2,048 slots.
+The example above yields 5,186 slots and plan SHA-256
+`9b03e5c4c5c10451cb86386b98d98fd947f9ae750e4e9dd280682f747cb6e144`.
+Pass that file as the optional second argument to MuxRT's
+[plugin build script](https://github.com/WarpFoundry/MuxRT/blob/main/extensions/mixed-moe/build.sh).
+The runtime reads JSON and needs no offline tool installation.
+
 ### Inspect original mixed weights
 
 Run the offline inspector with a new output path. It needs only the Python
