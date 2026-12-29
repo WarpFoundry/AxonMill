@@ -110,6 +110,23 @@ modes use the same allocation and leave router scores, token order,
 activations and checkpoint bytes intact. An older worker that validates
 routing strictly will reject the optional field.
 
+The [MuxRT replay on RTX 5060 Ti](https://github.com/WarpFoundry/MuxRT/tree/285bf2995ea0018f9a3f10690ed2bffd05b0bd60/replays/evidence/graph-checkpoint/qwen4-fp4-local/first-route)
+used one binary and two plans differing only in this field. To reproduce
+the first-route plan in AxonMill, use
+
+```sh
+python3.12 -m axonmill.compilers.mixed_plan "$CHECKPOINT" "$PLAN" \
+  --device-mib 14848 --host-mib 7383 --placement min-host --fit-prompt 512 \
+  --kv-dtype float8_e4m3fn --moe-prefill nvfp4 --fixed-order first-route
+```
+
+Both run orders improved 128- and 512-token first-token latency in this
+workload. At 16 tokens the repeat regressed. The 512-token trace included
+470 expert uploads during prefill, up from 398. The response files for
+both frozen panels matched the prior worker. The longer panels reached
+6,267 MiB of sampled process-tree RSS. Keep the full host reservation.
+The signed Flare comparison remains diagnostic.
+
 ### Bounding host backing
 
 Host-backed plans default to `--placement max-lru`. On a machine with
