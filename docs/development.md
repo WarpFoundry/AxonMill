@@ -51,6 +51,23 @@ on demand in RAM and share 1,146 replaceable device slots. No input prompts,
 benchmark traces or routing frequencies enter the placement decision.
 These counts describe capacity. They do not establish performance parity.
 
+### Bounding host backing
+
+Host-backed plans default to `--placement max-lru`. On a machine with
+limited available RAM, use `--placement min-host` to maximize the uniform
+device-only quota while leaving enough replaceable slots for one full
+decode pass (layers × top-k). Both choices use the same v1 allocation
+fields. Routing, activations and weight identities are unchanged.
+The host budget remains an upper bound. When the device already holds
+the whole model, host backing is unnecessary. Otherwise an insufficient
+host cap or decode reserve is rejected before scanning weights.
+
+With the same 12,288 MiB device and 11,264 MiB host budgets, the compact
+plan assigns 121 fixed experts per layer and 346 replaceable slots. Its
+host grant is 9,881 MiB, down from 11,231 MiB. A smaller replaceable cache
+can cause more transfers between layers or requests. Compare full service
+times and memory for both plans on the target hardware.
+
 ### Selecting runtime KV storage
 
 The original model keeps all packed weights, global scales and block scales.

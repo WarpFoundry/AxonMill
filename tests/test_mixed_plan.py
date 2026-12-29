@@ -81,6 +81,29 @@ class MixedPlan(unittest.TestCase):
             with self.assertRaises(ValueError):
                 residency(self.text, 12288, 24, budget)
 
+    def test_min_host_retains_a_decode_pass(self):
+        for device in (12288, 14336, 15360):
+            default = residency(self.text, device, 24, 11264)
+            self.assertEqual(default, residency(self.text, device, 24, 11264, "max-lru"))
+            compact = residency(self.text, device, 24, 11264, "min-host")
+            fixed = compact["fixed_per_layer"] * 40
+            self.assertEqual(compact["expert_slots"], default["expert_slots"])
+            self.assertEqual(compact["device_mib"], default["device_mib"])
+            self.assertLess(compact["host_mib"], default["host_mib"])
+            self.assertEqual(compact["host_expert_slots"] + fixed, 10240)
+            self.assertIn(compact["expert_slots"] - fixed, range(320, 360))
+            cap = compact["host_mib"]
+            self.assertEqual(compact, residency(self.text, device, 24, cap, "min-host"))
+            with self.assertRaises(ValueError):
+                residency(self.text, device, 24, cap - 1, "min-host")
+        for device, host in [(12288, 768), (3550, 18432)]:
+            with self.assertRaises(ValueError):
+                residency(self.text, device, 24, host, "min-host")
+        with self.assertRaises(ValueError):
+            residency(self.text, 12288, 24, 11264, "unknown")
+        self.assertEqual(residency(self.text, 65536, 24, 768, "min-host"),
+                         residency(self.text, 65536, 24))
+
     def test_runtime_kv_format(self):
         fp8 = "float8_e4m3fn"
         config = {"kv_cache_quant_algo": None}
@@ -104,6 +127,9 @@ class MixedPlan(unittest.TestCase):
             for name in ("tokenizer.json", "chat_template.jinja"):
                 (root / "tokenizer-compat" / name).write_text("fixture")
             before = plan(root, 12288, 24, 11264)
+            compact = plan(root, 12288, 24, 11264, placement="min-host")
+            self.assertLess(compact["allocation"]["host_mib"], before["allocation"]["host_mib"])
+            self.assertEqual({**compact, "allocation": before["allocation"]}, before)
             after = plan(root, 12288, 24, 11264, "float8_e4m3fn")
             self.assertEqual(before.pop("state"), dict(linear_attention="fp32", full_attention="bf16"))
             self.assertEqual(after.pop("state"), dict(linear_attention="fp32", full_attention="float8_e4m3fn", kv_scale=1))

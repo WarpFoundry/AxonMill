@@ -21,7 +21,7 @@ def graph(text):
     return ops
 
 
-def residency(text, device_mib, chunk, host_mib=768):
+def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
     """Fit complete packed expert triples into a fixed-pool device grant."""
     if type(chunk) is not int or not 1 <= chunk <= 512:
         raise ValueError("unsupported prefill chunk")
@@ -46,6 +46,10 @@ def residency(text, device_mib, chunk, host_mib=768):
                       host_mib=768)
     if type(host_mib) is not int or host_mib < 768:
         raise ValueError("invalid host budget")
+    if placement not in ("max-lru", "min-host"):
+        raise ValueError("unknown expert placement")
+    if placement == "min-host" and slots < total and host_mib == 768:
+        raise ValueError("min-host requires a host backing budget")
     if host_mib == 768 or slots == total:
         return allocation
     # Back every replaceable expert in RAM. An equal fixed quota per layer
@@ -53,6 +57,15 @@ def residency(text, device_mib, chunk, host_mib=768):
     layers = text["num_hidden_layers"]
     available = (host_mib - 768) * MIB // slot
     fixed_per_layer = max(0, (total - available + layers - 1) // layers)
+    if placement == "min-host":
+        # Retain enough replaceable slots for all the routed experts of
+        # one decode token across the stack. Spend the remaining whole
+        # per-layer quotas on device-only experts to minimize host copies.
+        required = layers * text["num_experts_per_tok"]
+        maximum = (slots - required) // layers
+        if maximum < fixed_per_layer:
+            raise ValueError("budgets cannot retain a full decode pass with host backing")
+        fixed_per_layer = maximum
     replaceable = slots - layers * fixed_per_layer
     if replaceable < text["num_experts_per_tok"]:
         raise ValueError("host budget cannot back all replaceable experts")
@@ -93,7 +106,7 @@ def routing_policy(text, tensors, activation):
     return routing
 
 
-def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16"):
+def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru"):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -103,7 +116,7 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16")
             or text["ple_layer_ids"] != [2] or text["indexer_budget"] != 2048
             or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
         raise ValueError("unsupported text worker topology")
-    allocation = residency(text, budget, chunk, host_mib)
+    allocation = residency(text, budget, chunk, host_mib, placement)
     audited = build(root)
     source = audited["sha256"]
     for name in ("tokenizer.json", "chat_template.jinja"):
@@ -122,11 +135,15 @@ def main():
     parser.add_argument("--device-mib", type=int, required=True)
     parser.add_argument("--chunk", type=int, default=32)
     parser.add_argument("--host-mib", type=int, default=768)
+    parser.add_argument("--placement", choices=("max-lru", "min-host"), default="max-lru",
+                        help="For host-backed plans, maximize replaceable slots or minimize host backing "
+                             "while retaining a full decode pass in replaceable slots.")
     parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
     parser.add_argument("--moe-prefill", choices=("bf16", "nvfp4"), default="bf16",
                         help="Routed activations before the final layer. Decode stays BF16.")
     args = parser.parse_args()
-    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib, args.kv_dtype, args.moe_prefill)
+    result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
+                  args.kv_dtype, args.moe_prefill, args.placement)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))
