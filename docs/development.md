@@ -29,6 +29,19 @@ operations and incompatible worker topologies fail before export. The plan
 contains no weights. It pins configuration, index, nine weight shards and
 two tokenizer assets. Use a fresh output file.
 
+The mixed planner checks E4M3 codes and bound E8M0 block scales as it
+hashes the original shards in 4 MiB chunks. It rejects either E4M3 NaN
+(0x7f or 0xff) and the E8M0 NaN (0xff), reporting the tensor and relative
+byte offset. These rules do not apply to packed E2M1 pairs in U8 storage.
+This checks encoding validity only. Runtime activation rounding and
+the service's selected arithmetic require separate verification.
+
+On the pinned Qwen4 export this covered 32,047 E4M3 tensors (5,436,294,912
+bytes) and 375 E8M0 scale tensors (64,813,056 bytes). The
+[512-row plan](https://github.com/WarpFoundry/MuxRT/blob/main/replays/evidence/graph-checkpoint/qwen4-fp4-local/placement-trials/broad-plan.json)
+was byte-identical after adding the check. Run the regression suite with
+`python3.12 -B -m unittest discover -s tests -p 'test_mixed_*.py'`.
+
 For this worker, 3,536 MiB covers the resident arena, scratch, CUDA allowance,
 work and one session. Each expert slot adds 1,769,472 bytes. The planner fits
 whole slots into the remaining budget and caps the result at the checkpoint's

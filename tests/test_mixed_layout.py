@@ -1,10 +1,11 @@
+import hashlib
 import json
 from pathlib import Path
 import struct
 import tempfile
 import unittest
 
-from axonmill.compilers.mixed_layout import bind, read_index
+from axonmill.compilers.mixed_layout import bind, read_index, shard_digests
 
 
 def tensor(dtype, *shape):
@@ -63,6 +64,35 @@ class MixedLayout(unittest.TestCase):
         items["head.weight_scale"]["dtype"] = "F8_E4M3"
         with self.assertRaisesRegex(ValueError, "head.weight_scale"):
             bind(items, rules)
+
+    def test_finite_block_scales_during_digest(self):
+        entries = {
+            "mx": dict(shard="a", offset=2, bytes=5, dtype="F8_E4M3",
+                       encoding="MXFP8", block_scale="exponent"),
+            "exponent": dict(shard="b", offset=1, bytes=2, dtype="U8"),
+            "packed": dict(shard="b", offset=3, bytes=2, dtype="U8"),
+            "nv_scale": dict(shard="b", offset=5, bytes=1, dtype="F8_E4M3"),
+        }
+        valid = {"a": bytes([255, 127, 0, 1, 126, 128, 254]),
+                 "b": bytes([255, 127, 254, 127, 255, 126])}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key, data in valid.items():
+                (root / key).write_bytes(data)
+            expected = {k: hashlib.sha256(v).hexdigest() for k, v in valid.items()}
+            for size in (1, 3, 7, 16):
+                self.assertEqual(shard_digests(root, valid, entries, block=size), expected)
+            for key, pos, code, label in (("a", 2, 127, "mx at byte 0"), ("a", 6, 255, "mx at byte 4"),
+                                          ("b", 2, 255, "exponent"), ("b", 5, 127, "nv_scale")):
+                damaged = bytearray(valid[key])
+                damaged[pos] = code
+                (root / key).write_bytes(damaged)
+                with self.assertRaisesRegex(ValueError, label):
+                    shard_digests(root, valid, entries, block=3)
+                (root / key).write_bytes(valid[key])
+            (root / "a").write_bytes(valid["a"][:-1])
+            with self.assertRaisesRegex(ValueError, "truncated"):
+                shard_digests(root, valid, entries, block=3)
 
     def test_reject_unbound_scale(self):
         with self.assertRaisesRegex(ValueError, "unbound"):

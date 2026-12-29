@@ -1,5 +1,6 @@
 """Read-only, shard-relative access plans for mixed ModelOpt checkpoints."""
 import argparse
+import hashlib
 from collections import Counter, defaultdict
 import json
 from math import prod
@@ -145,6 +146,45 @@ def check_text(config, entries):
                          and n.endswith(".weight")}, "unexpected sparse matrix")
 
 
+def shard_digests(root, shards, entries, *, block=4 << 20):
+    """Check finite FP8 codes while hashing the same bytes used for identity."""
+    # Both signs of E4M3 NaN are invalid. E8M0 reserves only 255.
+    # A U8 NVFP4 weight packs two nibbles and permits every byte.
+    scales = {item["block_scale"] for item in entries.values()
+              if item.get("encoding") == "MXFP8"}
+    require(block > 0, "invalid digest block size")
+    regions = defaultdict(list)
+    for name, item in entries.items():
+        if item["dtype"] == "F8_E4M3" or name in scales:
+            start = item["offset"]
+            regions[item["shard"]].append((start, start + item["bytes"], name))
+
+    digests = {}
+    for shard in shards:
+        spans = iter(sorted(regions[shard]))
+        span = next(spans, None)
+        checksum = hashlib.sha256()
+        offset = 0
+        with (root / shard).open("rb") as stream:
+            while data := stream.read(block):
+                checksum.update(data)
+                limit = offset + len(data)
+                while span and span[0] < limit:
+                    start, end, name = span
+                    lo, hi = max(0, start - offset), min(len(data), end - offset)
+                    for code in (255,) if name in scales else (127, 255):
+                        bad = data.find(code, lo, hi)
+                        if bad != -1:
+                            raise ValueError(f"nonfinite code in {name} at byte {offset + bad - start}")
+                    if end > limit:
+                        break
+                    span = next(spans, None)
+                offset = limit
+        require(span is None, f"{shard} truncated FP8 payload")
+        digests[shard] = checksum.hexdigest()
+    return digests
+
+
 def build(root):
     config = json.loads((root/"config.json").read_bytes(), object_pairs_hook=unique_object)
     require(config["model_type"] == "qwen4_moe", "model_type")
@@ -162,9 +202,9 @@ def build(root):
     for name, entry in entries.items():
         entry["access"] = classify(name)
         sizes[entry["access"]] += entry["bytes"]
-    source = ["config.json", "model.safetensors.index.json", *shards]
+    source = ["config.json", "model.safetensors.index.json"]
     return dict(format="axonmill.mixed-layout.v1", model_type=config["model_type"],
-                sha256={name: digest(root/name) for name in source},
+                sha256={name: digest(root/name) for name in source} | shard_digests(root, shards, entries),
                 payload_bytes=dict(sizes), unused_rules=unused, tensors=entries)
 
 
