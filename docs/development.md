@@ -68,6 +68,24 @@ host grant is 9,881 MiB, down from 11,231 MiB. A smaller replaceable cache
 can cause more transfers between layers or requests. Compare full service
 times and memory for both plans on the target hardware.
 
+[Installed MuxRT measurements](https://github.com/WarpFoundry/MuxRT/tree/b39657ca/replays/evidence/graph-checkpoint/qwen4-fp4-local/compact-residency)
+on one RTX 5060 Ti used a larger device budget to reduce host pressure.
+Reproduce that exact candidate with
+
+```sh
+python3.12 -m axonmill.compilers.mixed_plan "$CHECKPOINT" "$PLAN" \
+    --device-mib 14848 --host-mib 11264 --chunk 24 --placement min-host \
+    --kv-dtype float8_e4m3fn --moe-prefill nvfp4
+```
+
+Plan SHA-256 is `0bfd471cec30d6f1e6d22fe31a26ba799a23c2358bb964cea9aa2447aee07a15`.
+Its host grant is 7,316 MiB. The installed worker used 14,274 MiB peak
+sampled VRAM, up 2,560 MiB from the earlier run. The 512-token median
+first-token latency fell from 6.20 to 4.53 seconds and decode increased
+from 32.42 to 40.81 tokens/s. These runs changed both the device budget
+and placement, and host load varied. All 768 answers matched the previous
+MuxRT A4 run. The matched Flare gate remains open.
+
 ### Selecting runtime KV storage
 
 The original model keeps all packed weights, global scales and block scales.
