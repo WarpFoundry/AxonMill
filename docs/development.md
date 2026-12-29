@@ -73,6 +73,15 @@ while preserving a full decode pass. The fitted plan still uses the v1
 allocation fields. Measure latency and throughput in the installed
 worker before choosing between feasible plans.
 
+The [installed MuxRT trials](https://github.com/WarpFoundry/MuxRT/tree/6b79f791/replays/evidence/graph-checkpoint/qwen4-fp4-local/projection-groups)
+used the same worker executable for three allocations. This fitted plan
+(SHA-256 `235255b88ae32eda911d2784e3e1f069bbbb1d2e639cb91c4089cc9628fc67e0`)
+provided 6,690 slots, including 330 replaceable slots. The median time
+to first token for 512 inputs was 3,132 ms. The 512-row plan with a larger
+host allowance reached 2,699 ms. Only the latter ran the new full accuracy
+panels. Both plans matched the earlier worker's generated IDs and scores
+on the service probes. The matched Flare gate remains open.
+
 ### Bounding host backing
 
 Host-backed plans default to `--placement max-lru`. On a machine with
