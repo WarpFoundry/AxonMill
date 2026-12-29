@@ -149,6 +149,18 @@ class MixedPlan(unittest.TestCase):
             for name in ("tokenizer.json", "chat_template.jinja"):
                 (root / "tokenizer-compat" / name).write_text("fixture")
             before = plan(root, 12288, 24, 11264)
+            first = plan(root, 12288, 24, 11264, fixed_order="first-route")
+            self.assertEqual(first["routing"].pop("fixed_order"), "first-route")
+            self.assertEqual(first, before)
+            fitted = plan(root, 14848, None, 7383, placement="min-host",
+                          fit_prompt=512, fixed_order="first-route")
+            self.assertEqual(fitted["allocation"]["fixed_per_layer"], 158)
+            self.assertEqual(fitted["allocation"]["host_expert_slots"], 3920)
+            for device, host, order in [(12288, 768, "first-route"),
+                                        (32768, 11264, "first-route"),
+                                        (12288, 11264, "unknown")]:
+                with self.assertRaises(ValueError):
+                    plan(root, device, 24, host, fixed_order=order)
             self.assertEqual(before, plan(root, 12288, None, 11264, fit_prompt=23))
             with self.assertRaisesRegex(ValueError, "either"):
                 plan(root, 12288, 24, 11264, fit_prompt=23)

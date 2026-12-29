@@ -95,6 +95,21 @@ host allowance reached 2,699 ms. Only the latter ran the new full accuracy
 panels. Both plans matched the earlier worker's generated IDs and scores
 on the service probes. The matched Flare gate remains open.
 
+### Fixed expert order
+
+For a host-backed plan with a positive fixed quota, add
+`--fixed-order first-route` to let each layer retain the first distinct
+experts selected in token order, with router rank breaking ties within
+a token. The plan carries only the policy name under `routing.fixed_order`.
+MuxRT owns the resulting assignment until the worker exits. A long-lived
+worker may see different demand from its first requests. Compare fresh
+processes with identical request order and record the warmups.
+
+The default `--fixed-order id` preserves the original plan bytes. Both
+modes use the same allocation and leave router scores, token order,
+activations and checkpoint bytes intact. An older worker that validates
+routing strictly will reject the optional field.
+
 ### Bounding host backing
 
 Host-backed plans default to `--placement max-lru`. On a machine with

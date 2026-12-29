@@ -133,7 +133,7 @@ def routing_policy(text, tensors, activation):
 
 
 def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru",
-         *, fit_prompt=None):
+         *, fit_prompt=None, fixed_order="id"):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -149,14 +149,21 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
         if chunk is not None:
             raise ValueError("choose either a fixed chunk or a target prompt")
         allocation = fit_prefill(text, budget, fit_prompt, host_mib, placement)
+    if fixed_order not in ("id", "first-route"):
+        raise ValueError("unknown fixed expert order")
+    if fixed_order == "first-route" and not allocation.get("fixed_per_layer"):
+        raise ValueError("first-route requires a nonzero fixed expert quota")
     audited = build(root)
     source = audited["sha256"]
     for name in ("tokenizer.json", "chat_template.jinja"):
         key = "tokenizer-compat/" + name
         source[key] = digest(root / key)
+    routing = routing_policy(text, audited["tensors"], moe_prefill)
+    if fixed_order != "id":
+        routing["fixed_order"] = fixed_order
     return dict(format="axonmill.mixed-text.v1", graph=ops, context=2048,
                 state=cache_state(kv_dtype, config["quantization_config"], audited["tensors"]),
-                routing=routing_policy(text, audited["tensors"], moe_prefill),
+                routing=routing,
                 allocation=allocation, source_sha256=source)
 
 
@@ -173,6 +180,8 @@ def main():
     parser.add_argument("--placement", choices=("max-lru", "min-host"), default="max-lru",
                         help="For host-backed plans, maximize replaceable slots or minimize host backing "
                              "while retaining a full decode pass in replaceable slots.")
+    parser.add_argument("--fixed-order", choices=("id", "first-route"), default="id",
+                        help="Reserve fixed slots by expert ID or by first observed routing order within each layer.")
     parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
     parser.add_argument("--moe-prefill", choices=("bf16", "nvfp4"), default="bf16",
                         help="Routed activations before the final layer. Decode stays BF16.")
@@ -180,7 +189,8 @@ def main():
     if args.chunk is None and args.fit_prompt is None:
         args.chunk = 32
     result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
-                  args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt)
+                  args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt,
+                  fixed_order=args.fixed_order)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))
