@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 import unittest
 
-from axonmill.compilers.mixed_plan import cache_state, graph, plan, residency, routing_policy
+from axonmill.compilers.mixed_plan import CapacityError, cache_state, fit_prefill, graph, plan, residency, routing_policy
 
 
 class MixedPlan(unittest.TestCase):
@@ -37,6 +37,28 @@ class MixedPlan(unittest.TestCase):
         self.text["layer_types"][19] = "unknown"
         with self.assertRaisesRegex(ValueError, "layer 19"):
             graph(self.text)
+
+    def test_fit_respects_both_budgets_and_minimizes_grants(self):
+        for device, host, placement in [(14848, 7316, "min-host"), (14848, 11264, "min-host"),
+                                        (12288, 11264, "max-lru"), (6992, 768, "max-lru")]:
+            feasible = []
+            for width in range(8, 513, 8):
+                try:
+                    feasible.append(residency(self.text, device, width, host, placement))
+                except CapacityError:
+                    continue
+            for length in (1, 17, 32, 127, 512, 513, 1009, 2048):
+                expected = min(feasible, key=lambda a: ((length - 1) // a["chunk"], a["chunk"]))
+                self.assertEqual(fit_prefill(self.text, device, length, host, placement), expected)
+        self.assertEqual(fit_prefill(self.text, 14848, 512, 7316, "min-host")["chunk"], 256)
+        self.assertEqual(fit_prefill(self.text, 14848, 512, 11264, "min-host")["chunk"], 512)
+        for invalid in (True, None, 0, 2049, 3.5):
+            with self.assertRaises(ValueError):
+                fit_prefill(self.text, 14848, invalid)
+        with self.assertRaises(CapacityError):
+            fit_prefill(self.text, 14848, 512, 7315, "min-host")
+        with self.assertRaisesRegex(ValueError, "unknown expert placement"):
+            fit_prefill(self.text, 14848, 512, 7316, "unknown")
 
     def test_maximum_whole_triples(self):
         for budget in (4096, 6992, 12288, 16384):
@@ -127,6 +149,9 @@ class MixedPlan(unittest.TestCase):
             for name in ("tokenizer.json", "chat_template.jinja"):
                 (root / "tokenizer-compat" / name).write_text("fixture")
             before = plan(root, 12288, 24, 11264)
+            self.assertEqual(before, plan(root, 12288, None, 11264, fit_prompt=23))
+            with self.assertRaisesRegex(ValueError, "either"):
+                plan(root, 12288, 24, 11264, fit_prompt=23)
             compact = plan(root, 12288, 24, 11264, placement="min-host")
             self.assertLess(compact["allocation"]["host_mib"], before["allocation"]["host_mib"])
             self.assertEqual({**compact, "allocation": before["allocation"]}, before)

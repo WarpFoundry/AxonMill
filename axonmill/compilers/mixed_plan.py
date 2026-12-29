@@ -9,6 +9,10 @@ from .mixed_layout import build
 MIB = 1 << 20
 
 
+class CapacityError(ValueError):
+    """A valid placement request exceeds a memory grant."""
+
+
 def graph(text):
     ops = []
     for layer in range(text["num_hidden_layers"]):
@@ -40,7 +44,7 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
     total = text["num_hidden_layers"] * text["num_experts"]
     slots = min(total, (device_mib - fixed) * MIB // slot)
     if slots < text["num_experts_per_tok"]:
-        raise ValueError("device budget cannot fit one routed row")
+        raise CapacityError("device budget cannot fit one routed row")
     allocation = dict(expert_slots=slots, slot_bytes=slot, chunk=chunk,
                       device_mib=fixed + (slots * slot + MIB - 1) // MIB,
                       host_mib=768)
@@ -49,7 +53,7 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
     if placement not in ("max-lru", "min-host"):
         raise ValueError("unknown expert placement")
     if placement == "min-host" and slots < total and host_mib == 768:
-        raise ValueError("min-host requires a host backing budget")
+        raise CapacityError("min-host requires a host backing budget")
     if host_mib == 768 or slots == total:
         return allocation
     # Back every replaceable expert in RAM. An equal fixed quota per layer
@@ -64,15 +68,37 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
         required = layers * text["num_experts_per_tok"]
         maximum = (slots - required) // layers
         if maximum < fixed_per_layer:
-            raise ValueError("budgets cannot retain a full decode pass with host backing")
+            raise CapacityError("budgets cannot retain a full decode pass with host backing")
         fixed_per_layer = maximum
     replaceable = slots - layers * fixed_per_layer
     if replaceable < text["num_experts_per_tok"]:
-        raise ValueError("host budget cannot back all replaceable experts")
+        raise CapacityError("host budget cannot back all replaceable experts")
     backed = total - layers * fixed_per_layer
     allocation.update(fixed_per_layer=fixed_per_layer, host_expert_slots=backed,
                       host_mib=768 + (backed * slot + MIB - 1) // MIB)
     return allocation
+
+
+def fit_prefill(text, device_mib, prompt_tokens, host_mib=768, placement="max-lru"):
+    """Minimize grants, then scratch size, over the worker's eight-row tiles."""
+    if type(prompt_tokens) is not int or not 1 <= prompt_tokens <= 2048:
+        raise ValueError("target prompt outside worker context")
+    # As scratch grows, the available device slots never increase. Once
+    # a grant is infeasible, no larger tile can restore the missing slots.
+    best = residency(text, device_mib, 8, host_mib, placement)
+    grants = (prompt_tokens + 7) // 8
+    for chunk in range(16, 513, 8):
+        if grants == 1:
+            break
+        count = (prompt_tokens + chunk - 1) // chunk
+        if count >= grants:
+            continue
+        try:
+            best = residency(text, device_mib, chunk, host_mib, placement)
+        except CapacityError:
+            break
+        grants = count
+    return best
 
 
 def cache_state(dtype, quantization, tensors):
@@ -106,7 +132,8 @@ def routing_policy(text, tensors, activation):
     return routing
 
 
-def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru"):
+def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru",
+         *, fit_prompt=None):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -116,7 +143,12 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
             or text["ple_layer_ids"] != [2] or text["indexer_budget"] != 2048
             or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
         raise ValueError("unsupported text worker topology")
-    allocation = residency(text, budget, chunk, host_mib, placement)
+    if fit_prompt is None:
+        allocation = residency(text, budget, chunk, host_mib, placement)
+    else:
+        if chunk is not None:
+            raise ValueError("choose either a fixed chunk or a target prompt")
+        allocation = fit_prefill(text, budget, fit_prompt, host_mib, placement)
     audited = build(root)
     source = audited["sha256"]
     for name in ("tokenizer.json", "chat_template.jinja"):
@@ -133,7 +165,10 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--device-mib", type=int, required=True)
-    parser.add_argument("--chunk", type=int, default=32)
+    sizing = parser.add_mutually_exclusive_group()
+    sizing.add_argument("--chunk", type=int, help="Fixed prefill grant (default 32).")
+    sizing.add_argument("--fit-prompt", type=int, metavar="TOKENS",
+                        help="Minimize the number of prefill grants for a target length within both budgets.")
     parser.add_argument("--host-mib", type=int, default=768)
     parser.add_argument("--placement", choices=("max-lru", "min-host"), default="max-lru",
                         help="For host-backed plans, maximize replaceable slots or minimize host backing "
@@ -142,8 +177,10 @@ def main():
     parser.add_argument("--moe-prefill", choices=("bf16", "nvfp4"), default="bf16",
                         help="Routed activations before the final layer. Decode stays BF16.")
     args = parser.parse_args()
+    if args.chunk is None and args.fit_prompt is None:
+        args.chunk = 32
     result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
-                  args.kv_dtype, args.moe_prefill, args.placement)
+                  args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))

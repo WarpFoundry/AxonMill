@@ -51,6 +51,28 @@ on demand in RAM and share 1,146 replaceable device slots. No input prompts,
 benchmark traces or routing frequencies enter the placement decision.
 These counts describe capacity. They do not establish performance parity.
 
+### Fit a prefill grant to both memory budgets
+
+Use `--fit-prompt TOKENS` instead of `--chunk` to minimize the number
+of prefill grants for one target length (1–2,048). The planner considers
+multiples of the worker's eight-row tile through 512 rows, choosing the
+smallest width on a tie to preserve expert capacity. It uses only the
+target length and allocation constraints. The same plan serves every
+request and contains no prompt IDs. Without either flag the default
+remains 32 rows.
+
+```sh
+python3.12 -m axonmill.compilers.mixed_plan "$CHECKPOINT" "$PLAN" \
+  --device-mib 14848 --host-mib 7316 --placement min-host \
+  --fit-prompt 512 --kv-dtype float8_e4m3fn --moe-prefill nvfp4
+```
+
+The 512-row workspace requires 7,383 MiB of host backing including the
+worker reserve. Under the tighter 7,316 MiB cap, two 256-row grants fit
+while preserving a full decode pass. The fitted plan still uses the v1
+allocation fields. Measure latency and throughput in the installed
+worker before choosing between feasible plans.
+
 ### Bounding host backing
 
 Host-backed plans default to `--placement max-lru`. On a machine with
