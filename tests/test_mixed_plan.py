@@ -187,6 +187,21 @@ class MixedPlan(unittest.TestCase):
             staged = plan(root, 14848, None, 7383, preload_experts=True, **options)
             self.assertIs(staged["routing"].pop("preload_experts"), True)
             self.assertEqual(staged, a16)
+            self.assertNotIn("input_cache_bytes", a16["allocation"])
+            with patch("axonmill.compilers.mixed_plan.build", return_value={"sha256": {}, "tensors": {
+                    "model.language_model.embed_tokens.weight": dict(access="resident", bytes=4096),
+                    "table": dict(access="lookup", bytes=1044480),
+                    "scale": dict(access="lookup", bytes=1),
+                    "other": dict(access="resident", bytes=1234)}}):
+                cached = plan(root, 14848, None, 7385, cache_inputs=True, **options)
+                self.assertEqual(cached["allocation"].pop("input_cache_bytes"), 1048577)
+                cached["allocation"]["host_mib"] -= 2
+                self.assertEqual(cached, a16)
+                for budget in (768, 7384):
+                    with self.assertRaises(ValueError):
+                        plan(root, 14848, 512, budget, cache_inputs=True, placement="min-host")
+                with self.assertRaises(ValueError):
+                    plan(root, 14848, None, 7385, cache_inputs=1, **options)
             for invalid in (1, "yes", None):
                 with self.assertRaises(ValueError):
                     plan(root, 14848, None, 7383, preload_experts=invalid, **options)

@@ -165,6 +165,19 @@ at startup. The first distinct routes still determine the fixed GPU set.
 The slot budgets stay unchanged, but startup and initial host memory use
 can increase. Omit this flag for on-demand loading and older workers.
 
+`--cache-inputs` reserves CPU memory for the token embedding, packed
+n-gram rows and block scales. The compiler totals their original bytes
+from the audited checkpoint, rounds up to MiB and subtracts this from
+`--host-mib` before fitting experts and prefill chunks. The exported
+`allocation.host_mib` includes the reservation. The worker checks
+`allocation.input_cache_bytes` against the shard headers at import.
+
+For the local Qwen4 FP4 checkpoint, keeping the 512-token chunk and
+3,920 host expert slots with the 14,848 MiB device plan requires
+19,340 MiB of host budget with this flag, up from 7,383 MiB. Allow
+additional memory for the OS and other processes. Omit the flag on
+smaller systems or with older workers.
+
 `--pin-experts N` lets a worker page-lock up to N existing host slots for
 direct GPU transfers. The optional `allocation.pinned_expert_slots` field
 is omitted at zero. The count cannot exceed `host_expert_slots`. It does

@@ -139,7 +139,8 @@ def routing_policy(text, tensors, activation):
 
 
 def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru",
-         *, fit_prompt=None, fixed_order="id", reserve_experts=None, pin_experts=0, preload_experts=False):
+         *, fit_prompt=None, fixed_order="id", reserve_experts=None, pin_experts=0, preload_experts=False,
+         cache_inputs=False):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -149,6 +150,18 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
             or text["ple_layer_ids"] != [2] or text["indexer_budget"] != 2048
             or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
         raise ValueError("unsupported text worker topology")
+    if type(cache_inputs) is not bool or type(host_mib) is not int:
+        raise ValueError("expected boolean input cache and integer host budget")
+    audited = None
+    if cache_inputs:
+        audited = build(root)
+        tensors = audited["tensors"]
+        input_bytes = tensors["model.language_model.embed_tokens.weight"]["bytes"] + sum(
+            t["bytes"] for t in tensors.values() if t["access"] == "lookup")
+        cache_mib = (input_bytes + MIB - 1) // MIB
+        host_mib -= cache_mib
+        if host_mib < 768:
+            raise CapacityError("insufficient host memory for input tables and worker")
     if fit_prompt is None:
         allocation = residency(text, budget, chunk, host_mib, placement, reserve_experts=reserve_experts)
     else:
@@ -165,7 +178,11 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
         raise ValueError("first-route requires a nonzero fixed expert quota")
     if type(preload_experts) is not bool or (preload_experts and fixed_order != "first-route"):
         raise ValueError("expert preloading requires first-route placement")
-    audited = build(root)
+    if cache_inputs:
+        allocation["input_cache_bytes"] = input_bytes
+        allocation["host_mib"] += cache_mib
+    else:
+        audited = build(root)
     source = dict(audited["sha256"])
     for name in ("tokenizer.json", "chat_template.jinja"):
         key = "tokenizer-compat/" + name
@@ -191,6 +208,8 @@ def main():
     sizing.add_argument("--fit-prompt", type=int, metavar="TOKENS",
                         help="Minimize the number of prefill grants for a target length within both budgets.")
     parser.add_argument("--host-mib", type=int, default=768)
+    parser.add_argument("--cache-inputs", action="store_true",
+                        help="Reserve host memory for original token and n-gram tables, including block scales.")
     parser.add_argument("--placement", choices=("max-lru", "min-host"), default="max-lru",
                         help="For host-backed plans, maximize replaceable slots or minimize host backing "
                              "while retaining a full decode pass in replaceable slots.")
@@ -211,7 +230,7 @@ def main():
     result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
                   args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt,
                   fixed_order=args.fixed_order, reserve_experts=args.reserve_experts, pin_experts=args.pin_experts,
-                  preload_experts=args.preload_experts)
+                  preload_experts=args.preload_experts, cache_inputs=args.cache_inputs)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))
