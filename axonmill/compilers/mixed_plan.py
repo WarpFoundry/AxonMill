@@ -25,7 +25,7 @@ def graph(text):
     return ops
 
 
-def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
+def residency(text, device_mib, chunk, host_mib=768, placement="max-lru", *, reserve_experts=None):
     """Fit complete packed expert triples into a fixed-pool device grant."""
     if type(chunk) is not int or not 1 <= chunk <= 512:
         raise ValueError("unsupported prefill chunk")
@@ -52,6 +52,11 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
         raise ValueError("invalid host budget")
     if placement not in ("max-lru", "min-host"):
         raise ValueError("unknown expert placement")
+    if reserve_experts is not None:
+        if placement != "min-host" or type(reserve_experts) is not int or reserve_experts < text["num_experts_per_tok"]:
+            raise ValueError("reserve-experts requires min-host and at least one routed row")
+        if reserve_experts > slots:
+            raise CapacityError("expert reserve exceeds device slots")
     if placement == "min-host" and slots < total and host_mib == 768:
         raise CapacityError("min-host requires a host backing budget")
     if host_mib == 768 or slots == total:
@@ -62,12 +67,13 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
     available = (host_mib - 768) * MIB // slot
     fixed_per_layer = max(0, (total - available + layers - 1) // layers)
     if placement == "min-host":
-        # Retain enough replaceable slots for all the routed experts of
-        # one decode token across the stack. Spend the remaining whole
-        # per-layer quotas on device-only experts to minimize host copies.
-        required = layers * text["num_experts_per_tok"]
+        # Preserve a full decode pass by default. Smaller explicit reserves
+        # trade replacement capacity for more permanent device slots.
+        required = reserve_experts if reserve_experts is not None else layers * text["num_experts_per_tok"]
         maximum = (slots - required) // layers
         if maximum < fixed_per_layer:
+            if reserve_experts is not None:
+                raise CapacityError("budgets cannot retain the requested expert reserve")
             raise CapacityError("budgets cannot retain a full decode pass with host backing")
         fixed_per_layer = maximum
     replaceable = slots - layers * fixed_per_layer
@@ -79,13 +85,13 @@ def residency(text, device_mib, chunk, host_mib=768, placement="max-lru"):
     return allocation
 
 
-def fit_prefill(text, device_mib, prompt_tokens, host_mib=768, placement="max-lru"):
+def fit_prefill(text, device_mib, prompt_tokens, host_mib=768, placement="max-lru", *, reserve_experts=None):
     """Minimize grants, then scratch size, over the worker's eight-row tiles."""
     if type(prompt_tokens) is not int or not 1 <= prompt_tokens <= 2048:
         raise ValueError("target prompt outside worker context")
     # As scratch grows, the available device slots never increase. Once
     # a grant is infeasible, no larger tile can restore the missing slots.
-    best = residency(text, device_mib, 8, host_mib, placement)
+    best = residency(text, device_mib, 8, host_mib, placement, reserve_experts=reserve_experts)
     grants = (prompt_tokens + 7) // 8
     for chunk in range(16, 513, 8):
         if grants == 1:
@@ -94,7 +100,7 @@ def fit_prefill(text, device_mib, prompt_tokens, host_mib=768, placement="max-lr
         if count >= grants:
             continue
         try:
-            best = residency(text, device_mib, chunk, host_mib, placement)
+            best = residency(text, device_mib, chunk, host_mib, placement, reserve_experts=reserve_experts)
         except CapacityError:
             break
         grants = count
@@ -133,7 +139,7 @@ def routing_policy(text, tensors, activation):
 
 
 def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru",
-         *, fit_prompt=None, fixed_order="id"):
+         *, fit_prompt=None, fixed_order="id", reserve_experts=None):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -144,11 +150,11 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
             or text["layer_types"] != (["linear_attention"] * 3 + ["full_attention"]) * 10):
         raise ValueError("unsupported text worker topology")
     if fit_prompt is None:
-        allocation = residency(text, budget, chunk, host_mib, placement)
+        allocation = residency(text, budget, chunk, host_mib, placement, reserve_experts=reserve_experts)
     else:
         if chunk is not None:
             raise ValueError("choose either a fixed chunk or a target prompt")
-        allocation = fit_prefill(text, budget, fit_prompt, host_mib, placement)
+        allocation = fit_prefill(text, budget, fit_prompt, host_mib, placement, reserve_experts=reserve_experts)
     if fixed_order not in ("id", "first-route"):
         raise ValueError("unknown fixed expert order")
     if fixed_order == "first-route" and not allocation.get("fixed_per_layer"):
@@ -180,6 +186,8 @@ def main():
     parser.add_argument("--placement", choices=("max-lru", "min-host"), default="max-lru",
                         help="For host-backed plans, maximize replaceable slots or minimize host backing "
                              "while retaining a full decode pass in replaceable slots.")
+    parser.add_argument("--reserve-experts", type=int, metavar="SLOTS",
+                        help="Minimum replaceable GPU slots with min-host (default layers times top-k).")
     parser.add_argument("--fixed-order", choices=("id", "first-route"), default="id",
                         help="Reserve fixed slots by expert ID or by first observed routing order within each layer.")
     parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
@@ -190,7 +198,7 @@ def main():
         args.chunk = 32
     result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
                   args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt,
-                  fixed_order=args.fixed_order)
+                  fixed_order=args.fixed_order, reserve_experts=args.reserve_experts)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))

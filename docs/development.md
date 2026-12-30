@@ -150,6 +150,15 @@ The host budget remains an upper bound. When the device already holds
 the whole model, host backing is unnecessary. Otherwise an insufficient
 host cap or decode reserve is rejected before scanning weights.
 
+With `min-host`, `--reserve-experts N` overrides the replaceable GPU slot
+minimum. Use at least top-k slots. The actual reserve can be larger because
+each layer receives the same whole number of fixed slots. For example,
+with 14,848 MiB of device memory and a 512-token grant, a minimum of 64
+leaves 77 replaceable slots and fixes 165 experts per layer. This reduces
+the planned host grant from 7,383 to 6,911 MiB. It gives up the guarantee
+that the cache can retain an entire decode pass. Check transfer counts
+and service timings on the target workload before choosing a reserve.
+
 With the same 12,288 MiB device and 11,264 MiB host budgets, the compact
 plan assigns 121 fixed experts per layer and 346 replaceable slots. Its
 host grant is 9,881 MiB, down from 11,231 MiB. A smaller replaceable cache

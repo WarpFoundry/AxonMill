@@ -126,6 +126,27 @@ class MixedPlan(unittest.TestCase):
         self.assertEqual(residency(self.text, 65536, 24, 768, "min-host"),
                          residency(self.text, 65536, 24))
 
+    def test_explicit_expert_reserve(self):
+        def allocate(n, host=7383):
+            return residency(self.text, 14848, 512, host, "min-host", reserve_experts=n)
+
+        self.assertEqual(allocate(320), allocate(None))
+        compact = allocate(64)
+        self.assertEqual(compact["fixed_per_layer"], 165)
+        self.assertEqual(compact["host_expert_slots"], 3640)
+        self.assertEqual(compact["host_mib"], 6911)
+        self.assertEqual(compact, fit_prefill(self.text, 14848, 512, 6911, "min-host", reserve_experts=64))
+        self.assertEqual(allocate(77), compact)
+        self.assertEqual(allocate(78)["fixed_per_layer"], 164)
+        self.assertEqual(allocate(8)["fixed_per_layer"], 166)
+        for invalid in (True, 7, 64.5, 6678):
+            with self.assertRaises(ValueError):
+                allocate(invalid)
+        with self.assertRaises(CapacityError):
+            allocate(64, 6910)
+        with self.assertRaises(ValueError):
+            residency(self.text, 14848, 512, 7383, reserve_experts=64)
+
     def test_runtime_kv_format(self):
         fp8 = "float8_e4m3fn"
         config = {"kv_cache_quant_algo": None}
@@ -161,6 +182,10 @@ class MixedPlan(unittest.TestCase):
             options = dict(placement="min-host", fit_prompt=512, fixed_order="first-route",
                            kv_dtype="float8_e4m3fn")
             a16 = plan(root, 14848, None, 7383, moe_prefill="bf16", **options)
+            narrow = plan(root, 14848, None, 6911, reserve_experts=64, **options)
+            self.assertEqual(narrow["allocation"]["fixed_per_layer"], 165)
+            expected = dict(a16["allocation"], fixed_per_layer=165, host_expert_slots=3640, host_mib=6911)
+            self.assertEqual(narrow, dict(a16, allocation=expected))
             self.assertEqual(a16["allocation"], fitted["allocation"])
             self.assertEqual(a16["routing"], fitted["routing"])
             self.assertNotIn("prefill_activation", a16["routing"])
