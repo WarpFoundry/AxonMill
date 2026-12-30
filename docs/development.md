@@ -159,6 +159,14 @@ the planned host grant from 7,383 to 6,911 MiB. It gives up the guarantee
 that the cache can retain an entire decode pass. Check transfer counts
 and service timings on the target workload before choosing a reserve.
 
+`--pin-experts N` lets a worker page-lock up to N existing host slots for
+direct GPU transfers. The optional `allocation.pinned_expert_slots` field
+is omitted at zero. The count cannot exceed `host_expert_slots`. It does
+not increase the host grant or alter placement, weight bytes or activation
+precision. For the 7,383 MiB grant, 606 slots occupy 1,022.625 MiB.
+The worker can fall back to pageable storage under memory pressure.
+Measure throughput and host memory pressure together before enabling it.
+
 With the same 12,288 MiB device and 11,264 MiB host budgets, the compact
 plan assigns 121 fixed experts per layer and 346 replaceable slots. Its
 host grant is 9,881 MiB, down from 11,231 MiB. A smaller replaceable cache

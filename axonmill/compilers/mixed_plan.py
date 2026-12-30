@@ -139,7 +139,7 @@ def routing_policy(text, tensors, activation):
 
 
 def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16", placement="max-lru",
-         *, fit_prompt=None, fixed_order="id", reserve_experts=None):
+         *, fit_prompt=None, fixed_order="id", reserve_experts=None, pin_experts=0):
     config = json.loads((root / "config.json").read_bytes(), object_pairs_hook=unique_object)
     text = config["text_config"]
     ops = graph(text)
@@ -155,6 +155,10 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
         if chunk is not None:
             raise ValueError("choose either a fixed chunk or a target prompt")
         allocation = fit_prefill(text, budget, fit_prompt, host_mib, placement, reserve_experts=reserve_experts)
+    if type(pin_experts) is not int or not 0 <= pin_experts <= allocation.get("host_expert_slots", 0):
+        raise ValueError("pinned expert slots must fit the host backing")
+    if pin_experts:
+        allocation["pinned_expert_slots"] = pin_experts
     if fixed_order not in ("id", "first-route"):
         raise ValueError("unknown fixed expert order")
     if fixed_order == "first-route" and not allocation.get("fixed_per_layer"):
@@ -188,6 +192,8 @@ def main():
                              "while retaining a full decode pass in replaceable slots.")
     parser.add_argument("--reserve-experts", type=int, metavar="SLOTS",
                         help="Minimum replaceable GPU slots with min-host (default layers times top-k).")
+    parser.add_argument("--pin-experts", type=int, default=0, metavar="SLOTS",
+                        help="Maximum host expert slots to page-lock within the existing host grant.")
     parser.add_argument("--fixed-order", choices=("id", "first-route"), default="id",
                         help="Reserve fixed slots by expert ID or by first observed routing order within each layer.")
     parser.add_argument("--kv-dtype", choices=("bf16", "float8_e4m3fn"), default="bf16")
@@ -198,7 +204,7 @@ def main():
         args.chunk = 32
     result = plan(args.checkpoint, args.device_mib, args.chunk, args.host_mib,
                   args.kv_dtype, args.moe_prefill, args.placement, fit_prompt=args.fit_prompt,
-                  fixed_order=args.fixed_order, reserve_experts=args.reserve_experts)
+                  fixed_order=args.fixed_order, reserve_experts=args.reserve_experts, pin_experts=args.pin_experts)
     with args.output.open("x") as file:
         json.dump(result, file, sort_keys=True, separators=(",", ":"))
     print(json.dumps(result["allocation"]))

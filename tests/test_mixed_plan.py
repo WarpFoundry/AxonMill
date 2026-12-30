@@ -182,6 +182,17 @@ class MixedPlan(unittest.TestCase):
             options = dict(placement="min-host", fit_prompt=512, fixed_order="first-route",
                            kv_dtype="float8_e4m3fn")
             a16 = plan(root, 14848, None, 7383, moe_prefill="bf16", **options)
+            self.assertNotIn("pinned_expert_slots", a16["allocation"])
+            self.assertEqual(plan(root, 14848, None, 7383, pin_experts=0, **options), a16)
+            for count in (1, 606, 3920):
+                pinned = plan(root, 14848, None, 7383, pin_experts=count, **options)
+                self.assertEqual(pinned["allocation"].pop("pinned_expert_slots"), count)
+                self.assertEqual(pinned, a16)
+            for count in (-1, True, 1.5, 3921):
+                with self.assertRaisesRegex(ValueError, "host backing"):
+                    plan(root, 14848, None, 7383, pin_experts=count, **options)
+            with self.assertRaisesRegex(ValueError, "host backing"):
+                plan(root, 14848, 512, pin_experts=1)
             narrow = plan(root, 14848, None, 6911, reserve_experts=64, **options)
             self.assertEqual(narrow["allocation"]["fixed_per_layer"], 165)
             expected = dict(a16["allocation"], fixed_per_layer=165, host_expert_slots=3640, host_mib=6911)
