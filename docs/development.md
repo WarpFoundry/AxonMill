@@ -127,6 +127,18 @@ both frozen panels matched the prior worker. The longer panels reached
 6,267 MiB of sampled process-tree RSS. Keep the full host reservation.
 The signed Flare comparison remains diagnostic.
 
+### Comparing routed activation policies
+
+For a W4A16 control, replace `--moe-prefill nvfp4` above with
+`--moe-prefill bf16`. In v1 the BF16 policy omits
+`routing.prefill_activation`. The [installed MuxRT comparison](https://github.com/WarpFoundry/MuxRT/tree/047eaf5246dcc13b7a74cc1cbb29f647f586a59d/replays/evidence/graph-checkpoint/qwen4-fp4-local/routed-batches)
+verified that the plans differ only in this field. The checkpoint hashes,
+KV representation, 512-row grant and placement stay fixed. Both plans
+scored 493/768 on the frozen questions, but each answered 35 questions
+correctly that the other missed. Keep separate answer records for each
+policy. The W4A16 plan SHA-256 is
+`a7661f88020e8bc8c26e98b33768dd4c4551fbfade7626d90747dab3872b9aad`.
+
 ### Bounding host backing
 
 Host-backed plans default to `--placement max-lru`. On a machine with

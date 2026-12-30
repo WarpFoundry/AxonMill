@@ -156,6 +156,17 @@ class MixedPlan(unittest.TestCase):
                           fit_prompt=512, fixed_order="first-route")
             self.assertEqual(fitted["allocation"]["fixed_per_layer"], 158)
             self.assertEqual(fitted["allocation"]["host_expert_slots"], 3920)
+            self.assertEqual(_audit.return_value["sha256"], {})
+            self.assertIsNot(fitted["source_sha256"], before["source_sha256"])
+            options = dict(placement="min-host", fit_prompt=512, fixed_order="first-route",
+                           kv_dtype="float8_e4m3fn")
+            a16 = plan(root, 14848, None, 7383, moe_prefill="bf16", **options)
+            self.assertEqual(a16["allocation"], fitted["allocation"])
+            self.assertEqual(a16["routing"], fitted["routing"])
+            self.assertNotIn("prefill_activation", a16["routing"])
+            self.assertEqual(a16["state"], dict(linear_attention="fp32", full_attention="float8_e4m3fn", kv_scale=1))
+            with self.assertRaisesRegex(ValueError, "missing calibrated"):
+                plan(root, 14848, None, 7383, moe_prefill="nvfp4", **options)
             for device, host, order in [(12288, 768, "first-route"),
                                         (32768, 11264, "first-route"),
                                         (12288, 11264, "unknown")]:

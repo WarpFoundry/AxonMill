@@ -154,7 +154,7 @@ def plan(root, budget, chunk, host_mib=768, kv_dtype="bf16", moe_prefill="bf16",
     if fixed_order == "first-route" and not allocation.get("fixed_per_layer"):
         raise ValueError("first-route requires a nonzero fixed expert quota")
     audited = build(root)
-    source = audited["sha256"]
+    source = dict(audited["sha256"])
     for name in ("tokenizer.json", "chat_template.jinja"):
         key = "tokenizer-compat/" + name
         source[key] = digest(root / key)
