@@ -184,6 +184,14 @@ class MixedPlan(unittest.TestCase):
             a16 = plan(root, 14848, None, 7383, moe_prefill="bf16", **options)
             self.assertNotIn("pinned_expert_slots", a16["allocation"])
             self.assertEqual(plan(root, 14848, None, 7383, pin_experts=0, **options), a16)
+            staged = plan(root, 14848, None, 7383, preload_experts=True, **options)
+            self.assertIs(staged["routing"].pop("preload_experts"), True)
+            self.assertEqual(staged, a16)
+            for invalid in (1, "yes", None):
+                with self.assertRaises(ValueError):
+                    plan(root, 14848, None, 7383, preload_experts=invalid, **options)
+            with self.assertRaises(ValueError):
+                plan(root, 14848, 512, 7383, placement="min-host", preload_experts=True)
             for count in (1, 606, 3920):
                 pinned = plan(root, 14848, None, 7383, pin_experts=count, **options)
                 self.assertEqual(pinned["allocation"].pop("pinned_expert_slots"), count)

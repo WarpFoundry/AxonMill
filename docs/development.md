@@ -159,6 +159,12 @@ the planned host grant from 7,383 to 6,911 MiB. It gives up the guarantee
 that the cache can retain an entire decode pass. Check transfer counts
 and service timings on the target workload before choosing a reserve.
 
+`--preload-experts` requires `--fixed-order first-route`. It emits
+`routing.preload_experts=true` so the worker reads packed expert weights
+at startup. The first distinct routes still determine the fixed GPU set.
+The slot budgets stay unchanged, but startup and initial host memory use
+can increase. Omit this flag for on-demand loading and older workers.
+
 `--pin-experts N` lets a worker page-lock up to N existing host slots for
 direct GPU transfers. The optional `allocation.pinned_expert_slots` field
 is omitted at zero. The count cannot exceed `host_expert_slots`. It does
