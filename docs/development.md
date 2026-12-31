@@ -329,3 +329,28 @@ Changing only the previous command's chunk to 512 yields SHA-256
 The 12,288 MiB budget now fits 5,160 GPU slots. Larger grants can reuse
 experts across more tokens but increase work between cancellation checks.
 Choose a size using end-to-end measurements on the target machine.
+
+### Compare residuals along a mixed text plan
+
+Use the optional NumPy dependency from the graph extra. Run the comparison offline.
+The native runtime only writes the trace in an instrumented checkout.
+
+```sh
+python3.12 -m axonmill.compilers.residual_drift plan.json request control.trace shared.trace > drift.json
+python3.12 -m unittest discover -s tests -p test_residual_drift.py
+```
+
+Each request line specifies `input_ids`, `max_new_tokens` and a `continuation` with
+one fewer token than the output count. Both runs consume these same IDs even
+when their own winners differ. Each trace starts with a JSON line containing
+`format` (`axonmill.residuals.v1`), the complete `plan` and the residual `width`.
+Each step starts with a JSON line containing `position` and `ids`. In plan order,
+write the operation pair as a JSON line followed immediately by the last row
+of its output residual as exactly `width` little-endian BF16 words. Each prompt
+must fit one grant. Decode advances by one token.
+
+The report lists the first changed graph index per step, then bit differences,
+root mean square error and relative L2 error per operation and phase. Relative
+L2 is undefined for zero control energy. This measures accumulated divergence.
+A large difference after a layer can originate in earlier layers. Use the
+separate answer retention check to decide whether a change helps.
