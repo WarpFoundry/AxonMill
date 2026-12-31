@@ -56,7 +56,10 @@ def compare(plan, requests, control, trial):
             and all(isinstance(op, list) and len(op) == 2 and type(op[0]) is int
                     and op[0] >= 0 and isinstance(op[1], str) for op in graph), "invalid graph")
     header = metadata(control)
-    require(canonical(header) == canonical(metadata(trial))
+    other = metadata(trial)
+    observers = [item.pop("observer", None) for item in (header, other)]
+    require(all(name is None or (isinstance(name, str) and name) for name in observers), "invalid observer")
+    require(canonical(header) == canonical(other)
             and header["format"] == "axonmill.residuals.v1"
             and canonical(header["plan"]) == canonical(plan), "trace plan mismatch")
     width = header["width"]
@@ -84,7 +87,7 @@ def compare(plan, requests, control, trial):
         return {"op": op, "words": int(count)*width, "changed": int(changed),
                 "rmse": float((error/(count*width))**0.5),
                 "relative_l2": float((error/reference)**0.5) if reference else None}
-    return {"width": width, "steps": steps,
+    return {**({"observers": observers} if any(observers) else {}), "width": width, "steps": steps,
             "phases": {key: [row(op, values) for op, values in zip(graph, table, strict=True)]
                        for key, table in totals.items()}}
 

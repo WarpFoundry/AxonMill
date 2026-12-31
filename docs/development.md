@@ -344,6 +344,10 @@ Each request line specifies `input_ids`, `max_new_tokens` and a `continuation` w
 one fewer token than the output count. Both runs consume these same IDs even
 when their own winners differ. Each trace starts with a JSON line containing
 `format` (`axonmill.residuals.v1`), the complete `plan` and the residual `width`.
+An optional nonempty string `observer` identifies a trace producer. The report
+records both names when present. For external traces the plan defines the
+comparison coordinates, without asserting the same runtime placement. The
+plan, width, operation order and token histories must still match.
 Each step starts with a JSON line containing `position` and `ids`. In plan order,
 write the operation pair as a JSON line followed immediately by the last row
 of its output residual as exactly `width` little-endian BF16 words. Each prompt

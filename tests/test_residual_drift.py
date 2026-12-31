@@ -41,6 +41,14 @@ class ResidualDriftTest(unittest.TestCase):
         exact = compare(PLAN, [REQUEST], stream(), stream())
         self.assertTrue(all(s["first_changed"] is None for s in exact["steps"]))
 
+    def test_reference_observer(self):
+        raw = stream().getvalue()
+        tagged = io.BytesIO(raw.replace(b"{", b'{"observer":"external",', 1))
+        result = compare(PLAN, [REQUEST], tagged, stream())
+        self.assertEqual(result["observers"], ["external", None])
+        with self.assertRaises(ValueError):
+            compare(PLAN, [REQUEST], io.BytesIO(raw.replace(b"{", b'{"observer":7,', 1)), stream())
+
     def test_reject(self):
         raw = stream().getvalue()
         for wrong in (stream(0x7f80), stream(0x7fc1), stream(position=3), stream(width=2),
